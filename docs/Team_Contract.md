@@ -6,17 +6,17 @@
 
 ## 1. Basic Information
 * **Team Name:** Group 06
-* **Project Title:** Smart Virtual Assistant for Software Development: Automated Git Diff Analysis & Test Case Generation (Track F)
+* **Project Title:** Context-Aware Dynamic Routing Assistant Minimizing Real-World Urban Travel Time
 * **Group Repository:** [CS252-Group6](https://github.com/Dvhlong55/CS252-Group6)
 * **Primary Communication Channels:** Messenger (urgent alerts) & Google Meet (online meetings, technical discussions)
 * **Meeting Room:** [Google Meet - xqu-dtdq-ner](https://meet.google.com/xqu-dtdq-ner)
-* **Primary Contact for Instructor/TA:** Do Viet Hoang Long (Team Leader)
+* **Primary Contact for Instructor/TA:** Do Viet Hoang Long (Team Leader) | `dvhlong2535@apcs.fitus.edu.vn`
 
 ---
 
 ## 2. Team Goals & Expectations
-* **Target Grade & Quality:** Achieve an "Excellent" grade ($\ge 8.5/10$), fully satisfying all course project milestones and weekly lab deliverables.
-* **Deliverable Quality:** Deliver a clean, well-engineered computational pipeline that effectively balances deterministic logic (AST parsing, Control Flow Graph, DFS path enumeration) with Generative AI (LLM test generation), backed by empirical branch coverage evaluation.
+* **Target Grade & Quality:** Achieve an "Excellent" grade ($ 10/10$), fully satisfying all course project milestones and weekly lab deliverables.
+* **Deliverable Quality:** Deliver an end-to-end computational pipeline that models urban street networks as a time-dependent weighted graph $G = (V, E, W(t))$, balancing deterministic routing (Time-Dependent $A^*$/Dijkstra optimizing for multi-factor delays: signals, congestion, road degradation, and environmental hazards) with AI-assisted extraction of unstructured community incident reports, validated against empirical travel-time (ETA) accuracy and delay-reduction benchmarks.
 * **Effort & Commitment:** Each member commits at least 6–8 hours per week to the project, attends all scheduled meetings, and delivers assigned tasks on time.
 
 ---
@@ -27,13 +27,13 @@ Member roster, assigned roles, strengths, areas for improvement, and contact ema
 
 | No. | Student ID | Full Name | Primary Role | Strengths | Areas for Improvement | Email |
 | :---: | :---: | :--- | :--- | :--- | :--- | :--- |
-| 1 | **25125024** | **Do Viet Hoang Long** | **Team Leader / Core Dev** | Project management, Git workflow, system architecture | Tends to take on too many tasks | dvhlong2535@apcs.fitus.edu.vn |
-| 2 | **25125041** | **Pham Tien Dung** | **Backend Dev (AST & CFG)** | Strong Python skills, solid algorithmic thinking | Needs to improve technical documentation skills | mail |
-| 3 | **25125051** | **Nguyen Thai Bao** | **Core Logic / Algorithmic** | Strong foundation in graph data structures, DFS traversal | Participates less actively in verbal discussions | ntbao2520@apcs.fitus.edu.vn |
-| 4 | **25125090** | **Dang Thanh Toan** | **Research & Documentation** | Academic report writing, research synthesis | New to LLM API integration | dttoan2530@apcs.fitus.edu.vn |
-| 5 | **25125070** | **Le Quang Nguyen Phuc** | **Prompt Engineer & LLM** | Prompt engineering, understanding of AI/LLM models | Needs more attention to edge case validation | mail |
-| 6 | **25125010** | **Pham Trung Duy** | **QA / Testing & Sandbox** | Good testing mindset, familiar with pytest and coverage | Needs to improve debugging speed | mail |
-| 7 | **25125091** | **Tran Duc Toan** | **Presenter & Support Dev** | Fluent presentation skills, professional slide design | Limited experience with advanced Git practices | mail |
+| 1 | **25125024** | **Do Viet Hoang Long (Đỗ Viết Hoàng Long)** | **Team Leader / System Architect** | System design, graph routing pipeline, project coordination | Tends to take on too many tasks | dvhlong2535@apcs.fitus.edu.vn |
+| 2 | **25125041** | **Pham Tien Dung** | **Core Logic / Graph Routing Dev** | Python engineering, dynamic cost Dijkstra/A* routing | Needs to improve technical documentation skills | ptdung2541@apcs.fitus.edu.vn |
+| 3 | **25125051** | **Nguyen Thai Bao** | **Algorithmic & Elevation Engine Dev** | Graph algorithms, topographic elevation modeling | Participates less actively in verbal discussions | ntbao2520@apcs.fitus.edu.vn |
+| 4 | **25125090** | **Dang Thanh Toan** | **Research & Documentation Lead** | Academic report writing, urban risk modeling | New to LLM API integration | dttoan2530@apcs.fitus.edu.vn |
+| 5 | **25125070** | **Le Quang Nguyen Phuc** | **NLP & Community Extraction Lead** | Prompt engineering, unstructured text parsing | Needs more attention to edge case validation | lqnphuc2570@apcs.fitus.edu.vn |
+| 6 | **25125010** | **Pham Trung Duy** | **QA / Testing & Benchmarking** | Testing mindset, routing test suites, benchmark evaluation | Needs to improve debugging speed | ptduy2510@apcs.fitus.edu.vn |
+| 7 | **25125091** | **Tran Duc Toan** | **Presenter & UI/Integration Dev** | Fluent presentation skills, professional slide design | Limited experience with advanced Git practices | tdtoan2591@apcs.fitus.edu.vn |
 
 *Role Rotation Policy:* During iterative milestones and sprints, members may cross-assist or rotate responsibilities to ensure that everyone gains a comprehensive understanding of the entire system architecture.
 

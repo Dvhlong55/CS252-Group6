@@ -11,21 +11,19 @@
 
 | No. | Student ID | Full Name | GitHub Username | Primary Role |
 | :---: | :---: | :--- | :--- | :--- |
-| 1 | **25125024** | **Do Viet Hoang Long** | `@Dvhlong55` | Team Leader |
-| 2 | **25125041** | **Pham Tien Dung** | `@dogsidtp` | Member |
-| 3 | **25125051** | **Nguyen Thai Bao** | `@ntbaoheyhey` | Member |
-| 4 | **25125090** | **Dang Thanh Toan** | `@Risa4224` | Member |
-| 5 | **25125070** | **Le Quang Nguyen Phuc** | `@Toan-Tran-lab` | Member |
-| 6 | **25125010** | **Pham Trung Duy** | `@username` | Member |
-| 7 | **25125091** | **Tran Duc Toan** | `@username` | Member |
-
-*(Note: Members 6 and 7 will update their fixed GitHub usernames before the milestone deadline).*
+| 1 | **25125024** | **Do Viet Hoang Long** | `@Dvhlong55` | Team Leader / System Architect |
+| 2 | **25125041** | **Pham Tien Dung** | `@dogsidtp` | Core Logic / Graph Routing Dev |
+| 3 | **25125051** | **Nguyen Thai Bao** | `@ntbaoheyhey` | Algorithmic & Elevation Engine Dev |
+| 4 | **25125090** | **Dang Thanh Toan** | `@Risa4224` | Research & Technical Writing Lead |
+| 5 | **25125070** | **Le Quang Nguyen Phuc** | `@PureMisery` | NLP & Community Report Extraction Lead |
+| 6 | **25125010** | **Pham Trung Duy** | `@PTDuy3107` | QA / Testing & Routing Benchmarking |
+| 7 | **25125091** | **Tran Duc Toan** | `@Toan-Tran-lab` | Presenter & UI/Integration Dev |
 
 ---
 
-## 🎯 Project Overview (Under Exploration)
+## 🎯 Project Overview
 
-* **Project Scope:** Smart Virtual Assistant Engineering
+- **Project Title:** Context-Aware Dynamic Routing Assistant Minimizing Real-World Urban Travel Time
 
 ---
 

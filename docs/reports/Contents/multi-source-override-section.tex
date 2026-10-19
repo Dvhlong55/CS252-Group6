@@ -106,7 +106,7 @@ Track 2B updates in sub-millisecond time ($< 1\,\text{ms}$) via direct memory wr
     $$W_{\text{eff}}(e, t, H_{\text{safe}}) = W_{\text{base}}(e) \times \left[ 1 + 2.0 \times \left(\frac{H_{\text{water}}(t) - 0.05}{H_{\text{safe}} - 0.05}\right) \right]$$
     \item \textbf{Tier 1 --- Free-Flow Baseline ($H_{\text{water}}(t) < 0.05\,\text{m}$):} $W_{\text{eff}}(e, t, H_{\text{safe}}) = W_{\text{base}}(e)$
 \end{itemize}
-To integrate seamlessly with teammate B\h{a}o's routing engine (Section~\ref{sec:bao-routing}), this delta overlay coordinates with Customisable Contraction Hierarchies (CCH) \cite{delling2009engineering}, updating metric shortcut weights in under $5\,\text{ms}$ without requiring expensive topological node re-contraction.
+To integrate seamlessly with teammate B\h{a}o's routing engine (Section~\ref{sec:bao-routing}), this delta overlay is directly consumed during edge relaxation in both the library Dijkstra (Track A) and custom A* (Track B) search routines via $\mathcal{O}(1)$ dynamic weight function lookups, while remaining fully forward-compatible with hierarchical acceleration schemes such as Customizable Contraction Hierarchies (CCH) \cite{delling2009engineering} without requiring expensive topological node re-contraction.
 
 \vspace{1em}
 \noindent
@@ -155,8 +155,11 @@ H_{\text{water}}(e, t) = H_{\text{peak}} \times \exp(-\lambda (t - t_{\text{repo
         \item \textit{Status Check:} Water depth ($0.30\,\text{m}$) remains below vehicle limit ($0.50\,\text{m}$), leaving a safe margin of $20\,\text{cm}$.
         \item \textit{SmartRoute Outcome:} Segment is kept open with a fluid drag modifier:
         \begin{equation}
-            W_{\text{eff}} = 96\,\text{s} \times \left[ 1 + 2.0 \times \frac{0.30}{0.50} \right] = 96\,\text{s} \times 2.2 = 211.2\,\text{s} \quad (3.5\text{ minutes})
+        \begin{aligned}
+            W_{\text{eff}} &= 96\,\text{s} \times \left[ 1 + 2.0 \times \left(\frac{0.30 - 0.05}{0.50 - 0.05}\right) \right] \\
+            &= 96\,\text{s} \times \left[ 1 + 2.0 \times \frac{0.25}{0.45} \right] \approx 202.7\,\text{s} \quad (3.4\text{ minutes})
+        \end{aligned}
         \end{equation}
-        \item \textit{Travel Time Impact:} Avoids unnecessary detours, correctly estimating a reduced crawling speed of $13.6\,\text{km/h}$.
+        \item \textit{Travel Time Impact:} Avoids unnecessary detours, correctly estimating a reduced crawling speed of $14.2\,\text{km/h}$ (compared to $211.2\,\text{s}$ at $13.6\,\text{km/h}$ under uncalibrated direct ratio $\frac{0.30}{0.50}$), preventing engine flooding while safely maintaining transit.
     \end{itemize}
 \end{itemize}

@@ -72,7 +72,7 @@ Measured as $\frac{|\text{ETA}_{\text{predicted}} - T_{\text{actual}}|}{T_{\text
 \addlinespace
 Critical Hazard Avoidance &
 $0\%$ Critical Incidents &
-Absolute avoidance of unpassable barriers: zero hydro-lock occurrences (water accumulation $> 20\,\text{cm}$) and zero dead-end road obstruction traps. \\
+Absolute avoidance of unpassable barriers: zero hydro-lock occurrences (water accumulation exceeding vehicle clearance $H_{\text{safe}}$, such as $> 20\,\text{cm}$ for scooters or $> 50\,\text{cm}$ for SUVs) and zero dead-end road obstruction traps. \\
 \addlinespace
 Real-World Time Efficiency &
 $15\% - 25\%$ Average Travel Time Savings &
@@ -169,3 +169,24 @@ Each layer is isolated so that a slow external feed cannot block pathfinding.
 \bottomrule
 \end{tabularx}
 \end{table}
+
+\subsubsection{Abstraction}
+The complex urban street environment is mathematically abstracted into a time-dependent directed multigraph $G = (V, E, W(t))$:
+\begin{itemize}
+    \item \textbf{Vertices ($V$):} Represent topological road junctions and traffic signal controllers, characterized by geospatial coordinates and cyclic phase state functions $\theta(v, t) = (t - \phi_v) \pmod{C_v}$.
+    \item \textbf{Edges ($E$):} Represent directional road segments $e = (u, v, k)$ parameterized by immutable topological properties (segment length $L_e$, speed limit $v_{\text{base}}$, digital elevation $z(e)$, basin indicator $I_{\text{basin}}(e)$) and dynamic environmental states (water inundation $H_{\text{water}}(e, t)$).
+    \item \textbf{Unified Cost Abstraction ($W_{\text{eff}}$):} Dynamic environmental impedance and signal wait times are projected into a unified scalar cost (time duration):
+    \begin{equation}
+        W_{\text{eff}}(e, t, H_{\text{safe}}) = W_{\text{base}}(e) + d_{\text{signal}}(\text{head}(e), t + \tau_e) + \Delta W_{\text{hazard}}(e, t, H_{\text{safe}})
+    \end{equation}
+    where unpassable water depths ($H_{\text{water}} > H_{\text{safe}}$) are abstracted as an infinite-cost barrier ($+\infty$).
+\end{itemize}
+
+\subsubsection{Algorithm Design}
+The computational pathfinding engine is structured around time-dependent heuristic search with safety constraints:
+\begin{itemize}
+    \item \textbf{Time-Dependent Forward Search:} Operates via Time-Dependent $A^*$ / Dijkstra over the base graph $G$, evaluating edge costs at the vehicle's rolling arrival timestamp $t = t_0 + \sum \tau_{\text{accumulated}}$.
+    \item \textbf{FIFO Constraint Satisfaction:} Ensures the cost function satisfies the First-In-First-Out (FIFO) property ($\forall e, t_1 \le t_2 \implies t_1 + W_{\text{eff}}(e, t_1) \le t_2 + W_{\text{eff}}(e, t_2)$), guaranteeing that Dijkstra and consistent $A^*$ remain optimal without requiring node re-opening.
+    \item \textbf{Dynamic In-Memory Delta Overlay:} High-frequency environmental changes (tide, rainfall, incident reports) are overlaid dynamically via an $\mathcal{O}(1)$ concurrent hash map lookup during node relaxation, preserving base graph immutability and sub-millisecond query response times.
+\end{itemize}
+

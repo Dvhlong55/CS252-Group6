@@ -4,7 +4,7 @@
 \subsection{Decomposition}
 The system follows the pipeline \textit{request $\to$ understand $\to$ route $\to$ retrieve/compute $\to$ reason $\to$ verify $\to$ respond}. We decompose it along two axes: functional modules, and the update frequency of the data each module consumes.
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \small
 \caption{System Module Decomposition and Interfaces}
@@ -52,7 +52,7 @@ The system follows the pipeline \textit{request $\to$ understand $\to$ route $\t
 Each architectural layer is isolated so that a slow external telemetry fetch cannot block query pathfinding.
 
 \subsection{Pattern Recognition}
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \small
 \caption{Pattern Recognition in Urban Transit}
@@ -91,7 +91,7 @@ The complex urban transportation network is mathematically abstracted into a dir
     \begin{equation}
         d_{\text{signal}}(v, t_0) = \frac{R_v^2}{2(R_v + G_v)} \times \text{CongestionFactor}(t_0)
     \end{equation}
-    (with deterministic cycle modulo $\theta(v, t_0) = (t_0 - \phi_v) \pmod{C_v}$ reserved for whitelisted automated intersections).
+    (with deterministic cycle phase tracking $\theta(v, t_a) = (t_a - \phi_v) \pmod{C_v}$ reserved for the planned arrival-time extension on whitelisted intersections).
     
     \item \textbf{Edges ($E$):} Represent directional roadway segments $e = (u, v, k)$ parameterized by immutable topological properties (segment length $L_e$, speed limit $v_{\text{base}}$, lowest digital elevation $z(e)$, basin indicator $I_{\text{basin}}(e)$) and dynamic environmental water depth ($H_{\text{water}}(e, t_0)$).
     
@@ -112,7 +112,7 @@ The environmental hazard impedance term $\Delta W_{\text{hazard}}$ is evaluated 
 \subsection{Algorithm Design}
 The computational pathfinding engine is structured around heuristic search with dynamic safety constraints:
 \begin{itemize}
-    \item \textbf{Snapshot Graph Pathfinding:} Evaluates edge weights at scheduled departure timestamp $t_0$. Road segments submerged beyond vehicle clearance ($H_{\text{water}} > H_{\text{safe}}$) evaluate to $W_{\text{eff}} = +\infty$ and are pruned from search expansion, guaranteeing zero engine hydro-lock traversal.
+    \item \textbf{Snapshot Graph Pathfinding:} Evaluates edge weights at scheduled departure timestamp $t_0$. Road segments submerged beyond vehicle clearance ($H_{\text{water}} > H_{\text{safe}}$) evaluate to $W_{\text{eff}} = +\infty$ and are pruned from search expansion, guaranteeing zero returned paths traversing edges with estimated $H_{\text{water}} > H_{\text{safe}}$.
     \item \textbf{Optimality Guarantee:} Because edge weights remain non-negative constants during query execution, the FIFO property holds strictly, guaranteeing that Dijkstra and consistent $A^*$ find the exact optimal route without requiring node re-opening.
     \item \textbf{Dynamic In-Memory Delta Overlay:} Transient environmental hazards (tides, rainfall, incident reports) are overlaid dynamically via an $\mathcal{O}(1)$ concurrent hash map lookup during edge relaxation, maintaining sub-millisecond weight lookups while preserving base graph immutability.
 \end{itemize}

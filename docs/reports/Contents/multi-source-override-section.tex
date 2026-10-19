@@ -5,9 +5,9 @@
 To reflect transient municipal disruptions inside our routing network in real time without causing processing bottlenecks or breaching local API usage limits, the overall ingestion pipeline is systematically partitioned into four distinct operational phases:
 \begin{itemize}
     \item \textbf{Non-blocking Telemetry Ingestion:} Fetching real-time hydrometric gauge levels, radar-derived precipitation streams, and lightweight commuter incident flags through asynchronous channels.
-    \item \textbf{Vehicle Clearance Evaluation:} Benchmarking localized water depths against the commuter's specific vehicle clearance profile ($H_{\text{safe}}$), avoiding blanket corridor bans.
-    \item \textbf{In-Memory Delta Patching:} Dynamically overlaying hazard impedance penalties onto the immutable base graph via an ephemeral delta structure without full graph rebuilding.
-    \item \textbf{Automated Hazard Eviction:} Applying progressive penalty dissipation as tidal surges recede across $90$--$120$ minute windows, anchored by sensor verification rules.
+    \item \textbf{Physical Flood Depth Estimation:} Calculating continuous edge water depth $H_{\text{water}}$ from live gauge elevations, precipitation volumes, and baseline road topography.
+    \item \textbf{In-Memory Delta Overlay \& Decay:} Overlaying localized physical water depths onto the immutable base graph via an ephemeral delta structure with progressive exponential depth decay.
+    \item \textbf{Vehicle Clearance Evaluation:} Benchmarking localized water depths against the commuter's specific vehicle clearance profile ($H_{\text{safe}}$) dynamically at query time to evaluate traversal tiers.
 \end{itemize}
 
 \paragraph{Computational Thinking Analysis:}
@@ -126,8 +126,9 @@ To integrate seamlessly with the Graph Architecture \& Routing Engine module (Se
 \paragraph{3. Tentative Decision \& Progressive Hydrological Decay}
 Select \textbf{Track 2B (Decoupled Ephemeral Hydrological Overlay)}. To model the gradual drainage of floodwaters without requiring manual administrative deletion, physical water depth recedes according to an exponential hydrological decay model:
 \begin{equation}
-H_{\text{water}}(e, t) = H_{\text{peak}} \times \exp(-\lambda (t - t_{\text{report}}))
+H_{\text{water}}^{\text{report}}(e, t) = H_{\text{peak}} \times \exp(-\lambda (t - t_{\text{report}}))
 \end{equation}
+For edges subject to both real-time gauge telemetry and an active validated crowd incident report, the effective inundation depth is conservatively resolved as $H_{\text{water}}(e, t) = \max(H_{\text{water}}^{\text{telemetry}}(e, t), H_{\text{water}}^{\text{report}}(e, t))$.
 \begin{itemize}
     \item \textbf{Progressive Road Re-opening:} As water subsides over $90$--$120$ minutes, roads automatically unlock tier-by-tier: high-clearance SUVs regain passage first, followed by manual motorcycles, sedans, and finally low-intake scooters.
     \item \textbf{Safety Hold Rule:} The decay coefficient $\lambda$ is automatically suspended ($\lambda = 0$) if live river telemetry confirms water levels remain at or above Warning Level 3 ($\ge 1.60\,\text{m}$) or Doppler radar indicates sustained local rainfall $> 15\,\text{mm/h}$, preventing premature hazard eviction.

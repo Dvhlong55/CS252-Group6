@@ -64,7 +64,7 @@ Defining clear system boundaries ensures computational efficiency and focus on h
 \subsection{Success Metrics \& Validation Criteria}
 The performance of the system is quantitatively benchmarked against standard commercial baseline engines (which primarily optimize theoretical speed and static network distance).
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{System Performance Indicators \& Validation Criteria}
 \vspace{2mm}
@@ -78,7 +78,7 @@ Measured as $\frac{|\text{ETA}_{\text{predicted}} - T_{\text{actual}}|}{T_{\text
 \addlinespace
 Critical Hazard Avoidance &
 $0\%$ Critical Incidents &
-Absolute avoidance of unpassable barriers: zero hydro-lock occurrences (water accumulation exceeding vehicle clearance $H_{\text{safe}}$: $> 20\,\text{cm}$ for scooters, $> 25\,\text{cm}$ for sedans, $> 30\,\text{cm}$ for manual bikes, $> 50\,\text{cm}$ for SUVs) and zero dead-end road obstruction traps. \\
+Absolute avoidance of unpassable barriers: zero returned routes containing an edge with estimated $H_{\text{water}} > H_{\text{safe}}$ (strictly avoiding depths $> 20\,\text{cm}$ for scooters, $> 25\,\text{cm}$ for sedans, $> 30\,\text{cm}$ for manual bikes, $> 50\,\text{cm}$ for SUVs) and zero dead-end road obstruction traps. \\
 \addlinespace
 Real-World Time Efficiency &
 $15\% - 25\%$ Average Travel Time Savings &

@@ -1,0 +1,30 @@
+\documentclass[a4paper]{article}
+\input{General/Preamble} % Loads in the preamble 
+\input{General/Settings} % Loads in user defined settings
+
+% ============ DOCUMENT ============
+\begin{document}
+\pagenumbering{arabic}
+\setcounter{page}{1} 
+% Inserts the front page
+\input{Contents/0. Frontpage}
+\newpage
+
+% Table of Contents
+\tableofcontents
+\newpage
+
+% Content sections
+\input{Contents/1. well_defined_problem}
+\newpage
+
+\input{Contents/2. input_output_metrics}
+\newpage
+
+\input{Contents/3. planning_solution}
+\newpage
+
+% ============ REFERENCES ============
+\input{ref/References}
+
+\end{document}

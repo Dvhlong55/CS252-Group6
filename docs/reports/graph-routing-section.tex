@@ -1,0 +1,204 @@
+\section{Graph Architecture \& Routing Engine}
+\label{sec:bao-routing}
+
+\subsection{Problem decomposition and graph requirements}
+The routing task is decomposed into five related questions:
+\begin{enumerate}
+\item \textbf{Topology:} Which road segments connect, in which direction,
+and through which permitted turns?
+\item \textbf{Attributes:} Which lengths, elevation values, and quality
+indicators are required for each segment?
+\item \textbf{Cost evaluation:} Which supplied weight version applies to the query?
+\item \textbf{Search:} How should candidate paths be compared under these costs?
+\item \textbf{Verification:} Does the returned path preserve restrictions,
+and can its total time be independently recomputed?
+\end{enumerate}
+This decomposition separates errors in road connectivity from errors in cost
+estimation or search. Travel-time profiles and access restrictions are treated
+as inputs; the routing engine evaluates them without specifying their collection
+or prediction methods.
+
+\textbf{Pattern recognition} identifies recurring structures that require
+consistent handling. One-way links require direction checks, parallel links
+require distinct identifiers, and geometric crossings require verification
+of actual connectivity. Repeated weight updates suggest keeping topology separate from the current
+cost map: the same road structure can support a new query without rebuilding
+the search logic. These patterns motivate reusable graph checks and a shared
+input format for both implementation tracks.
+
+\subsection{Graph abstraction and elevation attributes}
+\textbf{Abstraction} represents the road network as a directed multigraph
+$G=(V,E)$. Nodes denote connected junctions; an edge $e=(u,v,k)$ denotes a
+directed segment, with $k$ distinguishing parallel links. A bridge crossing
+another road creates no junction unless a connecting road exists. OSMnx is
+a candidate tool for obtaining and enriching this representation
+\cite{bao_osmnx}.
+
+Where a turn restriction depends on the incoming road, the search state
+must retain the incoming edge as well as the junction. A junction-only state
+would lose information needed to determine the next permitted movement.
+The proposed representation retains the following attributes:
+
+\begin{center}
+\begingroup
+\fontsize{10.5pt}{12.6pt}\selectfont
+\renewcommand{\arraystretch}{1.2}
+\setlength{\tabcolsep}{10pt}
+\renewcommand{\tabularxcolumn}[1]{m{#1}}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}m{0.28\textwidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Attribute} & \textbf{Routing purpose}\\
+\midrule
+Edge ID and direction & Preserve the exact directed link selected.\\\addlinespace[5pt]
+Length and access status & Represent distance and known restrictions.\\\addlinespace[5pt]
+Traversal time $w_e(q)$ & Store the supplied duration for vehicle $q$ in the current query.\\\addlinespace[5pt]
+Elevation and quality & Support grade analysis and identify unreliable values.\\\addlinespace[5pt]
+Units and validity & Keep supplied estimates interpretable and consistent.\\
+\bottomrule
+\end{tabularx}
+\endgroup
+\end{center}
+
+Both tracks use the same graph, elevation attributes, restrictions, and
+nonnegative weights. Hard restrictions remain separate from durations. An unavailable segment is
+excluded during the relevant interval; a large finite delay could still allow
+it to be selected. Missing traversal time is not zero cost, and missing
+elevation is not zero height. Each query uses one consistent version of the
+graph and supplied profiles.
+
+For a simple segment, signed grade can be summarized as
+\[
+g_e=\frac{z_v-z_u}{L_e},
+\]
+where elevations and length use compatible meter units. Reversing the same
+segment reverses the grade sign. OSMnx provides node-elevation sampling and
+directed edge-grade calculation \cite{bao_osmnx}. Endpoint grade can conceal
+intermediate rises and dips, so elevation quality and road structures require
+checking. Initially, grade is retained as an attribute; a speed adjustment
+would require calibration. Terrain height alone does not establish flood
+depth or road passability.
+
+The proposed engine accepts the graph, restrictions, cost profiles, origin,
+destination, departure time, and vehicle type. It returns exact edge IDs,
+modeled arrival time, and an explicit status when no path or insufficient
+data prevents a result.
+
+\subsection{Two implementation tracks and their trade-offs}
+\textbf{Algorithm design} is divided into two investigations: reuse an existing
+routing implementation, or implement the search directly. OSMnx remains the
+graph and elevation tool in both tracks; A* is a search algorithm operating
+on that graph. The comparison therefore concerns implementation effort and
+control over search behavior.
+
+\textbf{Track A: OSMnx with library routing.} Obtain and enrich the road graph
+with OSMnx, then use NetworkX weighted Dijkstra as the routing reference
+\cite{bao_osmnx,bao_dijkstra}. Existing functions reduce the amount of search
+code to implement. Integration still requires checks for restrictions, missing
+costs, parallel-edge selection, and reconstruction of the exact edge IDs.
+
+\textbf{Track B: OSMnx with custom A*.} Keep the same prepared graph and implement
+the priority queue, relaxation, predecessor tracking, and heuristic explicitly.
+This exposes the search state and expansion trace directly, making it easier
+to investigate specialized movement states or diagnostic information.
+The cost is additional implementation, debugging, and maintenance work.
+
+\textbf{Weight modification is available in both tracks.} Library routing can
+read an edge attribute or a weight function \cite{bao_dijkstra}. Supplied
+weights can be changed before rerunning a query, and prohibited edges can be
+excluded. NetworkX also provides A* \cite{bao_astar}; the benefit of custom
+code must therefore come from a concrete need for search control, rather
+than access to the algorithm's name. Neither approach is inherently more
+accurate or guaranteed to run faster.
+
+\begin{center}
+\begingroup
+\fontsize{10.5pt}{12.6pt}\selectfont
+\renewcommand{\arraystretch}{1.2}
+\setlength{\tabcolsep}{10pt}
+\renewcommand{\tabularxcolumn}[1]{m{#1}}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}m{0.19\textwidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Criterion} & \textbf{Track A: library Dijkstra} & \textbf{Track B: custom A*}\\
+\midrule
+Initial effort & Lower search implementation effort & Higher implementation and testing effort\\\addlinespace[5pt]
+Search control & Existing interfaces and adapters & Direct control of state, heuristic, and trace\\\addlinespace[5pt]
+Weight updates & Supported before a new query & Supported before a new query\\\addlinespace[5pt]
+Main risk & Integration or representation errors & Integration errors plus custom search bugs\\\addlinespace[5pt]
+Expected route cost & Optimum for the supplied snapshot & Same optimum if A* assumptions hold\\
+\bottomrule
+\end{tabularx}
+\endgroup
+\end{center}
+
+\subsubsection{A* assumptions and comparison boundary}
+A* prioritizes states using $f(v)=g(v)+h(v)$, where $g$ is the accumulated
+travel-time cost and $h$ estimates remaining cost. An overestimating heuristic
+can lose optimality \cite{bao_astar}. Initial checks should use $h=0$,
+which reduces the search to Dijkstra-style ordering.
+
+A later candidate is $h(v)=d_{\mathrm{geo}}(v,d)/v_{\max}$, provided geodesic
+distance lower-bounds road distance, $v_{\max}$ bounds all modeled speeds,
+and units and nonnegative added delays preserve the bound. Check
+$h(d)=0$ and consistency $h(u)\le w(u,v)+h(v)$ on the search graph before
+using a closed-state implementation without reopening.
+
+For the initial comparison, weights stay fixed within each query.
+An update produces a new snapshot and a fresh query in both tracks.
+Prediction at downstream arrival times is a possible later extension,
+requiring its own model and correctness analysis.
+
+\subsubsection{Illustrative shared-weight update}
+Consider the following invented directed graph, with durations in minutes.
+Initially, the upper final edge costs 2. Before the second query, its weight
+changes to 5 in both implementations. All other values remain unchanged.
+
+\begin{center}
+\begin{tikzpicture}[>=Latex,every node/.style={font=\small}]
+\node[draw,circle] (s) at (0,0) {$s$};
+\node[draw,circle] (x) at (3,0.8) {$x$};
+\node[draw,circle] (y) at (3,-0.8) {$y$};
+\node[draw,circle] (d) at (7,0) {$d$};
+\draw[->] (s)--node[above left] {2} (x);
+\draw[->] (s)--node[below left] {3} (y);
+\draw[->] (x)--node[midway,above=4pt,align=center,font=\scriptsize]
+{initial: 2\\updated: 5} (d);
+\draw[->] (y)--node[below,sloped] {3} (d);
+\end{tikzpicture}
+\end{center}
+
+Initially, both tracks should return $s\to x\to d$ with cost $2+2=4$.
+After the shared update, this path costs $2+5=7$, so both should return
+$s\to y\to d$ with cost $3+3=6$. This checks weight handling and equal
+optimal costs on shared inputs. It does not establish a speed advantage
+or an empirical travel-time improvement.
+
+\subsection{Tentative preference and planned comparison}
+The tentative preference is to investigate custom A* if direct control over
+search state and tracing supports a clear requirement, while retaining
+library Dijkstra as the reference. This preference remains open: if existing
+interfaces meet the requirements, reuse may offer a better balance of effort
+and reliability. The choice should follow experiments rather than assumed
+advantages of self-written code.
+
+The proposed comparison includes:
+\begin{enumerate}
+\item \textbf{Shared costs:} Both tracks should return cost 4 on the initial
+graph and cost 6 after the same update.
+\item \textbf{Graph constraints:} Check one-way roads, parallel-edge keys,
+forbidden movements, and disconnected queries using the same representation.
+\item \textbf{Cost integrity:} Independently sum returned edge costs.
+Reject missing essential durations instead of treating them as zero.
+\item \textbf{Heuristic and elevation:} Compare $h=0$ with a justified lower
+bound; verify grade sign reversal. Elevation alone must not change costs
+without an explicit calibrated rule.
+\item \textbf{Effort and performance:} Record implementation effort, failures,
+query time, and expanded states on identical cases. A* may explore fewer
+states, but any benefit remains to be measured.
+\end{enumerate}
+
+Tiny-graph optima should also be calculated independently, rather than relying
+only on agreement between solvers. Route-cost correctness is distinct from
+the accuracy of supplied predictions. The planned CT iteration is to check
+the representation, compare both searches, diagnose discrepancies, and
+revise the implementation choice. All checks are proposed; no measured
+results or final selection are presented.

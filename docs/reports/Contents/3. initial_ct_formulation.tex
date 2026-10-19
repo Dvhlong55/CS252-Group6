@@ -67,7 +67,7 @@ Each layer is isolated so that a slow external feed cannot block pathfinding.
 \addlinespace
 \textbf{P3 Rain--drainage interaction} & Surface flooding occurs when rainfall exceeds local drainage capacity; high tide may reduce drainage and make it worse (not yet modelled: $H_{\text{water}}$ adds the two terms) & Rainfall term in $H_{\text{water}}$; compound-event test cases; open question: $C_{\text{drain}}$ depending on tide \\
 \addlinespace
-\textbf{P4 Vehicle-dependent passability} & The same depth is passable for one vehicle class and risks engine damage for another & $H_{\text{safe}}$ tiers per vehicle class (see Section~\ref{sec:multi-source-override}) instead of blanket bans (TA: do not block every flooded road) \\
+\textbf{P4 Vehicle-dependent passability} & The same depth is passable for one vehicle class and risks engine damage for another & $H_{\text{safe}}$ tiers per vehicle class (see Section~\ref{sec:multi-source-override}) instead of blanket corridor bans \\
 \addlinespace
 \textbf{P5 Signal cycles} & Assumption: fixed-cycle reds along arterials accumulate delay that average-speed models hide & Signal delay term \\
 \addlinespace

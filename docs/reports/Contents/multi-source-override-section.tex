@@ -106,7 +106,7 @@ Track 2B updates in sub-millisecond time ($< 1\,\text{ms}$) via direct memory wr
     $$W_{\text{eff}}(e, t, H_{\text{safe}}) = W_{\text{base}}(e) \times \left[ 1 + 2.0 \times \left(\frac{H_{\text{water}}(t) - 0.05}{H_{\text{safe}} - 0.05}\right) \right]$$
     \item \textbf{Tier 1 --- Free-Flow Baseline ($H_{\text{water}}(t) < 0.05\,\text{m}$):} $W_{\text{eff}}(e, t, H_{\text{safe}}) = W_{\text{base}}(e)$
 \end{itemize}
-To integrate seamlessly with teammate B\h{a}o's routing engine (Section~\ref{sec:bao-routing}), this delta overlay is directly consumed during edge relaxation in both the library Dijkstra (Track A) and custom A* (Track B) search routines via $\mathcal{O}(1)$ dynamic weight function lookups, while remaining fully forward-compatible with hierarchical acceleration schemes such as Customizable Contraction Hierarchies (CCH) \cite{delling2009engineering} without requiring expensive topological node re-contraction.
+To integrate seamlessly with the Graph Architecture \& Routing Engine module (Section~\ref{sec:bao-routing}), this delta overlay is directly consumed during edge relaxation in both the library Dijkstra (Track A) and custom A* (Track B) search routines via $\mathcal{O}(1)$ dynamic weight function lookups, while remaining fully forward-compatible with hierarchical acceleration schemes such as Customizable Contraction Hierarchies (CCH) \cite{delling2009engineering} without requiring expensive topological node re-contraction.
 
 \vspace{1em}
 \noindent

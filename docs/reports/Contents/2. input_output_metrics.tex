@@ -1,3 +1,171 @@
-\section{Input, Output, Non-goal, Metrics}
+\section{Input, Output, Non-goals, and Metrics}
 
-\textbf{Initial CT formulation (4 basis: Decomposition, Pattern,...)}
+\subsection{Input}
+
+\subsubsection{User Query Parameters (Runtime Request)}
+\begin{itemize}[leftmargin=*]
+\item \textbf{Origin ($A$) \& Destination ($B$):} Precise geographical coordinates (Latitude, Longitude) or geocoded urban addresses.
+\item \textbf{Departure Timestamp ($t_0$):} Target start time used to resolve time-dependent traffic and tidal curves.
+\item \textbf{Vehicle Modality:} Profile selector (Motorbike vs. Car / Private Automobile), determining road accessibility, width thresholds (e.g., alleys vs. boulevards), and maneuverability factors.
+\end{itemize}
+
+\subsubsection{Static Geographic \& Infrastructure Graph}
+\begin{itemize}[leftmargin=*]
+\item \textbf{Base Road Network Topology:} Extracted from OpenStreetMap (OSM), including edge geometries, speed limits, one-way constraints, turn restrictions, and lane counts.
+\item \textbf{Intersection Topography:} Mapping of signalized junctions, intersection node coordinates, and lane-merging rules.
+\end{itemize}
+
+\subsubsection{Real-Time Dynamic \& Telemetry Feeds}
+\begin{itemize}[leftmargin=*]
+\item \textbf{Traffic Signal Cycles:} Historical cycle configurations and real-time phase offsets for major corridors to estimate junction waiting latency.
+\item \textbf{Live Traffic Density \& Flow Speeds:} Streaming probe data/telemetry reflecting segment velocity and congestion bottlenecks.
+\item \textbf{Weather \& Meteorological Conditions:} Real-time and forecasted precipitation data ingested from the OpenWeather API.
+\item \textbf{Hydrological \& Tidal Levels:} Hydrological station feeds and urban tidal forecasts to predict flooding occurrences in vulnerable urban zones.
+\item \textbf{Road Obstacle \& Degradation Reports:} Crowdsourced/municipal feeds pinpointing road maintenance, potholes, construction bottlenecks, and localized street closures.
+\end{itemize}
+
+\subsection{Output}
+
+\subsubsection{Primary Optimal Route}
+\begin{itemize}[leftmargin=*]
+\item \textbf{Optimal Trajectory:} The route minimizing real-world Estimated Time of Arrival (ETA) by factoring in dynamic urban friction.
+\item \textbf{Global Real-World ETA:} High-accuracy arrival time projection calibrated against environmental bottlenecks.
+\end{itemize}
+
+\subsubsection{Cost Breakdown \& Attribution Matrix}
+To enhance user trust and explainability, each computed route is accompanied by a granular travel time decomposition:
+\begin{itemize}[leftmargin=*]
+\item \textbf{Nominal Driving Time ($T_{\text{drive}}$):} Clear-road transit time based on physical segment length and realistic free-flow speed.
+\item \textbf{Signal Waiting Delay ($T_{\text{signal}}$):} Aggregate predicted latency incurred at red lights and signalized intersections.
+\item \textbf{Friction \& Road Degradation Penalty ($T_{\text{friction}}$):} Latency induced by road works, rough pavement, or dense localized bottlenecking.
+\item \textbf{Weather \& Surface Inefficiency ($T_{\text{weather}}$):} Speed reduction factor due to wet roads, mild water accumulation, or reduced visibility.
+\end{itemize}
+
+\subsubsection{Resilient Alternative Routes (Failover Paths)}
+\begin{itemize}[leftmargin=*]
+\item \textbf{Pre-calculated Detour Options:} Up to 2 viable alternative routes displaying delta metrics ($\Delta\text{Distance}$, $\Delta\text{ETA}$, and Risk Profile), enabling seamless re-routing if downstream blockages occur mid-transit.
+\end{itemize}
+
+\subsection{Non-Goals (Scope Delimitation)}
+Defining clear system boundaries ensures computational efficiency and focus on high-friction urban challenges.
+\begin{itemize}[leftmargin=*]
+\item \textbf{Interprovincial \& Highway Long-Haul Navigation:} The system does not optimize intercity highway transit, toll plaza logistics, or regional freight transport networks.
+\item \textbf{Public Transit Multi-Modal Routing:} SmartRoute does not schedule or integrate buses, urban metro/subways, rail transit, or walking-transfer legs.
+\item \textbf{Commercial Heavy Fleet \& Logistics Dispatch:} The engine does not compute axle-weight limits, commercial trucking height clearances, or multi-stop delivery fleet dispatching (VRP).
+\item \textbf{Autonomous Driving Control \& Micro-Maneuvering:} The platform provides macroscopic turn-by-turn routing guidance; it does not handle sensor-level lane-keeping, obstacle avoidance, or vehicular actuation.
+\end{itemize}
+
+\subsection{Success Metrics \& Validation Criteria}
+The performance of SmartRoute is quantitatively benchmarked against standard commercial baseline engines (which primarily optimize theoretical speed and Euclidean/network distance).
+
+\begin{table}[htbp]
+\centering
+\caption{System Performance Indicators \& Validation Criteria}
+\vspace{2mm}
+\begin{tabularx}{\textwidth}{@{} l p{4.5cm} X @{}}
+\toprule
+\textbf{Metric Category} & \textbf{Target KPI} & \textbf{Evaluation Methodology / Rationale} \\
+\midrule
+ETA Precision &
+Mean Absolute Percentage Error (MAPE) $\le 8\%$ &
+Measured as $\frac{|\text{ETA}_{\text{predicted}} - T_{\text{actual}}|}{T_{\text{actual}}} \times 100\%$ across peak and off-peak urban corridors. \\
+\addlinespace
+Critical Hazard Avoidance &
+$0\%$ Critical Incidents &
+Absolute avoidance of unpassable barriers: zero hydro-lock occurrences (water accumulation $> 20\,\text{cm}$) and zero dead-end road obstruction traps. \\
+\addlinespace
+Real-World Time Efficiency &
+$15\% - 25\%$ Average Travel Time Savings &
+Benchmarked against traditional shortest-path or static speed-limit routing engines during peak congestion, severe weather, or high tide events. \\
+\addlinespace
+Engine Query Latency &
+$P_{95}\text{ Latency} < 200\,\text{ms}$ &
+Computational query latency per request to ensure real-time mobile client responsiveness. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Initial Computational Thinking (CT) Formulation}
+
+\subsubsection{Decomposition}
+The system follows the pipeline \textit{request $\to$ understand $\to$ route $\to$ retrieve/compute $\to$ reason $\to$ verify $\to$ respond}. We decompose it along two axes: functional modules, and the update frequency of the data each module consumes.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{System Module Decomposition and Interfaces}
+\vspace{2mm}
+\begin{tabularx}{\textwidth}{@{} p{2.2cm} X X p{2.2cm} @{}}
+\toprule
+\textbf{Module} & \textbf{Responsibility} & \textbf{Interface (input $\to$ output)} & \textbf{Related section} \\
+\midrule
+\textbf{M1 Request Parsing} & Validate query, map vehicle class to $H_{\text{safe}}$ & (origin, destination, $t_0$, vehicle) $\to$ structured query & Input/Output \\
+\addlinespace
+\textbf{M2 Base Graph} & Build $G=(V,E)$ from OSM (length, speed, road tags); join elevation $z(e)$ from a separate elevation source; compute basin mask $I_{\text{basin}}(e)$ & OSM + elevation data $\to$ immutable graph & Graph \& Routing \\
+\addlinespace
+\textbf{M3 Signal Delay} & Expected intersection delay per edge and time & (edge, $t$) $\to$ delay (s) & Signal Delay \\
+\addlinespace
+\textbf{M4 Hazard Ingestion} & Fetch gauge, radar and crowd reports asynchronously & external feeds $\to$ normalized observations & Multi-Source Data \\
+\addlinespace
+\textbf{M5 Flood Depth Estimation} & Compute $H_{\text{water}}(e,t)$ from observations, $z(e)$ and $I_{\text{basin}}(e)$; independent of vehicle type & observations + M2 edge attributes $\to$ $H_{\text{water}}(e,t)$ & Multi-Source Data \\
+\addlinespace
+\textbf{M6 Dynamic Override} & Delta overlay storing $H_{\text{water}}$ per edge with timestamp and TTL; consensus validation; decay & $H_{\text{water}}(e,t)$ + validated reports $\to$ overlay \{depth, timestamp, TTL\} & Multi-Source Data \\
+\addlinespace
+\textbf{M7 Cost Composition} & Clearance evaluation at request time: apply the $H_{\text{safe}}$ tier to the overlay depth; $W_{\text{eff}}(e,t) =$ travel time + signal delay + hazard penalty & M2, M3, M6 + $H_{\text{safe}}$ (from M1) $\to$ edge cost & Graph \& Routing \\
+\addlinespace
+\textbf{M8 Routing \& Verification} & Dijkstra/A* on $W_{\text{eff}}$ evaluated at the estimated arrival time at each edge; verify no edge exceeds $H_{\text{safe}}$ & $G$, $W_{\text{eff}}$, query $\to$ route or ``no safe route'' & Graph \& Routing \\
+\addlinespace
+\textbf{M9 Explanation \& Feedback} & Decompose total time into transit, signal, hazard; collect new reports & route $\to$ UI output, report $\to$ M4 & Interface \\
+\addlinespace
+\textbf{M10 Evaluation Harness} & Run scenarios, compute metrics & scenarios $\to$ results & Metrics \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Data flow.} M4 $\to$ M5 $\to$ M6 $\to$ M7 $\to$ M8 $\to$ M9. M1 feeds M7 ($H_{\text{safe}}$) and M8 (origin, destination, $t_0$); M2 feeds M5 ($z(e), I_{\text{basin}}(e)$), M7 and M8; M3 feeds M7; M9 returns new reports to M4; M10 observes all stages. Hazard state (M5, M6) is vehicle-independent: vehicle-specific decisions happen only in M7. M2, M3 and M4 can be built and tested independently against stub interfaces.
+
+\textbf{Time dependence.} In $W_{\text{eff}}(e,t)$, $t$ is the estimated arrival time at edge $e$ (departure time plus the travel time accumulated so far), not the departure time. Dijkstra/A* stay correct only if the cost satisfies the FIFO property (leaving later never gets you there earlier); this must be checked.
+
+\textbf{Mapping to the multi-source subsystem (section 3).} Ingestion = M4; depth estimation = M5; delta patching and eviction = M6; clearance evaluation = M7, performed at request time.
+
+\textbf{Layering by update frequency.}
+\begin{enumerate}
+\item \textbf{Static:} OSM graph; elevation from a separate source.
+\item \textbf{Slow-dynamic:} tide, signal cycles.
+\item \textbf{Fast-dynamic:} rainfall, crowd reports.
+\item \textbf{Per-request:} vehicle class ($H_{\text{safe}}$), departure time.
+\end{enumerate}
+Each layer is isolated so that a slow external feed cannot block pathfinding.
+
+\subsubsection{Pattern Recognition}
+\begin{table}[htbp]
+\centering
+\small
+\caption{Pattern Recognition in Urban Transit}
+\vspace{2mm}
+\begin{tabularx}{\textwidth}{@{} p{2.2cm} X X @{}}
+\toprule
+\textbf{Pattern} & \textbf{Observation (to be validated)} & \textbf{Used for} \\
+\midrule
+\textbf{P1 Tidal periodicity} & Water level follows regular daily cycles with higher peaks in some periods of the lunar month & Time-dependent $W(e,t)$; decay schedule; future departure-time prediction \\
+\addlinespace
+\textbf{P2 Spatial concentration} & Flooding concentrates on low-lying, canal-adjacent segments and recurs at the same places & Basin mask $I_{\text{basin}}$; prior risk per edge \\
+\addlinespace
+\textbf{P3 Rain--drainage interaction} & Surface flooding occurs when rainfall exceeds local drainage capacity; high tide may reduce drainage and make it worse (not yet modelled: $H_{\text{water}}$ adds the two terms) & Rainfall term in $H_{\text{water}}$; compound-event test cases; open question: $C_{\text{drain}}$ depending on tide \\
+\addlinespace
+\textbf{P4 Vehicle-dependent passability} & The same depth is passable for one vehicle class and risks engine damage for another & $H_{\text{safe}}$ tiers per vehicle class (see section 3.2) instead of blanket bans (TA: do not block every flooded road) \\
+\addlinespace
+\textbf{P5 Signal cycles} & Assumption: fixed-cycle reds along arterials accumulate delay that average-speed models hide & Signal delay term \\
+\addlinespace
+\textbf{P6 Map-data patterns} & OSM tags (highway, tunnel, layer, maxspeed) describe edges, but OSM has almost no elevation data and the map can lag reality & Edge attributes; separate elevation source; justification for the override layer \\
+\addlinespace
+\textbf{P7 Report patterns} & Assumption: real incidents produce spatially and temporally clustered reports; isolated reports are often noise & 2 reports / 50\,m / 5\,min consensus rule (design choice) \\
+\addlinespace
+\textbf{P8 Scoring criteria} & Safe travel time vs baseline routing; hazard-edge avoidance rate; ETA error & Metrics for M10 \\
+\addlinespace
+\textbf{P9 Known problem class} & Time-dependent shortest path with hard edge exclusion, on a graph that is updated incrementally & Choice of Dijkstra/A*, FIFO check, delta overlay instead of graph rebuild \\
+\addlinespace
+\textbf{P10 Standards} & OSM tagging conventions; tide-gauge warning levels; MAE/MAPE for ETA error & Edge attributes; hazard thresholds; metrics for M10 \\
+\bottomrule
+\end{tabularx}
+\end{table}

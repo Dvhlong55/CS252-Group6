@@ -1,14 +1,15 @@
 \subsection{Traffic Signal Delay Modeling}
+\label{sec:traffic-signal-delay}
 \vspace{1em}
 
-As highlighted in our problem statement, commercial routing APIs absorb intersection wait times into an averaged link speed. This velocity smoothing fails in Ho Chi Minh City, where encountering consecutive 60--90s red lights on arterial roads significantly deviates the ETA. To abstract and incorporate this discrete cyclic impedance into our Graph Pathfinding module, we evaluated two competing modeling directions:
+As highlighted in our problem statement, commercial routing APIs absorb intersection wait times into an averaged link speed. This velocity smoothing fails in Ho Chi Minh City, where encountering consecutive 60--90s red lights on arterial roads significantly deviates the ETA by 3--5 minutes. To abstract and incorporate this discrete cyclic impedance into our Graph Pathfinding module, we evaluated two competing modeling directions:
 
 \subsubsection{The Division (The Split)}
 To calculate the penalty of traffic lights at graph nodes (intersections), we split into sub-groups to research two distinct computational abstractions:
 
 \begin{itemize}
     \item \textbf{Track A: Deterministic Signal Phase and Timing (SPaT) Tracking:}\\
-    This approach models the exact real-time state of the traffic light. It requires pre-programming the cycle length ($C = \text{Red} + \text{Green} + \text{Yellow}$) and an absolute sync timestamp. When the routing algorithm expands a path to node $v$ at an estimated arrival time $t_a$, it calculates exactly which phase the light is in using modulo arithmetic: $\text{Phase} = t_a \pmod{C}$.
+    This approach models the exact real-time state of the traffic light. It requires pre-programming the cycle length ($C = \text{Red} + \text{Green} + \text{Yellow}$) and an absolute sync timestamp. When the routing algorithm expands a path to node $v$ at an arrival timestamp $t_a$, it calculates exactly which phase the light is in using modulo arithmetic: $\text{Phase} = (t_a - \phi_v) \pmod{C_v}$.
     
     \item \textbf{Track B: Stochastic Expected Delay Modeling (Probabilistic Queuing):}\\
     Instead of predicting the exact color of the light at the moment of arrival, this approach calculates the \textit{Expected Value} of the delay based on the intersection's Red-to-Green ratio and real-time congestion data, using a simplified queuing theory formula.
@@ -43,11 +44,11 @@ Based on our initial debate and the chaotic reality of Ho Chi Minh City's traffi
 
 Since this is `Planning to do', we have formulated the following mathematical abstraction to benchmark during the implementation phase:
 
-For the vast majority of the city's intersections, we will apply the Stochastic Expected Delay formula to calculate the node weight $W(v, t)$:
-\begin{equation*}
-W(v, t) = \frac{R^2}{2(R+G)} \times \text{CongestionFactor}(t)
-\end{equation*}
-\textit{(Where $R$ is the red light duration, $G$ is the green light duration, and the Congestion Factor acts as a multiplier representing queue clearance time).}
+For the vast majority of the city's intersections, we will apply the Stochastic Expected Delay formula to calculate the node weight $d_{\text{signal}}(v, t_0)$:
+\begin{equation}
+d_{\text{signal}}(v, t_0) = \frac{R_v^2}{2(R_v + G_v)} \times \text{CongestionFactor}(t_0)
+\end{equation}
+\textit{(Where $R_v$ is the red light duration, $G_v$ is the green light duration, and the Congestion Factor acts as a multiplier representing queue clearance time).}
 
 \vspace{1em}
 \textbf{The Hybrid Override:} Track A (Deterministic) will \textit{only} be selectively applied to a small whitelist of mega-intersections (e.g., Hang Xanh roundabout, Pham Van Dong - Phan Van Tri intersection) during off-peak hours, where cycles exceed 120 seconds and are strictly enforced by automated systems rather than manual policing. This hybrid approach guarantees robustness while optimizing ETA accuracy at the city's most notorious choke points.

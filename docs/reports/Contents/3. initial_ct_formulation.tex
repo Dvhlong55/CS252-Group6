@@ -8,6 +8,7 @@ The system follows the pipeline \textit{request $\to$ understand $\to$ route $\t
 \centering
 \small
 \caption{System Module Decomposition and Interfaces}
+\label{tab:modules}
 \vspace{2mm}
 \begin{tabularx}{\textwidth}{@{} p{2.2cm} X X p{2.2cm} @{}}
 \toprule
@@ -15,104 +16,121 @@ The system follows the pipeline \textit{request $\to$ understand $\to$ route $\t
 \midrule
 \textbf{M1 Request Parsing} & Validate user query, map vehicle profile to clearance threshold $H_{\text{safe}}$ & (origin, destination, $t_0$, vehicle class) $\to$ structured query & Section 2 (Input/Output) \\
 \addlinespace
-\textbf{M2 Base Graph} & Construct immutable graph $G=(V,E)$ from OSM; join digital elevation $z(e) = \min_{x \in e} z(x)$; compute basin mask $I_{\text{basin}}(e)$ & OSM + topographical DEM $\to$ immutable base graph & Section 4.2 (Routing Engine) \\
+\textbf{M2 Base Graph} & Build immutable $G=(V,E)$ from OSM; join $z(e)$ from a public digital elevation model (lowest value along the edge geometry); compute basin mask $I_{\text{basin}}(e)$ & OSM + public DEM $\to$ immutable base graph & Section~\ref{sec:bao-routing} (Routing Engine) \\
 \addlinespace
-\textbf{M3 Signal Delay} & Calculate expected intersection wait time per signalized junction via stochastic queuing & (node, $t_0$) $\to$ $d_{\text{signal}}(v, t_0)$ & Section 4.1 (Signal Delay) \\
+\textbf{M3 Signal Delay} & Compute expected wait per signalised junction (Track S-B expected delay, Eq.~\eqref{eq:signal-delay}) & (node, $t_0$) $\to$ $d_{\text{signal}}(v, t_0)$ & Section~\ref{sec:traffic-signal-delay} (Signal Delay) \\
 \addlinespace
-\textbf{M4 Hazard Ingestion} & Asynchronously ingest live tidal gauge telemetry, precipitation streams, and crowd incident flags & external sensor feeds $\to$ normalized observations & Section 4.3 (Multi-Source Data) \\
+\textbf{M4 Hazard Ingestion} & Asynchronously ingest tide-gauge telemetry, rainfall streams, and crowd reports sent directly from the client app & external feeds + client reports $\to$ normalised observations & Section~\ref{sec:multi-source-override} (Multi-Source Data) \\
 \addlinespace
-\textbf{M5 Flood Depth Estimation} & Compute physical inundation depth $H_{\text{water}}(e,t_0)$ from gauge levels, $z(e)$, and basin mask & observations + M2 edge topology $\to$ $H_{\text{water}}(e,t_0)$ & Section 4.3 (Multi-Source Data) \\
+\textbf{M5 Flood Depth Estimation} & Compute water depth $H_{\text{water}}(e,t_0)$ from gauge levels, $z(e)$, basin mask, and rain ponding & observations + M2 edge attributes $\to$ $H_{\text{water}}(e,t_0)$ & Section~\ref{sec:multi-source-override} (Multi-Source Data) \\
 \addlinespace
-\textbf{M6 Dynamic Override} & Ephemeral delta overlay storing $H_{\text{water}}$ per edge with timestamp, TTL, and progressive decay & $H_{\text{water}}(e,t_0)$ + consensus alerts $\to$ overlay hash map & Section 4.3 (Multi-Source Data) \\
+\textbf{M6 Dynamic Override} & Ephemeral delta overlay storing $H_{\text{water}}$ per edge with timestamp, TTL, and progressive decay & $H_{\text{water}}(e,t_0)$ + consensus alerts $\to$ overlay hash map & Section~\ref{sec:multi-source-override} (Multi-Source Data) \\
 \addlinespace
-\textbf{M7 Cost Composition} & Clearance evaluation at query time: evaluate clearance tier and compose unified scalar cost $W_{\text{eff}}$ & M2, M3, M6 + $H_{\text{safe}}$ (from M1) $\to$ edge cost $W_{\text{eff}}$ & Section 4.2 \& 4.3 \\
+\textbf{M7 Clearance \& Cost Composition} & At query time, evaluate the clearance tier (Eq.~\eqref{eq:tiers}) and compose the scalar cost $W_{\text{eff}}$ (Eq.~\eqref{eq:weff}) & M2, M3, M6 + $H_{\text{safe}}$ (from M1) $\to$ edge cost $W_{\text{eff}}$ & Sections~\ref{sec:bao-routing} \& \ref{sec:multi-source-override} \\
 \addlinespace
-\textbf{M8 Routing \& Verification} & Execute pathfinding (Dijkstra/A*) over $W_{\text{eff}}$ snapshot at $t_0$; verify complete avoidance of edges $> H_{\text{safe}}$ & $G$, $W_{\text{eff}}$, query $\to$ optimal route & Section 4.2 (Routing Engine) \\
+\textbf{M8 Routing \& Verification} & Search (Dijkstra/A*) over the $W_{\text{eff}}$ snapshot at $t_0$; verify that no edge with $H_{\text{water}} > H_{\text{safe}}$ is used & $G$, $W_{\text{eff}}$, query $\to$ route or NO\_SAFE\_ROUTE & Section~\ref{sec:bao-routing} (Routing Engine) \\
 \addlinespace
-\textbf{M9 Explanation \& Decomposition} & Granularly decompose total ETA into driving transit, signal delay, and environmental hazard penalty & computed route $\to$ 3-component breakdown & Section 2 (Output) \\
+\textbf{M9 Explanation \& Decomposition} & Decompose the total ETA into driving time, signal delay, and hazard penalty & computed route $\to$ 3-component breakdown & Section 2 (Output) \\
 \addlinespace
-\textbf{M10 Evaluation Harness} & Execute simulation scenarios across peak/flood conditions and benchmark performance KPIs & benchmark scenarios $\to$ metrics evaluation & Section 2 (Metrics) \\
+\textbf{M10 Evaluation Harness} & Run scenarios across peak/flood conditions and benchmark the design-target KPIs & benchmark scenarios $\to$ metrics evaluation & Section 2 (Metrics) \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\textbf{Data Flow.} $\text{M4} \to \text{M5} \to \text{M6} \to \text{M7} \to \text{M8} \to \text{M9}$. M1 feeds M7 ($H_{\text{safe}}$) and M8 (origin, destination, $t_0$); M2 feeds M5 ($z(e), I_{\text{basin}}(e)$), M7, and M8; M3 feeds M7; M9 returns new verified reports to M4; M10 benchmarks all stages. Hazard states (M5, M6) are vehicle-independent: vehicle-specific safety pruning and drag scaling occur exclusively in M7. M2, M3, and M4 can be engineered and tested independently against stub interfaces.
+Table~\ref{tab:modules} gives the first axis (functional modules along the pipeline); the second groups their input data into four update-frequency layers (below), giving a grid of pipeline modules $\times$ data layers.
 
-\textbf{Snapshot Architecture and FIFO Compliance.} In the initial milestone, environmental conditions are resolved at the scheduled departure timestamp $t_0$ (Snapshot-based evaluation). Because edge weights $W_{\text{eff}}(e, t_0)$ remain static and non-negative during a single query, the First-In-First-Out (FIFO) condition is satisfied trivially, guaranteeing that both standard library Dijkstra (Track A) and custom A* (Track B) produce globally optimal paths without node re-opening. In-transit arrival-time updates represent a planned extension explored in Track B.
+\textbf{Data Flow.} $\text{M4} \to \text{M5} \to \text{M6} \to \text{M7} \to \text{M8} \to \text{M9}$. M1 feeds M7 ($H_{\text{safe}}$) and M8 (origin, destination, $t_0$); M2 feeds M5 ($z(e), I_{\text{basin}}(e)$), M7, and M8; M3 feeds M7. Crowd reports enter M4 directly from the client app; M9 only explains the returned route. M10 benchmarks all stages.
 
-\textbf{Mapping to Subsystems.} Telemetry ingestion = M4; depth calculation = M5; ephemeral delta overlay and decay = M6; clearance evaluation and cost composition = M7, evaluated at query runtime.
+\textbf{What Decomposition Solved.} The hard part is that a hazard depends on both the city state and the vehicle: the same water depth stops a scooter but only slows an SUV. Decomposition separates the two. Water depth (M5, M6) is vehicle-independent and is computed once per update, while clearance (M7) is applied per request, so one overlay serves every user. Layering by update frequency keeps slow external feeds from blocking queries (Section~\ref{sec:multi-source-override}), and stub interfaces let M2, M3, and M4 be built and tested in parallel by the sub-groups of Sections~\ref{sec:traffic-signal-delay}--\ref{sec:multi-source-override}.
+
+\textbf{Snapshot Architecture and FIFO Compliance.} In this milestone, conditions are resolved at the departure time $t_0$ (snapshot evaluation). Because edge weights $W_{\text{eff}}(e, t_0)$ remain static and non-negative during a single query, the First-In-First-Out (FIFO) condition is satisfied trivially, guaranteeing that both library Dijkstra (Track R-A) and custom A* (Track R-B) produce globally optimal paths without node re-opening. In-transit arrival-time updates (time-dependent search) are a planned extension (Sections~\ref{sec:traffic-signal-delay} and~\ref{sec:bao-routing}); deterministic signal-phase tracking (Track S-A) depends on it.
+
+\textbf{Mapping to Subsystems.} The four phases of Section~\ref{sec:multi-source-override} map one-to-one onto modules: Non-blocking Telemetry Ingestion = M4; Physical Flood Depth Estimation = M5; In-Memory Delta Overlay \& Decay = M6; Vehicle Clearance Evaluation = M7 (Clearance \& Cost Composition), evaluated at query time.
 
 \textbf{Layering by Update Frequency.}
 \begin{enumerate}
-\item \textbf{Static Layer:} OSM road network topology and digital elevation model ($z(e)$).
-\item \textbf{Slow-Dynamic Layer:} Semi-diurnal tidal cycles and baseline signal cycle allocations.
-\item \textbf{Fast-Dynamic Layer:} Real-time precipitation volume and verified crowdsourced hazard alerts.
-\item \textbf{Per-Request Layer:} Commuter vehicle clearance profile ($H_{\text{safe}}$) and scheduled departure timestamp ($t_0$).
+\item \textbf{Static Layer:} OSM road network topology and edge-level elevation $z(e)$ from the public DEM.
+\item \textbf{Slow-Dynamic Layer:} Tide forecast curve (semi-diurnal cycles) and baseline signal cycle allocations.
+\item \textbf{Fast-Dynamic Layer:} Live gauge readings, rainfall rate, and verified crowd hazard reports.
+\item \textbf{Per-Request Layer:} Vehicle clearance profile ($H_{\text{safe}}$) and scheduled departure time ($t_0$).
 \end{enumerate}
-Each architectural layer is isolated so that a slow external telemetry fetch cannot block query pathfinding.
+Each layer is isolated so that a slow external telemetry fetch cannot block query pathfinding.
 
 \subsection{Pattern Recognition}
 \begin{table}[H]
 \centering
 \small
-\caption{Pattern Recognition in Urban Transit}
+\caption{Pattern Recognition in Urban Transit (P8 and P10 are scoring criteria and standards, not data patterns)}
+\label{tab:patterns}
 \vspace{2mm}
 \begin{tabularx}{\textwidth}{@{} p{2.2cm} X X @{}}
 \toprule
-\textbf{Pattern} & \textbf{Observation / Ground Truth} & \textbf{Algorithmic Application} \\
+\textbf{Pattern} & \textbf{Observation / Ground Truth} & \textbf{Algorithmic Application ($\to$ decision driven)} \\
 \midrule
-\textbf{P1 Tidal Periodicity} & Water levels follow regular semi-diurnal lunar cycles with predictable morning/evening peaks & Time-dependent snapshot calibration; exponential decay scheduling \\
+\textbf{P1 Tidal Periodicity} & Water levels follow regular semi-diurnal lunar cycles with predictable morning/evening peaks & Time-dependent $H_{\text{tide}}(t_0)$ from the tide forecast; Safety Hold at alarm levels \\
 \addlinespace
-\textbf{P2 Spatial Concentration} & Inundation concentrates on low-lying, canal-adjacent corridors (e.g., District 7, Thanh Da) & Basin mask $I_{\text{basin}}(e)$; prioritized risk evaluation per edge \\
+\textbf{P2 Spatial Concentration} & Inundation concentrates on low-lying, canal-adjacent corridors (e.g., District 7, Thanh Da) & Basin mask $I_{\text{basin}}(e)$; prioritised risk evaluation per edge $\to$ Section~\ref{sec:multi-source-override} \\
 \addlinespace
-\textbf{P3 Rain--Drainage Interaction} & Surface water accumulates when rainfall rate exceeds local drainage capacity $C_{\text{drain}}(e)$ & Rainfall term in $H_{\text{water}}$; localized drainage threshold subtraction \\
+\textbf{P3 Rain--Drainage Interaction} & Surface ponding forms when the rainfall rate exceeds local drainage capacity $C_{\text{drain}}(e)$ & Ponding depth $P_{\text{rain}}(e,t_0) = \max(0, (r - C_{\text{drain}})\Delta t)$ [m] added to $H_{\text{water}}$ \\
 \addlinespace
-\textbf{P4 Vehicle Clearance Tiers} & A given flood depth is passable for high-clearance vehicles but fatal to low-intake scooters & Four standardized $H_{\text{safe}}$ clearance tiers (Section~\ref{sec:multi-source-override}) replacing blanket bans \\
+\textbf{P4 Vehicle Clearance Tiers} & A given flood depth is passable for high-clearance vehicles but stalls low-intake scooters & Four $H_{\text{safe}}$ vehicle classes and three clearance tiers instead of a blanket ban $\to$ Section~\ref{sec:multi-source-override} \\
 \addlinespace
-\textbf{P5 Stochastic Signal Delays} & Arterial signals create discrete waiting delays; manual police overrides disrupt exact cycle clocks & Stochastic expected queuing delay formula (Section~\ref{sec:traffic-signal-delay}) \\
+\textbf{P5 Stochastic Signal Delays} & Arterial signals create discrete waiting delays; manual police overrides disrupt exact cycle clocks & Expected-delay formula (Track S-B) $\to$ Section~\ref{sec:traffic-signal-delay} \\
 \addlinespace
-\textbf{P6 Topographical Road Tags} & OSM provides road topology but lacks high-precision elevation & Edge-level digital elevation $z(e) = \min_{x \in e} z(x)$ from municipal topo-surveys \\
+\textbf{P6 Topographical Road Tags} & OSM provides road topology but lacks elevation & Edge-level $z(e) = \min_{x \in e} z(x)$, sampled along the geometry from a public DEM (refined with municipal survey points where available) \\
 \addlinespace
-\textbf{P7 Crowdsource Consensus} & Legitimate incidents produce spatio-temporally clustered commuter reports; single reports are often noise & Spatial-temporal consensus rule (2 reports within 50\,m and 5\,min) \\
+\textbf{P7 Crowdsource Consensus} & Legitimate incidents produce spatio-temporally clustered reports; single reports are often noise, and report-driven depth fades as water recedes & Consensus rule (2 reports within 50\,m and 5\,min; our design parameter); exponential decay and TTL of overlay entries $\to$ Section~\ref{sec:multi-source-override} \\
 \addlinespace
-\textbf{P8 Scoring Criteria} & Navigation requires balancing clear travel time, hazard avoidance, and query speed & Metrics for M10: MAPE $\le 8\%$, 0\% critical hazard encounters \\
+\textbf{P8 Scoring Criteria} & Navigation requires balancing travel time, hazard avoidance, and query speed & Design targets for M10: MAPE $\le 8\%$, 0\% critical hazard encounters \\
 \addlinespace
-\textbf{P9 Search Problem Class} & Shortest-path routing with vehicle-specific barrier pruning on an incrementally updated graph & Dijkstra and Consistent A* with $\mathcal{O}(1)$ delta overlay lookup \\
+\textbf{P9 Search Problem Class} & Shortest-path routing with vehicle-specific pruning on an incrementally updated graph & Dijkstra (Track R-A) and consistent A* (Track R-B) with expected $\mathcal{O}(1)$ overlay lookup $\to$ Section~\ref{sec:bao-routing} \\
 \addlinespace
-\textbf{P10 Standardized Benchmarks} & OSM tagging conventions; hydro-meteorological warning levels; standard MAE/MAPE & Standardized edge attribute schema and validation metrics \\
+\textbf{P10 Standardized Benchmarks} & OSM tagging conventions; hydro-meteorological warning levels; standard MAE/MAPE & Standardised edge attribute schema and validation metrics \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 \subsection{Abstraction}
-The complex urban transportation network is mathematically abstracted into a directed multigraph $G = (V, E, W(t_0))$:
+The urban road network is abstracted into a directed multigraph $G = (V, E, W(t_0))$:
 \begin{itemize}
-    \item \textbf{Vertices ($V$):} Represent topological road junctions and signalized intersections, characterized by coordinates and stochastic expected intersection delay functions:
+    \item \textbf{Vertices ($V$):} Road junctions and signalised intersections, characterised by coordinates and an expected intersection delay (Track S-B):
     \begin{equation}
         d_{\text{signal}}(v, t_0) = \frac{R_v^2}{2(R_v + G_v)} \times \text{CongestionFactor}(t_0)
+        \label{eq:signal-delay}
     \end{equation}
-    (with deterministic cycle phase tracking $\theta(v, t_a) = (t_a - \phi_v) \pmod{C_v}$ reserved for the planned arrival-time extension on whitelisted intersections).
-    
-    \item \textbf{Edges ($E$):} Represent directional roadway segments $e = (u, v, k)$ parameterized by immutable topological properties (segment length $L_e$, speed limit $v_{\text{base}}$, lowest digital elevation $z(e)$, basin indicator $I_{\text{basin}}(e)$) and dynamic environmental water depth ($H_{\text{water}}(e, t_0)$).
-    
-    \item \textbf{Unified Cost Abstraction ($W_{\text{eff}}$):} Dynamic environmental hazards and signal delays are projected into a unified scalar travel time (seconds):
+    where $C_v = R_v + G_v$ is the cycle length, amber is counted in the effective red $R_v$, and the multiplier $\text{CongestionFactor}(t_0) \ge 1$ is dimensionless. Phase tracking $\theta(v, t_a) = (t_a - \phi_v) \pmod{C_v}$ (Track S-A) needs the arrival time $t_a$: a planned extension (Section~\ref{sec:traffic-signal-delay}).
+
+    \item \textbf{Edges ($E$):} Directed segments $e = (u, v, k)$ with immutable $L_e$, $v_{\text{base}}$, $z(e)$, $I_{\text{basin}}(e)$ and dynamic water depth $H_{\text{water}}(e, t_0)$.
+
+    \item \textbf{Unified Cost Abstraction ($W_{\text{eff}}$):} Hazards and signal delays become one scalar travel time (s):
     \begin{equation}
         W_{\text{eff}}(e, t_0, H_{\text{safe}}) = W_{\text{base}}(e) + d_{\text{signal}}(\text{head}(e), t_0) + \Delta W_{\text{hazard}}(e, t_0, H_{\text{safe}})
+        \label{eq:weff}
     \end{equation}
 \end{itemize}
-The environmental hazard impedance term $\Delta W_{\text{hazard}}$ is evaluated across three operational tiers:
+$\Delta W_{\text{hazard}}$ has three tiers ($H_{\text{safe}}$ values are design assumptions, to be validated against manufacturer wading depths and field reports):
 \begin{equation}
     \Delta W_{\text{hazard}} = \begin{cases}
     +\infty, & \text{if } H_{\text{water}} > H_{\text{safe}} \quad \text{(Tier 3: Pruned)}, \\[4pt]
     W_{\text{base}}(e) \times 2.0 \left(\frac{H_{\text{water}} - 0.05}{H_{\text{safe}} - 0.05}\right), & \text{if } 0.05\,\text{m} \le H_{\text{water}} \le H_{\text{safe}} \quad \text{(Tier 2: Drag)}, \\[4pt]
     0, & \text{if } H_{\text{water}} < 0.05\,\text{m} \quad \text{(Tier 1: Baseline)}.
     \end{cases}
+    \label{eq:tiers}
 \end{equation}
 
+\textbf{Kept:} edge length, speed limit, lowest elevation, basin flag, water depth, junction delay: the quantities that change a pre-trip travel time or a pass/prune decision. \textbf{Dropped:} lane geometry and vehicle dynamics (absorbed into $v_{\text{base}}$ and CongestionFactor); exact signal phase (needs $t_a$; Track S-A); flow velocity and road-surface condition (no public city-scale data; depth alone decides pass/prune).
+
 \subsection{Algorithm Design}
-The computational pathfinding engine is structured around heuristic search with dynamic safety constraints:
-\begin{itemize}
-    \item \textbf{Snapshot Graph Pathfinding:} Evaluates edge weights at scheduled departure timestamp $t_0$. Road segments submerged beyond vehicle clearance ($H_{\text{water}} > H_{\text{safe}}$) evaluate to $W_{\text{eff}} = +\infty$ and are pruned from search expansion, guaranteeing zero returned paths traversing edges with estimated $H_{\text{water}} > H_{\text{safe}}$.
-    \item \textbf{Optimality Guarantee:} Because edge weights remain non-negative constants during query execution, the FIFO property holds strictly, guaranteeing that Dijkstra and consistent $A^*$ find the exact optimal route without requiring node re-opening.
-    \item \textbf{Dynamic In-Memory Delta Overlay:} Transient environmental hazards (tides, rainfall, incident reports) are overlaid dynamically via an $\mathcal{O}(1)$ concurrent hash map lookup during edge relaxation, maintaining sub-millisecond weight lookups while preserving base graph immutability.
-\end{itemize}
+Each request is processed against a snapshot of the graph state at $t_0$:
+\begin{enumerate}[itemsep=0pt]
+    \item \textbf{Validate (M1).} Parse origin, destination, $t_0$, and vehicle class, and map the class to $H_{\text{safe}}$. If the class is missing, ask the user; if an endpoint lies outside the service area, return a validation error.
+    \item \textbf{Freeze the snapshot.} Read one M6 overlay version per query (no mid-search changes); record each feed's age.
+    \item \textbf{Compose costs (M7).} For each relaxed edge, compute $W_{\text{eff}}$ by Eq.~\eqref{eq:weff} with $\Delta W_{\text{hazard}}$ from Eq.~\eqref{eq:tiers}, with an expected $\mathcal{O}(1)$ overlay read per lookup. Tier 3 edges ($W_{\text{eff}} = +\infty$) are never expanded; an edge with missing $z(e)$ is flagged, not assumed dry.
+    \item \textbf{Search (M8).} Run Dijkstra (Track R-A) or consistent A* (Track R-B); fixed non-negative weights make the result optimal.
+    \item \textbf{No path.} If the destination is unreachable, return NO\_SAFE\_ROUTE with the pruned edges that block the trip.
+    \item \textbf{Verify (M8).} Recompute the route cost independently from the snapshot and check that no edge has estimated $H_{\text{water}} > H_{\text{safe}}$; on a mismatch, return an error instead of the route.
+    \item \textbf{Explain (M9).} Split the ETA into driving time, signal delay, and hazard penalty. Up to two alternative routes are planned; the method is decided in the next milestone (Section~\ref{sec:bao-routing}).
+    \item \textbf{Status.} Return OK, or DEGRADED\_DATA if a feed recorded in step~2 was stale (e.g., forecast tide used because the live gauge is down) or a flagged edge lies on the route.
+\end{enumerate}
+
+\textbf{Role of AI (planned, non-core).} An optional language model may parse free-text commuter reports into structured hazard tokens \{location, type, depth category\} that feed M4. It never computes routes or costs: pathfinding and cost composition (M7, M8) stay deterministic and testable, so routes cannot be hallucinated or miscalculated. Its output passes the same consensus filter as every other report.

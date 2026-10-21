@@ -1,0 +1,118 @@
+\section{Initial Computational Thinking (CT) Formulation}
+\label{sec:initial-ct-formulation}
+
+\subsection{Decomposition}
+The system follows the pipeline \textit{request $\to$ understand $\to$ route $\to$ retrieve/compute $\to$ reason $\to$ verify $\to$ respond}. We decompose it along two axes: functional modules, and the update frequency of the data each module consumes.
+
+\begin{table}[H]
+\centering
+\small
+\caption{System Module Decomposition and Interfaces}
+\vspace{2mm}
+\begin{tabularx}{\textwidth}{@{} p{2.2cm} X X p{2.2cm} @{}}
+\toprule
+\textbf{Module} & \textbf{Responsibility} & \textbf{Interface (input $\to$ output)} & \textbf{Related section} \\
+\midrule
+\textbf{M1 Request Parsing} & Validate user query, map vehicle profile to clearance threshold $H_{\text{safe}}$ & (origin, destination, $t_0$, vehicle class) $\to$ structured query & Section 2 (Input/Output) \\
+\addlinespace
+\textbf{M2 Base Graph} & Construct immutable graph $G=(V,E)$ from OSM; join digital elevation $z(e) = \min_{x \in e} z(x)$; compute basin mask $I_{\text{basin}}(e)$ & OSM + topographical DEM $\to$ immutable base graph & Section 4.2 (Routing Engine) \\
+\addlinespace
+\textbf{M3 Signal Delay} & Calculate expected intersection wait time per signalized junction via stochastic queuing & (node, $t_0$) $\to$ $d_{\text{signal}}(v, t_0)$ & Section 4.1 (Signal Delay) \\
+\addlinespace
+\textbf{M4 Hazard Ingestion} & Asynchronously ingest live tidal gauge telemetry, precipitation streams, and crowd incident flags & external sensor feeds $\to$ normalized observations & Section 4.3 (Multi-Source Data) \\
+\addlinespace
+\textbf{M5 Flood Depth Estimation} & Compute physical inundation depth $H_{\text{water}}(e,t_0)$ from gauge levels, $z(e)$, and basin mask & observations + M2 edge topology $\to$ $H_{\text{water}}(e,t_0)$ & Section 4.3 (Multi-Source Data) \\
+\addlinespace
+\textbf{M6 Dynamic Override} & Ephemeral delta overlay storing $H_{\text{water}}$ per edge with timestamp, TTL, and progressive decay & $H_{\text{water}}(e,t_0)$ + consensus alerts $\to$ overlay hash map & Section 4.3 (Multi-Source Data) \\
+\addlinespace
+\textbf{M7 Cost Composition} & Clearance evaluation at query time: evaluate clearance tier and compose unified scalar cost $W_{\text{eff}}$ & M2, M3, M6 + $H_{\text{safe}}$ (from M1) $\to$ edge cost $W_{\text{eff}}$ & Section 4.2 \& 4.3 \\
+\addlinespace
+\textbf{M8 Routing \& Verification} & Execute pathfinding (Dijkstra/A*) over $W_{\text{eff}}$ snapshot at $t_0$; verify complete avoidance of edges $> H_{\text{safe}}$ & $G$, $W_{\text{eff}}$, query $\to$ optimal route & Section 4.2 (Routing Engine) \\
+\addlinespace
+\textbf{M9 Explanation \& Decomposition} & Granularly decompose total ETA into driving transit, signal delay, and environmental hazard penalty & computed route $\to$ 3-component breakdown & Section 2 (Output) \\
+\addlinespace
+\textbf{M10 Evaluation Harness} & Execute simulation scenarios across peak/flood conditions and benchmark performance KPIs & benchmark scenarios $\to$ metrics evaluation & Section 2 (Metrics) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Data Flow.} $\text{M4} \to \text{M5} \to \text{M6} \to \text{M7} \to \text{M8} \to \text{M9}$. M1 feeds M7 ($H_{\text{safe}}$) and M8 (origin, destination, $t_0$); M2 feeds M5 ($z(e), I_{\text{basin}}(e)$), M7, and M8; M3 feeds M7; M9 returns new verified reports to M4; M10 benchmarks all stages. Hazard states (M5, M6) are vehicle-independent: vehicle-specific safety pruning and drag scaling occur exclusively in M7. M2, M3, and M4 can be engineered and tested independently against stub interfaces.
+
+\textbf{Snapshot Architecture and FIFO Compliance.} In the initial milestone, environmental conditions are resolved at the scheduled departure timestamp $t_0$ (Snapshot-based evaluation). Because edge weights $W_{\text{eff}}(e, t_0)$ remain static and non-negative during a single query, the First-In-First-Out (FIFO) condition is satisfied trivially, guaranteeing that both standard library Dijkstra (Track A) and custom A* (Track B) produce globally optimal paths without node re-opening. In-transit arrival-time updates represent a planned extension explored in Track B.
+
+\textbf{Mapping to Subsystems.} Telemetry ingestion = M4; depth calculation = M5; ephemeral delta overlay and decay = M6; clearance evaluation and cost composition = M7, evaluated at query runtime.
+
+\textbf{Layering by Update Frequency.}
+\begin{enumerate}
+\item \textbf{Static Layer:} OSM road network topology and digital elevation model ($z(e)$).
+\item \textbf{Slow-Dynamic Layer:} Semi-diurnal tidal cycles and baseline signal cycle allocations.
+\item \textbf{Fast-Dynamic Layer:} Real-time precipitation volume and verified crowdsourced hazard alerts.
+\item \textbf{Per-Request Layer:} Commuter vehicle clearance profile ($H_{\text{safe}}$) and scheduled departure timestamp ($t_0$).
+\end{enumerate}
+Each architectural layer is isolated so that a slow external telemetry fetch cannot block query pathfinding.
+
+\subsection{Pattern Recognition}
+\begin{table}[H]
+\centering
+\small
+\caption{Pattern Recognition in Urban Transit}
+\vspace{2mm}
+\begin{tabularx}{\textwidth}{@{} p{2.2cm} X X @{}}
+\toprule
+\textbf{Pattern} & \textbf{Observation / Ground Truth} & \textbf{Algorithmic Application} \\
+\midrule
+\textbf{P1 Tidal Periodicity} & Water levels follow regular semi-diurnal lunar cycles with predictable morning/evening peaks & Time-dependent snapshot calibration; exponential decay scheduling \\
+\addlinespace
+\textbf{P2 Spatial Concentration} & Inundation concentrates on low-lying, canal-adjacent corridors (e.g., District 7, Thanh Da) & Basin mask $I_{\text{basin}}(e)$; prioritized risk evaluation per edge \\
+\addlinespace
+\textbf{P3 Rain--Drainage Interaction} & Surface water accumulates when rainfall rate exceeds local drainage capacity $C_{\text{drain}}(e)$ & Rainfall term in $H_{\text{water}}$; localized drainage threshold subtraction \\
+\addlinespace
+\textbf{P4 Vehicle Clearance Tiers} & A given flood depth is passable for high-clearance vehicles but fatal to low-intake scooters & Four standardized $H_{\text{safe}}$ clearance tiers (Section~\ref{sec:multi-source-override}) replacing blanket bans \\
+\addlinespace
+\textbf{P5 Stochastic Signal Delays} & Arterial signals create discrete waiting delays; manual police overrides disrupt exact cycle clocks & Stochastic expected queuing delay formula (Section~\ref{sec:traffic-signal-delay}) \\
+\addlinespace
+\textbf{P6 Topographical Road Tags} & OSM provides road topology but lacks high-precision elevation & Edge-level digital elevation $z(e) = \min_{x \in e} z(x)$ from municipal topo-surveys \\
+\addlinespace
+\textbf{P7 Crowdsource Consensus} & Legitimate incidents produce spatio-temporally clustered commuter reports; single reports are often noise & Spatial-temporal consensus rule (2 reports within 50\,m and 5\,min) \\
+\addlinespace
+\textbf{P8 Scoring Criteria} & Navigation requires balancing clear travel time, hazard avoidance, and query speed & Metrics for M10: MAPE $\le 8\%$, 0\% critical hazard encounters \\
+\addlinespace
+\textbf{P9 Search Problem Class} & Shortest-path routing with vehicle-specific barrier pruning on an incrementally updated graph & Dijkstra and Consistent A* with $\mathcal{O}(1)$ delta overlay lookup \\
+\addlinespace
+\textbf{P10 Standardized Benchmarks} & OSM tagging conventions; hydro-meteorological warning levels; standard MAE/MAPE & Standardized edge attribute schema and validation metrics \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Abstraction}
+The complex urban transportation network is mathematically abstracted into a directed multigraph $G = (V, E, W(t_0))$:
+\begin{itemize}
+    \item \textbf{Vertices ($V$):} Represent topological road junctions and signalized intersections, characterized by coordinates and stochastic expected intersection delay functions:
+    \begin{equation}
+        d_{\text{signal}}(v, t_0) = \frac{R_v^2}{2(R_v + G_v)} \times \text{CongestionFactor}(t_0)
+    \end{equation}
+    (with deterministic cycle phase tracking $\theta(v, t_a) = (t_a - \phi_v) \pmod{C_v}$ reserved for the planned arrival-time extension on whitelisted intersections).
+    
+    \item \textbf{Edges ($E$):} Represent directional roadway segments $e = (u, v, k)$ parameterized by immutable topological properties (segment length $L_e$, speed limit $v_{\text{base}}$, lowest digital elevation $z(e)$, basin indicator $I_{\text{basin}}(e)$) and dynamic environmental water depth ($H_{\text{water}}(e, t_0)$).
+    
+    \item \textbf{Unified Cost Abstraction ($W_{\text{eff}}$):} Dynamic environmental hazards and signal delays are projected into a unified scalar travel time (seconds):
+    \begin{equation}
+        W_{\text{eff}}(e, t_0, H_{\text{safe}}) = W_{\text{base}}(e) + d_{\text{signal}}(\text{head}(e), t_0) + \Delta W_{\text{hazard}}(e, t_0, H_{\text{safe}})
+    \end{equation}
+\end{itemize}
+The environmental hazard impedance term $\Delta W_{\text{hazard}}$ is evaluated across three operational tiers:
+\begin{equation}
+    \Delta W_{\text{hazard}} = \begin{cases}
+    +\infty, & \text{if } H_{\text{water}} > H_{\text{safe}} \quad \text{(Tier 3: Pruned)}, \\[4pt]
+    W_{\text{base}}(e) \times 2.0 \left(\frac{H_{\text{water}} - 0.05}{H_{\text{safe}} - 0.05}\right), & \text{if } 0.05\,\text{m} \le H_{\text{water}} \le H_{\text{safe}} \quad \text{(Tier 2: Drag)}, \\[4pt]
+    0, & \text{if } H_{\text{water}} < 0.05\,\text{m} \quad \text{(Tier 1: Baseline)}.
+    \end{cases}
+\end{equation}
+
+\subsection{Algorithm Design}
+The computational pathfinding engine is structured around heuristic search with dynamic safety constraints:
+\begin{itemize}
+    \item \textbf{Snapshot Graph Pathfinding:} Evaluates edge weights at scheduled departure timestamp $t_0$. Road segments submerged beyond vehicle clearance ($H_{\text{water}} > H_{\text{safe}}$) evaluate to $W_{\text{eff}} = +\infty$ and are pruned from search expansion, guaranteeing zero returned paths traversing edges with estimated $H_{\text{water}} > H_{\text{safe}}$.
+    \item \textbf{Optimality Guarantee:} Because edge weights remain non-negative constants during query execution, the FIFO property holds strictly, guaranteeing that Dijkstra and consistent $A^*$ find the exact optimal route without requiring node re-opening.
+    \item \textbf{Dynamic In-Memory Delta Overlay:} Transient environmental hazards (tides, rainfall, incident reports) are overlaid dynamically via an $\mathcal{O}(1)$ concurrent hash map lookup during edge relaxation, maintaining sub-millisecond weight lookups while preserving base graph immutability.
+\end{itemize}

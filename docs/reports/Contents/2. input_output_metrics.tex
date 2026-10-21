@@ -1,0 +1,94 @@
+\section{Input, Output, Non-goals, and Metrics}
+
+\subsection{Input}
+
+\subsubsection{User Query Parameters (Runtime Request)}
+\begin{itemize}[leftmargin=*]
+\item \textbf{Origin ($A$) \& Destination ($B$):} Precise geographical coordinates (Latitude, Longitude) or geocoded urban addresses.
+\item \textbf{Departure Timestamp ($t_0$):} Scheduled departure time used to evaluate environmental snapshot conditions (tidal level and traffic congestion).
+\item \textbf{Vehicle Clearance Profile ($H_{\text{safe}}$):} Standardized into four operational commuter classes:
+\begin{enumerate}
+    \item \textit{Low-Clearance Automatic Scooters:} $H_{\text{safe}} = 0.20\,\text{m}$ ($20\,\text{cm}$).
+    \item \textit{Sedans \& Compact Passenger Cars:} $H_{\text{safe}} = 0.25\,\text{m}$ ($25\,\text{cm}$).
+    \item \textit{Manual Motorbikes:} $H_{\text{safe}} = 0.30\,\text{m}$ ($30\,\text{cm}$).
+    \item \textit{High-Clearance SUVs \& Light Commercial Vans:} $H_{\text{safe}} = 0.50\,\text{m}$ ($50\,\text{cm}$).
+\end{enumerate}
+\end{itemize}
+
+\subsubsection{Static Geographic \& Infrastructure Graph}
+\begin{itemize}[leftmargin=*]
+\item \textbf{Base Road Network Topology:} Extracted from OpenStreetMap (OSM), including edge geometries, segment lengths, physical speed limits, and one-way movement restrictions.
+\item \textbf{Topographical Digital Elevation ($z(e)$):} Edge-level digital elevation values extracted from municipal topographical surveys, sampled at each segment's lowest topographical elevation ($z(e) = \min_{x \in e} z(x)$) to prevent localized low-point hydro-locking.
+\item \textbf{Signalized Intersection Topology:} Mapping of signalized junctions, intersection node coordinates, and arterial turn movements.
+\end{itemize}
+
+\subsubsection{Dynamic Environmental \& Telemetry Feeds}
+\begin{itemize}[leftmargin=*]
+\item \textbf{Traffic Signal Cycle Profiles:} Red/Green cycle splits ($R, G$) and corridor congestion multipliers to compute expected junction waiting delays.
+\item \textbf{Hydrological \& Tidal Levels:} Live gauge water-level readings and tidal curve forecasts from Phú An and Nhà Bè stations, referenced to the national elevation datum.
+\item \textbf{Precipitation Feeds:} Live rain volume and short-term rainfall forecasts ingested from municipal Doppler radar bulletins and meteorological APIs (e.g., OpenWeather).
+\item \textbf{Crowdsourced Hazard Alerts:} Commuter reports flagging transient road obstructions, construction bottlenecks, and localized flooding depths, filtered via spatial-temporal consensus.
+\end{itemize}
+
+\subsection{Output}
+
+\subsubsection{Primary Optimal Route}
+\begin{itemize}[leftmargin=*]
+\item \textbf{Optimal Trajectory:} The path minimizing real-world Estimated Time of Arrival (ETA) by routing around severe flood zones and high-delay intersections.
+\item \textbf{Global Real-World ETA:} High-accuracy arrival time projection calculated over effective edge traversal durations.
+\end{itemize}
+
+\subsubsection{Cost Breakdown \& Attribution Matrix}
+To enhance user trust and explainability, each computed route is accompanied by a granular travel time decomposition:
+\begin{itemize}[leftmargin=*]
+\item \textbf{Nominal Driving Time ($T_{\text{drive}}$):} Clear-road transit time based on physical segment length and realistic free-flow speed.
+\item \textbf{Signal Waiting Delay ($T_{\text{signal}}$):} Aggregate predicted latency incurred at red lights and signalized intersections.
+\item \textbf{Environmental Hazard Impedance ($T_{\text{hazard}}$):} Latency induced by hydrodynamic drag, wet pavement friction, and floodwater crawling slowdown.
+\end{itemize}
+
+\subsubsection{Resilient Alternative Routes (Failover Paths)}
+\begin{itemize}[leftmargin=*]
+\item \textbf{Pre-calculated Detour Options:} Up to 2 viable alternative routes displaying delta metrics ($\Delta\text{Distance}$, $\Delta\text{ETA}$, and Hazard Risk Profile), enabling commuters to choose higher-elevation detours during severe weather.
+\end{itemize}
+
+\subsection{Non-Goals (Scope Delimitation)}
+Defining clear system boundaries ensures computational efficiency and focus on high-friction urban challenges.
+\begin{itemize}[leftmargin=*]
+\item \textbf{Interprovincial \& Highway Long-Haul Navigation:} The system does not optimize intercity highway transit, toll plaza logistics, or regional freight transport networks.
+\item \textbf{Public Transit Multi-Modal Routing:} The engine does not schedule or integrate buses, urban metro/subways, rail transit, or walking-transfer legs.
+\item \textbf{Commercial Heavy Fleet Dispatch:} The platform does not compute axle-weight limits, commercial trucking height clearances, or multi-stop delivery fleet dispatching (VRP).
+\item \textbf{Continuous In-Transit Tracking \& Dynamic Re-routing:} The engine computes pre-trip optimal routes and static detour alternatives at departure time ($t_0$); active GPS turn-by-turn tracking and mid-trip path re-computation are left to client navigation wrappers.
+\item \textbf{Direct Physical Water Depth Measurement:} Roadway inundation depths are computed from topographical elevation and hydrological models, not measured directly via onboard vehicular sensors.
+\end{itemize}
+
+\subsection{Success Metrics \& Validation Criteria}
+The performance of the system is quantitatively benchmarked against standard commercial baseline engines (which primarily optimize theoretical speed and static network distance).
+
+\begin{table}[H]
+\centering
+\caption{System Performance Indicators \& Validation Criteria}
+\vspace{2mm}
+\begin{tabularx}{\textwidth}{@{} l p{4.5cm} X @{}}
+\toprule
+\textbf{Metric Category} & \textbf{Target KPI} & \textbf{Evaluation Methodology / Rationale} \\
+\midrule
+ETA Precision &
+Mean Absolute Percentage Error (MAPE) $\le 8\%$ &
+Measured as $\frac{|\text{ETA}_{\text{predicted}} - T_{\text{actual}}|}{T_{\text{actual}}} \times 100\%$ across calibrated peak and off-peak urban corridor benchmark scenarios. \\
+\addlinespace
+Critical Hazard Avoidance &
+$0\%$ Critical Incidents &
+Absolute avoidance of unpassable barriers: zero returned routes containing an edge with estimated $H_{\text{water}} > H_{\text{safe}}$ (strictly avoiding depths $> 20\,\text{cm}$ for scooters, $> 25\,\text{cm}$ for sedans, $> 30\,\text{cm}$ for manual bikes, $> 50\,\text{cm}$ for SUVs) and zero dead-end road obstruction traps. \\
+\addlinespace
+Real-World Time Efficiency &
+$15\% - 25\%$ Average Travel Time Savings &
+Benchmarked against standard shortest-path routing engines across flooded and congested urban corridors. \\
+\addlinespace
+Engine Query Latency &
+$P_{95}\text{ Latency} < 200\,\text{ms}$ &
+Computational query latency per request over the metropolitan road network graph. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+

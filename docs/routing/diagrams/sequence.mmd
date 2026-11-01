@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant UI as Long / M1
+    participant M2 as Bao / M2 cache
+    participant M8 as Bao / M8
+    participant Feed as Phuc overlay / Duy profiles
+    participant Cost as Dung W_eff / Toan signal
+    participant M9 as M9 explanation / M10 benchmark
+    UI->>M8: plan_route endpoints, epoch, vehicle
+    M8->>M2: load graph once, validate checksum
+    M8->>Feed: snapshot get(edge, t0), staleness
+    M8->>Cost: bind optional bridge or reference
+    loop deterministic heap relaxation
+        M8->>Cost: edge cost at estimated arrival
+        Cost-->>M8: seconds and cost breakdown
+    end
+    M8->>Feed: independent safety check at arrivals
+    M8->>M8: verify and generate alternatives
+    M8-->>M9: RouteResult and evidence metrics
+    M8-->>UI: status, Folium coords, GeoJSON

@@ -1,0 +1,15 @@
+flowchart TD
+    A[Origin, destination, time, vehicle] --> B[Load validated offline graph]
+    B --> C[Validate and snap endpoints]
+    C --> D{Input valid?}
+    D -->|No| X[INVALID_INPUT]
+    D -->|Yes| E[Freeze overlay and bind cost snapshot]
+    E --> F[Deterministic Dijkstra or A star]
+    F --> G{Candidate exists?}
+    G -->|No| N[NO_SAFE_ROUTE]
+    G -->|Yes| H[Independent arrival-time verification]
+    H --> I{Safe and consistent?}
+    I -->|No| N
+    I -->|Yes| J[Search and verify diverse alternatives]
+    J --> K[Explain cost, clearance and staleness]
+    K --> L[OK or DEGRADED_DATA]

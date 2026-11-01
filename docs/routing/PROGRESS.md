@@ -15,7 +15,7 @@ by the next task to avoid self-referential commit hashes.
 | 7 | T6 verifier and alternatives | COMPLETE | 5c8784e | 44 tests PASS; 93.28% overall; search 98%, costs 97%; ruff/mypy PASS |
 | 8 | T7 facade, CLI, integration | COMPLETE | 438cf45 | 64 tests PASS; 93%+ coverage; real fixture flood case; offline full CLI PASS; ruff/mypy PASS |
 | 9 | T8 regression, performance, safety | COMPLETE | ac48ad1 | 69 PASS; 94.08%; search 98%, costs 97%; 500 cases/0 violations; latency/load/RSS gates PASS |
-| 10 | T9 benchmark evidence | COMPLETE | current T9 commit | 72 tests PASS; harness 44.72 s; 900 trip rows; seed reproducibility PASS; I1–I4 equal costs; 1000 uncertainty draws |
-| 11 | T10 report, defense, declaration | PENDING | — | traceable claims, diagrams |
+| 10 | T9 benchmark evidence | COMPLETE | d06d7f3 | 72 tests PASS; harness 44.72 s; 900 trip rows; seed reproducibility PASS; I1–I4 equal costs; 1000 uncertainty draws |
+| 11 | T10 report, defense, declaration | COMPLETE | current T10 commit | 73 tests PASS; 94.24%; both Mermaid diagrams rendered and visually checked; offline scooter/SUV demo PASS |
 | 12 | T11 adversarial audit | PENDING | — | clean environment and rubric audit |
 | 13 | T12 push and PR | PENDING | — | pushed; demo PR or PR_BODY.md |

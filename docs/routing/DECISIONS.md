@@ -67,3 +67,8 @@
 - T9: I1 static NetworkX is faster than our explainable Python search; I3 reduces
   expansions, and I4 reduces repeated-query cost evaluation after explicit setup.
   G-B is selected for alley coverage, not a claim that every route is faster.
+
+- T10: Mermaid flowchart and sequence sources rendered successfully with Mermaid
+  CLI and local Chrome; SVG evidence committed and PNG renders visually checked.
+  Appended only the explicitly requested new entry to the existing shared AI
+  declaration. Prior W4 attestations remain unchanged; new human review is pending.

@@ -1,5 +1,5 @@
-........................................................................ [ 85%]
-............                                                             [100%]
+........................................................................ [ 81%]
+................                                                         [100%]
 ================================ tests coverage ================================
 ______________ coverage: platform darwin, python 3.11.17-final-0 _______________
 
@@ -20,6 +20,5 @@ src/smartroute/routing/types.py              90      0   100%
 src/smartroute/routing/verify.py             74      3    96%   52, 55, 68
 -----------------------------------------------------------------------
 TOTAL                                       839     46    95%
-Coverage JSON written to file /tmp/smartroute-audit-coverage.json
 Required test coverage of 90% reached. Total coverage: 94.52%
-84 passed, 1 deselected in 13.76s
+88 passed, 1 deselected in 14.33s

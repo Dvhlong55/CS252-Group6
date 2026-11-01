@@ -100,3 +100,12 @@ def test_missing_cache_fails_closed(monkeypatch):
 
     monkeypatch.setattr(api, "default_graph", missing)
     assert plan_route(1, 2, 0, V).status == RouteStatus.NO_SAFE_ROUTE
+
+
+@pytest.mark.parametrize("vehicle", list(Vehicle))
+def test_closed_for_every_vehicle(vehicle):
+    overlay = DictOverlay({(0, 1, 0): HazardState(0, frozenset({"CLOSED"}))}, ttl_s=0)
+    value, parts = ReferenceCost("V3", overlay=overlay)(
+        (0, 1, 0), {"length": 100, "speed_base_mps": 10}, 100000, vehicle
+    )
+    assert value == parts.hazard_s == math.inf

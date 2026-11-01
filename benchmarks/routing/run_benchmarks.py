@@ -46,7 +46,7 @@ OUT = ROOT / "docs/routing/evidence"
 
 def write_csv(name: str, rows: list[dict[str, Any]]) -> None:
     with (OUT / name).open("w", newline="") as stream:
-        writer = csv.DictWriter(stream, fieldnames=list(rows[0]))
+        writer = csv.DictWriter(stream, fieldnames=list(rows[0]), lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
 
@@ -530,7 +530,7 @@ def main() -> None:
         for t in ("G-A", "G-B")
     ]
     write_csv("graph_summary.csv", graph_summary)
-    text = "# Simulated benchmark evidence\n\nNo real trips. Unsafe/no-route cases are censored; saved-time percentages use only paired safe trips. I1/I4 setup is separately reported; I4 reuses one immutable context across 50 OD pairs. Memory samples exclude instrumentation from latency.\n\n"
+    text = "# Simulated benchmark evidence\n\nNo real trips. Synthetic truth shares reference speeds/flood tiers, structurally favoring V3; this is not empirical calibration. Unsafe/no-route cases are censored; saved-time percentages use only paired safe trips. I1/I4 setup is separately reported; I4 reuses one immutable context across 50 OD pairs. Memory samples exclude instrumentation from latency.\n\n"
     for title, rows in [
         ("Cost-model iterations", summary),
         ("Algorithm iterations", alg),

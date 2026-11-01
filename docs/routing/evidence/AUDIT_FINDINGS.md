@@ -16,7 +16,7 @@ package; resolved versions are in audit_dependencies.txt.
 
 Nine adversarial cases failed before correction; eleven cases now pass (including
 future hazard and missing-cache checks that already passed). The full suite has
-84 passing tests. Forty-five G-B car-access flags changed; two appear in the
+88 passing tests after adding explicit CLOSED/TTL assertions for all four vehicle profiles. Forty-five G-B car-access flags changed; two appear in the
 fixture. All sixty golden records passed without regeneration. Three fewer routes
 are returned in the seeded safety sweep after respecting those restrictions;
 there are still zero unsafe returned edges.

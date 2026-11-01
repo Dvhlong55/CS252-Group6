@@ -20,17 +20,17 @@ No real trips. Synthetic truth shares reference speeds/flood tiers, structurally
 
 | iteration | p50_ms | p95_ms | mean_expanded | setup_ms | identical_cost |
 | --- | --- | --- | --- | --- | --- |
-| I1 NetworkX static | 4.417 | 12.434 | not instrumented | 96.438 | True |
-| I2 Dijkstra | 34.967 | 99.625 | 8063.560 | 0 | True |
-| I3 A* | 26.442 | 70.691 | 5898.580 | 0 | True |
-| I4 A* compiled | 20.084 | 51.095 | 5898.580 | 142.942 | True |
+| I1 NetworkX static | 3.228 | 8.922 | not instrumented | 81.367 | True |
+| I2 Dijkstra | 27.819 | 81.827 | 8063.560 | 0 | True |
+| I3 A* | 24.631 | 94.322 | 5898.580 | 0 | True |
+| I4 A* compiled | 19.812 | 51.023 | 5898.580 | 105.423 | True |
 
 ## Alternative tracks (20 pairs)
 
 | method | mean_ms | mean_diverse |
 | --- | --- | --- |
-| penalty | 62.377 | 2 |
-| Yen | 499.991 | 0 |
+| penalty | 65.365 | 2 |
+| Yen | 552.690 | 0 |
 
 ## Graph tracks (20 shared pairs)
 

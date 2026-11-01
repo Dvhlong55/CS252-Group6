@@ -1,0 +1,29 @@
+# Strict correction log
+
+Baseline: feat/osm-routing at 505fdf743d0870e0af2ff40fbae167106262831e.
+Work sequentially: baseline → F1 boundary → F2 KPI framing → F3 independent truth
+(parameters committed before results) → F4 graph utility → F5 dynamic I1 → F6 FIFO
+arrival-time mode → F7 patterns/decomposition → F8 report/slides → F9 PR → F10
+Vietnamese defense → examiner rounds → push. No teammate files or main edits.
+The pre-existing shared AI appendix remains untouched, with human review pending.
+
+Truth parameters will be fixed before results are inspected. Historical evidence
+is retained under evidence/round0. All original property/safety/performance/golden
+counts and thresholds remain. Overall coverage gate is raised to 92%; search,
+costs and verify each require 95%. The source baseline for scope auditing is
+505fdf7: local main predates existing upstream work and is not modified or reset.
+
+| Task | Status | Commit/evidence | Gate |
+|---|---|---|---|
+| Baseline | COMPLETE | evidence/baseline_gate.txt; SELF_GRADE_round0.md | Fresh full gate PASS; 88 tests, 94.52%; strict score 43/100 |
+| F1 | PENDING | authoritative pilot polygon | full gate |
+| F2 | PENDING | honest KPI scorecard and units | full gate |
+| F3 | PENDING | independent truth and rank stability | parameters first; full gate |
+| F4 | PENDING | realistic snapping/reachability trade-off | full gate |
+| F5 | PENDING | I1-dynamic overlay updates | full gate |
+| F6 | PENDING | FIFO V3-TD, temporal safety | full gate |
+| F7 | PENDING | graph patterns and decomposition | full gate |
+| F8 | PENDING | measured concise report and slides | full gate |
+| F9 | PENDING | ≤60-line PR body | full gate |
+| F10 | PENDING | Vietnamese defense and offline demos | full gate |
+| Grade/ship | PENDING | strict evidence-based rounds | bar or explicit stop rule |

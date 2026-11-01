@@ -6,8 +6,8 @@ by the next task to avoid self-referential commit hashes.
 
 | Step | Task / owned output | Status | Commit | Gate |
 |---|---|---|---|---|
-| 1 | T0 reconnaissance and plan | COMPLETE | current T0 commit | branch + three docs present |
-| 2 | T1 types, YAML config, stubs | PENDING | — | types tests, ruff, mypy |
+| 1 | T0 reconnaissance and plan | COMPLETE | f28450c | branch + three docs present |
+| 2 | T1 types, YAML config, stubs | COMPLETE | current T1 commit | 5 tests PASS; ruff + mypy PASS |
 | 3 | T3 deterministic fixtures | PENDING | — | fixture and socket tests |
 | 4 | T4 heap Dijkstra/A* | PENDING | — | 300 examples, search coverage ≥95% |
 | 5 | T5 costs and adapters | PENDING | — | costs coverage ≥95% |

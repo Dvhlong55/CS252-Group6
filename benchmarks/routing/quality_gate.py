@@ -41,7 +41,7 @@ def main():
             "not network",
             "--cov=smartroute.routing",
             "--cov-report=term-missing",
-            "--cov-report=json:/tmp/smartroute-strict-coverage.json",
+            "--cov-report=json:docs/routing/evidence/coverage.json",
             "--cov-fail-under=92",
             "-q",
         ],
@@ -86,7 +86,7 @@ def main():
             print(command[0], "PASS" if result.returncode == 0 else "FAIL", flush=True)
             if result.returncode:
                 failures.append(command[0])
-        data = json.loads(Path("/tmp/smartroute-strict-coverage.json").read_text())
+        data = json.loads(Path("docs/routing/evidence/coverage.json").read_text())
         for name in ("search", "costs", "verify"):
             percent = data["files"][f"src/smartroute/routing/{name}.py"]["summary"][
                 "percent_covered"

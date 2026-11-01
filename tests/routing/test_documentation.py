@@ -43,3 +43,33 @@ def test_mermaid_checker_rejects_unbalanced_syntax():
 
     with pytest.raises(ValueError):
         check_mermaid("flowchart TD\n A[unterminated")
+
+
+def test_report_prose_and_pillar_structure():
+    from doc_checks import prose_metrics
+
+    text = Path("docs/routing/REPORT_graph_routing.md").read_text()
+    metrics = prose_metrics(text)
+    assert metrics["prose_words"] <= 3500
+    assert metrics["long_fraction"] <= 0.05
+    assert metrics["longest_sentence"] <= 30
+    for label in (
+        "Hard problem.",
+        "Initial candidates.",
+        "Decision.",
+        "Trade-off.",
+        "Iterations.",
+        "Next.",
+    ):
+        assert text.count("**" + label + "**") >= 4
+
+
+def test_slides_outline_boundaries():
+    text = Path("docs/routing/SLIDES_outline.md").read_text()
+    slides = re.split(r"^## Slide \d+[^\n]*\n", text, flags=re.M)[1:]
+    assert 8 <= len(slides) <= 10
+    for slide in slides:
+        plain = re.sub(r"\[([^]]+)\]\([^)]+\)", r"\1", slide)
+        assert len(plain.split()) <= 40
+        links = re.findall(r"\]\(([^)]+)\)", slide)
+        assert links and all((Path("docs/routing") / p).exists() for p in links)

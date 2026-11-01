@@ -23,7 +23,7 @@ costs and verify each require 95%. The source baseline for scope auditing is
 | F5 | COMPLETE | dynamic_i1_summary.csv; 50 changed-overlay oracle pairs | F5_gate.txt PASS, 97 tests |
 | F6 | COMPLETE | temporal.py proof; 300 properties; full graph FIFO; 500 TD safety; 200 TD perf | F6_gate.txt PASS, 104 tests, 93.89% |
 | F7 | COMPLETE | graph_patterns.csv/png; layer contracts; both Mermaid renders | F7_gate.txt PASS, 108 tests |
-| F8 | PENDING | measured concise report and slides | full gate |
+| F8 | COMPLETE | CSV-generated report, 1435 prose words, max 25-word sentence; ten slides | F8_gate.txt PASS, 110 tests |
 | F9 | PENDING | ≤60-line PR body | full gate |
 | F10 | PENDING | Vietnamese defense and offline demos | full gate |
 | Grade/ship | PENDING | strict evidence-based rounds | bar or explicit stop rule |
@@ -88,3 +88,10 @@ and car exclusions exported with a chart. Decomposition/sequence diagrams map
 source files, units, layers and snapshot/TD branches. Mermaid CLI 12.0.0 parsed
 and rendered both offline; SVGs and chart visually inspected. Syntax fallback
 remains available when the optional renderer is absent.
+
+F8: fixed six-part structure for each pillar; executive scorecard and three
+headline results; independent truth/cohort caveats and eight actionable limits.
+Report generation refreshes tables from CSV after every benchmark. Permanent
+coverage.json and quality_metrics.csv replace stale manual metrics. Ten slides
+pass the 40-word bound and all evidence links resolve. Before/after lineage
+explicitly marks missing original measurements instead of inventing them.

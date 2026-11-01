@@ -706,6 +706,9 @@ def main() -> None:
     from kpis import generate
 
     generate()
+    from reporting import generate as generate_report
+
+    generate_report()
     print(f"Complete in {duration:.2f} seconds. See {OUT}/BENCHMARKS.md", flush=True)
     assert duration < 600, "Benchmark exceeds ten-minute target"
 

@@ -28,11 +28,12 @@ urban defaults. Width <2.5 m or motorcar=no/private excludes cars. OSM access ta
 are incomplete; the graph does not model turn restrictions, lanes or legal advice.
 Missing elevation is explicitly `unavailable`, never fabricated as zero metres.
 
-The supplied bounding box is an approximate pilot rectangle, not a verified
-post-2025 administrative boundary. The first build used it because both named
-Nominatim lookups failed DNS. A projected 400 m buffer is applied. OSMnx's
-internal polygon downloader is used to avoid its public helper's extra 500 m
-buffer. This is a version-sensitive boundary tested against OSMnx 2.1.1.
+The committed GADM 4.1 former-district boundary replaces the original bbox.
+The 400 m projected buffer excludes adjacent east-bank districts. Cached road
+coverage remains incomplete in far-east Thanh Đa because Overpass refresh failed.
+Use `--refresh-boundary` for explicit network acquisition, or `--from-osm-response`
+with `--build` to reconstruct a cached raw response while retaining access tags.
+See FIX_LOG.md and the report's limitations before interpreting coverage.
 
 Data attribution: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright),
 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The graph is derived OSM
@@ -44,7 +45,7 @@ data, redistributed with this attribution and the original ODbL terms.
 .venv/bin/ruff check src/smartroute/routing tests/routing benchmarks/routing
 .venv/bin/ruff format --check src/smartroute/routing tests/routing benchmarks/routing
 .venv/bin/mypy src/smartroute/routing
-.venv/bin/pytest -m "not network" --cov=smartroute.routing --cov-report=term-missing --cov-fail-under=90 -q
+.venv/bin/pytest -m "not network" --cov=smartroute.routing --cov-report=term-missing --cov-fail-under=92 -q
 .venv/bin/pytest -m perf -q
 ```
 
@@ -85,3 +86,7 @@ I4 is a batch optimization, not a hidden live-feed cache. `compile_snapshot`
 rejects non-snapshot costs and cross-vehicle reuse. Recompile after any feed,
 vehicle, graph or configuration change. Ordinary plan_route remains suitable
 for independent requests without retaining stale compiled costs.
+
+Run `python benchmarks/routing/quality_gate.py --label final` for the strict gate,
+including per-module coverage and all evidence regeneration. `V3-TD` is opt-in;
+see INTEGRATION.md for immutable forecast steps, FIFO guarantees and limitations.

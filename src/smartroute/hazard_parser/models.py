@@ -16,6 +16,18 @@ from typing import Any
 from pydantic import BaseModel, Field, field_validator
 
 
+@dataclass(frozen=True)
+class GeoPoint:
+    """Geographic coordinate pair in decimal degrees."""
+
+    latitude: float
+    longitude: float
+
+    def to_tuple(self) -> tuple[float, float]:
+        """Return (latitude, longitude) tuple."""
+        return self.latitude, self.longitude
+
+
 class HazardType(str, Enum):
     """Categorized urban road incidents."""
 
@@ -28,6 +40,7 @@ class HazardType(str, Enum):
 
     @classmethod
     def from_string(cls, value: str) -> HazardType:
+        """Parse raw string or Vietnamese keyword into canonical HazardType."""
         raw_norm = (value or "").strip().upper()
         norm = raw_norm.replace(" ", "_")
         mapping = {
@@ -65,6 +78,7 @@ class SeverityLevel(str, Enum):
 
     @classmethod
     def from_string(cls, value: str) -> SeverityLevel:
+        """Parse raw string or Vietnamese keyword into canonical SeverityLevel."""
         raw_norm = (value or "").strip().upper()
         norm = raw_norm.replace(" ", "_")
         for member in cls:
@@ -82,16 +96,31 @@ class SeverityLevel(str, Enum):
 class LLMExtractionResult(BaseModel):
     """Pydantic validation schema for raw LLM JSON outputs."""
 
-    street_name: str = Field(description="Normalized or raw street name mentioned in report")
-    hazard_type: str = Field(default="FLOOD", description="FLOOD, POTHOLE, CONSTRUCTION, ACCIDENT")
-    depth_m: float = Field(default=0.0, description="Estimated water depth in metres")
-    severity: str = Field(default="MEDIUM", description="LOW, MEDIUM, HIGH, CRITICAL")
-    location_desc: str = Field(default="", description="Specific landmarks, cross-streets, ward")
+    street_name: str = Field(
+        description="Normalized or raw street name mentioned in report"
+    )
+    hazard_type: str = Field(
+        default="FLOOD",
+        description="FLOOD, POTHOLE, CONSTRUCTION, ACCIDENT",
+    )
+    depth_m: float = Field(
+        default=0.0,
+        description="Estimated water depth in metres",
+    )
+    severity: str = Field(
+        default="MEDIUM",
+        description="LOW, MEDIUM, HIGH, CRITICAL",
+    )
+    location_desc: str = Field(
+        default="",
+        description="Specific landmarks, cross-streets, ward",
+    )
     confidence: float = Field(default=0.9, ge=0.0, le=1.0)
 
     @field_validator("depth_m", mode="before")
     @classmethod
     def parse_depth(cls, v: Any) -> float:
+        """Sanitize water depth input to non-negative float in metres."""
         if v is None:
             return 0.0
         try:
@@ -122,9 +151,19 @@ class ParsedHazardReport:
     raw_text: str = ""
     report_id: str = field(default_factory=lambda: f"rep_{uuid.uuid4().hex[:8]}")
     verified: bool = False
+    is_official_bulletin: bool = False
     edge_ids: list[tuple[int, int, int]] = field(default_factory=list)
 
+    @property
+    def geo_point(self) -> GeoPoint | None:
+        """Return GeoPoint representation if coordinates are available."""
+        if self.latitude is not None and self.longitude is not None:
+            return GeoPoint(latitude=self.latitude, longitude=self.longitude)
+        return None
+
     def to_dict(self) -> dict[str, Any]:
+        """Serialize report to strict JSON-compatible dictionary."""
+        coords = [self.latitude, self.longitude] if self.latitude is not None else None
         return {
             "report_id": self.report_id,
             "street_name": self.street_name,
@@ -132,11 +171,12 @@ class ParsedHazardReport:
             "depth_m": round(self.depth_m, 2),
             "severity": self.severity.value,
             "location_desc": self.location_desc,
-            "coordinates": [self.latitude, self.longitude] if self.latitude is not None else None,
+            "coordinates": coords,
             "timestamp": self.timestamp,
             "confidence": round(self.confidence, 2),
             "raw_text": self.raw_text,
             "verified": self.verified,
+            "is_official_bulletin": self.is_official_bulletin,
             "edge_ids": [f"{u}:{v}:{k}" for u, v, k in self.edge_ids],
         }
 
@@ -163,8 +203,10 @@ class HazardState:
 
     @property
     def is_flood(self) -> bool:
+        """Check whether hazard represents a water inundation incident."""
         return "FLOOD" in self.flags or self.hazard_type == "FLOOD"
 
     @property
     def is_closed(self) -> bool:
+        """Check whether the edge is completely impassable to all traffic."""
         return "CLOSED" in self.flags

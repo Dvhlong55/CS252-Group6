@@ -26,6 +26,8 @@
 | **Phase 3: Core Code** | Implement resilient LLM parser with deterministic offline NLP and thread-safe hash map. | Implemented `llm_extractor.py`, `delta_overlay.py`, and `street_resolver.py`. |
 | **Phase 4: Bug Squashing** | Diagnosing object truthiness bug in `ConsensusBridge` when `len(overlay) == 0`. | Replaced `overlay or InMemoryDeltaOverlay()` with `overlay if overlay is not None else ...`. |
 | **Phase 5: Automated Testing** | Author comprehensive Pytest test suite covering all edge cases. | Produced 27 test cases with 100% pass rate in 0.40s. |
+| **Phase 6: Two-Axis Review** | Perform two-axis review (Standards & Spec) auditing 18 findings across codebase. | Identified 9 Standards smells and 9 Spec discrepancies. |
+| **Phase 7: Plan & Refactoring** | Ground design in 100% full report reading; fix closure unlocking, GPS distance, triggers, and memory purge. | Expanded test suite to 36/36 tests passed in 0.27s; resolved all 18 review findings. |
 
 ---
 

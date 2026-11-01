@@ -5,12 +5,20 @@ Author: Lê Quang Nguyên Phúc (feat/llm-hazard-parser)
 
 import pytest
 from smartroute.hazard_parser.models import (
+    GeoPoint,
     HazardType,
     SeverityLevel,
     LLMExtractionResult,
     ParsedHazardReport,
     HazardState,
 )
+
+
+def test_geo_point_value_object():
+    pt = GeoPoint(latitude=10.7952, longitude=106.7218)
+    assert pt.latitude == 10.7952
+    assert pt.longitude == 106.7218
+    assert pt.to_tuple() == (10.7952, 106.7218)
 
 
 def test_hazard_type_from_string():
@@ -51,14 +59,18 @@ def test_parsed_hazard_report_serialization():
         severity=SeverityLevel.HIGH,
         latitude=10.7952,
         longitude=106.7218,
+        is_official_bulletin=True,
         edge_ids=[(1001, 1002, 0)],
     )
+    assert rep.geo_point == GeoPoint(10.7952, 106.7218)
+
     d = rep.to_dict()
     assert d["street_name"] == "Nguyễn Hữu Cảnh"
     assert d["hazard_type"] == "FLOOD"
     assert d["depth_m"] == 0.35
     assert d["severity"] == "HIGH"
     assert d["coordinates"] == [10.7952, 106.7218]
+    assert d["is_official_bulletin"] is True
     assert d["edge_ids"] == ["1001:1002:0"]
 
 

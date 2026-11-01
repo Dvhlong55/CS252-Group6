@@ -130,6 +130,18 @@ class BinhThanhStreetResolver:
         # Sort aliases by length descending for greedy longest-match
         self._alias_map.sort(key=lambda item: len(item[0]), reverse=True)
 
+    def _build_resolved_location(self, canonical: str) -> ResolvedLocation:
+        """Construct a ResolvedLocation value object from canonical DB entry."""
+        info = self.db[canonical]
+        return ResolvedLocation(
+            canonical_name=canonical,
+            latitude=info["lat"],
+            longitude=info["lon"],
+            ward=info["ward"],
+            elevation_z_m=info.get("elevation_z_m", 1.35),
+            candidate_edge_ids=info.get("edges", []),
+        )
+
     def resolve(self, text: str) -> ResolvedLocation | None:
         """Resolve any occurrence of a street name/alias in raw text."""
         if not text:
@@ -142,28 +154,12 @@ class BinhThanhStreetResolver:
             # Use word boundary check
             pattern = r"(?:\b|^)" + re.escape(alias) + r"(?:\b|$)"
             if re.search(pattern, clean_text):
-                info = self.db[canonical]
-                return ResolvedLocation(
-                    canonical_name=canonical,
-                    latitude=info["lat"],
-                    longitude=info["lon"],
-                    ward=info["ward"],
-                    elevation_z_m=info.get("elevation_z_m", 1.35),
-                    candidate_edge_ids=info.get("edges", []),
-                )
+                return self._build_resolved_location(canonical)
 
         # 2. Fuzzy substring fallback
         for alias, canonical in self._alias_map:
             if len(alias) >= 4 and alias in clean_text:
-                info = self.db[canonical]
-                return ResolvedLocation(
-                    canonical_name=canonical,
-                    latitude=info["lat"],
-                    longitude=info["lon"],
-                    ward=info["ward"],
-                    elevation_z_m=info.get("elevation_z_m", 1.35),
-                    candidate_edge_ids=info.get("edges", []),
-                )
+                return self._build_resolved_location(canonical)
 
         return None
 

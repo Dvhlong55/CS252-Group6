@@ -4,7 +4,10 @@ Author: Lê Quang Nguyên Phúc (feat/llm-hazard-parser)
 """
 
 import pytest
-from smartroute.hazard_parser.llm_extractor import LLMHazardParser
+from smartroute.hazard_parser.llm_extractor import (
+    LLMHazardParser,
+    calculate_severity,
+)
 from smartroute.hazard_parser.models import HazardType, SeverityLevel
 
 
@@ -58,8 +61,37 @@ def test_construction_detection():
     assert rep.hazard_type == HazardType.CONSTRUCTION
 
 
+def test_accident_detection():
+    parser = LLMHazardParser()
+    rep = parser.parse("Đoạn Hàng Xanh xảy ra va chạm tai nạn giao thông")
+    assert rep.street_name == "Xô Viết Nghệ Tĩnh"
+    assert rep.hazard_type == HazardType.ACCIDENT
+
+
 def test_empty_or_whitespace_input():
     parser = LLMHazardParser()
     rep = parser.parse("   ")
     assert rep.confidence == 0.0
     assert rep.hazard_type == HazardType.OTHER
+
+
+def test_parse_batch():
+    parser = LLMHazardParser()
+    items = [
+        "Nguyễn Hữu Cảnh ngập 0.4m",
+        "Ung Văn Khiêm có ổ gà",
+    ]
+    results = parser.parse_batch(items)
+    assert len(results) == 2
+    assert results[0].hazard_type == HazardType.FLOOD
+    assert results[1].hazard_type == HazardType.POTHOLE
+
+
+def test_calculate_severity_helper():
+    assert (
+        calculate_severity(HazardType.FLOOD, 0.45, "nguy hiem")
+        == SeverityLevel.CRITICAL
+    )
+    assert calculate_severity(HazardType.FLOOD, 0.28) == SeverityLevel.HIGH
+    assert calculate_severity(HazardType.FLOOD, 0.15) == SeverityLevel.MEDIUM
+    assert calculate_severity(HazardType.FLOOD, 0.05) == SeverityLevel.LOW

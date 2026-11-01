@@ -13,10 +13,15 @@ from collections.abc import Callable
 from typing import Any
 
 from .delta_overlay import InMemoryDeltaOverlay
-from .models import ParsedHazardReport
+from .models import GeoPoint, ParsedHazardReport
 
 
-def haversine_distance_m(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+def haversine_distance_m(
+    lat1: float,
+    lon1: float,
+    lat2: float,
+    lon2: float,
+) -> float:
     """Calculate the great-circle distance between two GPS coordinates in metres."""
     r = 6371000.0  # Earth radius in metres
     phi1, phi2 = math.radians(lat1), math.radians(lat2)
@@ -35,9 +40,12 @@ class MockDuyConsensusFilter:
     """Reference implementation of Trung Duy's P7 Spatiotemporal Consensus Filter.
 
     Enforces:
-    - Quorum requirement: At least N >= 2 matching reports within radius <= 50m
-      in a rolling window of <= 300s (5 minutes).
-    - Emergency bypass: Single verified reports with depth >= 0.40m or severe alerts.
+    - Spatiotemporal quorum: At least N >= 2 matching reports within radius <= 50m
+      in a rolling time window of <= 300s (5 minutes).
+    - Distance priority: If coordinates are present, distance check is strictly
+      enforced even on identical street names.
+    - Official authority bypass: Broadcast alerts (is_official_bulletin=True)
+      commit immediately without crowd consensus delay.
     """
 
     def __init__(
@@ -51,37 +59,46 @@ class MockDuyConsensusFilter:
         self.max_time_window_s = max_time_window_s
 
     def evaluate(
-        self, candidate: ParsedHazardReport, history: list[ParsedHazardReport]
+        self,
+        candidate: ParsedHazardReport,
+        history: list[ParsedHazardReport],
     ) -> tuple[bool, float]:
         """Check if candidate report meets spatiotemporal consensus.
 
         Returns (is_verified: bool, consensus_probability: float).
         """
-        # Critical deep hazard bypass (e.g. > 40 cm with high confidence)
-        if candidate.depth_m >= 0.40 and candidate.confidence >= 0.90:
+        # Official municipal bulletins bypass crowd quorum immediately
+        if candidate.is_official_bulletin:
             return True, 0.99
 
         matching_count = 1  # includes candidate itself
 
+        has_cand_geo = (
+            candidate.latitude is not None and candidate.longitude is not None
+        )
+
         for prior in history:
-            # Check time window
+            # Check temporal window (Report Sec 4.3: 5 minutes)
             if abs(candidate.timestamp - prior.timestamp) > self.max_time_window_s:
                 continue
 
-            # Check street name or coordinates
-            if candidate.street_name == prior.street_name:
-                matching_count += 1
-            elif (
-                candidate.latitude is not None
-                and candidate.longitude is not None
-                and prior.latitude is not None
-                and prior.longitude is not None
-            ):
+            has_prior_geo = (
+                prior.latitude is not None and prior.longitude is not None
+            )
+
+            # Spatial check: enforce physical distance <= 50m when GPS is available
+            if has_cand_geo and has_prior_geo:
                 dist = haversine_distance_m(
-                    candidate.latitude, candidate.longitude, prior.latitude, prior.longitude
+                    candidate.latitude,
+                    candidate.longitude,
+                    prior.latitude,
+                    prior.longitude,
                 )
                 if dist <= self.max_distance_m:
                     matching_count += 1
+            elif candidate.street_name == prior.street_name:
+                # Fallback to street name match only when GPS coordinates are missing
+                matching_count += 1
 
             if matching_count >= self.quorum_count:
                 # Joint probability calculation: P = 1 - (1 - p1) * (1 - p2)
@@ -97,14 +114,19 @@ class ConsensusBridge:
     def __init__(
         self,
         overlay: InMemoryDeltaOverlay | None = None,
-        duy_filter_fn: Callable[[ParsedHazardReport, list[ParsedHazardReport]], tuple[bool, float]] | None = None,
+        duy_filter_fn: Callable[
+            [ParsedHazardReport, list[ParsedHazardReport]], tuple[bool, float]
+        ]
+        | None = None,
     ) -> None:
         self.overlay = overlay if overlay is not None else InMemoryDeltaOverlay()
         self.duy_filter = duy_filter_fn or MockDuyConsensusFilter().evaluate
         self.pending_reports: list[ParsedHazardReport] = []
         self.verified_reports: list[ParsedHazardReport] = []
 
-    def ingest_report(self, report: ParsedHazardReport) -> tuple[bool, ParsedHazardReport]:
+    def ingest_report(
+        self, report: ParsedHazardReport
+    ) -> tuple[bool, ParsedHazardReport]:
         """Process incoming parsed report through Duy's filter and commit if verified."""
         history_pool = self.pending_reports + self.verified_reports
         is_verified, prob = self.duy_filter(report, history_pool)

@@ -142,7 +142,7 @@ tests/hazard_parser/test_street_resolver.py::test_remove_accents PASSED         
 tests/hazard_parser/test_street_resolver.py::test_resolver_canonical_names PASSED        [ 96%]
 tests/hazard_parser/test_street_resolver.py::test_resolver_coordinates_and_edges PASSED  [100%]
 
-======================== 27 passed in 0.40s ========================
+======================== 36 passed in 0.27s ========================
 ```
 
 ---
@@ -169,26 +169,36 @@ Executing `python src/smartroute/hazard_parser/demo.py` demonstrates the full en
   -> Candidate OSM Edges : [(1001, 1002, 0), (1002, 1003, 0), (1003, 1004, 0)]
 
 --- PHASE 2: CONSENSUS FILTERING & BRIDGE (Trung Duy Integration) ---
+  Street: Nguyễn Hữu Cảnh           | Verified: False | Status: PENDING CONSENSUS (N < 2)
   Street: Nguyễn Hữu Cảnh           | Verified: True  | Status: VERIFIED & COMMITTED TO OVERLAY
-  Street: Nguyễn Gia Trí            | Verified: True  | Status: VERIFIED & COMMITTED TO OVERLAY
-  Street: Ung Văn Khiêm             | Verified: False | Status: PENDING CONSENSUS (N < 2)
+  Street: Nguyễn Gia Trí            | Verified: False | Status: PENDING CONSENSUS (N < 2)
 
-[*] Total Active Street Hazards currently live in Delta Overlay: 2
+[*] Total Active Street Hazards live in Delta Overlay: 1
+    - Nguyễn Hữu Cảnh          : Type=FLOOD        Depth=0.25m Severity=HIGH
 
---- PHASE 3: EXPONENTIAL DECAY SIMULATION (M6 / Data Layer 3) ---
+--- PHASE 3: EXPONENTIAL DECAY & PROGRESSIVE ROAD RE-OPENING ---
 Target Street: Nguyễn Hữu Cảnh
-  t = 0 min  (Peak Report)   : Depth = 0.250 m  | Flags = {'FLOOD'}
-  t = 15 min (+15m decay)    : Depth = 0.159 m  | Active = True
+  t = 0 min  (Peak Report)   : Depth = 0.250 m  | Flags = {'FLOOD'} (CLOSED active)
+  t = 15 min (+15m decay)    : Depth = 0.159 m  | Flags = {'FLOOD'} (CLOSED drops < 0.50m!)
   t = 30 min (+30m decay)    : Depth = 0.094 m  | Active = True
-  t = 90 min (+90m decay)    : Depth = 0.000 m  | Evicted (< 0.05m cutoff) = True
+  t = 90 min (+90m decay)    : Depth = 0.000 m  | Dissipated (< 0.05m cutoff) = True
 
---- PHASE 4: SAFETY HOLD OVERRIDE (Heavy Rain Continuation) ---
-  t = 30 min WITH Safety Hold     : Depth = 0.250 m (Maintains peak depth!)
-  t = 30 min AFTER Safety Hold off: Depth = 0.094 m (Decay resumed normally)
+--- PHASE 4: AUTOMATED ENVIRONMENTAL SAFETY HOLD TRIGGER (FR-05) ---
+Evaluating Phu An gauge tide = 1.65m (Warning Level 3 >= 1.60m)...
+  Safety Hold Active: True
+  t = 30 min WITH Safety Hold     : Depth = 0.250 m (Peak depth preserved!)
+Submergence recedes: tide drops to 1.30m, rain = 0 mm/h...
+  Safety Hold Active: False
+  t = 30 min AFTER Safety Hold off: Depth = 0.094 m (Decay resumed)
 
---- PHASE 5: THÁI BẢO ROUTING ENGINE PROTOCOL COMPATIBILITY ---
+--- PHASE 5: TRUE MEMORY EVICTION (FR-06) ---
+  Overlay edge count before purge: 3
+  Purged dissipated edges (> 120m elapsed): 3
+  Overlay edge count after purge : 0
+
+--- PHASE 6: THÁI BẢO ROUTING ENGINE PROTOCOL COMPATIBILITY ---
   overlay.is_stale(base_time)             -> False
-  overlay.get((1001, 1002, 0), base_time)   -> HazardState(depth_m=0.25, street_name='Nguyễn Hữu Cảnh', ...)
+  overlay.get((1001, 1002, 0), base_time)   -> None
 
 [SUCCESS] All contracts and protocols validated seamlessly!
 ```
@@ -202,5 +212,5 @@ Target Street: Nguyễn Hữu Cảnh
   - `src/smartroute/hazard_parser/` (Models, Street Resolver, LLM Extractor, Delta Overlay, Consensus Bridge, Demo)
   - `smartroute_integrations/overlay.py` (Bảo's Router Bridge)
   - `src/input_understanding/hazard_parser.py` (Root Scaffold Bridge)
-  - `tests/hazard_parser/` (27 comprehensive unit & integration tests)
-  - `docs/hazard_parser/` (`SPEC.md`, `PLAN.md`, `TASKS.md`, `REPORT.md`)
+  - `tests/hazard_parser/` (36 comprehensive unit & integration tests)
+  - `docs/hazard_parser/` (`SPEC.md`, `PLAN.md`, `TASKS.md`, `REPORT.md`, `AI_DECLARATION.md`)

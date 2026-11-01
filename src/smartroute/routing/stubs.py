@@ -49,6 +49,10 @@ class DictOverlay:
         state = self.entries.get(edge)
         if state is None or t < state.t_report:
             return None
+        if not math.isfinite(state.depth_m) or state.depth_m < 0:
+            return (
+                state  # Preserve malformed reports so downstream safety fails closed.
+            )
         if "CLOSED" in state.flags:
             return state
         age = t - state.t_report

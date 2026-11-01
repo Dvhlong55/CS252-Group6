@@ -14,7 +14,7 @@
   ],
   "track": "G-B",
   "maxspeed_missing_edges": 33732,
-  "built_at_utc": "2026-11-01T05:59:49.896659+00:00",
+  "built_at_utc": "2026-11-01T06:29:44.999437+00:00",
   "osmnx_version": "2.1.1",
   "nodes": 15893,
   "edges": 35813,
@@ -24,7 +24,8 @@
     106.7386365,
     10.8386095
   ],
-  "sha256": "01c2701a60be359e17049c5e41aa8f6435a99c9f183875e8dd2aee1ea05b75b7",
+  "sha256": "9164b3821643bf09c67271c800898b95bec9073180738a06fb27d4e21e24707f",
   "attribution": "© OpenStreetMap contributors, ODbL 1.0",
-  "schema_version": 1
+  "schema_version": 1,
+  "preprocessing_revision": "T11: conservative aggregation of mixed OSM motorcar/width tags"
 }

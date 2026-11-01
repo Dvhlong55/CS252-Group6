@@ -1,24 +1,25 @@
-........................................................................ [ 98%]
-.                                                                        [100%]
+........................................................................ [ 85%]
+............                                                             [100%]
 ================================ tests coverage ================================
 ______________ coverage: platform darwin, python 3.11.17-final-0 _______________
 
 Name                                      Stmts   Miss  Cover   Missing
 -----------------------------------------------------------------------
 src/smartroute/routing/__init__.py            3      0   100%
-src/smartroute/routing/adapters.py           27      2    93%   40, 45
+src/smartroute/routing/adapters.py           31      2    94%   40, 54
 src/smartroute/routing/alternatives.py       50      2    96%   88, 94
-src/smartroute/routing/api.py                92      3    97%   37, 175-176
+src/smartroute/routing/api.py                92      1    99%   37
 src/smartroute/routing/cli.py                43      3    93%   41, 84, 90
 src/smartroute/routing/config.py             11      1    91%   15
-src/smartroute/routing/costs.py              75      2    97%   112, 142
-src/smartroute/routing/graph_builder.py     199     28    86%   150, 196, 230, 302-335, 340-355, 359
+src/smartroute/routing/costs.py              80      2    98%   124, 156
+src/smartroute/routing/graph_builder.py     206     29    86%   159, 205, 239, 259, 318-351, 356-371, 375
 src/smartroute/routing/optimized.py          22      0   100%
 src/smartroute/routing/search.py            102      3    97%   87, 159, 163
-src/smartroute/routing/stubs.py              33      0   100%
+src/smartroute/routing/stubs.py              35      0   100%
 src/smartroute/routing/types.py              90      0   100%
-src/smartroute/routing/verify.py             69      3    96%   47, 50, 63
+src/smartroute/routing/verify.py             74      3    96%   52, 55, 68
 -----------------------------------------------------------------------
-TOTAL                                       816     47    94%
-Required test coverage of 90% reached. Total coverage: 94.24%
-73 passed, 1 deselected in 13.97s
+TOTAL                                       839     46    95%
+Coverage JSON written to file /tmp/smartroute-audit-coverage.json
+Required test coverage of 90% reached. Total coverage: 94.52%
+84 passed, 1 deselected in 13.76s

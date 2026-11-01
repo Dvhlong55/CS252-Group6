@@ -14,6 +14,7 @@ import hashlib
 import json
 import logging
 import math
+import re
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 from pathlib import Path
@@ -105,9 +106,17 @@ def preprocess(graph: nx.MultiDiGraph) -> nx.MultiDiGraph:
             "geometry", LineString([(a["x"], a["y"]), (b["x"], b["y"])])
         )
         data["edge_id"] = edge_to_string((u, v, key))
-        width_text = str(data.get("width", ""))
-        narrow = width_text.replace(".", "", 1).isdigit() and float(width_text) < 2.5
-        data["car_ok"] = data.get("motorcar") not in ("no", "private") and not narrow
+        widths = data.get("width", [])
+        widths = widths if isinstance(widths, list) else [widths]
+        parsed_widths = [
+            re.fullmatch(r"\s*(\d+(?:\.\d+)?)\s*(?:m)?\s*", str(w)) for w in widths
+        ]
+        narrow = any(
+            match is not None and float(match[1]) < 2.5 for match in parsed_widths
+        )
+        access = data.get("motorcar", [])
+        access = access if isinstance(access, list) else [access]
+        data["car_ok"] = not any(a in ("no", "private") for a in access) and not narrow
         data["signal"] = b["signal"]
         for vehicle in Vehicle:
             speed = speed_mps(data["highway"], vehicle, data.get("maxspeed"))
@@ -246,6 +255,8 @@ def load_graph(path: Path | str = DEFAULT_CACHE) -> nx.MultiDiGraph:
     ):
         raise ValueError("Graph metadata mismatch")
     vmax = graph.graph["v_max_mps"]
+    if not math.isfinite(vmax) or vmax <= 0:
+        raise ValueError("Invalid graph speed attributes")
     for u, v, k, d in graph.edges(keys=True, data=True):
         if (
             d["edge_id"] != edge_to_string((u, v, k))
@@ -254,6 +265,11 @@ def load_graph(path: Path | str = DEFAULT_CACHE) -> nx.MultiDiGraph:
                 for key in ("length", "travel_time_s", "speed_base_mps")
             )
             or d["speed_base_mps"] > vmax
+            or any(
+                not math.isfinite(d[f"speed_{vehicle.value}_mps"])
+                or not 0 < d[f"speed_{vehicle.value}_mps"] <= vmax
+                for vehicle in Vehicle
+            )
         ):
             raise ValueError("Invalid graph edge attributes")
     return graph

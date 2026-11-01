@@ -6815,7 +6815,7 @@
       <data key="d17">LINESTRING (106.7108038 10.8034867, 106.7108038 10.8035761, 106.7105588 10.8035963, 106.7102348 10.803623)</data>
       <data key="d13">Unnamed OSM road</data>
       <data key="d18">5777195842:5777195851:0</data>
-      <data key="d19">True</data>
+      <data key="d19">False</data>
       <data key="d20">False</data>
       <data key="d21">4.166666666666667</data>
       <data key="d22">4.166666666666667</data>
@@ -7270,7 +7270,7 @@
       <data key="d17">LINESTRING (106.7102348 10.803623, 106.7105588 10.8035963, 106.7108038 10.8035761, 106.7108038 10.8034867)</data>
       <data key="d13">Unnamed OSM road</data>
       <data key="d18">5777195851:5777195842:0</data>
-      <data key="d19">True</data>
+      <data key="d19">False</data>
       <data key="d20">False</data>
       <data key="d21">4.166666666666667</data>
       <data key="d22">4.166666666666667</data>

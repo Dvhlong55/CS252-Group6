@@ -1,0 +1,13 @@
+metric,value,source
+offline_tests_passed,84,coverage.txt
+overall_coverage_pct,94.51728247914184,coverage.txt
+search.py_coverage_pct,97.05882352941177,coverage.txt
+costs.py_coverage_pct,97.5,coverage.txt
+p50_ms,26.442833503097063,performance.json
+p95_ms,67.58545560478522,performance.json
+load_s,1.289678165994701,performance.json
+peak_rss_mb,293.859375,performance.json
+safety_seed,42,safety_sweep.json
+safety_cases,500,safety_sweep.json
+safety_returned_routes,325,safety_sweep.json
+safety_violations,0,safety_sweep.json

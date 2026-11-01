@@ -38,6 +38,15 @@ def load_integrations(modules: Mapping[str, str] | None = None) -> Integrations:
         except ModuleNotFoundError as error:
             if error.name not in (path, path.split(".")[0]):
                 raise
+    exports = {
+        "weff": "W_eff",
+        "signal": "signal_delay",
+        "overlay": "overlay",
+        "clearance": "H_SAFE",
+    }
+    for key, module in loaded.items():
+        if key not in exports or not hasattr(module, exports[key]):
+            raise ValueError(f"Integration bridge {key} is missing its required export")
     clearance = getattr(loaded.get("clearance"), "H_SAFE", None)
     if clearance is not None:
         # The four agreed thresholds are an integration contract, not tunable silently.

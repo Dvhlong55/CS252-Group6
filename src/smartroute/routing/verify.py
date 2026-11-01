@@ -8,6 +8,7 @@ from dataclasses import replace
 
 import networkx as nx
 
+from .config import CONFIG
 from .search import great_circle_m
 from .types import (
     CostBreakdown,
@@ -34,6 +35,10 @@ def verify_route(
     if route.status not in (RouteStatus.OK, RouteStatus.DEGRADED_DATA):
         return route
     try:
+        if not math.isfinite(depart_at) or any(
+            not math.isfinite(t) for t in route.arrival_times
+        ):
+            raise ValueError("Nonfinite arrival time")
         if not route.nodes or len(route.edges) + 1 != len(route.nodes):
             raise ValueError("Malformed node/edge path")
         elapsed = distance = drive = signal = hazard = max_depth = 0.0
@@ -68,7 +73,10 @@ def verify_route(
                         "CLOSED" in state.flags
                         or not math.isfinite(state.depth_m)
                         or state.depth_m < 0
-                        or state.depth_m > min(vehicle.h_safe, 0.5)
+                        or state.depth_m
+                        > min(
+                            vehicle.h_safe, float(CONFIG["flood"]["universal_limit_m"])
+                        )
                     ):
                         raise ValueError("Live arrival-time hazard forbids edge")
                     seen_depth = True
@@ -88,6 +96,10 @@ def verify_route(
                 ]
             else:
                 segment = list(geometry.coords)
+                if len(segment) < 2 or any(
+                    not math.isfinite(value) for point in segment for value in point
+                ):
+                    raise ValueError("Invalid edge geometry")
                 a = graph.nodes[u]
                 if great_circle_m(
                     a["y"], a["x"], segment[-1][1], segment[-1][0]

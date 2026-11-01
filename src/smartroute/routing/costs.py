@@ -18,6 +18,9 @@ from .types import CostBreakdown, EdgeId, HazardOverlay, Vehicle
 
 ICT = timezone(timedelta(hours=7))
 _FORBIDDEN = math.inf, CostBreakdown(hazard_s=math.inf)
+_FLOOD_THRESHOLD = float(CONFIG["flood"]["threshold_m"])
+_FLOOD_LIMIT = float(CONFIG["flood"]["universal_limit_m"])
+_FLOOD_MULTIPLIER = float(CONFIG["flood"]["tier_multiplier"])
 
 
 def speed_mps(
@@ -44,11 +47,20 @@ def speed_mps(
 
 def flood_cost(base_s: float, depth_m: float, h_safe_m: float) -> float:
     """Report's four tiers: seconds; equality at clearance remains permitted."""
-    if not math.isfinite(depth_m) or depth_m < 0 or depth_m > min(h_safe_m, 0.50):
+    if (
+        not math.isfinite(depth_m)
+        or depth_m < 0
+        or depth_m > min(h_safe_m, _FLOOD_LIMIT)
+    ):
         return math.inf
-    if depth_m < 0.05:
+    if depth_m < _FLOOD_THRESHOLD:
         return base_s
-    return base_s * (1 + 2.0 * (depth_m - 0.05) / (h_safe_m - 0.05))
+    return base_s * (
+        1
+        + _FLOOD_MULTIPLIER
+        * (depth_m - _FLOOD_THRESHOLD)
+        / (h_safe_m - _FLOOD_THRESHOLD)
+    )
 
 
 class ReferenceCost:
@@ -116,6 +128,8 @@ class ReferenceCost:
                 float(data.get("green_s", cycle["green_s"])),
                 float(data.get("signal_cf", defaults["congestion_multiplier"])),
             )
+        if not math.isfinite(signal) or signal < 0:
+            raise ValueError("Signal adapter must return finite nonnegative seconds")
         total = drive + signal
         if self.model == "V3" and self.overlay is not None:
             state = self.overlay.get(edge, t)
@@ -143,4 +157,4 @@ class ReferenceCost:
                     "Adapter violates nonnegative seconds/lower-bound contract"
                 )
             return value, breakdown
-        return total, CostBreakdown(drive, signal, total - drive - signal)
+        return total, CostBreakdown(drive, signal, total - (drive + signal))

@@ -72,3 +72,16 @@
   CLI and local Chrome; SVG evidence committed and PNG renders visually checked.
   Appended only the explicitly requested new entry to the existing shared AI
   declaration. Prior W4 attestations remain unchanged; new human review is pending.
+
+- T11 hostile review reproduced nine failing adversarial cases before fixes:
+  nonfinite route timestamps, empty geometry, negative/NaN/infinite signal output,
+  negative hazard depth silently expiring, an installed bridge missing its export,
+  per-vehicle cached speed exceeding v_max, and merged access/width tag lists.
+  Corrected fail-closed validation and conservative tag aggregation. Reprocessing
+  changed 45 G-B car_ok flags and 2 fixture flags; G-A was unaffected. Existing
+  sixty golden records passed unchanged (no regeneration). Fixture provenance was
+  refreshed from the corrected full graph. Formula policy constants now come from
+  YAML; hazard subtraction groups drive+signal to avoid negative roundoff.
+- T11 audit is a fresh-read adversarial pass by the same agent, not a claim of
+  independent human/peer review. A fresh Python 3.11 virtualenv was created outside
+  the repo and installed only from requirements.txt plus the editable package.

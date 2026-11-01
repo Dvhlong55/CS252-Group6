@@ -116,51 +116,108 @@ def generate():
     )
     base = [r for r in rows("rank_stability.csv") if r["truth_regime"] == "T-base"]
     independent = [r for r in rows("rank_stability.csv") if r["model"] == "V3"]
+    prior = rows("round1/scenario_trips.csv")
+    current = rows("scenario_trips.csv")
+    same = len(prior) == len(current) and all(
+        all(a[key] == b[key] for key in a) for a, b in zip(prior, current)
+    )
+    import hashlib
+
+    (OUT / "component_equivalence.json").write_text(
+        json.dumps(
+            dict(
+                rows=len(current),
+                old_columns_unchanged=same,
+                old_source="round1/scenario_trips.csv",
+                new_source="scenario_trips.csv",
+                old_sha256=hashlib.sha256(
+                    (OUT / "round1/scenario_trips.csv").read_bytes()
+                ).hexdigest(),
+                new_sha256=hashlib.sha256(
+                    (OUT / "scenario_trips.csv").read_bytes()
+                ).hexdigest(),
+                graph_sha256=json.loads(
+                    (ROOT / "data/graphs/binh_thanh.meta.json").read_text()
+                )["sha256"],
+                seed=json.loads((OUT / "benchmark_manifest.json").read_text())["seed"],
+            ),
+            indent=2,
+        )
+        + "\n"
+    )
+    equivalence_note = (
+        "All original fields remain identical across the fixed cohort."
+        if same
+        else "This cohort differs from round1; no unchanged-outcome claim is made."
+    )
+
+    baseline_v3 = [r for r in rows("round0/scenario_summary.csv") if r["model"] == "V3"]
+    old_mape = sum(
+        float(r["mape_pct"]) * int(r["completed"]) for r in baseline_v3
+    ) / sum(int(r["completed"]) for r in baseline_v3)
+    previous_snap = {r["track"]: r for r in rows("graph_coverage_round0_replay.csv")}
+    legacy = rows("legacy_snapshot_replay.csv")
     comparisons = [
         dict(
             fix="F1 area km²",
-            round0="30.243 bbox",
-            final="20.697 GADM",
+            round0="30.243",
+            final="20.697",
+            baseline_source="boundary_before_after.csv",
             source="boundary_before_after.csv",
-            comparability="same geographic validation; OSM footprint remains incomplete",
+            comparability="authoritative polygon replaces bbox; road coverage remains incomplete",
         ),
         dict(
-            fix="F3 truth regimes",
-            round0="one shared-assumption regime",
-            final="three frozen regimes",
-            source="rank_stability.csv",
-            comparability="new boundary/access changes OD pool; not causal before/after",
+            fix="F3 V3 base MAPE %",
+            round0=old_mape,
+            final=float(k["mape_pct"]),
+            baseline_source="round0/scenario_summary.csv",
+            source="kpi_metrics.csv",
+            comparability="different OD, boundary and truth implementation; descriptive, not causal",
         ),
         dict(
-            fix="F4 snap within 50 m",
-            round0="not measured",
-            final="; ".join(
-                f"{r['track']} {float(r['within_50m_pct']):.3f}%"
-                for r in rows("graph_coverage.csv")
+            fix="F3 V3 adversarial MAPE %",
+            round0="not implemented",
+            final=next(
+                r["mape_pct"]
+                for r in independent
+                if r["truth_regime"] == "T-adversarial"
             ),
-            source="graph_coverage.csv",
-            comparability="600 common corridor proxies; independent buildings unavailable",
-        ),
-        dict(
-            fix="F5 dynamic I1",
-            round0="setup excluded",
-            final=rows("dynamic_i1_summary.csv")[0]["p50_ms"]
-            + " ms median including setup",
-            source="dynamic_i1_summary.csv",
-            comparability="new within-run changing-overlay control, 50 pairs",
-        ),
-        dict(
-            fix="F6 mid-trip completion",
-            round0="TD absent; not benchmarked",
-            final="snapshot "
-            + rows("td_summary.csv")[0]["completed"]
-            + "/100; TD "
-            + rows("td_summary.csv")[1]["completed"]
-            + "/100",
-            source="td_summary.csv",
-            comparability="same 100 current pairs and forecast for both modes",
+            baseline_source="round0/scenario_summary.csv",
+            source="rank_stability.csv",
+            comparability="new stress regime; do not invent an original measurement",
         ),
     ]
+    for record in rows("graph_coverage.csv"):
+        comparisons.append(
+            dict(
+                fix="F4 " + record["track"] + " snap within 50m %",
+                round0=previous_snap[record["track"]]["within_50m_pct"],
+                final=record["within_50m_pct"],
+                baseline_source="graph_coverage_round0_replay.csv",
+                source="graph_coverage.csv",
+                comparability="same 600 independent building centroids replayed on round0/current graph",
+            )
+        )
+    comparisons.extend(
+        [
+            dict(
+                fix="F5 I1 median ms",
+                round0=rows("round0/algorithm_summary.csv")[0]["p50_ms"],
+                final=rows("dynamic_i1_summary.csv")[0]["p50_ms"],
+                baseline_source="round0/algorithm_summary.csv",
+                source="dynamic_i1_summary.csv",
+                comparability="static query-only before; dynamic setup-inclusive after; current controls establish fairness",
+            ),
+            dict(
+                fix="F6 mid-trip completed /100",
+                round0=sum(r["round0_status"] == "OK" for r in legacy),
+                final=rows("td_summary.csv")[1]["completed"],
+                baseline_source="legacy_snapshot_replay.csv",
+                source="td_summary.csv",
+                comparability="actual round0 API replay on identical current graph/forecasts; all snapshot outputs match current V3",
+            ),
+        ]
+    )
     write("fix_before_after.csv", comparisons)
     old = (DOC / "REPORT_graph_routing.md").read_text()
     score = re.search(r"<!-- KPI START -->.*?<!-- KPI END -->", old, re.S).group(0)
@@ -194,6 +251,8 @@ The runtime is offline. Non-goals are live ingestion, empirical traffic calibrat
 
 ## 2. Four CT pillars: decisions and iterations
 
+Candidate lists reconstruct the design space. They do not establish a dated team debate; contemporaneous records are incomplete.
+
 ### Decomposition
 
 **Hard problem.** Topology, configuration, feeds and request state change at different rates.
@@ -203,10 +262,11 @@ Reject shared mutable state because updates could change a search halfway throug
 **Trade-off.** Copying or compiling a context costs time. Cached I1 wins repeated static queries; custom A* avoids full reconstruction for changing contexts.
 **Iterations.** The loader history below shows memory pressure and the move to streaming.
 
-{table("loader_before_after.csv", [("iteration", "Loader"), ("load_s", "Load s"), ("peak_rss_mb", "Peak MiB")])}
+{table("loader_same_graph.csv", [("loader", "Loader"), ("load_s", "Load s"), ("peak_rss_mib", "Peak MiB")])}
 
-The historical graph was larger. [Round0 loader evidence](evidence/round0/loader_before_after.csv) isolates the earlier implementation comparison.
-Do not attribute every final memory reduction to streaming.
+Both rows use identical graph checksums and semantic fingerprints. Separate processes and a warm filesystem cache isolate the reader change.
+The whole-XML baseline exceeds the memory target; the production streaming loader passes.
+[Historical loader results](evidence/loader_before_after.csv) also changed graph size, so they are not an isolated optimization estimate.
 **Next.** Version feed snapshots explicitly and acquire the missing road coverage.
 
 ### Pattern Recognition
@@ -215,7 +275,7 @@ Do not attribute every final memory reduction to streaming.
 **Initial candidates.** Use drive-only topology and uniform speeds; retain motorbike alleys with class defaults and explicit quality flags.
 **Decision.** Choose the latter. Reject uniform speeds because missing tags cannot justify invented observations.
 Reject drive-only coverage when it increases endpoint snapping distances in the declared sample.
-**Trade-off.** G-B uses more memory and search time for better local access; the sample remains a corridor proxy.
+**Trade-off.** G-B uses more memory and search time for local access. Origins are independent imagery-derived building centroids; access walks remain excluded.
 **Iterations.** Compare G-A and G-B on identical sampled points, rather than only mean ETA.
 
 {table("graph_coverage.csv", [("track", "Graph"), ("within_50m_pct", "Within 50 m %"), ("within_100m_pct", "Within 100 m %"), ("mean_snap_m", "Mean snap m"), ("reachable_pct", "Reachable %"), ("peak_rss_mib", "Peak MiB"), ("p95_ms", "Query p95 ms")])}
@@ -231,7 +291,9 @@ Reject drive-only coverage when it increases endpoint snapping distances in the 
 
 Sources: [counts](evidence/graph_patterns.csv), [highway distribution](evidence/highway_distribution.csv), [degrees](evidence/degree_distribution.csv).
 ![Actual cached OSM patterns](evidence/graph_patterns.png)
-**Next.** Replace corridor proxies with independent building or residential-land-use origins.
+The [frozen origin sample](../../data/graphs/binh_thanh_building_origins.geojson) uses 600 centroids selected from 36,536 valid Microsoft footprints inside the polygon.
+Sampling uses seed 42 and does not reference either road graph. [Source](https://github.com/microsoft/GlobalMLBuildingFootprints); [CDLA agreement](../../data/graphs/BUILDING_ORIGINS_LICENSE.txt).
+**Next.** Validate building entrances and weight origins using observed travel demand.
 
 ### Abstraction
 
@@ -371,12 +433,28 @@ Simulation with the same forecast on each mode; snapshot verification rejects un
 The completion difference supports forecast-aware routing for this constructed S2 workload.
 [Dynamic-query rows](evidence/dynamic_i1_queries.csv) establish equal costs; [alternative comparison](evidence/alternative_summary.csv) measures penalty search versus Yen.
 
-Original savings and MAPE targets remain unchanged. [Paired-trip analysis](evidence/kpi_analysis.csv) identifies censored cases, unchanged routes and distance increases.
-Only safe paired trips receive a savings percentage. Longer safety detours and omitted unsafe baseline trips limit the comparison.
-Grid density and congestion amplitude are plausible causes requiring controlled experiments; this data does not isolate them.
+Original savings and MAPE targets remain unchanged. [Paired-trip analysis](evidence/kpi_analysis.csv) identifies censoring, unchanged routes and distance increases.
+The following **simulation** accounting uses per-trip cost components. {equivalence_note} [Equivalence evidence](evidence/component_equivalence.json).
 
-[Fix lineage](evidence/fix_before_after.csv) records every requested numeric change, including missing baseline measurements.
-[Round0 tables](evidence/round0/scenario_summary.csv), [F2 tables](evidence/F2/scenario_summary.csv), and [pre-access tables](evidence/before_access_fix/scenario_summary.csv) remain unchanged.
+{table("saving_components.csv", [("scenario", "Scenario"), ("paired_safe_n", "Paired safe"), ("excluded_n", "Excluded"), ("drive_saving_pct", "Driving saving pp"), ("signal_saving_pct", "Signal saving pp"), ("hazard_saving_pct", "Flood saving pp"), ("total_saving_pct", "Total saving %")])}
+
+Component savings sum to total savings, with each percentage using that pair's V1 truth duration.
+This quantifies the observed saving shortfall without attributing it to untested grid-density or congestion-amplitude hypotheses.
+Unsafe baseline trips have no invented travel times; their exclusion is explicit.
+
+{table("error_components_summary.csv", [("truth_regime", "Truth"), ("mape_pct", "V3 MAPE %"), ("mean_signed_drive_pct", "Signed driving error pp"), ("mean_abs_drive_pct", "Absolute driving error pp"), ("mean_abs_signal_pct", "Absolute signal error pp"), ("mean_abs_hazard_pct", "Absolute flood error pp")], [r for r in rows("error_components_summary.csv") if r["model"] == "V3"])}
+
+Driving underprediction is the largest T-base discrepancy; random signal phase and cycle assumptions add variation.
+Signed components sum to signed ETA error. Absolute component means can cancel and must not be added to obtain MAPE.
+The largest absolute discrepancy selects each worst-case category: speed/congestion, signal phase, flood drag, depth clearance, or closure.
+These are simulation accounting causes, not independently identified field causes.
+There is no field-calibrated basis for lowering the original targets; they remain unchanged.
+
+[Numeric before/after](evidence/fix_before_after.csv) covers each requested fix and labels retrospective controls.
+[Historical graph replay](evidence/graph_coverage_round0_replay.csv) holds origin points fixed.
+[Round0 API replay](evidence/legacy_snapshot_replay.csv) verifies identical snapshot results on current forecasts before comparing TD.
+F3 still changes cohorts and truth regimes; its historical MAPE comparison is descriptive rather than causal.
+[Round0 results](evidence/round0/scenario_summary.csv), [F2 results](evidence/F2/scenario_summary.csv), and [pre-access results](evidence/before_access_fix/scenario_summary.csv) remain unchanged.
 
 ## 6. Verification and reproducibility
 
@@ -396,7 +474,7 @@ This historical scope discrepancy remains a delivery caveat, not permission to e
 |---|---|---|
 | Incomplete Thanh Đa OSM footprint | Missing origins and detours | Refresh both graph tracks after Overpass recovers |
 | GADM neighbour mask; no independent river-water extract | River-side validation is administrative | Download OSM main-channel geometry and recheck containment |
-| Corridor proxy instead of buildings/land use | Snap coverage is conditional and optimistic | Replace sample with an independent committed residential extract |
+| Imagery-derived footprint centroids | Entrances and travel demand are unverified | Survey access points and weight observed OD demand |
 | Different historical OD pools | Before/after is not causal | Replay a frozen endpoint/forecast cohort across graph versions |
 | Uncalibrated truth and clearance | Simulation cannot establish field safety or MAPE | Collect timestamped trips and depth measurements |
 | Sticky infinity and finite TD horizon | Receded roads may remain unavailable | Add explicit waiting states and forecast expiry handling |
@@ -409,7 +487,7 @@ This historical scope discrepancy remains a delivery caveat, not permission to e
 |---|---|
 | Deductive | Consistency and FIFO proof in Section 4 and temporal.py |
 | Inductive | Missing-speed and road-class distributions drive defaults in Section 2 |
-| Abductive | Error categories suggest speed/signal mismatch; controlled calibration is the next test |
+| Abductive | Largest per-trip component errors identify candidate causes; field calibration must test them |
 | Deontic | costs.py assigns infinity to forbidden water or CLOSED, regardless of detour length |
 | Probabilistic | truth.py regimes and the seeded margin experiment quantify conditional simulation outcomes |
 | Temporal | Arrival-indexed forecast, horizon and verifier checks in temporal.py and verify.py |

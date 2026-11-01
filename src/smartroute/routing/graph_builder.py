@@ -333,6 +333,7 @@ def main() -> None:
     parser.add_argument("--output", type=Path, default=DEFAULT_CACHE)
     parser.add_argument("--fixture", action="store_true")
     parser.add_argument("--refresh-boundary", action="store_true")
+    parser.add_argument("--refresh-origins", action="store_true")
     parser.add_argument("--from-osm-response", type=Path)
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO)
@@ -341,6 +342,12 @@ def main() -> None:
 
         runpy.run_path(
             str(ROOT / "benchmarks/routing/acquire_boundary.py"), run_name="__main__"
+        )
+    if args.refresh_origins:
+        import runpy
+
+        runpy.run_path(
+            str(ROOT / "benchmarks/routing/acquire_origins.py"), run_name="__main__"
         )
     if args.build:
         graph = build_graph(

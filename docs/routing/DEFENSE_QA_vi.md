@@ -66,7 +66,7 @@ Bằng chứng: [stub](../../src/smartroute/routing/stubs.py), [verifier](../../
 
 ### 13. G-B hơn G-A ở điểm nào?
 
-Trên mẫu proxy hành lang đường dân cư, G-B giảm khoảng cách snap và tăng tỷ lệ điểm gần nút. Đổi lại, đồ thị lớn hơn dùng thêm bộ nhớ và thời gian tìm kiếm; chưa được gọi đây là độ phủ dân cư toàn quận.
+Mẫu gồm 600 tâm công trình được chọn độc lập từ footprint Microsoft trong polygon, không dựa vào đường của G-A hay G-B. Bảng so sánh khoảng cách snap, khả năng kết nối, ETA mô phỏng, bộ nhớ và thời gian; lối vào và nhu cầu thực chưa được kiểm chứng.
 Bằng chứng: [600 điểm và 300 cặp](evidence/graph_coverage.csv).
 
 ### 14. So sánh I1 có công bằng chưa?
@@ -88,13 +88,13 @@ Bằng chứng: [cohort trước](evidence/before_access_fix/rank_stability.csv)
 
 ### 17. [Khó] Vì sao không đạt tiết kiệm 15–25%?
 
-Mục tiêu gốc vẫn giữ, còn mức đo ở cohort hiện tại thấp hơn ngưỡng dưới. Phân tích từng chuyến cho biết bao nhiêu baseline không an toàn bị loại khỏi phép chia, bao nhiêu đường không đổi và mức tăng khoảng cách; mật độ lưới chưa được tách thành nguyên nhân thực nghiệm.
-Bằng chứng: [scorecard](evidence/kpi_scorecard.csv), [phân tích cặp an toàn](evidence/kpi_analysis.csv).
+Mục tiêu gốc vẫn giữ, còn mức đo ở cohort hiện tại thấp hơn ngưỡng dưới. Bảng phân rã từng cặp an toàn đo đóng góp lái xe, đèn và ngập, cùng số chuyến bị loại khỏi mẫu so sánh. Đây là phân tích số học trên simulation; chưa cô lập tác động của mật độ lưới hoặc biên độ tắc nghẽn.
+Bằng chứng: [scorecard](evidence/kpi_scorecard.csv), [phân rã saving](evidence/saving_components.csv).
 
 ### 18. [Khó] MAPE vượt 8% thì còn tuyên bố thành công được không?
 
-Không được tuyên bố đạt KPI ETA; bảng ghi rõ NOT MET. Kết quả vẫn cho thấy khả năng kiểm chứng và hoàn thành an toàn theo mô hình, nhưng cần đo tốc độ, đèn và nước thực để hiệu chỉnh sai số.
-Bằng chứng: [MAPE theo truth regime](evidence/rank_stability.csv), [trường hợp xấu nhất](evidence/worst_cases.csv).
+Không được tuyên bố đạt KPI ETA; bảng ghi rõ NOT MET. Phân rã từng chuyến cho thấy dự đoán thiếu thời gian lái là thành phần lớn nhất ở T-base, còn sai số đèn có thể cộng hoặc triệt tiêu một phần. Cần đo tốc độ, đèn và nước thực để hiệu chỉnh thay vì sửa truth cho đẹp kết quả.
+Bằng chứng: [phân rã sai số ETA](evidence/error_components_summary.csv), [trường hợp xấu nhất](evidence/worst_cases.csv).
 
 ### 19. [Khó] Vì sao số liệu đổi sau khi sửa motorcar?
 
@@ -140,6 +140,6 @@ Script chặn truy cập mạng, nạp graph cache thật và dùng nước ng�
 - **0:20–1:10:** Mở [demo hai xe](evidence/demo_vehicle_clearance.txt). Cùng cạnh 0,32 m: scooter đi vòng, SUV đi qua cạnh với chi phí tăng.
 - **1:10–2:10:** Mở [demo giữa chuyến](evidence/demo_midtrip.txt). Nước xuất hiện sau khi xuất phát, trước lúc tới cạnh: snapshot từ chối, TD tìm đường tránh.
 - **2:10–2:40:** Mở [scorecard](evidence/kpi_scorecard.csv). Đọc đúng hai KPI NOT MET và giới hạn của zero vi phạm mô phỏng.
-- **2:40–3:00:** Nêu thiếu đường Thanh Đa, thiếu mẫu dân cư độc lập, giới hạn FIFO; nhắc human review vẫn pending.
+- **2:40–3:00:** Nêu thiếu đường Thanh Đa, sai số footprint và nhu cầu, giới hạn FIFO; nhắc human review vẫn pending.
 
 Đầu ra máy đọc: [manifest demo](evidence/demo_manifest.csv).

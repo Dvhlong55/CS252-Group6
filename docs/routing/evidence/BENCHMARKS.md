@@ -38,17 +38,17 @@ No real trips. Frozen independent truth regimes are simulation, not empirical ca
 
 | iteration | p50_ms | p95_ms | mean_expanded | setup_ms | identical_cost |
 | --- | --- | --- | --- | --- | --- |
-| I1 NetworkX static | 2.538 | 4.800 | not instrumented | 58.026 | True |
-| I2 Dijkstra | 19.219 | 33.241 | 4845.600 | 0 | True |
-| I3 A* | 15.417 | 39.243 | 3487.520 | 0 | True |
-| I4 A* compiled | 11.437 | 23.670 | 3487.520 | 84.303 | True |
+| I1 NetworkX static | 2.372 | 4.902 | not instrumented | 49.475 | True |
+| I2 Dijkstra | 22.164 | 38.767 | 4845.600 | 0 | True |
+| I3 A* | 15.258 | 35.074 | 3487.520 | 0 | True |
+| I4 A* compiled | 11.069 | 23.765 | 3487.520 | 78.158 | True |
 
 ## Alternative tracks (20 pairs)
 
 | method | mean_ms | mean_diverse |
 | --- | --- | --- |
-| penalty | 47.579 | 1.800 |
-| Yen | 182.190 | 0.200 |
+| penalty | 45.359 | 1.800 |
+| Yen | 173.988 | 0.200 |
 
 ## Graph tracks (20 shared pairs)
 

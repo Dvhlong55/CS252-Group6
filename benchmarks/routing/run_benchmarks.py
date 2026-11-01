@@ -156,13 +156,12 @@ def scenarios(
                         model, overlay=overlay, snapshot_at=0, congestion_factor=cf
                     )
                     route = astar(graph, source, target, cost, 0, vehicle)
-                    from truth import PARAMS
-                    from truth import simulated_truth as independent_truth
+                    from truth import PARAMS, evaluate_route
 
                     for regime in PARAMS["regimes"]:
                         truth_cf = PARAMS["scenario_cf"][scenario]
-                        truth, critical, closed = (
-                            independent_truth(
+                        evaluation = (
+                            evaluate_route(
                                 graph,
                                 route,
                                 vehicle,
@@ -172,7 +171,18 @@ def scenarios(
                                 regime,
                             )
                             if route.status == RouteStatus.OK
-                            else (math.inf, 0, 0)
+                            else dict(
+                                total_s=math.inf,
+                                critical=0,
+                                closures=0,
+                                drive_s=0,
+                                signal_s=0,
+                                hazard_s=0,
+                            )
+                        )
+                        truth, critical, closed = (
+                            evaluation[key]
+                            for key in ("total_s", "critical", "closures")
                         )
                         if model == "V3" and route.status == RouteStatus.OK:
                             assert (
@@ -213,10 +223,37 @@ def scenarios(
                                 drive_s=route.breakdown.drive_s,
                                 signal_s=route.breakdown.signal_s,
                                 hazard_s=route.breakdown.hazard_s,
+                                truth_drive_s=evaluation["drive_s"]
+                                if math.isfinite(truth)
+                                else "",
+                                truth_signal_s=evaluation["signal_s"]
+                                if math.isfinite(truth)
+                                else "",
+                                truth_hazard_s=evaluation["hazard_s"]
+                                if math.isfinite(truth)
+                                else "",
+                                error_drive_pct=100
+                                * (route.breakdown.drive_s - evaluation["drive_s"])
+                                / truth
+                                if math.isfinite(truth) and truth > 0
+                                else "",
+                                error_signal_pct=100
+                                * (route.breakdown.signal_s - evaluation["signal_s"])
+                                / truth
+                                if math.isfinite(truth) and truth > 0
+                                else "",
+                                error_hazard_pct=100
+                                * (route.breakdown.hazard_s - evaluation["hazard_s"])
+                                / truth
+                                if math.isfinite(truth) and truth > 0
+                                else "",
                             )
                         )
         print(f"{scenario}: simulated {count} OD x 2 vehicles x 3 models", flush=True)
     write_csv("scenario_trips.csv", records)
+    from error_analysis import summarize
+
+    summarize(records, write_csv)
     base = {
         (r["truth_regime"], r["scenario"], r["pair"], r["vehicle"]): r
         for r in records
@@ -283,18 +320,13 @@ def scenarios(
             reverse=True,
         )[:10]
         for row in candidates:
-            cause = (
-                "hazard-unaware baseline: unsafe trip censored"
-                if row["critical_encounters"] + row["closed_encounters"]
-                else "synthetic congestion/signal variation; assumed speeds uncalibrated"
-            )
+            from error_analysis import category
+
             worst.append(
                 {
                     **row,
-                    "cause": cause,
-                    "cause_category": "hazard_or_closure"
-                    if row["critical_encounters"] + row["closed_encounters"]
-                    else "speed_signal_model_error",
+                    "cause_category": category(row),
+                    "cause": "Largest absolute signed component discrepancy; simulation accounting, not field causal identification",
                 }
             )
     write_csv("worst_cases.csv", worst)
@@ -580,6 +612,9 @@ def main() -> None:
     from graph_utility import benchmark as graph_utility
 
     graph_utility(graph, write_csv)
+    from controlled_evaluation import benchmark as controlled_benchmark
+
+    controlled_benchmark(write_csv, OUT)
     from dynamic_i1 import benchmark as changing_context
 
     changing_context(graph, nodes, args.seed, write_csv)
@@ -712,6 +747,11 @@ def main() -> None:
     from defense_demo import save_demo
 
     save_demo(graph)
+    duration = time.perf_counter() - started
+    manifest_path = OUT / "benchmark_manifest.json"
+    manifest = json.loads(manifest_path.read_text())
+    manifest["wall_s"] = duration
+    manifest_path.write_text(json.dumps(manifest, indent=2) + "\n")
     print(f"Complete in {duration:.2f} seconds. See {OUT}/BENCHMARKS.md", flush=True)
     assert duration < 600, "Benchmark exceeds ten-minute target"
 

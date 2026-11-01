@@ -20,6 +20,10 @@ def benchmark(graph, write, seed=42):
     nodes = sorted(max(nx.strongly_connected_components(cars), key=len))
     rng = random.Random(seed)
     rows = []
+    replay = []
+    from controlled_evaluation import legacy_plan_route
+
+    old_plan = legacy_plan_route()
     for i in range(100):
         a, b = rng.sample(nodes, 2)
         vehicle = Vehicle.SCOOTER_AUTO if i % 2 == 0 else Vehicle.SUV
@@ -50,6 +54,24 @@ def benchmark(graph, write, seed=42):
                 for e, t in zip(route.edges, route.arrival_times)
             )
             assert critical == 0
+            if model == "V3":
+                old = old_plan(
+                    a, b, 0, vehicle, graph=graph, overlay=overlay, k_alternatives=0
+                )
+                identical = old.to_dict() == route.to_dict()
+                assert identical
+                replay.append(
+                    dict(
+                        simulation=True,
+                        pair=i,
+                        vehicle=vehicle.value,
+                        round0_status=old.status.value,
+                        current_status=route.status.value,
+                        identical_result=identical,
+                        round0_completed=old.status == RouteStatus.OK,
+                        source="2c06742 api.py replay; current graph and forecast held fixed",
+                    )
+                )
             rows.append(
                 dict(
                     simulation=True,
@@ -68,6 +90,7 @@ def benchmark(graph, write, seed=42):
                 )
             )
     write("td_trips.csv", rows)
+    write("legacy_snapshot_replay.csv", replay)
     summary = []
     for model in ("V3", "V3-TD"):
         own = [r for r in rows if r["model"] == model]

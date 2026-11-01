@@ -13,7 +13,7 @@ Separate topology, configuration, feeds and immutable request state. Search prop
 Evidence: [diagram](evidence/flowchart.svg).
 
 ## Slide 4 — Pattern Recognition
-Missing speed tags, service roads, signals, parallel edges and sparse degrees drive specific design decisions. Coverage estimates use a declared corridor proxy.
+Missing speed tags, service roads, signals, parallel edges and sparse degrees drive specific design decisions. Coverage uses independent imagery-derived building centroids.
 Evidence: [patterns](evidence/graph_patterns.png).
 
 ## Slide 5 — Abstraction
@@ -37,5 +37,5 @@ Original savings and MAPE targets remain visible. Explain censored unsafe trips,
 Evidence: [scorecard](evidence/kpi_scorecard.csv), [ranks](evidence/rank_stability.csv).
 
 ## Slide 10 — Limits and Q&A backup
-Missing roads and residential samples; uncertain speeds/depths; sticky infinity; omitted turns; changing historical cohorts. Defend each trade-off and name the next experiment.
+Missing roads; footprint/demand uncertainty; uncertain speeds/depths; sticky infinity; omitted turns; changing historical cohorts. Defend each trade-off and name the next experiment.
 Evidence: [defense notes](DEFENSE_QA_vi.md).

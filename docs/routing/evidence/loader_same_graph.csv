@@ -1,0 +1,3 @@
+loader,load_s,peak_rss_mib,nodes,edges,graph_sha256,semantic_sha256,conditions
+whole XML,1.1890467499997612,501.375,9212,20939,a97ec94d80e99f36cf656ae7a6924909d055837ee59abda735ebd1946eff86d6,e8916f4c52733c0ecb9e2d0ec4295997da24eb59bb321750c06274c1cf8fd0a4,separate process; warm filesystem cache; same validation and attributes
+streaming,0.8246449580001354,251.21875,9212,20939,a97ec94d80e99f36cf656ae7a6924909d055837ee59abda735ebd1946eff86d6,e8916f4c52733c0ecb9e2d0ec4295997da24eb59bb321750c06274c1cf8fd0a4,separate process; warm filesystem cache; same validation and attributes

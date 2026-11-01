@@ -90,3 +90,16 @@ for independent requests without retaining stale compiled costs.
 Run `python benchmarks/routing/quality_gate.py --label final` for the strict gate,
 including per-module coverage and all evidence regeneration. `V3-TD` is opt-in;
 see INTEGRATION.md for immutable forecast steps, FIFO guarantees and limitations.
+
+Retrospective benchmark controls read round0 objects at commit 2c06742 using
+local git only. Run the benchmark from a clone retaining this history; production
+routing and ordinary cache loading do not depend on git or the network.
+
+The graph-access benchmark now uses 600 independent Microsoft building centroids,
+seed42, drawn from36536 valid footprints inside the GADM polygon. The former
+road-corridor proxy remains only in historical archives. Reproduce acquisition
+with `python -m smartroute.routing.graph_builder --refresh-origins` (explicitly
+network-enabled); ordinary benchmarks read the committed260KB sample offline.
+Source: [Microsoft Global ML Building Footprints](https://github.com/microsoft/GlobalMLBuildingFootprints).
+The sample is redistributed with [CDLA-Permissive2.0](../../data/graphs/BUILDING_ORIGINS_LICENSE.txt).
+These are imagery-derived footprints, not surveyed entrances or measured demand.

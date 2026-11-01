@@ -43,7 +43,7 @@ def truth_speed(edge, data, seed, regime):
     )
 
 
-def edge_truth(edge, data, vehicle, depth, closed, cf, seed, regime):
+def _edge_details(edge, data, vehicle, depth, closed, cf, seed, regime):
     params = PARAMS["regimes"][regime]
     speed = truth_speed(edge, data, seed, regime)
     amplitude = draw(seed, edge, "congestion").uniform(
@@ -70,7 +70,14 @@ def edge_truth(edge, data, vehicle, depth, closed, cf, seed, regime):
     clearance = PARAMS["clearance_m"][vehicle.value]
     critical = int(water > min(clearance, 0.50))
     if critical or closed:
-        return math.inf, critical, int(closed)
+        return dict(
+            total_s=math.inf,
+            critical=critical,
+            closures=int(closed),
+            drive_s=drive,
+            signal_s=signal,
+            hazard_s=math.inf,
+        )
     baseline = drive + signal
     if params["flood_model"] == "continuous_quadratic":
         duration = baseline * (1 + 4 * (water / clearance) ** 2)
@@ -80,14 +87,26 @@ def edge_truth(edge, data, vehicle, depth, closed, cf, seed, regime):
             if water < 0.05
             else baseline * (1 + 2 * (water - 0.05) / (clearance - 0.05))
         )
-    return duration, 0, 0
+    return dict(
+        total_s=duration,
+        critical=0,
+        closures=0,
+        drive_s=drive,
+        signal_s=signal,
+        hazard_s=duration - baseline,
+    )
 
 
-def simulated_truth(
+def edge_truth(edge, data, vehicle, depth, closed, cf, seed, regime):
+    value = _edge_details(edge, data, vehicle, depth, closed, cf, seed, regime)
+    return value["total_s"], value["critical"], value["closures"]
+
+
+def evaluate_route(
     graph, route, vehicle, hazards, congestion_factor, seed, regime="T-base"
 ):
     values = [
-        edge_truth(
+        _edge_details(
             e,
             graph.get_edge_data(*e),
             vehicle,
@@ -98,8 +117,23 @@ def simulated_truth(
         )
         for e in route.edges
     ]
-    return (
-        sum(v[0] for v in values),
-        sum(v[1] for v in values),
-        sum(v[2] for v in values),
+    return {
+        key: sum(v[key] for v in values)
+        for key in (
+            "total_s",
+            "critical",
+            "closures",
+            "drive_s",
+            "signal_s",
+            "hazard_s",
+        )
+    }
+
+
+def simulated_truth(
+    graph, route, vehicle, hazards, congestion_factor, seed, regime="T-base"
+):
+    value = evaluate_route(
+        graph, route, vehicle, hazards, congestion_factor, seed, regime
     )
+    return value["total_s"], value["critical"], value["closures"]

@@ -57,6 +57,18 @@ def test_midtrip_flood_and_recession(toy_graph):
     )
     assert public.status == RouteStatus.OK and public.edges == safe.edges
     assert public.alternatives == []
+    assert (
+        public.to_dict()
+        == plan_route(
+            0,
+            3,
+            0,
+            Vehicle.SCOOTER_AUTO,
+            graph=toy_graph,
+            overlay=overlay,
+            cost_model="V3-TD",
+        ).to_dict()
+    )
 
 
 @settings(max_examples=300, deadline=None)

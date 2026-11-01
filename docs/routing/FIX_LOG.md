@@ -19,7 +19,7 @@ costs and verify each require 95%. The source baseline for scope auditing is
 | F1 | PARTIAL (external road refresh blocked) | GADM 20.697 km²; boundary_before_after.csv; existing golden unchanged | F1_gate.txt PASS, 91 tests, 94.15% |
 | F2 | COMPLETE | kpi_scorecard.csv; kpi_analysis.csv; toy units + CSV assertions | F2_gate.txt PASS, 93 tests |
 | F3 | COMPLETE | truth_params.yaml commit 5d0651d before results; rank_stability.csv | F3_gate.txt PASS, 94 tests |
-| F4 | PARTIAL: residential-road proxy only | graph_coverage.csv, 600 points/300 OD; fixture/schema tests | F4_gate.txt PASS, 96 tests |
+| F4 | COMPLETE after independent-data follow-up | Microsoft building centroids: 600 points/300 OD; origins frozen in 5b8daf5 | final_buildings_gate.txt PASS, 117 tests |
 | F5 | COMPLETE | dynamic_i1_summary.csv; 50 changed-overlay oracle pairs | F5_gate.txt PASS, 97 tests |
 | F6 | COMPLETE | temporal.py proof; 300 properties; full graph FIFO; 500 TD safety; 200 TD perf | F6_gate.txt PASS, 104 tests, 93.89% |
 | F7 | COMPLETE | graph_patterns.csv/png; layer contracts; both Mermaid renders | F7_gate.txt PASS, 108 tests |
@@ -112,3 +112,34 @@ Examiner round1: fresh disk audit gives 89.0/100; C4.5 is below the 70% floor.
 Next corrections follow the top losses: component attribution, numeric baseline
 replay, explicit candidate provenance, same-cache loader comparison, sequence dispatch.
 External residential/river/road acquisition gaps remain disclosed, not waived.
+
+Round2 corrections (before re-grading): independent truth now exposes drive,
+signal and hazard components without changing any of the 2700 original scenario
+rows' fields. Worst cases use the largest measured component discrepancy; paired
+savings reconcile exactly to their driving/signal/flood contributions. Truth YAML
+is unchanged. Full-graph speed perturbation coverage extends the fixture check.
+Same-cache loader workers compare semantic fingerprints in separate processes.
+Round0 graph objects are replayed on the same 600 points; the actual round0 API
+is replayed on current forecasts and matches current snapshot results. Numeric
+before/after rows distinguish descriptive comparisons from controlled replays.
+Candidate provenance is explicitly retrospective; its deduction is retained.
+Sequence dispatch is restored and rendered. A later building-source retry still
+timed out after 20 seconds; F4's external-data limitation remains.
+round2_gate.txt passed (116 tests); a final full gate follows the additional
+full-graph independence assertion and final evidence/provenance updates.
+
+F4 follow-up (2026-11-02): Microsoft public footprint catalog succeeded where
+Overpass queries failed. Builder CLI --refresh-origins produced600 seeded
+centroids from36536 valid buildings; two invalid polygons excluded. The independent
+sample and full CDLA agreement were frozen in a dedicated commit before access
+results were inspected. Seed42/count600 remain unchanged; no road-conditioned
+selection. Archived proxy results remain visible. Current docs now distinguish
+imagery footprints from surveyed entrances and travel demand. Final gate pending
+this data-source improvement; simulation truth outcomes are expected unchanged.
+
+Final building-data gate PASS:117 tests; overall93.425%, search97.059%,
+costs97.500%, verifier95.946%; all performance/safety gates pass. The600
+independent centroids give G-B91.333% within50m versus G-A51.500%; both
+reach284/300 pairs within the300m snap limit. Truth parameters, all60 goldens
+and every original scenario outcome remain unchanged. Proceed to fresh examiner
+round2; no final score has been asserted before the fresh read.

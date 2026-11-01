@@ -1,6 +1,6 @@
 # feat: verified Bình Thạnh graph and FIFO routing (M2/M8)
 Author: Nguyễn Thái Bảo, Group 6. AI-assisted implementation; **Human review pending**.
-Attribution: © OpenStreetMap contributors (ODbL); former-district polygon from GADM 4.1.
+Attribution: © OpenStreetMap contributors (ODbL); GADM 4.1 polygon; Microsoft footprint sample (CDLA-Permissive2.0).
 Base: `demo` · Head: `feat/osm-routing` · Reviewer: Dvhlong55. Never target `main`.
 
 ## Problem and result
@@ -45,7 +45,7 @@ python3 -m venv .venv
 
 ## Known limitations
 - OSM refresh is blocked; far-east Thanh Đa roads and independent river geometry remain incomplete.
-- Access sampling uses a declared residential-road proxy; building/land-use data remain unavailable.
+- Building centroids derive from imagery; entrances, access walks and real travel demand remain unverified.
 - ETA/savings targets are NOT MET; simulation cannot establish field safety.
 - TD has sticky infinity, a finite horizon and no penalty alternatives; entry safety excludes within-edge evolution.
 - Historical cohorts differ; turn/lane restrictions and calibrated field data remain future work.

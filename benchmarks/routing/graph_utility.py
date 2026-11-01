@@ -1,4 +1,4 @@
-"""Graph utility on a declared residential-road proxy; not building/land-use coverage."""
+"""Graph utility on a frozen independent building-centroid sample."""
 
 import json
 import random
@@ -37,6 +37,19 @@ def snap_metrics(graph, points):
     )
 
 
+def building_points():
+    """Committed independent footprint centroids; no network or road-conditioned sampling."""
+    document = json.loads(
+        (ROOT / "data/graphs/binh_thanh_building_origins.geojson").read_text()
+    )
+    if document["metadata"]["seed"] != 42 or len(document["features"]) != 600:
+        raise ValueError("Expected the frozen 600-building sample, seed 42")
+    return [
+        (f["properties"]["origin_lat"], f["properties"]["origin_lon"])
+        for f in document["features"]
+    ]
+
+
 def proxy_points(graph, count=600, seed=42):
     polygon, _, _ = load_boundary()
     # OSM building/residential land-use endpoints failed. Never label this as those data.
@@ -63,7 +76,7 @@ def proxy_points(graph, count=600, seed=42):
 
 
 def benchmark(graph, write):
-    points = proxy_points(graph)
+    points = building_points()
     write(
         "coverage_points.csv",
         [
@@ -71,7 +84,7 @@ def benchmark(graph, write):
                 point=i,
                 latitude=p[0],
                 longitude=p[1],
-                source="residential-road 30m corridor proxy; NOT land-use/building sample",
+                source="Microsoft imagery-derived building centroids; independent of routing graph",
                 seed=42,
             )
             for i, p in enumerate(points)
@@ -128,7 +141,7 @@ def benchmark(graph, write):
         summary.append(
             dict(
                 track=track,
-                sample_source="residential-road proxy; external data blocked",
+                sample_source="Microsoft imagery-derived building centroids",
                 **metrics,
                 pairs=300,
                 reachable_pct=100 * sum(r["reachable"] for r in own) / 300,

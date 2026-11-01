@@ -41,3 +41,27 @@ def test_graph_benchmark_schema():
         0 <= float(r["within_50m_pct"]) <= float(r["within_100m_pct"]) <= 100
         for r in rows
     )
+
+
+def test_independent_building_origins():
+    import json
+    from pathlib import Path
+
+    from graph_utility import building_points
+    from shapely.geometry import Point, shape
+
+    from smartroute.routing.boundary import load_boundary
+
+    root = Path("data/graphs/binh_thanh_building_origins.geojson")
+    data = json.loads(root.read_text())
+    assert data["metadata"]["seed"] == 42
+    assert data["metadata"]["source"] == "Microsoft Global ML Building Footprints"
+    assert data["metadata"]["eligible_buildings"] >= 600
+    assert len(data["features"]) == 600
+    polygon, _, _ = load_boundary()
+    points = building_points()
+    assert len(points) == 600
+    for feature, point in zip(data["features"], points):
+        centroid = shape(feature["geometry"]).centroid
+        assert centroid.distance(Point(point[1], point[0])) < 1e-10
+        assert polygon.covers(centroid)

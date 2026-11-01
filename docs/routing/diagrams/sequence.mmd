@@ -15,6 +15,7 @@ sequenceDiagram
         API->>Feed: freeze get(edge, departure) and staleness
         API->>Cost: bind snapshot W_eff
     end
+    API->>Core: search(graph, source, target, cost, departure, vehicle)
     loop deterministic heap relaxation
         Core->>Cost: cost(edge, estimated arrival, vehicle)
         Cost-->>Core: seconds, CostBreakdown or infinity

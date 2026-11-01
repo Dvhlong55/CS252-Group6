@@ -9,7 +9,7 @@ Three results define this delivery:
 
 - V3 safely completes 286/300 T-base trips, versus 149/300 for V1. [Simulation counts](evidence/kpi_metrics.csv).
 - Both model-input safety sweeps have zero violations across their 500 cases. [Snapshot](evidence/safety_sweep.json), [TD](evidence/safety_sweep_td.json).
-- Measured p95 is 38.680 ms for snapshot and 136.903 ms for TD. Each uses 200 pairs. [Latency](evidence/performance_summary.csv).
+- Measured p95 is 38.898 ms for snapshot and 141.163 ms for TD. Each uses 200 pairs. [Latency](evidence/performance_summary.csv).
 
 <!-- KPI START -->
 ### KPI scorecard
@@ -23,7 +23,7 @@ Simulation: V3 safely completes 286/300 trips; V1 completes 149/300.
 | ETA MAPE | ≤8% | 10.680 | NOT MET | [kpi_metrics.csv row 2, mape_pct](evidence/kpi_metrics.csv) | unchanged; field validation pending |
 | Critical trips | 0% | 0.000 | NOT MEASURABLE IN SIMULATION | [kpi_metrics.csv row 2, critical_trip_pct](evidence/kpi_metrics.csv) | unchanged; field validation pending |
 | Travel-time saving | 15–25% | 8.469 | NOT MET | [kpi_metrics.csv row 2, saving_pct](evidence/kpi_metrics.csv) | unchanged; field validation pending |
-| Engine p95 | ≤200 ms | 38.680 | MET | [kpi_metrics.csv row 2, p95_ms](evidence/kpi_metrics.csv) | unchanged |
+| Engine p95 | ≤200 ms | 38.898 | MET | [kpi_metrics.csv row 2, p95_ms](evidence/kpi_metrics.csv) | unchanged |
 
 Savings use paired safe trips only. Unsafe V1 trips have no invented duration.
 Only 149/300 trips enter savings; the rest measure availability, not speed improvement.
@@ -46,6 +46,8 @@ The runtime is offline. Non-goals are live ingestion, empirical traffic calibrat
 
 ## 2. Four CT pillars: decisions and iterations
 
+Candidate lists reconstruct the design space. They do not establish a dated team debate; contemporaneous records are incomplete.
+
 ### Decomposition
 
 **Hard problem.** Topology, configuration, feeds and request state change at different rates.
@@ -57,14 +59,15 @@ Reject shared mutable state because updates could change a search halfway throug
 
 | Loader | Load s | Peak MiB |
 | --- | --- | --- |
-| whole-XML initial | 1.871 | 715.328 |
-| streamed and settled-edge pruning | 0.807 | 255.844 |
+| whole XML | 1.189 | 501.375 |
+| streaming | 0.825 | 251.219 |
 
-Source: [loader_before_after.csv](evidence/loader_before_after.csv).
+Source: [loader_same_graph.csv](evidence/loader_same_graph.csv).
 
 
-The historical graph was larger. [Round0 loader evidence](evidence/round0/loader_before_after.csv) isolates the earlier implementation comparison.
-Do not attribute every final memory reduction to streaming.
+Both rows use identical graph checksums and semantic fingerprints. Separate processes and a warm filesystem cache isolate the reader change.
+The whole-XML baseline exceeds the memory target; the production streaming loader passes.
+[Historical loader results](evidence/loader_before_after.csv) also changed graph size, so they are not an isolated optimization estimate.
 **Next.** Version feed snapshots explicitly and acquire the missing road coverage.
 
 ### Pattern Recognition
@@ -73,13 +76,13 @@ Do not attribute every final memory reduction to streaming.
 **Initial candidates.** Use drive-only topology and uniform speeds; retain motorbike alleys with class defaults and explicit quality flags.
 **Decision.** Choose the latter. Reject uniform speeds because missing tags cannot justify invented observations.
 Reject drive-only coverage when it increases endpoint snapping distances in the declared sample.
-**Trade-off.** G-B uses more memory and search time for better local access; the sample remains a corridor proxy.
+**Trade-off.** G-B uses more memory and search time for local access. Origins are independent imagery-derived building centroids; access walks remain excluded.
 **Iterations.** Compare G-A and G-B on identical sampled points, rather than only mean ETA.
 
 | Graph | Within 50 m % | Within 100 m % | Mean snap m | Reachable % | Peak MiB | Query p95 ms |
 | --- | --- | --- | --- | --- | --- | --- |
-| G-A | 76.667 | 94.333 | 37.872 | 100 | 222.594 | 8.005 |
-| G-B | 94 | 99.333 | 23.833 | 100 | 251.875 | 32.053 |
+| G-A | 51.500 | 80.500 | 81.186 | 94.667 | 222.672 | 9.448 |
+| G-B | 91.333 | 95 | 46.586 | 94.667 | 251.766 | 32.286 |
 
 Source: [graph_coverage.csv](evidence/graph_coverage.csv).
 
@@ -95,7 +98,9 @@ Source: [graph_coverage.csv](evidence/graph_coverage.csv).
 
 Sources: [counts](evidence/graph_patterns.csv), [highway distribution](evidence/highway_distribution.csv), [degrees](evidence/degree_distribution.csv).
 ![Actual cached OSM patterns](evidence/graph_patterns.png)
-**Next.** Replace corridor proxies with independent building or residential-land-use origins.
+The [frozen origin sample](../../data/graphs/binh_thanh_building_origins.geojson) uses 600 centroids selected from 36,536 valid Microsoft footprints inside the polygon.
+Sampling uses seed 42 and does not reference either road graph. [Source](https://github.com/microsoft/GlobalMLBuildingFootprints); [CDLA agreement](../../data/graphs/BUILDING_ORIGINS_LICENSE.txt).
+**Next.** Validate building entrances and weight origins using observed travel demand.
 
 ### Abstraction
 
@@ -157,10 +162,10 @@ Reject raw non-FIFO decay because one settled label can miss a better later arri
 
 | Iteration | p50 ms | p95 ms | Setup ms |
 | --- | --- | --- | --- |
-| I1 NetworkX static | 2.538 | 4.800 | 58.026 |
-| I2 Dijkstra | 19.219 | 33.241 | 0 |
-| I3 A* | 15.417 | 39.243 | 0 |
-| I4 A* compiled | 11.437 | 23.670 | 84.303 |
+| I1 NetworkX static | 2.372 | 4.902 | 49.475 |
+| I2 Dijkstra | 22.164 | 38.767 | 0 |
+| I3 A* | 15.258 | 35.074 | 0 |
+| I4 A* compiled | 11.069 | 23.765 | 78.158 |
 
 Source: [algorithm_summary.csv](evidence/algorithm_summary.csv).
 
@@ -169,10 +174,10 @@ Simulation workload with a changed overlay, vehicle and departure each query; se
 
 | Method | Pairs | p50 ms | p95 ms |
 | --- | --- | --- | --- |
-| I1-dynamic | 50 | 56.176 | 103.272 |
-| I2 Dijkstra | 50 | 21.152 | 41.695 |
-| I3 A* | 50 | 14.896 | 38.564 |
-| I4 compiled per query | 50 | 82.321 | 107.420 |
+| I1-dynamic | 50 | 59.867 | 127.824 |
+| I2 Dijkstra | 50 | 20.574 | 55.897 |
+| I3 A* | 50 | 14.875 | 66.691 |
+| I4 compiled per query | 50 | 76.774 | 113.690 |
 
 Source: [dynamic_i1_summary.csv](evidence/dynamic_i1_summary.csv).
 
@@ -181,8 +186,8 @@ Simulation alternative search: choose bounded penalties over Yen because they yi
 
 | Alternative method | Mean ms | Mean diverse routes |
 | --- | --- | --- |
-| penalty | 47.579 | 1.800 |
-| Yen | 182.190 | 0.200 |
+| penalty | 45.359 | 1.800 |
+| Yen | 173.988 | 0.200 |
 
 Source: [alternative_summary.csv](evidence/alternative_summary.csv).
 
@@ -251,6 +256,7 @@ sequenceDiagram
         API->>Feed: freeze get(edge, departure) and staleness
         API->>Cost: bind snapshot W_eff
     end
+    API->>Core: search(graph, source, target, cost, departure, vehicle)
     loop deterministic heap relaxation
         Core->>Cost: cost(edge, estimated arrival, vehicle)
         Cost-->>Core: seconds, CostBreakdown or infinity
@@ -333,8 +339,8 @@ Simulation with the same forecast on each mode; snapshot verification rejects un
 
 | Mode | Trips | Completed | Unsafe returned | p95 ms |
 | --- | --- | --- | --- | --- |
-| V3 | 100 | 50 | 0 | 48.497 |
-| V3-TD | 100 | 100 | 0 | 118.485 |
+| V3 | 100 | 50 | 0 | 53.231 |
+| V3-TD | 100 | 100 | 0 | 120.829 |
 
 Source: [td_summary.csv](evidence/td_summary.csv).
 
@@ -342,12 +348,43 @@ Source: [td_summary.csv](evidence/td_summary.csv).
 The completion difference supports forecast-aware routing for this constructed S2 workload.
 [Dynamic-query rows](evidence/dynamic_i1_queries.csv) establish equal costs; [alternative comparison](evidence/alternative_summary.csv) measures penalty search versus Yen.
 
-Original savings and MAPE targets remain unchanged. [Paired-trip analysis](evidence/kpi_analysis.csv) identifies censored cases, unchanged routes and distance increases.
-Only safe paired trips receive a savings percentage. Longer safety detours and omitted unsafe baseline trips limit the comparison.
-Grid density and congestion amplitude are plausible causes requiring controlled experiments; this data does not isolate them.
+Original savings and MAPE targets remain unchanged. [Paired-trip analysis](evidence/kpi_analysis.csv) identifies censoring, unchanged routes and distance increases.
+The following **simulation** accounting uses per-trip cost components. All original fields remain identical across the fixed cohort. [Equivalence evidence](evidence/component_equivalence.json).
 
-[Fix lineage](evidence/fix_before_after.csv) records every requested numeric change, including missing baseline measurements.
-[Round0 tables](evidence/round0/scenario_summary.csv), [F2 tables](evidence/F2/scenario_summary.csv), and [pre-access tables](evidence/before_access_fix/scenario_summary.csv) remain unchanged.
+| Scenario | Paired safe | Excluded | Driving saving pp | Signal saving pp | Flood saving pp | Total saving % |
+| --- | --- | --- | --- | --- | --- | --- |
+| S1 | 100 | 0 | 1.681 | 7.001 | 0 | 8.682 |
+| S2 | 32 | 68 | 5.600 | 2.123 | 0.639 | 8.362 |
+| S3 | 17 | 83 | 3.156 | 3.436 | 0.829 | 7.421 |
+| All | 149 | 151 | 2.691 | 5.547 | 0.232 | 8.469 |
+
+Source: [saving_components.csv](evidence/saving_components.csv).
+
+
+Component savings sum to total savings, with each percentage using that pair's V1 truth duration.
+This quantifies the observed saving shortfall without attributing it to untested grid-density or congestion-amplitude hypotheses.
+Unsafe baseline trips have no invented travel times; their exclusion is explicit.
+
+| Truth | V3 MAPE % | Signed driving error pp | Absolute driving error pp | Absolute signal error pp | Absolute flood error pp |
+| --- | --- | --- | --- | --- | --- |
+| T-base | 10.680 | -9.235 | 9.235 | 5.281 | 0.045 |
+| T-perturbed | 12.036 | -10.567 | 10.567 | 5.130 | 0.099 |
+| T-adversarial | 26.924 | -17.995 | 19.667 | 4.202 | 6.888 |
+
+Source: [error_components_summary.csv](evidence/error_components_summary.csv).
+
+
+Driving underprediction is the largest T-base discrepancy; random signal phase and cycle assumptions add variation.
+Signed components sum to signed ETA error. Absolute component means can cancel and must not be added to obtain MAPE.
+The largest absolute discrepancy selects each worst-case category: speed/congestion, signal phase, flood drag, depth clearance, or closure.
+These are simulation accounting causes, not independently identified field causes.
+There is no field-calibrated basis for lowering the original targets; they remain unchanged.
+
+[Numeric before/after](evidence/fix_before_after.csv) covers each requested fix and labels retrospective controls.
+[Historical graph replay](evidence/graph_coverage_round0_replay.csv) holds origin points fixed.
+[Round0 API replay](evidence/legacy_snapshot_replay.csv) verifies identical snapshot results on current forecasts before comparing TD.
+F3 still changes cohorts and truth regimes; its historical MAPE comparison is descriptive rather than causal.
+[Round0 results](evidence/round0/scenario_summary.csv), [F2 results](evidence/F2/scenario_summary.csv), and [pre-access results](evidence/before_access_fix/scenario_summary.csv) remain unchanged.
 
 ## 6. Verification and reproducibility
 
@@ -367,7 +404,7 @@ This historical scope discrepancy remains a delivery caveat, not permission to e
 |---|---|---|
 | Incomplete Thanh Đa OSM footprint | Missing origins and detours | Refresh both graph tracks after Overpass recovers |
 | GADM neighbour mask; no independent river-water extract | River-side validation is administrative | Download OSM main-channel geometry and recheck containment |
-| Corridor proxy instead of buildings/land use | Snap coverage is conditional and optimistic | Replace sample with an independent committed residential extract |
+| Imagery-derived footprint centroids | Entrances and travel demand are unverified | Survey access points and weight observed OD demand |
 | Different historical OD pools | Before/after is not causal | Replay a frozen endpoint/forecast cohort across graph versions |
 | Uncalibrated truth and clearance | Simulation cannot establish field safety or MAPE | Collect timestamped trips and depth measurements |
 | Sticky infinity and finite TD horizon | Receded roads may remain unavailable | Add explicit waiting states and forecast expiry handling |
@@ -380,7 +417,7 @@ This historical scope discrepancy remains a delivery caveat, not permission to e
 |---|---|
 | Deductive | Consistency and FIFO proof in Section 4 and temporal.py |
 | Inductive | Missing-speed and road-class distributions drive defaults in Section 2 |
-| Abductive | Error categories suggest speed/signal mismatch; controlled calibration is the next test |
+| Abductive | Largest per-trip component errors identify candidate causes; field calibration must test them |
 | Deontic | costs.py assigns infinity to forbidden water or CLOSED, regardless of detour length |
 | Probabilistic | truth.py regimes and the seeded margin experiment quantify conditional simulation outcomes |
 | Temporal | Arrival-indexed forecast, horizon and verifier checks in temporal.py and verify.py |

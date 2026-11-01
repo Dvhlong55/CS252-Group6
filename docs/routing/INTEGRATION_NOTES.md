@@ -21,3 +21,9 @@ Use additive `src/smartroute/routing/` under the existing src layout, leaving al
 teammate directories untouched. Tests: tests/routing; data: data/graphs;
 benchmarks: benchmarks/routing; documentation: docs/routing. Python 3.11 locally,
 package minimum 3.10. Public import remains `smartroute.routing` after editable install.
+
+Optional bridge modules: `smartroute_integrations.weff.W_eff`,
+`smartroute_integrations.signal.signal_delay`,
+`smartroute_integrations.overlay.overlay`, `smartroute_integrations.clearance.H_SAFE`.
+These are new opt-in boundaries, not discovered teammate signatures. Tests inject
+realistic present modules and missing modules; no absent-module test is skipped.

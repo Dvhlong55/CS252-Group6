@@ -9,8 +9,8 @@ by the next task to avoid self-referential commit hashes.
 | 1 | T0 reconnaissance and plan | COMPLETE | f28450c | branch + three docs present |
 | 2 | T1 types, YAML config, stubs | COMPLETE | 32bce7c | 5 tests PASS; ruff + mypy PASS |
 | 3 | T3 deterministic fixtures | COMPLETE | 954d0ed | 9 tests PASS; network guard proven; ruff/mypy PASS |
-| 4 | T4 heap Dijkstra/A* | COMPLETE | current T4 commit | 18 tests incl. 300 examples PASS; search 98%, overall 95.67%; ruff/mypy PASS |
-| 5 | T5 costs and adapters | PENDING | — | costs coverage ≥95% |
+| 4 | T4 heap Dijkstra/A* | COMPLETE | 03eed1b | 18 tests incl. 300 examples PASS; search 98%, overall 95.67%; ruff/mypy PASS |
+| 5 | T5 costs and adapters | COMPLETE | current T5 commit | 32 tests PASS; costs 97%, overall 95.80%; ruff/mypy PASS |
 | 6 | T2 OSM build and cache | PENDING | — | real download, offline fixture gate |
 | 7 | T6 verifier and alternatives | PENDING | — | corruption and safety tests |
 | 8 | T7 facade, CLI, integration | PENDING | — | API tests and offline CLI |

@@ -709,6 +709,9 @@ def main() -> None:
     from reporting import generate as generate_report
 
     generate_report()
+    from defense_demo import save_demo
+
+    save_demo(graph)
     print(f"Complete in {duration:.2f} seconds. See {OUT}/BENCHMARKS.md", flush=True)
     assert duration < 600, "Benchmark exceeds ten-minute target"
 

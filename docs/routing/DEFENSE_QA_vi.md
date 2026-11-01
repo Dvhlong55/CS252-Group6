@@ -1,162 +1,145 @@
-# Ghi chú bảo vệ M2/M8 — Nguyễn Thái Bảo
+# Bảo vệ M2/M8 — Nguyễn Thái Bảo
 
-Tài liệu để tự học và diễn tập. Bảo cần đọc, chạy và giải thích mã trước khi xác
-nhận phần khai báo AI; kiểm thử tự động không thay thế việc hiểu bài.
+Đây là ghi chú diễn tập, không phải xác nhận Bảo đã đọc hiểu mã.
+**Human review pending:** Bảo phải tự đọc mã, chạy kiểm thử và giải thích được các quyết định trước khi trình bày.
+Mọi kết quả thời gian di chuyển và ngập dưới đây là **simulation**, không phải đo ngoài đường.
 
-### 1. Bài toán của em là gì?
+### 1. Phạm vi của em là gì?
 
-M2 biến dữ liệu đường OSM thành đồ thị có hướng, đa cạnh và lưu sẵn để chạy offline.
-M8 tìm đường tối ưu theo mô hình chi phí đã chọn, loại cạnh bị cấm và kiểm tra lại
-độc lập. Đầu vào gồm A, B, thời điểm xuất phát và loại xe; đầu ra có đường đi,
-thời gian từng thành phần, độ sâu, phương án khác và trạng thái.
+M2 tạo đồ thị đường có hướng, đa cạnh và lưu cache offline; M8 tìm đường, kiểm chứng và giải thích kết quả. Đầu vào là hai điểm, thời điểm xuất phát và xe; đầu ra là đường hợp lệ hoặc trạng thái từ chối rõ ràng.
+Bằng chứng: [hợp đồng API](INTEGRATION.md).
 
-### 2. Vì sao A* vẫn tối ưu?
+### 2. Ranh giới Bình Thạnh lấy từ đâu?
 
-Với snapshot, trọng số không âm và không đổi trong một truy vấn. Heuristic là
-khoảng cách đường chim bay chia tốc độ tối đa của đồ thị. Chiều dài cạnh không
-nhỏ hơn khoảng cách thẳng, còn các khoản chậm trễ không âm. Bất đẳng thức tam
-giác cho tính nhất quán; khi lấy đích khỏi heap thì nhãn của nó là tối ưu.
+Hai truy vấn geocode và các tuyến Overpass không cung cấp được dữ liệu hợp lệ; GADM 4.1 cung cấp polygon quận cũ. Diện tích khoảng 20,697 km² và tâm cách điểm tham chiếu khoảng 685 m; đường OSM ở phía đông Thanh Đa vẫn chưa đầy đủ.
+Bằng chứng: [trước/sau](evidence/boundary_before_after.csv), [bản đồ](evidence/graph_extent.png).
 
-### 3. “Tối ưu” là tối ưu theo cái gì?
+### 3. CF bằng 1,2 có mâu thuẫn với CF không quá 1 không?
 
-Theo snapshot trọng số và các giả định trong routing_config.yaml. Không đồng
-nghĩa với nhanh nhất tuyệt đối ngoài đường. V1 tối ưu mét; V2/V3 tối ưu giây.
-Thời gian dự đoán của V1 vẫn là giây, không lấy số mét làm ETA.
+CF tốc độ trong W_eff thuộc khoảng (0,1], còn CF hàng đợi của công thức đèn là một hệ số khác. Với R=90, G=30 và hệ số đèn 1,2, thời gian chờ kỳ vọng là 40,5 giây.
+Bằng chứng: [ví dụ công thức](evidence/reference_examples.csv).
 
-### 4. Tại sao dùng vô cực thay vì 10⁶?
+### 4. Vì sao scooter và SUV khác nhau ở cùng mức nước?
 
-Nếu đường vòng mất hơn một triệu giây, thuật toán vẫn có thể chọn cạnh bị phạt
-một triệu. Độ sâu vượt ngưỡng là điều cấm, không phải một khoản phí. Mã bỏ cạnh
-vô cực trước khi đưa nhãn vào heap. Có phản ví dụ chạy được trong benchmark.
+Ngưỡng mô hình của SCOOTER_AUTO là 0,20 m, còn SUV là 0,50 m. Ở 0,32 m, scooter phải tránh cạnh; SUV có thể đi nhưng chịu chi phí tăng, không phải được khuyến cáo đi qua ngập thật.
+Bằng chứng: [demo xe](evidence/demo_vehicle_clearance.txt).
 
-### 5. Cùng nước ngập, vì sao scooter và SUV khác nhau?
+### 5. Vì sao không dùng mức phạt thật lớn?
 
-Ngưỡng mô hình là 0,20 m và 0,50 m. Với độ sâu 0,32 m, scooter không được đi;
-SUV còn trong tầng 2 nên có thể đi với chi phí tăng. Đây là giả định thiết kế của
-nhóm, không phải khuyến cáo lái xe qua vùng ngập thật.
+Một mức phạt hữu hạn vẫn có thể rẻ hơn đường vòng rất dài. Vô cực biểu diễn điều cấm và bị loại trước khi thêm vào heap, nên không thể đổi an toàn lấy thời gian.
+Bằng chứng: [phản ví dụ](evidence/infinity_vs_penalty.csv).
 
-### 6. Đúng bằng ngưỡng thì sao?
+### 6. A* dựa vào chứng minh nào?
 
-H = H_safe vẫn cho phép, chi phí gấp ba W_base. Lớn hơn ngưỡng thì vô cực.
-H > 0,50 m cấm mọi xe. CLOSED luôn cấm, kể cả SUV, và không tự hết do decay/TTL.
-Kiểm thử riêng các mốc 0,049; 0,05; H_safe; H_safe + epsilon; 0,501 m.
+Khoảng cách chim bay chia tốc độ tối đa không vượt chi phí tự do của đường đi. Chiều dài cạnh không nhỏ hơn khoảng cách hai đầu, còn đèn và ngập chỉ tăng chi phí, nên heuristic nhất quán.
+Bằng chứng: [kiểm tra toàn đồ thị](../../tests/routing/test_regression.py), [chứng minh](REPORT_graph_routing.md).
 
-### 7. Tại sao thời điểm đến cạnh quan trọng?
+### 7. Tại sao phải giữ key của cạnh?
 
-Đến một đoạn đường sau vài phút khác với thời điểm vừa xuất phát. Core gọi hàm
-chi phí bằng t0 cộng thời gian đã tích lũy. Toy test cho thấy khởi hành lúc 599 s
-vẫn phải tránh cạnh đóng lúc 600 s nếu đến cạnh đó sau mốc này.
+Hai nút có thể nối bằng nhiều cạnh khác nhau về hình học, hướng hoặc quyền truy cập. Nếu chỉ lưu hai đầu nút, bộ kiểm chứng có thể kiểm tra nhầm cạnh so với cạnh được tìm kiếm.
+Bằng chứng: [đếm cạnh song song](evidence/graph_patterns.csv).
 
-### 8. FIFO có được bảo đảm không?
+### 8. Điểm người dùng không đúng vị trí một nút thì sao?
 
-Không được mặc định cho dữ liệu động. Nước rút hoặc TTL làm cạnh từ cấm thành
-được đi có thể khiến xuất phát muộn đến sớm hơn. Test bắt được điều này. Facade
-hiện dùng snapshot lúc xuất phát, đúng phạm vi báo cáo W4, nên FIFO giữ trong
-một truy vấn. Verifier vẫn kiểm tra báo cáo gốc ở thời điểm đến cạnh. Lấy mẫu
-FIFO chỉ là phép phát hiện lỗi, không chứng minh mọi thời điểm giữa hai mẫu.
+API snap tới nút gần nhất và từ chối nếu vượt giới hạn khoảng cách. Sai số snap phải được báo cáo riêng vì ETA trên đường không bao gồm toàn bộ quãng tiếp cận.
+Bằng chứng: [phép đo snap](evidence/graph_coverage.csv), [API](../../src/smartroute/routing/api.py).
 
-### 9. Vì sao kiểm tra lại sau khi đã tìm đường?
+### 9. Các trạng thái có ý nghĩa gì?
 
-Để phát hiện đường bị sửa, key cạnh sai, timestamp/tổng chi phí sai hoặc hazard
-thay đổi. Verifier đi lại toàn bộ đường, cộng lại từng thành phần và kiểm tra
-ngưỡng. Nếu không đạt, trả NO_SAFE_ROUTE với đường rỗng; không trả tuyến nguy hiểm.
+OK là đường vượt kiểm chứng theo dữ liệu đang dùng; DEGRADED_DATA cho biết dữ liệu cũ nhưng vẫn được kiểm tra. NO_SAFE_ROUTE không được vẽ như đường đi hợp lệ, còn INVALID_INPUT báo đầu vào hoặc chế độ không hợp lệ.
+Bằng chứng: [tích hợp UI](INTEGRATION.md).
 
-### 10. Nếu nguồn dữ liệu đã cũ?
+### 10. Snapshot khác TD ở đâu?
 
-Vẫn có thể tính tuyến bằng dữ liệu hiện có nếu kiểm tra an toàn thành công, nhưng
-trạng thái phải là DEGRADED_DATA và giải thích dữ liệu cũ. “Không thấy báo cáo”
-không chứng minh đường khô; giới hạn này phải nói rõ khi demo.
+Snapshot đóng băng chi phí lúc xuất phát, nhưng bộ kiểm chứng vẫn đọc nguy cơ ở thời điểm đến cạnh. V3-TD dùng dự báo bậc thang tại thời điểm đến và một bao trên đơn điệu để bảo đảm FIFO.
+Bằng chứng: [so sánh thời gian](evidence/td_summary.csv), [mã TD](../../src/smartroute/routing/temporal.py).
 
-### 11. Nếu DEM sai 10 cm?
+### 11. Tại sao cần bộ kiểm chứng riêng?
 
-Mô-đun này chưa gắn DEM: elevation_status là unavailable, không gán cao độ bằng
-không. Nếu mô-đun dự đoán sau này dùng DEM sai, quy tắc cấm vẫn đúng về mặt mã
-nhưng đầu vào có thể sai. Cần đánh giá sai số, xác nhận báo cáo và biên dự phòng;
-không thể sửa vấn đề bằng tuyên bố A* tối ưu.
+Tìm kiếm có thể trả về một ứng viên đúng theo snapshot nhưng không còn an toàn khi tới cạnh. Bộ kiểm chứng đi lại đúng các key, tính lại tổng và kiểm tra nguy cơ; ứng viên sai bị từ chối.
+Bằng chứng: [demo giữa chuyến](evidence/demo_midtrip.txt).
 
-### 12. Vì sao chỉ Bình Thạnh?
+### 12. Dữ liệu cũ hoặc CLOSED được xử lý thế nào?
 
-Để giới hạn dữ liệu, RAM và thời gian demo. Lần xây dựng này dùng bbox dự phòng
-đã cho vì truy vấn tên không resolve DNS; đó là hình chữ nhật xấp xỉ, không phải
-biên hành chính đã xác nhận. Có buffer để bớt cắt đường sát mép. Không tải cả HCMC.
+Staleness được phản ánh trong trạng thái và lời giải thích, không bị giấu như dữ liệu mới. CLOSED không tự biến mất theo decay/TTL trong stub hiện tại; dự báo TD phải khai báo sự thay đổi một cách tường minh.
+Bằng chứng: [stub](../../src/smartroute/routing/stubs.py), [verifier](../../src/smartroute/routing/verify.py).
 
-### 13. Tại sao không dùng Google Maps API hoặc ML tìm đường?
+### 13. G-B hơn G-A ở điểm nào?
 
-Đề bài yêu cầu tự triển khai thuật toán, giải thích được và chạy offline. Chúng
-em không có dữ liệu chuyến đi để huấn luyện/đánh giá ML đáng tin. LLM chỉ hỗ trợ
-phân tích báo cáo ở mô-đun khác, không quyết định chi phí hay tính đường.
+Trên mẫu proxy hành lang đường dân cư, G-B giảm khoảng cách snap và tăng tỷ lệ điểm gần nút. Đổi lại, đồ thị lớn hơn dùng thêm bộ nhớ và thời gian tìm kiếm; chưa được gọi đây là độ phủ dân cư toàn quận.
+Bằng chứng: [600 điểm và 300 cặp](evidence/graph_coverage.csv).
 
-### 14. Dijkstra khác A* ở đâu? Độ phức tạp?
+### 14. So sánh I1 có công bằng chưa?
 
-Dijkstra ưu tiên g; A* ưu tiên g+h. Hai hàm dùng cùng một vòng heap để tránh hai
-bản logic lệch nhau. Với đồ thị đường có số cạnh song song bị chặn, thời gian là
-O((V+E) log V). Heap bỏ nhãn cũ khi pop. Chỉ số mở rộng và độ trễ thực tế có CSV;
-không nói A* luôn nhanh hơn chỉ vì lý thuyết.
+I1 tĩnh thắng truy vấn dùng lại trọng số đã dựng, và kết quả đó được giữ nguyên. I1-dynamic tính cả dựng lại trọng số và bỏ cạnh vô cực cho mỗi overlay/xe/giờ mới, rồi so chi phí với Dijkstra và A*.
+Bằng chứng: [I1 tĩnh](evidence/algorithm_summary.csv), [I1 động](evidence/dynamic_i1_summary.csv).
 
-### 15. Vì sao giữ key của cạnh?
+### 15. Ground truth có thật sự độc lập không?
 
-Hai đoạn đường có thể cùng nối u đến v nhưng độ dài/chi phí/hazard khác nhau.
-Chỉ lưu danh sách node sẽ mất thông tin cạnh đã chọn. EdgeID là (u,v,key), dạng
-JSON là chuỗi u:v:key; bộ kiểm tra và overlay cùng dùng khóa này.
+Bộ đánh giá đọc YAML riêng, dùng các luồng ngẫu nhiên theo cạnh/nút và không nhập công thức routing. T-base vẫn sao chép giả định lịch sử; T-perturbed và T-adversarial thay đổi phân phối để kiểm tra độ nhạy, không biến mô phỏng thành thực nghiệm.
+Bằng chứng: [kiểm thử độc lập](../../tests/routing/test_truth.py), [thứ hạng](evidence/rank_stability.csv).
 
-### 16. Vì sao không lấy ba đường ngắn nhất bằng Yen?
+## Mười câu khó nhất
 
-Yen chính xác cho thứ tự đường đơn tĩnh nhưng các đường đầu có thể gần như trùng.
-Chúng em cần lựa chọn hữu ích cho UI nên dùng phạt cạnh 1,4 lần, giới hạn độ trùng
-và ETA rồi kiểm tra an toàn lại. Benchmark hai mươi cặp đo cả thời gian lẫn độ đa
-dạng. Không tuyên bố phương pháp phạt tìm đúng đường ngắn thứ hai.
+### 16. [Khó] Zero vi phạm có chứng minh an toàn ngoài đường không?
 
-### 17. Benchmark chứng minh được điều gì, chưa chứng minh gì?
+Không: sweep kiểm tra bất biến với đầu vào mô hình, còn độ sâu thật có thể khác dự báo. Một cohort adversarial trước sửa access có một chuyến V3 gặp cạnh nguy hiểm; cohort cuối có không, nhưng không được suy ra bảo đảm ngoài thực tế.
+Bằng chứng: [cohort trước](evidence/before_access_fix/rank_stability.csv), [cohort cuối](evidence/rank_stability.csv).
 
-Nó kiểm tra thuật toán trên cùng dữ liệu và mô phỏng có seed. Không có nhật ký
-chuyến đi thật; “truth” là mô phỏng. Tuyến baseline gặp ngập bị loại khỏi thống
-kê thời gian hoàn thành, nên phải xem số chuyến hoàn thành và tập cặp an toàn
-chung trước khi nói tiết kiệm bao nhiêu phần trăm.
+### 17. [Khó] Vì sao không đạt tiết kiệm 15–25%?
 
-### 18. Thay đổi nào có bằng chứng cải thiện?
+Mục tiêu gốc vẫn giữ, còn mức đo ở cohort hiện tại thấp hơn ngưỡng dưới. Phân tích từng chuyến cho biết bao nhiêu baseline không an toàn bị loại khỏi phép chia, bao nhiêu đường không đổi và mức tăng khoảng cách; mật độ lưới chưa được tách thành nguyên nhân thực nghiệm.
+Bằng chứng: [scorecard](evidence/kpi_scorecard.csv), [phân tích cặp an toàn](evidence/kpi_analysis.csv).
 
-Streaming GraphML giảm peak RAM so với đọc cả cây XML. Bỏ gọi hàm chi phí cho
-node đã chốt giảm công việc thừa. A* giảm số node mở rộng; biên dịch snapshot
-trước giảm tính lại chi phí cho nhiều cặp OD cùng ngữ cảnh. CSV có cả thời gian
-setup; NetworkX tĩnh vẫn nhanh hơn core Python trong phép đo này.
+### 18. [Khó] MAPE vượt 8% thì còn tuyên bố thành công được không?
 
-### 19. Determinism có bao gồm latency không?
+Không được tuyên bố đạt KPI ETA; bảng ghi rõ NOT MET. Kết quả vẫn cho thấy khả năng kiểm chứng và hoàn thành an toàn theo mô hình, nhưng cần đo tốc độ, đèn và nước thực để hiệu chỉnh sai số.
+Bằng chứng: [MAPE theo truth regime](evidence/rank_stability.csv), [trường hợp xấu nhất](evidence/worst_cases.csv).
 
-Đường đi, chi phí, phương án khác và JSON mặc định giống nhau khi cùng phiên bản
-đồ thị/cấu hình/feed. Latency phụ thuộc máy nên không nằm trong to_dict() mặc định;
-muốn đo thì bật include_telemetry=True. Heap dùng ID node và thứ tự cạnh ổn định.
+### 19. [Khó] Vì sao số liệu đổi sau khi sửa motorcar?
 
-### 20. Còn thiếu gì trước khi coi là sản phẩm thực tế?
+Bản dựng cache thủ công đã làm mất tag motorcar trên một số cạnh; bản dựng chung đã khôi phục điều cấm cho xe hơi. Tập nút phù hợp xe hơi thay đổi, kéo theo mẫu OD mới, nên không được coi chênh lệch cohort là tác động nhân quả của một tối ưu thuật toán.
+Bằng chứng: [nhật ký sửa](FIX_LOG.md), [kết quả được giữ lại](evidence/before_access_fix/scenario_summary.csv).
 
-Chưa có dữ liệu hiệu chuẩn, DEM, luật rẽ đầy đủ, ingest/consensus thật và quan trắc
-đi đường. Cần nối bridge với mã đồng đội, xác nhận ranh giới, version dữ liệu và
-đánh giá ngoài thực địa. Bộ kiểm thử hiện bảo vệ mô hình, không chứng nhận an toàn
-vật lý. Bảo phải tự đọc và hiểu mã trước khi ký khai báo AI mới.
+### 20. [Khó] V3-TD tối ưu theo thực tế hay theo bao trên?
 
-## Kịch bản demo hai phút (offline)
+Nó tối ưu theo mô hình bao trên bảo thủ đã khai báo, không theo mọi khả năng diễn biến ngoài đường. FIFO giữ đúng khi thời điểm đến cạnh là một trong các đầu vào của hàm đã được chứng minh, chứ không áp dụng tự động cho callable bất kỳ.
+Bằng chứng: [bao trên và miền thời gian](../../src/smartroute/routing/temporal.py).
 
-**0:00–0:20:** Nêu đầu vào/đầu ra và chỉ file graphml.gz + meta có checksum. Mạng
-có thể tắt. Nếu cần bản đồ nền offline, UI phải đóng gói tiles; Folium CDN không
-phải dữ liệu offline tự động.
+### 21. [Khó] Tại sao nước rút mà đường vẫn đóng trong truy vấn?
 
-**0:20–0:45:** Chạy tuyến thường, giải thích các cột drive/signal/hazard và latency.
-Lần đầu gồm tải cache; các truy vấn tiếp theo trong cùng tiến trình tái sử dụng graph.
+Một đoạn vô cực phải được giữ lại trong bao trên để thời điểm đến không giảm từ vô cực xuống hữu hạn. Truy vấn mới sau lúc nước rút có thể mở lại cạnh; muốn chờ tại nút trong cùng truy vấn phải xây dựng trạng thái chờ tường minh.
+Bằng chứng: [kiểm thử nước rút](../../tests/routing/test_temporal.py).
 
-```bash
-.venv/bin/python -m smartroute.routing.cli --from '10.8016,106.7110' --to '10.7950,106.7218' --vehicle SCOOTER_AUTO --model V3 --alternatives 0
-```
+### 22. [Khó] Tại sao TD chưa có các đường thay thế?
 
-**0:45–1:20:** Cùng một cạnh OSM, đưa báo cáo **mô phỏng** 0,32 m, so sánh xe.
-Các ID này có trong graph full và fixture; t0 cố định giúp tái lập.
+Phạt mục tiêu và tiến đồng hồ thời gian là hai đại lượng khác nhau, nên một nhãn cho mỗi nút không đủ để bảo đảm tối ưu mục tiêu phạt trong mọi trường hợp TD. API chỉ trả đường TD tốt nhất đã kiểm chứng; các phương án thay thế hiện thuộc snapshot.
+Bằng chứng: [hợp đồng TD](INTEGRATION.md), [API](../../src/smartroute/routing/api.py).
 
-```bash
-.venv/bin/python -m smartroute.routing.cli --from 366419346 --to 14086099584 --depart '1970-01-01T00:00:00+00:00' --vehicle SCOOTER_AUTO --flood-edge 366419346:12437015526:0 --depth 0.32 --alternatives 0
-.venv/bin/python -m smartroute.routing.cli --from 366419346 --to 14086099584 --depart '1970-01-01T00:00:00+00:00' --vehicle SUV --flood-edge 366419346:12437015526:0 --depth 0.32 --alternatives 0
-```
+### 23. [Khó] Có sửa truth sau khi thấy kết quả không?
 
-**1:20–1:40:** Chỉ dòng giải thích scooter loại cạnh vượt ngưỡng. SUV có hazard_s
-và có thể giữ cạnh. Thêm `--json` để xem EdgeID/độ sâu; UI vẽ coords và màu trạng thái.
-Đừng gọi đây là dữ liệu ngập thật hay lời khuyên đi qua nước ngập.
+Tham số được commit riêng tại 5d0651d trước commit thêm kết quả, và tệp đó không đổi trong các sửa tiếp theo. Các bảng trước thay đổi đồ thị vẫn được giữ, vì sửa dữ liệu đầu vào cũng có thể đổi mẫu và kết luận.
+Bằng chứng: [tham số đóng băng](../../benchmarks/routing/truth_params.yaml), [manifest hash](evidence/benchmark_manifest.json).
 
-**1:40–2:00:** Mở evidence/BENCHMARKS.md: zero critical encounters của V3, bảng
-Dijkstra/A*, bộ golden và safety sweep. Kết bằng giới hạn snapshot và mô phỏng.
+### 24. [Khó] Benchmark nhanh có phải do bỏ công việc khỏi timer?
+
+Gate hiệu năng chạy tiến trình riêng, tính cả đường tốt nhất và verifier, nhưng báo rõ không gồm alternatives, snap tọa độ hay lần nạp đầu tiên. Thời gian nạp và RSS được đo riêng; I1-dynamic đưa dựng trọng số vào timer thay vì giấu dưới tên setup.
+Bằng chứng: [hai chế độ hiệu năng](evidence/performance_summary.csv), [query động](evidence/dynamic_i1_queries.csv).
+
+### 25. [Khó] Thêm 5 cm có giải quyết sai số độ sâu không?
+
+Thí nghiệm margin chỉ minh họa một hành lang và phân phối nhiễu đã cố định; đổi đường làm giảm các lần gặp nguy hiểm trong mẫu nhưng tăng ETA. Nó không chứng minh mọi cạnh khác đều khô, cũng không thay thế việc Bảo đọc mã và nhóm kiểm chứng dữ liệu thật.
+Bằng chứng: [margin simulation](evidence/monte_carlo_summary.csv), [tuyên bố AI](../reports/AI_Declaration.md).
+
+## Kịch bản demo 3 phút — offline
+
+Chạy trước: `python benchmarks/routing/defense_demo.py`.
+Script chặn truy cập mạng, nạp graph cache thật và dùng nước ngập **simulation**.
+
+- **0:00–0:20:** Nêu input/output và các ngưỡng xe; xác nhận đây không phải đo ngập ngoài đường.
+- **0:20–1:10:** Mở [demo hai xe](evidence/demo_vehicle_clearance.txt). Cùng cạnh 0,32 m: scooter đi vòng, SUV đi qua cạnh với chi phí tăng.
+- **1:10–2:10:** Mở [demo giữa chuyến](evidence/demo_midtrip.txt). Nước xuất hiện sau khi xuất phát, trước lúc tới cạnh: snapshot từ chối, TD tìm đường tránh.
+- **2:10–2:40:** Mở [scorecard](evidence/kpi_scorecard.csv). Đọc đúng hai KPI NOT MET và giới hạn của zero vi phạm mô phỏng.
+- **2:40–3:00:** Nêu thiếu đường Thanh Đa, thiếu mẫu dân cư độc lập, giới hạn FIFO; nhắc human review vẫn pending.
+
+Đầu ra máy đọc: [manifest demo](evidence/demo_manifest.csv).

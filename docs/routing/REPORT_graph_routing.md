@@ -9,7 +9,7 @@ Three results define this delivery:
 
 - V3 safely completes 286/300 T-base trips, versus 149/300 for V1. [Simulation counts](evidence/kpi_metrics.csv).
 - Both model-input safety sweeps have zero violations across their 500 cases. [Snapshot](evidence/safety_sweep.json), [TD](evidence/safety_sweep_td.json).
-- Measured p95 is 37.533 ms for snapshot and 127.339 ms for TD. Each uses 200 pairs. [Latency](evidence/performance_summary.csv).
+- Measured p95 is 38.680 ms for snapshot and 136.903 ms for TD. Each uses 200 pairs. [Latency](evidence/performance_summary.csv).
 
 <!-- KPI START -->
 ### KPI scorecard
@@ -23,7 +23,7 @@ Simulation: V3 safely completes 286/300 trips; V1 completes 149/300.
 | ETA MAPE | ≤8% | 10.680 | NOT MET | [kpi_metrics.csv row 2, mape_pct](evidence/kpi_metrics.csv) | unchanged; field validation pending |
 | Critical trips | 0% | 0.000 | NOT MEASURABLE IN SIMULATION | [kpi_metrics.csv row 2, critical_trip_pct](evidence/kpi_metrics.csv) | unchanged; field validation pending |
 | Travel-time saving | 15–25% | 8.469 | NOT MET | [kpi_metrics.csv row 2, saving_pct](evidence/kpi_metrics.csv) | unchanged; field validation pending |
-| Engine p95 | ≤200 ms | 37.533 | MET | [kpi_metrics.csv row 2, p95_ms](evidence/kpi_metrics.csv) | unchanged |
+| Engine p95 | ≤200 ms | 38.680 | MET | [kpi_metrics.csv row 2, p95_ms](evidence/kpi_metrics.csv) | unchanged |
 
 Savings use paired safe trips only. Unsafe V1 trips have no invented duration.
 Only 149/300 trips enter savings; the rest measure availability, not speed improvement.
@@ -58,7 +58,7 @@ Reject shared mutable state because updates could change a search halfway throug
 | Loader | Load s | Peak MiB |
 | --- | --- | --- |
 | whole-XML initial | 1.871 | 715.328 |
-| streamed and settled-edge pruning | 0.832 | 255.797 |
+| streamed and settled-edge pruning | 0.807 | 255.844 |
 
 Source: [loader_before_after.csv](evidence/loader_before_after.csv).
 
@@ -78,8 +78,8 @@ Reject drive-only coverage when it increases endpoint snapping distances in the 
 
 | Graph | Within 50 m % | Within 100 m % | Mean snap m | Reachable % | Peak MiB | Query p95 ms |
 | --- | --- | --- | --- | --- | --- | --- |
-| G-A | 76.667 | 94.333 | 37.872 | 100 | 222.750 | 7.803 |
-| G-B | 94 | 99.333 | 23.833 | 100 | 251.594 | 29.537 |
+| G-A | 76.667 | 94.333 | 37.872 | 100 | 222.594 | 8.005 |
+| G-B | 94 | 99.333 | 23.833 | 100 | 251.875 | 32.053 |
 
 Source: [graph_coverage.csv](evidence/graph_coverage.csv).
 
@@ -157,10 +157,10 @@ Reject raw non-FIFO decay because one settled label can miss a better later arri
 
 | Iteration | p50 ms | p95 ms | Setup ms |
 | --- | --- | --- | --- |
-| I1 NetworkX static | 2.318 | 4.833 | 47.882 |
-| I2 Dijkstra | 20.261 | 33.586 | 0 |
-| I3 A* | 15.496 | 37.978 | 0 |
-| I4 A* compiled | 10.587 | 26.069 | 84.423 |
+| I1 NetworkX static | 2.538 | 4.800 | 58.026 |
+| I2 Dijkstra | 19.219 | 33.241 | 0 |
+| I3 A* | 15.417 | 39.243 | 0 |
+| I4 A* compiled | 11.437 | 23.670 | 84.303 |
 
 Source: [algorithm_summary.csv](evidence/algorithm_summary.csv).
 
@@ -169,10 +169,10 @@ Simulation workload with a changed overlay, vehicle and departure each query; se
 
 | Method | Pairs | p50 ms | p95 ms |
 | --- | --- | --- | --- |
-| I1-dynamic | 50 | 55.216 | 103.984 |
-| I2 Dijkstra | 50 | 19.319 | 36.723 |
-| I3 A* | 50 | 13.834 | 36.552 |
-| I4 compiled per query | 50 | 83.765 | 112.149 |
+| I1-dynamic | 50 | 56.176 | 103.272 |
+| I2 Dijkstra | 50 | 21.152 | 41.695 |
+| I3 A* | 50 | 14.896 | 38.564 |
+| I4 compiled per query | 50 | 82.321 | 107.420 |
 
 Source: [dynamic_i1_summary.csv](evidence/dynamic_i1_summary.csv).
 
@@ -181,8 +181,8 @@ Simulation alternative search: choose bounded penalties over Yen because they yi
 
 | Alternative method | Mean ms | Mean diverse routes |
 | --- | --- | --- |
-| penalty | 45.546 | 1.800 |
-| Yen | 181.058 | 0.200 |
+| penalty | 47.579 | 1.800 |
+| Yen | 182.190 | 0.200 |
 
 Source: [alternative_summary.csv](evidence/alternative_summary.csv).
 
@@ -333,8 +333,8 @@ Simulation with the same forecast on each mode; snapshot verification rejects un
 
 | Mode | Trips | Completed | Unsafe returned | p95 ms |
 | --- | --- | --- | --- | --- |
-| V3 | 100 | 50 | 0 | 51.580 |
-| V3-TD | 100 | 100 | 0 | 129.126 |
+| V3 | 100 | 50 | 0 | 48.497 |
+| V3-TD | 100 | 100 | 0 | 118.485 |
 
 Source: [td_summary.csv](evidence/td_summary.csv).
 

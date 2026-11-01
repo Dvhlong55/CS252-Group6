@@ -25,7 +25,7 @@ costs and verify each require 95%. The source baseline for scope auditing is
 | F7 | COMPLETE | graph_patterns.csv/png; layer contracts; both Mermaid renders | F7_gate.txt PASS, 108 tests |
 | F8 | COMPLETE | CSV-generated report, 1435 prose words, max 25-word sentence; ten slides | F8_gate.txt PASS, 110 tests |
 | F9 | COMPLETE | 57 lines; five commands; eight gate rows; teammate links | F9_gate.txt PASS, 111 tests |
-| F10 | PENDING | Vietnamese defense and offline demos | full gate |
+| F10 | COMPLETE | 25 Vietnamese questions, ten hardest; real-cache 3-minute demo and saved outputs | F10_gate.txt PASS, 113 tests |
 | Grade/ship | PENDING | strict evidence-based rounds | bar or explicit stop rule |
 
 F1 (2026-11-01): Preserve the pre-existing acceptance test; implement validated
@@ -100,3 +100,10 @@ F9: compact PR body preserves attribution, demo-only target, all six teammate
 contracts, limitations and pending human review. Small F8 follow-up makes the
 search repetition explicit and adds the measured penalty/Yen decision table.
 Report remains 1456 prose words, maximum sentence length 25.
+
+F10: real-cache scooter/SUV replay uses the same simulated 0.32 m edge; the
+scooter detours and SUV traverses it. A predecessor-origin forecast appears
+before entry: snapshot refuses its candidate, TD returns a verified detour.
+The demo blocks networking and saves both transcripts plus a CSV manifest.
+Vietnamese notes contain 25 evidence-linked answers including ten hardest
+questions. Human review remains explicitly pending; no teammate declaration edited.

@@ -107,3 +107,8 @@ before entry: snapshot refuses its candidate, TD returns a verified detour.
 The demo blocks networking and saves both transcripts plus a CSV manifest.
 Vietnamese notes contain 25 evidence-linked answers including ten hardest
 questions. Human review remains explicitly pending; no teammate declaration edited.
+
+Examiner round1: fresh disk audit gives 89.0/100; C4.5 is below the 70% floor.
+Next corrections follow the top losses: component attribution, numeric baseline
+replay, explicit candidate provenance, same-cache loader comparison, sequence dispatch.
+External residential/river/road acquisition gaps remain disclosed, not waived.

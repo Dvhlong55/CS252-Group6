@@ -27,7 +27,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 from smartroute.routing.alternatives import alternatives, overlap_fraction
-from smartroute.routing.costs import ReferenceCost, flood_cost
+from smartroute.routing.costs import ReferenceCost
 from smartroute.routing.graph_builder import ROOT, load_graph
 from smartroute.routing.optimized import compile_snapshot
 from smartroute.routing.search import astar, dijkstra
@@ -78,29 +78,10 @@ def simulated_truth(
     congestion_factor: float,
     seed: int,
 ) -> tuple[float, int, int]:
-    """Synthetic seconds, Tier-3/4 encounters and closures, with shared edge noise."""
-    total = 0.0
-    critical = closures = 0
-    for edge in route.edges:
-        data = graph.get_edge_data(*edge)
-        digest = hashlib.sha256(f"{seed}:{edge}".encode()).digest()
-        rng = random.Random(int.from_bytes(digest[:8], "big"))
-        drive = data["length"] / (
-            data.get(f"speed_{vehicle.value}_mps", data["speed_base_mps"])
-            * congestion_factor
-            * rng.uniform(0.80, 1.0)
-        )
-        signal = 0.0
-        if data.get("signal"):
-            arrival_phase = rng.uniform(0, 120)
-            signal = max(0, 90 - arrival_phase) * 1.2
-        depth, closed = hazards.get(edge, (0.0, False))
-        critical += depth > min(vehicle.h_safe, 0.5)
-        closures += closed
-        total += (
-            math.inf if closed else flood_cost(drive + signal, depth, vehicle.h_safe)
-        )
-    return total, int(critical), int(closures)
+    """Independent evaluator loaded from the precommitted truth parameter file."""
+    from truth import simulated_truth as independent_truth
+
+    return independent_truth(graph, route, vehicle, hazards, congestion_factor, seed)
 
 
 def infinity_demo() -> dict[str, Any]:
@@ -175,96 +156,121 @@ def scenarios(
                         model, overlay=overlay, snapshot_at=0, congestion_factor=cf
                     )
                     route = astar(graph, source, target, cost, 0, vehicle)
-                    truth, critical, closed = (
-                        simulated_truth(graph, route, vehicle, hazards, cf, seed + i)
-                        if route.status == RouteStatus.OK
-                        else (math.inf, 0, 0)
-                    )
-                    if model == "V3" and route.status == RouteStatus.OK:
-                        assert (
-                            verify_route(
-                                graph, route, cost, 0, vehicle, overlay=overlay
-                            ).status
-                            == RouteStatus.OK
+                    from truth import PARAMS
+                    from truth import simulated_truth as independent_truth
+
+                    for regime in PARAMS["regimes"]:
+                        truth_cf = PARAMS["scenario_cf"][scenario]
+                        truth, critical, closed = (
+                            independent_truth(
+                                graph,
+                                route,
+                                vehicle,
+                                hazards,
+                                truth_cf,
+                                seed + i,
+                                regime,
+                            )
+                            if route.status == RouteStatus.OK
+                            else (math.inf, 0, 0)
                         )
-                        assert critical == closed == 0
-                    eta = route.total_time_s
-                    mape = (
-                        abs(eta - truth) / truth * 100
-                        if math.isfinite(truth) and truth > 0
-                        else None
-                    )
-                    records.append(
-                        dict(
-                            scenario=scenario,
-                            pair=i,
-                            source=source,
-                            target=target,
-                            vehicle=vehicle.value,
-                            model=model,
-                            status=route.status.value,
-                            predicted_s=eta if math.isfinite(eta) else "",
-                            simulated_s=truth if math.isfinite(truth) else "",
-                            mape_pct=mape if mape is not None else "",
-                            distance_m=route.distance_m,
-                            critical_encounters=critical,
-                            closed_encounters=closed,
-                            model_cf=cf,
-                            simulated=True,
-                            path_hash=hashlib.sha256(
-                                str(route.edges).encode()
-                            ).hexdigest(),
-                            drive_s=route.breakdown.drive_s,
-                            signal_s=route.breakdown.signal_s,
-                            hazard_s=route.breakdown.hazard_s,
+                        if model == "V3" and route.status == RouteStatus.OK:
+                            assert (
+                                verify_route(
+                                    graph, route, cost, 0, vehicle, overlay=overlay
+                                ).status
+                                == RouteStatus.OK
+                            )
+                            if regime == "T-base":
+                                assert critical == closed == 0
+                        eta = route.total_time_s
+                        mape = (
+                            abs(eta - truth) / truth * 100
+                            if math.isfinite(truth) and truth > 0
+                            else None
                         )
-                    )
+                        records.append(
+                            dict(
+                                scenario=scenario,
+                                truth_regime=regime,
+                                pair=i,
+                                source=source,
+                                target=target,
+                                vehicle=vehicle.value,
+                                model=model,
+                                status=route.status.value,
+                                predicted_s=eta if math.isfinite(eta) else "",
+                                simulated_s=truth if math.isfinite(truth) else "",
+                                mape_pct=mape if mape is not None else "",
+                                distance_m=route.distance_m,
+                                critical_encounters=critical,
+                                closed_encounters=closed,
+                                model_cf=cf,
+                                simulated=True,
+                                path_hash=hashlib.sha256(
+                                    str(route.edges).encode()
+                                ).hexdigest(),
+                                drive_s=route.breakdown.drive_s,
+                                signal_s=route.breakdown.signal_s,
+                                hazard_s=route.breakdown.hazard_s,
+                            )
+                        )
         print(f"{scenario}: simulated {count} OD x 2 vehicles x 3 models", flush=True)
     write_csv("scenario_trips.csv", records)
     base = {
-        (r["scenario"], r["pair"], r["vehicle"]): r
+        (r["truth_regime"], r["scenario"], r["pair"], r["vehicle"]): r
         for r in records
         if r["model"] == "V1"
     }
     summary = []
-    for scenario in ("S1", "S2", "S3"):
-        for model in ("V1", "V2", "V3"):
-            rows = [
-                r for r in records if r["scenario"] == scenario and r["model"] == model
-            ]
-            completed = [r for r in rows if r["simulated_s"] != ""]
-            saved = []
-            overhead = []
-            for r in completed:
-                b = base[(r["scenario"], r["pair"], r["vehicle"])]
-                if b["simulated_s"] != "":
-                    saved.append(
-                        100 * (b["simulated_s"] - r["simulated_s"]) / b["simulated_s"]
+    for regime in ("T-base", "T-perturbed", "T-adversarial"):
+        for scenario in ("S1", "S2", "S3"):
+            for model in ("V1", "V2", "V3"):
+                rows = [
+                    r
+                    for r in records
+                    if r["scenario"] == scenario
+                    and r["model"] == model
+                    and r["truth_regime"] == regime
+                ]
+                completed = [r for r in rows if r["simulated_s"] != ""]
+                saved = []
+                overhead = []
+                for r in completed:
+                    b = base[
+                        (r["truth_regime"], r["scenario"], r["pair"], r["vehicle"])
+                    ]
+                    if b["simulated_s"] != "":
+                        saved.append(
+                            100
+                            * (b["simulated_s"] - r["simulated_s"])
+                            / b["simulated_s"]
+                        )
+                    if b["distance_m"] > 0:
+                        overhead.append(100 * (r["distance_m"] / b["distance_m"] - 1))
+                summary.append(
+                    dict(
+                        scenario=scenario,
+                        truth_regime=regime,
+                        model=model,
+                        trips=len(rows),
+                        completed=len(completed),
+                        mean_sim_s=mean(r["simulated_s"] for r in completed)
+                        if completed
+                        else "",
+                        median_sim_s=median(r["simulated_s"] for r in completed)
+                        if completed
+                        else "",
+                        saved_vs_v1_pct=mean(saved) if saved else "",
+                        paired_safe_n=len(saved),
+                        mape_pct=mean(r["mape_pct"] for r in completed)
+                        if completed
+                        else "",
+                        **completion_metrics(rows),
+                        closures=sum(r["closed_encounters"] for r in rows),
+                        distance_overhead_pct=mean(overhead) if overhead else "",
                     )
-                if b["distance_m"] > 0:
-                    overhead.append(100 * (r["distance_m"] / b["distance_m"] - 1))
-            summary.append(
-                dict(
-                    scenario=scenario,
-                    model=model,
-                    trips=len(rows),
-                    completed=len(completed),
-                    mean_sim_s=mean(r["simulated_s"] for r in completed)
-                    if completed
-                    else "",
-                    median_sim_s=median(r["simulated_s"] for r in completed)
-                    if completed
-                    else "",
-                    saved_vs_v1_pct=mean(saved) if saved else "",
-                    paired_safe_n=len(saved),
-                    mape_pct=mean(r["mape_pct"] for r in completed)
-                    if completed
-                    else "",
-                    **completion_metrics(rows),
-                    closures=sum(r["closed_encounters"] for r in rows),
-                    distance_overhead_pct=mean(overhead) if overhead else "",
                 )
-            )
     write_csv("scenario_summary.csv", summary)
     worst = []
     for model in ("V1", "V2", "V3"):
@@ -282,8 +288,59 @@ def scenarios(
                 if row["critical_encounters"] + row["closed_encounters"]
                 else "synthetic congestion/signal variation; assumed speeds uncalibrated"
             )
-            worst.append({**row, "cause": cause})
+            worst.append(
+                {
+                    **row,
+                    "cause": cause,
+                    "cause_category": "hazard_or_closure"
+                    if row["critical_encounters"] + row["closed_encounters"]
+                    else "speed_signal_model_error",
+                }
+            )
     write_csv("worst_cases.csv", worst)
+    from collections import Counter
+
+    counts = Counter((r["model"], r["cause_category"]) for r in worst)
+    write_csv(
+        "error_categories.csv",
+        [dict(model=m, category=c, count=n) for (m, c), n in sorted(counts.items())],
+    )
+    ranks = []
+    for regime in ("T-base", "T-perturbed", "T-adversarial"):
+        values = []
+        for model in ("V1", "V2", "V3"):
+            cohort = [
+                r
+                for r in records
+                if r["truth_regime"] == regime and r["model"] == model
+            ]
+            complete = [r for r in cohort if r["simulated_s"] != ""]
+            values.append(
+                dict(
+                    simulation=True,
+                    truth_regime=regime,
+                    model=model,
+                    safe_completion_rate=len(complete) / len(cohort),
+                    critical_trips=sum(r["critical_encounters"] > 0 for r in cohort),
+                    mape_pct=mean(r["mape_pct"] for r in complete),
+                )
+            )
+        values.sort(
+            key=lambda r: (
+                -r["safe_completion_rate"],
+                r["critical_trips"],
+                r["mape_pct"],
+            )
+        )
+        ranks.extend(
+            {
+                **row,
+                "rank": i + 1,
+                "rank_rule": "safe completion descending; critical trips ascending; MAPE ascending",
+            }
+            for i, row in enumerate(values)
+        )
+    write_csv("rank_stability.csv", ranks)
     return summary, nodes
 
 
@@ -538,7 +595,7 @@ def main() -> None:
         for t in ("G-A", "G-B")
     ]
     write_csv("graph_summary.csv", graph_summary)
-    text = "# Simulated benchmark evidence\n\nNo real trips. Synthetic truth shares reference speeds/flood tiers, structurally favoring V3; this is not empirical calibration. Unsafe/no-route cases are censored; saved-time percentages use only paired safe trips. I1/I4 setup is separately reported; I4 reuses one immutable context across 50 OD pairs. Memory samples exclude instrumentation from latency.\n\n"
+    text = "# Simulated benchmark evidence\n\nNo real trips. Frozen independent truth regimes are simulation, not empirical calibration; T-base retains copied assumptions while adversarial uses lognormal speeds and continuous quadratic flood drag. Unsafe/no-route cases are censored; saved-time percentages use only paired safe trips. I1/I4 setup is separately reported; I4 reuses one immutable context across 50 OD pairs. Memory samples exclude instrumentation from latency.\n\n"
     for title, rows in [
         ("Cost-model iterations", summary),
         ("Algorithm iterations", alg),
@@ -549,7 +606,9 @@ def main() -> None:
     (OUT / "BENCHMARKS.md").write_text(text)
     fig, axes = plt.subplots(1, 2, figsize=(12, 4))
     for model in ("V1", "V2", "V3"):
-        rows = [r for r in summary if r["model"] == model]
+        rows = [
+            r for r in summary if r["model"] == model and r["truth_regime"] == "T-base"
+        ]
         axes[0].plot(
             [r["scenario"] for r in rows],
             [r["mean_sim_s"] for r in rows],

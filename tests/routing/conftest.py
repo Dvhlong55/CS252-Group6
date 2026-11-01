@@ -13,6 +13,10 @@ no_network      prohibit DNS, connections and datagrams except explicit network 
 import math
 import random
 import socket
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "benchmarks/routing"))
 
 import networkx as nx
 import pytest

@@ -39,10 +39,10 @@ Simulation: V3 safely completes 280/300 trips; V1 completes 148/300.
 
 | KPI | Original target | Measured | Status | CSV source | Revised target / explanation |
 |---|---|---|---|---|---|
-| ETA MAPE | ≤8% | 11.003 | NOT MET | [kpi_metrics.csv row 2, mape_pct](evidence/kpi_metrics.csv) | unchanged; field validation pending |
+| ETA MAPE | ≤8% | 10.919 | NOT MET | [kpi_metrics.csv row 2, mape_pct](evidence/kpi_metrics.csv) | unchanged; field validation pending |
 | Critical trips | 0% | 0.000 | NOT MEASURABLE IN SIMULATION | [kpi_metrics.csv row 2, critical_trip_pct](evidence/kpi_metrics.csv) | unchanged; field validation pending |
-| Travel-time saving | 15–25% | 11.041 | NOT MET | [kpi_metrics.csv row 2, saving_pct](evidence/kpi_metrics.csv) | unchanged; field validation pending |
-| Engine p95 | ≤200 ms | 49.532 | MET | [kpi_metrics.csv row 2, p95_ms](evidence/kpi_metrics.csv) | unchanged |
+| Travel-time saving | 15–25% | 11.499 | NOT MET | [kpi_metrics.csv row 2, saving_pct](evidence/kpi_metrics.csv) | unchanged; field validation pending |
+| Engine p95 | ≤200 ms | 63.500 | MET | [kpi_metrics.csv row 2, p95_ms](evidence/kpi_metrics.csv) | unchanged |
 
 Savings use paired safe trips only. Unsafe V1 trips have no invented duration.
 Only 148/300 trips enter savings; the rest measure availability, not speed improvement.
@@ -371,3 +371,15 @@ following defense notes support that review rather than impersonating it.
 Every comparison is reproducible from the committed input graph and harness.
 See [Vietnamese defense notes](DEFENSE_QA_vi.md), [progress log](PROGRESS.md),
 and [decisions](DECISIONS.md) for the engineering history and integration scope.
+
+### Independent truth sensitivity (simulation)
+
+[Regime ranks](evidence/rank_stability.csv) preserve V3 → V2 → V1 under the
+stated safety-first ordering. V3 MAPE increases from 10.919% to 12.126% and
+26.513% across base, perturbed and adversarial regimes. Adversarial V3 encounters
+one critical trip among 300, despite zero violations against its routing inputs.
+The [5 cm margin experiment](evidence/monte_carlo_summary.csv) illustrates one
+corridor's safety/ETA trade-off; it cannot prove universal protection against noise.
+Truth parameters were committed in 5d0651d before results, with no subsequent tuning.
+The [worst cases](evidence/worst_cases.csv) and [category counts](evidence/error_categories.csv)
+separate hazard encounters from speed/signal model errors.

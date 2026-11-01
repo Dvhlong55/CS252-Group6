@@ -20,7 +20,7 @@ costs and verify each require 95%. The source baseline for scope auditing is
 | F2 | COMPLETE | kpi_scorecard.csv; kpi_analysis.csv; toy units + CSV assertions | F2_gate.txt PASS, 93 tests |
 | F3 | COMPLETE | truth_params.yaml commit 5d0651d before results; rank_stability.csv | F3_gate.txt PASS, 94 tests |
 | F4 | PARTIAL: residential-road proxy only | graph_coverage.csv, 600 points/300 OD; fixture/schema tests | F4_gate.txt PASS, 96 tests |
-| F5 | PENDING | I1-dynamic overlay updates | full gate |
+| F5 | COMPLETE | dynamic_i1_summary.csv; 50 changed-overlay oracle pairs | F5_gate.txt PASS, 97 tests |
 | F6 | PENDING | FIFO V3-TD, temporal safety | full gate |
 | F7 | PENDING | graph patterns and decomposition | full gate |
 | F8 | PENDING | measured concise report and slides | full gate |
@@ -61,3 +61,8 @@ DNS); cached raw road responses contain neither tag. Use explicitly labelled
 coverage. Same 600 points for both tracks; snap, reachability, common-pair ETA/
 distance, isolated RSS/load and latency measured. Required external sample remains
 unmet; human must provide a cached building/land-use extract and rerun this test.
+
+F5: I1-dynamic rebuilds weighted directed keyed choices and removes infinity
+inside each query timer. Overlay, vehicle and departure vary; all 50 queries match
+I2/I3. Cached I1 wins static query latency; custom A* wins changing-context
+end-to-end latency. No claims that NetworkX inherently cannot implement these features.

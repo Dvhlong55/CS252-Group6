@@ -1,0 +1,17 @@
+{
+  "area_method": "real OSM subset near Hang Xanh",
+  "source_sha256": "01c2701a60be359e17049c5e41aa8f6435a99c9f183875e8dd2aee1ea05b75b7",
+  "built_at_utc": "2026-11-01T05:59:49.964177+00:00",
+  "osmnx_version": "2.1.1",
+  "nodes": 220,
+  "edges": 436,
+  "bbox": [
+    106.7092317,
+    10.7989814,
+    106.714062,
+    10.8045952
+  ],
+  "sha256": "e336a0da15fba48c6771c2c48fb7e459523be25c9472ccb45dc684415c8c0d37",
+  "attribution": "© OpenStreetMap contributors, ODbL 1.0",
+  "schema_version": 1
+}

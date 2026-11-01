@@ -1,0 +1,30 @@
+{
+  "area_method": "fallback_bbox",
+  "area_km2": 30.242810017759822,
+  "centroid": [
+    10.809999999999999,
+    106.71
+  ],
+  "buffer_m": 400,
+  "query_bounds": [
+    106.68134201965421,
+    10.781383865840244,
+    106.73865788104959,
+    10.838616122184504
+  ],
+  "track": "G-B",
+  "maxspeed_missing_edges": 33732,
+  "built_at_utc": "2026-11-01T05:59:49.896659+00:00",
+  "osmnx_version": "2.1.1",
+  "nodes": 15893,
+  "edges": 35813,
+  "bbox": [
+    106.681344,
+    10.7814144,
+    106.7386365,
+    10.8386095
+  ],
+  "sha256": "01c2701a60be359e17049c5e41aa8f6435a99c9f183875e8dd2aee1ea05b75b7",
+  "attribution": "© OpenStreetMap contributors, ODbL 1.0",
+  "schema_version": 1
+}

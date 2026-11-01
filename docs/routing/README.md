@@ -1,0 +1,39 @@
+# SmartRoute M2/M8 — Bình Thạnh
+
+Python >=3.10 (tested on 3.11). From the repository root:
+
+```bash
+python3.11 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt -e .
+# Online, once only; normal routing must load the committed cache:
+.venv/bin/python -m smartroute.routing.graph_builder --build --fixture
+# Offline validation/counts:
+.venv/bin/python -m smartroute.routing.graph_builder
+# Optional comparison graph:
+.venv/bin/python -m smartroute.routing.graph_builder --build --track G-A --output data/graphs/binh_thanh_drive.graphml.gz
+```
+
+`binh_thanh.graphml.gz` is the motorbike-aware G-B graph. Its matching metadata
+records acquisition method, exact query bounds, build date, counts and SHA-256.
+The plain GraphML exceeded 25 MB, so the committed graph is gzip compressed.
+The small fixture is a genuine OSM subset near Hàng Xanh, centered on a mapped
+signal so tests exercise actual signal tags. No synthetic street data is used.
+Only the largest strongly connected component is retained. A node can still be
+unreachable for a car after per-edge access restrictions; that is a valid result.
+
+Traffic-signal nodes are preserved during OSM simplification, including signals
+on degree-two road segments. Incoming edges carry their signal flag. Geometry,
+parallel keys and direction remain intact. Missing maxspeed uses documented
+urban defaults. Width <2.5 m or motorcar=no/private excludes cars. OSM access tags
+are incomplete; the graph does not model turn restrictions, lanes or legal advice.
+Missing elevation is explicitly `unavailable`, never fabricated as zero metres.
+
+The supplied bounding box is an approximate pilot rectangle, not a verified
+post-2025 administrative boundary. The first build used it because both named
+Nominatim lookups failed DNS. A projected 400 m buffer is applied. OSMnx's
+internal polygon downloader is used to avoid its public helper's extra 500 m
+buffer. This is a version-sensitive boundary tested against OSMnx 2.1.1.
+
+Data attribution: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright),
+[ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The graph is derived OSM
+data, redistributed with this attribution and the original ODbL terms.

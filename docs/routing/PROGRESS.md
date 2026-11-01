@@ -17,5 +17,5 @@ by the next task to avoid self-referential commit hashes.
 | 9 | T8 regression, performance, safety | COMPLETE | ac48ad1 | 69 PASS; 94.08%; search 98%, costs 97%; 500 cases/0 violations; latency/load/RSS gates PASS |
 | 10 | T9 benchmark evidence | COMPLETE | d06d7f3 | 72 tests PASS; harness 44.72 s; 900 trip rows; seed reproducibility PASS; I1–I4 equal costs; 1000 uncertainty draws |
 | 11 | T10 report, defense, declaration | COMPLETE | 5bafa43 | 73 tests PASS; 94.24%; both Mermaid diagrams rendered and visually checked; offline scooter/SUV demo PASS |
-| 12 | T11 adversarial audit | COMPLETE | current T11 commit; fixes df0b29f | Fresh env: 88 PASS; 94.52%; all technical audit items PASS; release proof finalized in T12 |
-| 13 | T12 push and PR | PENDING | — | pushed; demo PR or PR_BODY.md |
+| 12 | T11 adversarial audit | COMPLETE | 2b63faf; fixes df0b29f | Fresh env: 88 PASS; 94.52%; all technical audit items PASS; release proof finalized in T12 |
+| 13 | T12 push and PR | IN PROGRESS | — | PR_BODY.md prepared; demo absent; awaiting push verification |

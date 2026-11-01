@@ -26,7 +26,8 @@ costs and verify each require 95%. The source baseline for scope auditing is
 | F8 | COMPLETE | CSV-generated report, 1435 prose words, max 25-word sentence; ten slides | F8_gate.txt PASS, 110 tests |
 | F9 | COMPLETE | 57 lines; five commands; eight gate rows; teammate links | F9_gate.txt PASS, 111 tests |
 | F10 | COMPLETE | 25 Vietnamese questions, ten hardest; real-cache 3-minute demo and saved outputs | F10_gate.txt PASS, 113 tests |
-| Grade/ship | PENDING | strict evidence-based rounds | bar or explicit stop rule |
+| Grade | COMPLETE | SELF_GRADE_round0.md → round1.md → round2.md: 43 → 89 → 96 | score bar met; every C2/C4 line ≥70%; zero penalties |
+| Ship | PENDING | final documentation commit, authorized feature push, demo-only PR handling | verify remote SHA; never target main |
 
 F1 (2026-11-01): Preserve the pre-existing acceptance test; implement validated
 GADM boundary after both geocode and Overpass routes failed. Rebuild both tracks
@@ -143,3 +144,22 @@ independent centroids give G-B91.333% within50m versus G-A51.500%; both
 reach284/300 pairs within the300m snap limit. Truth parameters, all60 goldens
 and every original scenario outcome remain unchanged. Proceed to fresh examiner
 round2; no final score has been asserted before the fresh read.
+
+Examiner round2 (2026-11-02): re-read current files from disk after the user's
+explicit resume. Score 96/100: C1=5, C2=35, C3=9, C4=37.5, C5=9.5; no penalties.
+The increases are justified by 5b8daf5/304e71a: restored sequence dispatch
+(2.5,+0.5), component categories (3.4,+1), numeric baseline controls (3.5,+1),
+independent building sample (4.2,+1.5), same-graph loader control (4.3,+1.5),
+and per-trip KPI attribution (4.5,+1.5). No implementation changed during grading.
+Retain deductions for candidate provenance, historical scope, descriptive
+before/after comparisons, incomplete field attribution and unverified pagination.
+All C2/C4 lines exceed 70%; the score stop rule is satisfied. REMAINING_GAPS.md
+preserves F1's missing road/water data and both unmet original simulation KPIs.
+
+Direct audit in round2_audit.json rechecks 2700 rows/54 balanced cells, all old
+scenario fields, component sums/category counts, 100 legacy API replays, identical
+loader semantics, frozen truth/60 goldens/archives, and the actual-run scope.
+The complete 117-test final_buildings gate remains applicable to unchanged code;
+this evidence audit does not claim a new full gate or fresh performance timings.
+Eight existing documentation, defense-link and scorecard checks passed again;
+see round2_delivery_checks.txt. No new test or relaxed assertion was introduced.

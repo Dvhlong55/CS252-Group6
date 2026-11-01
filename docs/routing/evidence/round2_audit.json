@@ -1,0 +1,21 @@
+{
+  "source_commit": "304e71ab8db5c355c8c999763c7f943198f52fc8",
+  "audited_at": "2026-11-02T00:59:46.425166+07:00",
+  "scenario_rows": 2700,
+  "balanced_cells": 54,
+  "rows_per_cell": 50,
+  "all_original_scenario_columns_unchanged": true,
+  "component_accounting_reconciles": true,
+  "worst_cases_per_model": 10,
+  "category_counts_match": true,
+  "legacy_api_replay_matches": 100,
+  "loader_checksums_and_semantics_match": true,
+  "kpi_claims_match_csv": true,
+  "frozen_truth_unchanged": true,
+  "goldens_unchanged": 60,
+  "historical_archives_unchanged": true,
+  "new_out_of_scope_files": [],
+  "committed_data_files_within_25_mib": true,
+  "full_gate_source": "final_buildings_gate.txt",
+  "full_gate_rerun": false
+}

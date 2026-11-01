@@ -19,3 +19,25 @@ by the next task to avoid self-referential commit hashes.
 | 11 | T10 report, defense, declaration | COMPLETE | 5bafa43 | 73 tests PASS; 94.24%; both Mermaid diagrams rendered and visually checked; offline scooter/SUV demo PASS |
 | 12 | T11 adversarial audit | COMPLETE | 2b63faf; fixes df0b29f | Fresh env: 88 PASS; 94.52%; all technical audit items PASS; release proof finalized in T12 |
 | 13 | T12 push and PR | COMPLETE (authorized fallback) | 0bc5a78; release record follows | Remote SHA verified; PR rejected because demo absent; full PR_BODY.md pushed; no merge |
+
+## Strict M2/M8 correction run — 1–2 November 2026 ICT
+
+The T0–T12 table above describes the earlier delivery. The later correction
+run starts at 505fdf7 and has its own evidence and shipping status below.
+
+| Step | Status | Commit / evidence |
+|---|---|---|
+| Baseline and round0 | COMPLETE | 2c06742; fresh baseline gate; 43/100 |
+| F1 boundary/access | PARTIAL: external road/water data unavailable | 245615f,d26e4e3; validated GADM polygon and access-tag fix; missing Thanh Đa roads disclosed |
+| F2/F3 honest independent evaluation | COMPLETE | 34e0c40,5d0651d,2bddae8; truth frozen separately before results |
+| F4 graph-access comparison | COMPLETE | 4aa599b,5b8daf5,304e71a; 600 independent building centroids replace the archived proxy |
+| F5/F6 dynamic I1 and FIFO TD | COMPLETE | 64e1f98,1d55b36; changing-query controls, temporal safety and performance |
+| F7–F10 report and defense | COMPLETE; human review pending | 21d3254,e791ea0,ce2aced,ed8d6d6; report, diagrams, slides, PR body and offline demos |
+| Round1 and follow-up | COMPLETE | d320686,5b8daf5,304e71a; 89/100 then component analysis, controlled replays and independent origins |
+| Final technical gate | PASS | evidence/final_buildings_gate.txt; 117 tests, 93.425% coverage; both 500-case safety sweeps at zero violations |
+| Round2 | COMPLETE; score stop rule met | evidence/SELF_GRADE_round2.md; 96/100, all C2/C4≥70%, no penalties; evidence/round2_audit.json |
+| Correction-run push / PR | PENDING | demo absent at the latest remote check; ready PR_BODY.md targets demo only |
+
+Final rubric scores: C1=5/5, C2=35/35, C3=9/10, C4=37.5/40, C5=9.5/10.
+The score is an AI self-audit, not proof of human review or real-world safety.
+See [remaining gaps](evidence/REMAINING_GAPS.md) and [correction log](FIX_LOG.md).

@@ -114,3 +114,16 @@ useful_tags_way lacks it. A 670-edge audit exposed the error. Use the builder's
 --from-osm-response CLI, which shares tag retention and preprocessing with live
 acquisition. Rebuilt outputs and benchmark differences are intentional correctness
 changes, not truth tuning. Before-access-fix evidence remains archived.
+
+## F4 independent building origins — frozen before access results
+Overpass building queries remained unavailable. The official Microsoft Global
+ML Building Footprints catalog provides an independent imagery-derived source.
+The 2026-08-13 Vietnam tile132230111 contains36536 valid centroids inside the
+GADM polygon. A seeded reservoir chooses600 (seed42, unchanged sampling count),
+then shuffles them. Selection does not reference either routing graph. Two invalid
+geometries were excluded. No new access metrics were inspected before freezing
+the sample. The old proxy results remain in evidence/round1 and earlier archives.
+The builder CLI --refresh-origins reproduces the sample using the cached or
+downloaded source tile; only the260KB sample and CDLA-Permissive2.0 agreement
+are committed. Footprints are ML/imagery-derived, not verified entrances or demand.
+Source: https://github.com/microsoft/GlobalMLBuildingFootprints .

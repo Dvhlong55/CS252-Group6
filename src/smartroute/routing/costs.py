@@ -17,6 +17,7 @@ from .config import CONFIG
 from .types import CostBreakdown, EdgeId, HazardOverlay, Vehicle
 
 ICT = timezone(timedelta(hours=7))
+_FORBIDDEN = math.inf, CostBreakdown(hazard_s=math.inf)
 
 
 def speed_mps(
@@ -79,9 +80,8 @@ class ReferenceCost:
         self, edge: EdgeId, data: Mapping[str, Any], t_arrival: float, vehicle: Vehicle
     ) -> tuple[float, CostBreakdown]:
         """Seconds at edge arrival (epoch s); entering-node signals folded into edges."""
-        forbidden = math.inf, CostBreakdown(hazard_s=math.inf)
         if vehicle.car_like and not data.get("car_ok", True):
-            return forbidden
+            return _FORBIDDEN
         length = float(data["length"])
         speed = float(
             data.get(f"speed_{vehicle.value}_mps", data.get("speed_base_mps", 0))
@@ -121,10 +121,10 @@ class ReferenceCost:
             state = self.overlay.get(edge, t)
             if state is not None:
                 if "CLOSED" in state.flags:
-                    return forbidden
+                    return _FORBIDDEN
                 total = flood_cost(total, state.depth_m, vehicle.h_safe)
         if not math.isfinite(total):
-            return forbidden
+            return _FORBIDDEN
         if self.model == "V3" and self.integrations.weff is not None:
             value, breakdown = self.integrations.weff(edge, data, t, vehicle)
             if (

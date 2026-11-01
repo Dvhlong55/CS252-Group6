@@ -9,10 +9,12 @@ include external endpoint nodes; these are truncated before simplifying.
 from __future__ import annotations
 
 import argparse
+import gzip
 import hashlib
 import json
 import logging
 import math
+import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -161,15 +163,69 @@ def save_graph(graph: nx.MultiDiGraph, path: Path, metadata: dict[str, Any]) -> 
     _meta_path(path).write_text(json.dumps(meta, indent=2, ensure_ascii=False) + "\n")
 
 
+def _read_graphml_stream(path: Path) -> nx.MultiDiGraph:
+    """Read typed GraphML incrementally; avoid a second full XML graph in RAM."""
+    graph: nx.MultiDiGraph = nx.MultiDiGraph()
+    keys: dict[str, tuple[str, str]] = {}
+    stack: list[ET.Element] = []
+    namespace = "{http://graphml.graphdrawing.org/xmlns}"
+
+    def attributes(element: ET.Element) -> dict[str, Any]:
+        values: dict[str, Any] = {}
+        for item in element.findall(namespace + "data"):
+            name, kind = keys[item.attrib["key"]]
+            raw = item.text or ""
+            if kind in ("long", "int"):
+                value: Any = int(raw)
+            elif kind in ("float", "double"):
+                value = float(raw)
+            elif kind == "boolean":
+                value = raw.lower() in ("true", "1")
+            else:
+                value = raw
+            values[name] = value
+        return values
+
+    opener = gzip.open if path.suffix == ".gz" else open
+    with opener(path, "rb") as stream:
+        for event, element in ET.iterparse(stream, events=("start", "end")):
+            tag = element.tag.removeprefix(namespace)
+            if event == "start":
+                stack.append(element)
+                if tag == "graph" and element.attrib.get("edgedefault") != "directed":
+                    raise ValueError("Expected directed multigraph")
+                continue
+            if tag == "key":
+                keys[element.attrib["id"]] = (
+                    element.attrib["attr.name"],
+                    element.attrib["attr.type"],
+                )
+            elif tag == "node":
+                graph.add_node(int(element.attrib["id"]), **attributes(element))
+                stack[-2].remove(element)
+                element.clear()
+            elif tag == "edge":
+                graph.add_edge(
+                    int(element.attrib["source"]),
+                    int(element.attrib["target"]),
+                    key=int(element.attrib.get("id", "0")),
+                    **attributes(element),
+                )
+                stack[-2].remove(element)
+                element.clear()
+            elif tag == "graph":
+                graph.graph.update(attributes(element))
+            stack.pop()
+    return graph
+
+
 def load_graph(path: Path | str = DEFAULT_CACHE) -> nx.MultiDiGraph:
     """Load and validate committed cache entirely offline (metres/m/s/seconds)."""
     path = Path(path)
     meta = json.loads(_meta_path(path).read_text())
     if hashlib.sha256(path.read_bytes()).hexdigest() != meta["sha256"]:
         raise ValueError("Graph checksum mismatch")
-    graph = nx.read_graphml(
-        path, node_type=int, edge_key_type=int, force_multigraph=True
-    )
+    graph = _read_graphml_stream(path)
     if not isinstance(graph, nx.MultiDiGraph):
         raise ValueError("Expected directed multigraph")
     for attrs in [

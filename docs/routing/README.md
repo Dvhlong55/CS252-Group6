@@ -37,3 +37,21 @@ buffer. This is a version-sensitive boundary tested against OSMnx 2.1.1.
 Data attribution: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright),
 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The graph is derived OSM
 data, redistributed with this attribution and the original ODbL terms.
+
+## Offline quality gate
+
+```bash
+.venv/bin/ruff check src/smartroute/routing tests/routing benchmarks/routing
+.venv/bin/ruff format --check src/smartroute/routing tests/routing benchmarks/routing
+.venv/bin/mypy src/smartroute/routing
+.venv/bin/pytest -m "not network" --cov=smartroute.routing --cov-report=term-missing --cov-fail-under=90 -q
+.venv/bin/pytest -m perf -q
+```
+
+Golden regression is ten seeded car-accessible OD pairs × three models × two
+vehicles. Regenerate only with `pytest tests/routing/test_regression.py::test_golden
+--update-golden`, review the path/cost/distance diff, and explain it in the commit.
+No baseline was updated to conceal an implementation change. Performance excludes
+optional alternatives and coordinate snapping, uses 200 seeded full-graph queries,
+and measures load separately; timings include best-route verification. RSS is
+measured in a fresh process, avoiding pytest/coverage's own retained allocations.

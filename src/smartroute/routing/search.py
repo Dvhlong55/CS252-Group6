@@ -140,6 +140,8 @@ def _search(
                 objective_unit=unit,
             )
         for v in sorted(graph.adj[u]):
+            if v in closed and not debug:
+                continue
             parallel = cast(dict[int, dict[str, Any]], graph.get_edge_data(u, v))
             for key in sorted(parallel):
                 data = parallel[key]

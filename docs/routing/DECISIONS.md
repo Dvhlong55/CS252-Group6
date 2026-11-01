@@ -36,3 +36,22 @@
 - T6: Penalties change search priority/objective only; physical arrival clocks and
   verified ETAs use unpenalized seconds. This avoids falsely delaying flood
   evaluation while exploring alternatives. Every accepted alternative is re-walked.
+
+- T8: Initial measured p50/p95 39.01/95.52 ms and load 1.83 s passed; peak RSS
+  716.11 MiB failed. Generic GraphML parsing materializes the entire XML tree
+  alongside the graph. Use typed streaming ElementTree cache deserialization;
+  retain checksum/schema validation and graph semantics. Initial timing/RSS
+  measurements are retained in performance_initial.json.
+- T8: The first golden test incorrectly assumed every G-B pair was SUV-reachable.
+  Select ten seeded cross-vehicle regression pairs from the car-accessible SCC;
+  retain separate no-route/access tests. This corrects fixture selection rather
+  than changing route results or relaxing the safety invariant.
+- T8 streaming-loader recheck: 296.31 MiB peak RSS, p50 43.96 ms, p95 114.18 ms,
+  load 1.51 s. One intervening run had transient wall-clock outliers (p95 439 ms),
+  so performance is a measured laptop observation, not a hard real-time guarantee.
+  The gate remains unchanged and is rerun in an isolated child process.
+
+- T8 profiling identified avoidable hot-loop allocations and evaluation of edges
+  into already-settled nodes. Reuse a frozen forbidden-cost tuple and skip those
+  evaluations outside debug mode; the FIFO label-setting proof already excludes
+  improvements to settled nodes. Keep consistency checks enabled in debug.

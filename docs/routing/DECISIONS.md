@@ -55,3 +55,15 @@
   into already-settled nodes. Reuse a frozen forbidden-cost tuple and skip those
   evaluations outside debug mode; the FIFO label-setting proof already excludes
   improvements to settled nodes. Keep consistency checks enabled in debug.
+
+- T9: Simulated truth uses per-edge seeded uniform signal arrival and congestion
+  noise, shared across competing model paths. Unsafe trips are censored; compare
+  paired safe time savings, not unpaired completed-trip averages. Baseline search
+  candidates are deliberately unverified in the simulation, never public routes.
+- T9: Two full harness runs with seed 42 produced byte-identical scenario_trips.csv.
+  Timings are intentionally not claimed byte-identical. The 1,000-draw exploratory
+  depth experiment uses Gaussian mean 0.16 m, sigma 0.06 m and a +0.05 m margin;
+  results are sensitivity analysis, not calibrated real-world risk probabilities.
+- T9: I1 static NetworkX is faster than our explainable Python search; I3 reduces
+  expansions, and I4 reduces repeated-query cost evaluation after explicit setup.
+  G-B is selected for alley coverage, not a claim that every route is faster.

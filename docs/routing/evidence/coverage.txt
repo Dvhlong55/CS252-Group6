@@ -1,4 +1,4 @@
-.....................................................................    [100%]
+........................................................................ [100%]
 ================================ tests coverage ================================
 ______________ coverage: platform darwin, python 3.11.17-final-0 _______________
 
@@ -12,11 +12,12 @@ src/smartroute/routing/cli.py                43      3    93%   41, 84, 90
 src/smartroute/routing/config.py             11      1    91%   15
 src/smartroute/routing/costs.py              75      2    97%   112, 142
 src/smartroute/routing/graph_builder.py     199     28    86%   150, 196, 230, 302-335, 340-355, 359
+src/smartroute/routing/optimized.py          22      0   100%
 src/smartroute/routing/search.py            102      3    97%   87, 159, 163
 src/smartroute/routing/stubs.py              33      0   100%
 src/smartroute/routing/types.py              90      0   100%
 src/smartroute/routing/verify.py             69      3    96%   47, 50, 63
 -----------------------------------------------------------------------
-TOTAL                                       794     47    94%
-Required test coverage of 90% reached. Total coverage: 94.08%
-69 passed, 1 deselected in 14.61s
+TOTAL                                       816     47    94%
+Required test coverage of 90% reached. Total coverage: 94.24%
+72 passed, 1 deselected in 14.06s

@@ -55,3 +55,33 @@ No baseline was updated to conceal an implementation change. Performance exclude
 optional alternatives and coordinate snapping, uses 200 seeded full-graph queries,
 and measures load separately; timings include best-route verification. RSS is
 measured in a fresh process, avoiding pytest/coverage's own retained allocations.
+
+## Reproduce the simulated benchmark
+
+```bash
+.venv/bin/python benchmarks/routing/run_benchmarks.py --seed 42
+```
+
+This writes per-trip CSV, summaries, ten worst cases per model, I1–I4 query and
+allocation measurements, twenty-pair graph/alternative comparisons, an infinity
+counterexample, a 1,000-draw exploratory uncertainty comparison and PNG charts.
+The scenario trip CSV is byte-reproducible with the committed graph and seed;
+wall-clock measurements are observations and naturally vary between runs.
+
+S1 uses a clear-weather off-peak speed factor 0.9; S2 uses 0.6 for the evening
+peak/rain/tide family; S3 uses 0.8 with closures and mixed vehicles. These are
+explicit scenario assumptions, not measured historical traffic. The scenario
+clock is relative (t0=0) and hazards are held constant so route comparisons are
+controlled. Flood placement prefers Nguyễn Hữu Cảnh/Ung Văn Khiêm/Bình Quới/Thanh
+Đa segments along sampled baseline paths, falling back to a sampled path edge.
+Every family uses fifty seeded OD pairs and both scooter/SUV. Unsafe baselines
+are censored: completed-trip means have different denominators; time savings use
+only paired safe completions. Interpret safety counts before comparing means.
+
+I1 is NetworkX static routing after flattening cheapest parallel edges. I2 is
+hand-written callable Dijkstra; I3 is A*; I4 compiles immutable edge costs once
+and reuses them for many OD queries. Compilation/setup is separately measured;
+I4 is a batch optimization, not a hidden live-feed cache. `compile_snapshot`
+rejects non-snapshot costs and cross-vehicle reuse. Recompile after any feed,
+vehicle, graph or configuration change. Ordinary plan_route remains suitable
+for independent requests without retaining stale compiled costs.

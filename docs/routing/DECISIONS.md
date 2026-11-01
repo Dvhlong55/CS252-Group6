@@ -94,3 +94,8 @@
   which cannot precede shipping. Complete the technical audit first and explicitly
   defer that single release proof to T12, then finalize the same audit file after
   remote verification. Do not label an unperformed push or nonexistent PR as done.
+
+- T12: Push succeeded and remote feature SHA matched. The requested demo PR was
+  attempted and rejected because demo is absent. Follow the explicitly permitted
+  PR_BODY.md fallback; do not create a shared integration branch or target main.
+  The team must supply demo before a PR can be opened; no merge was performed.

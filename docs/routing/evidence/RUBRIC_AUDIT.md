@@ -8,7 +8,8 @@ src layout, departure-snapshot deployment, metric telemetry separation, and the
 supplied approximate fallback bbox. These are limitations, not hidden claims of
 full live FIFO routing or exact administrative boundaries.
 
-Technical pre-release gate: PASS. Shipping proof is finalized in T12 below.
+Final gate: PASS, using the explicitly authorized PR-body fallback. No PR exists
+because the requested demo base is absent; see RELEASE.md.
 
 ## Final acceptance checklist
 
@@ -16,7 +17,7 @@ Technical pre-release gate: PASS. Shipping proof is finalized in T12 below.
 |---|---|---|
 | Bounded Bình Thạnh OSM graph extracted, cached, offline load ≤3 s, method recorded | PASS | data/graphs/*.meta.json; graph_extent.png; performance.json; graph_builder.py |
 | Hand-written deterministic Dijkstra/A*, infinity pruned, NO_SAFE_ROUTE on failure | PASS | search.py; test_search.py; test_verify.py |
-| feat/osm-routing history, push, PR into demo or authorized PR-body fallback, no main changes, deadline | T12 PENDING | Conventional history; remote demo absent at audit; shipping verification follows |
+| feat/osm-routing history, push, PR into demo or authorized PR-body fallback, no main changes, deadline | PASS (authorized fallback) | RELEASE.md: remote SHA verified, PR creation rejected for missing demo base, complete PR_BODY.md pushed; no main change or merge |
 | TC01–TC34, overall coverage ≥90%, search/costs ≥95% | PASS | 88 tests; coverage.txt; quality_metrics.csv; catalogue below |
 | NetworkX properties, golden regression, zero-violation sweep | PASS | 300 Hypothesis examples; 60 golden records unchanged; safety_sweep.json (500 cases, zero violations) |
 | FIFO and heuristic consistency tested | PASS | raw non-FIFO counterexample; snapshot model tests; arrival-time toy; every full-graph edge consistency test |
@@ -79,8 +80,9 @@ was disabled to hide a failure. No golden baseline was weakened or regenerated.
 
 ## Release and human follow-up
 
-T12 pending: push feat/osm-routing, verify its remote SHA, and open the demo PR if
-the base exists. If it remains absent, the request explicitly allows a complete
-PR_BODY.md instead. Creating a shared integration branch or targeting main is not
-silently substituted. Bảo's own code review/comprehension attestation remains a
-human responsibility and is not counted as completed by the agent.
+T12 completed using the request's explicit PR-body fallback. The feature branch
+was pushed and its remote SHA verified. GitHub rejected the attempted demo PR
+because demo does not exist. PR_BODY.md is complete and committed; RELEASE.md
+records the command and failure. Creating a shared integration branch or targeting
+main was not silently substituted. Bảo's code review/comprehension attestation
+remains a human responsibility and is not claimed as performed by the agent.

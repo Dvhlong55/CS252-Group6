@@ -1,8 +1,11 @@
 # feat: Bình Thạnh OSM graph and deterministic routing (M2/M8)
 
-**Intended base:** `demo`  
-**Head:** `feat/osm-routing`  
-**Requested reviewer:** `Dvhlong55` (team lead)  
+**Intended base:** `demo`
+
+**Head:** `feat/osm-routing`
+
+**Requested reviewer:** `Dvhlong55` (team lead)
+
 **Release note:** `demo` was absent on 2026-11-01. This complete body is the
 explicitly authorized fallback; do not silently target `main` or merge anything.
 

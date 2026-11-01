@@ -7,8 +7,8 @@ by the next task to avoid self-referential commit hashes.
 | Step | Task / owned output | Status | Commit | Gate |
 |---|---|---|---|---|
 | 1 | T0 reconnaissance and plan | COMPLETE | f28450c | branch + three docs present |
-| 2 | T1 types, YAML config, stubs | COMPLETE | current T1 commit | 5 tests PASS; ruff + mypy PASS |
-| 3 | T3 deterministic fixtures | PENDING | — | fixture and socket tests |
+| 2 | T1 types, YAML config, stubs | COMPLETE | 32bce7c | 5 tests PASS; ruff + mypy PASS |
+| 3 | T3 deterministic fixtures | COMPLETE | current T3 commit | 9 tests PASS; network guard proven; ruff/mypy PASS |
 | 4 | T4 heap Dijkstra/A* | PENDING | — | 300 examples, search coverage ≥95% |
 | 5 | T5 costs and adapters | PENDING | — | costs coverage ≥95% |
 | 6 | T2 OSM build and cache | PENDING | — | real download, offline fixture gate |

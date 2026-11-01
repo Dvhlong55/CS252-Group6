@@ -17,7 +17,7 @@ costs and verify each require 95%. The source baseline for scope auditing is
 |---|---|---|---|
 | Baseline | COMPLETE | evidence/baseline_gate.txt; SELF_GRADE_round0.md | Fresh full gate PASS; 88 tests, 94.52%; strict score 43/100 |
 | F1 | PARTIAL (external road refresh blocked) | GADM 20.697 km²; boundary_before_after.csv; existing golden unchanged | F1_gate.txt PASS, 91 tests, 94.15% |
-| F2 | PENDING | honest KPI scorecard and units | full gate |
+| F2 | COMPLETE | kpi_scorecard.csv; kpi_analysis.csv; toy units + CSV assertions | F2_gate.txt PASS, 93 tests |
 | F3 | PENDING | independent truth and rank stability | parameters first; full gate |
 | F4 | PENDING | realistic snapping/reachability trade-off | full gate |
 | F5 | PENDING | I1-dynamic overlay updates | full gate |
@@ -43,3 +43,8 @@ far-east Thanh Đa; no independent river-water geometry acquired. Do not claim
 full district road coverage. GADM opposite-bank exclusion is the current mask.
 Historical main...HEAD includes upstream teammate work predating this task;
 2c06742...working-tree audit confirms this run changes only permitted paths.
+
+F2: acceptance tests fail first, then split trip/edge counts, explicit completion
+rates and CSV-verified report claims. Savings 11.041%, MAPE 11.003%: NOT MET.
+Zero simulated critical trips does not validate the real-world safety KPI.
+Per-trip paired censoring and route-distance analysis replace unsupported claims.

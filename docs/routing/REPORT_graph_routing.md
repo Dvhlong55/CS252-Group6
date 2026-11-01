@@ -30,6 +30,26 @@ OSM responses after network refresh failed. Far-east Thanh Đa coverage remains
 incomplete. See [extent](evidence/graph_extent.png),
 [before/after](evidence/boundary_before_after.csv) and [limitations](FIX_LOG.md).
 
+<!-- KPI START -->
+### KPI scorecard
+
+Travel-time values below are **simulation** (T-base). Latency is a local machine measurement.
+
+Simulation: V3 safely completes 280/300 trips; V1 completes 148/300.
+
+| KPI | Original target | Measured | Status | CSV source | Revised target / explanation |
+|---|---|---|---|---|---|
+| ETA MAPE | ≤8% | 11.003 | NOT MET | [kpi_metrics.csv row 2, mape_pct](evidence/kpi_metrics.csv) | unchanged; field validation pending |
+| Critical trips | 0% | 0.000 | NOT MEASURABLE IN SIMULATION | [kpi_metrics.csv row 2, critical_trip_pct](evidence/kpi_metrics.csv) | unchanged; field validation pending |
+| Travel-time saving | 15–25% | 11.041 | NOT MET | [kpi_metrics.csv row 2, saving_pct](evidence/kpi_metrics.csv) | unchanged; field validation pending |
+| Engine p95 | ≤200 ms | 49.532 | MET | [kpi_metrics.csv row 2, p95_ms](evidence/kpi_metrics.csv) | unchanged |
+
+Savings use paired safe trips only. Unsafe V1 trips have no invented duration.
+Only 148/300 trips enter savings; the rest measure availability, not speed improvement.
+[Per-scenario analysis](evidence/kpi_analysis.csv) counts identical routes and distance increases.
+The data support censoring and longer safety detours; they do not isolate grid density or congestion amplitude as causes.
+<!-- KPI END -->
+
 ## 2. CT pillars applied to this module
 
 **Decomposition.** M2 handles acquisition, connectivity, attributes and offline

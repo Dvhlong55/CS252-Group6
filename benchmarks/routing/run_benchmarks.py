@@ -128,6 +128,8 @@ def infinity_demo() -> dict[str, Any]:
 def scenarios(
     graph: nx.MultiDiGraph, seed: int, count: int
 ) -> tuple[list[dict[str, Any]], list[int]]:
+    from kpis import completion_metrics
+
     rng = random.Random(seed)
     cars = graph.edge_subgraph(
         [(u, v, k) for u, v, k, d in graph.edges(keys=True, data=True) if d["car_ok"]]
@@ -209,6 +211,12 @@ def scenarios(
                             closed_encounters=closed,
                             model_cf=cf,
                             simulated=True,
+                            path_hash=hashlib.sha256(
+                                str(route.edges).encode()
+                            ).hexdigest(),
+                            drive_s=route.breakdown.drive_s,
+                            signal_s=route.breakdown.signal_s,
+                            hazard_s=route.breakdown.hazard_s,
                         )
                     )
         print(f"{scenario}: simulated {count} OD x 2 vehicles x 3 models", flush=True)
@@ -252,7 +260,7 @@ def scenarios(
                     mape_pct=mean(r["mape_pct"] for r in completed)
                     if completed
                     else "",
-                    critical=sum(r["critical_encounters"] for r in rows),
+                    **completion_metrics(rows),
                     closures=sum(r["closed_encounters"] for r in rows),
                     distance_overhead_pct=mean(overhead) if overhead else "",
                 )
@@ -624,6 +632,9 @@ def main() -> None:
         )
         + "\n"
     )
+    from kpis import generate
+
+    generate()
     print(f"Complete in {duration:.2f} seconds. See {OUT}/BENCHMARKS.md", flush=True)
     assert duration < 600, "Benchmark exceeds ten-minute target"
 

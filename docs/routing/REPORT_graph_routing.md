@@ -42,7 +42,7 @@ Simulation: V3 safely completes 280/300 trips; V1 completes 148/300.
 | ETA MAPE | ≤8% | 10.919 | NOT MET | [kpi_metrics.csv row 2, mape_pct](evidence/kpi_metrics.csv) | unchanged; field validation pending |
 | Critical trips | 0% | 0.000 | NOT MEASURABLE IN SIMULATION | [kpi_metrics.csv row 2, critical_trip_pct](evidence/kpi_metrics.csv) | unchanged; field validation pending |
 | Travel-time saving | 15–25% | 11.499 | NOT MET | [kpi_metrics.csv row 2, saving_pct](evidence/kpi_metrics.csv) | unchanged; field validation pending |
-| Engine p95 | ≤200 ms | 63.500 | MET | [kpi_metrics.csv row 2, p95_ms](evidence/kpi_metrics.csv) | unchanged |
+| Engine p95 | ≤200 ms | 48.808 | MET | [kpi_metrics.csv row 2, p95_ms](evidence/kpi_metrics.csv) | unchanged |
 
 Savings use paired safe trips only. Unsafe V1 trips have no invented duration.
 Only 148/300 trips enter savings; the rest measure availability, not speed improvement.
@@ -383,3 +383,11 @@ corridor's safety/ETA trade-off; it cannot prove universal protection against no
 Truth parameters were committed in 5d0651d before results, with no subsequent tuning.
 The [worst cases](evidence/worst_cases.csv) and [category counts](evidence/error_categories.csv)
 separate hazard encounters from speed/signal model errors.
+
+### Graph access comparison
+[Coverage](evidence/graph_coverage.csv) measures 600 shared points and 300 OD pairs.
+G-B reaches 94.0% within 50 m, versus 76.7% for G-A; mean snap distances are
+23.83 m and 37.87 m. These are residential-road corridor **proxies**, not the
+requested unavailable building/land-use data. Both graphs reach every sampled pair.
+Memory and latency costs are measured in the same table. Keep G-B for alley access;
+repeat with independent residential/building origins before generalizing district coverage.

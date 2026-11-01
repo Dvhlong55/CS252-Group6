@@ -574,6 +574,9 @@ def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     graph = load_graph()
     summary, nodes = scenarios(graph, args.seed, args.pairs)
+    from graph_utility import benchmark as graph_utility
+
+    graph_utility(graph, write_csv)
     alg, pairs, cost, simple = algorithm_tracks(graph, nodes, args.seed, 50)
     alt, tracks = track_comparisons(graph, pairs, cost, simple)
     alt_summary = [

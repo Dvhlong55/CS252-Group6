@@ -19,7 +19,7 @@ costs and verify each require 95%. The source baseline for scope auditing is
 | F1 | PARTIAL (external road refresh blocked) | GADM 20.697 km²; boundary_before_after.csv; existing golden unchanged | F1_gate.txt PASS, 91 tests, 94.15% |
 | F2 | COMPLETE | kpi_scorecard.csv; kpi_analysis.csv; toy units + CSV assertions | F2_gate.txt PASS, 93 tests |
 | F3 | COMPLETE | truth_params.yaml commit 5d0651d before results; rank_stability.csv | F3_gate.txt PASS, 94 tests |
-| F4 | PENDING | realistic snapping/reachability trade-off | full gate |
+| F4 | PARTIAL: residential-road proxy only | graph_coverage.csv, 600 points/300 OD; fixture/schema tests | F4_gate.txt PASS, 96 tests |
 | F5 | PENDING | I1-dynamic overlay updates | full gate |
 | F6 | PENDING | FIFO V3-TD, temporal safety | full gate |
 | F7 | PENDING | graph patterns and decomposition | full gate |
@@ -54,3 +54,10 @@ and >=95% speed perturbation pass. Three regimes × three families × fifty OD �
 two vehicles. Rank uses safe completion, critical trips, then MAPE, explicitly.
 Adversarial V3 has 1 critical trip/300 and 26.513% MAPE; report this failure of
 unconditional safety rather than changing parameters. F2 tables retained.
+
+F4: building/land-use downloads failed (Overpass 406/502, Kumi timeout, NCHC
+DNS); cached raw road responses contain neither tag. Use explicitly labelled
+30 m residential-road corridor proxy, never call it building/residential-land-use
+coverage. Same 600 points for both tracks; snap, reachability, common-pair ETA/
+distance, isolated RSS/load and latency measured. Required external sample remains
+unmet; human must provide a cached building/land-use extract and rerun this test.

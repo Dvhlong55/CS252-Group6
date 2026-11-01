@@ -20,3 +20,8 @@
   non-FIFO external models must be snapshotted or rejected, never silently used.
 - T0: AI cannot attest that Bảo has reviewed or understood generated code. The AI
   declaration will record executed checks and leave human review as pending.
+
+- T4: Three typing iterations exposed the same root cause: NetworkX stubs expose
+  generic Hashable keys, while the OSM contract requires integer keys. Changed
+  approach to one explicit typed boundary cast of multiedge mappings, retaining
+  full package checking instead of suppressing mypy errors.

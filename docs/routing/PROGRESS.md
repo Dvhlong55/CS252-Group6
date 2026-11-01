@@ -1,0 +1,21 @@
+# M2/M8 progress
+
+Strict sequence; each task starts only after the preceding gate passes. Acceptance
+tests are written and run red before implementation. Commit hashes are recorded
+by the next task to avoid self-referential commit hashes.
+
+| Step | Task / owned output | Status | Commit | Gate |
+|---|---|---|---|---|
+| 1 | T0 reconnaissance and plan | COMPLETE | current T0 commit | branch + three docs present |
+| 2 | T1 types, YAML config, stubs | PENDING | — | types tests, ruff, mypy |
+| 3 | T3 deterministic fixtures | PENDING | — | fixture and socket tests |
+| 4 | T4 heap Dijkstra/A* | PENDING | — | 300 examples, search coverage ≥95% |
+| 5 | T5 costs and adapters | PENDING | — | costs coverage ≥95% |
+| 6 | T2 OSM build and cache | PENDING | — | real download, offline fixture gate |
+| 7 | T6 verifier and alternatives | PENDING | — | corruption and safety tests |
+| 8 | T7 facade, CLI, integration | PENDING | — | API tests and offline CLI |
+| 9 | T8 regression, performance, safety | PENDING | — | full gate, ≥90%, zero violations |
+| 10 | T9 benchmark evidence | PENDING | — | reproducible CSV/MD/PNG <10 minutes |
+| 11 | T10 report, defense, declaration | PENDING | — | traceable claims, diagrams |
+| 12 | T11 adversarial audit | PENDING | — | clean environment and rubric audit |
+| 13 | T12 push and PR | PENDING | — | pushed; demo PR or PR_BODY.md |

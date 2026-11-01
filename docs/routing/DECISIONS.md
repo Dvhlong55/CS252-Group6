@@ -85,3 +85,12 @@
 - T11 audit is a fresh-read adversarial pass by the same agent, not a claim of
   independent human/peer review. A fresh Python 3.11 virtualenv was created outside
   the repo and installed only from requirements.txt plus the editable package.
+- T11 final diff hygiene found Python csv's default CRLF being reported by git as
+  trailing whitespace. Normalize benchmark CSV output to LF without altering any
+  parsed values, then rerun the gate. The earlier fix commit is retained to keep
+  the review history visible.
+
+- T11 sequencing: the requested final checklist includes the T12 push/PR result,
+  which cannot precede shipping. Complete the technical audit first and explicitly
+  defer that single release proof to T12, then finalize the same audit file after
+  remote verification. Do not label an unperformed push or nonexistent PR as done.

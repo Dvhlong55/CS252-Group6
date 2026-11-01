@@ -204,8 +204,8 @@ rows in [alternative_tracks.csv](evidence/alternative_tracks.csv).
 
 | method | mean_ms | mean_diverse |
 | --- | --- | --- |
-| penalty | 55.595 | 2 |
-| Yen | 478.389 | 0 |
+| penalty | 62.377 | 2 |
+| Yen | 499.991 | 0 |
 
 ## 5. Iterations, before/after, error analysis and regressions
 
@@ -241,10 +241,10 @@ acceleration. Peak temporary allocations are measured separately from timings in
 
 | iteration | p50_ms | p95_ms | mean_expanded | setup_ms | identical_cost |
 | --- | --- | --- | --- | --- | --- |
-| I1 NetworkX static | 3.019 | 8.203 | not instrumented | 79.940 | True |
-| I2 Dijkstra | 27.981 | 72.567 | 8063.560 | 0 | True |
-| I3 A* | 24.266 | 61.926 | 5898.580 | 0 | True |
-| I4 A* compiled | 18.175 | 43.568 | 5898.580 | 100.318 | True |
+| I1 NetworkX static | 4.417 | 12.434 | not instrumented | 96.438 | True |
+| I2 Dijkstra | 34.967 | 99.625 | 8063.560 | 0 | True |
+| I3 A* | 26.442 | 70.691 | 5898.580 | 0 | True |
+| I4 A* compiled | 20.084 | 51.095 | 5898.580 | 142.942 | True |
 
 ![Cost-model and search iterations](evidence/iterations.png)
 
@@ -256,7 +256,7 @@ Source: [loader_before_after.csv](evidence/loader_before_after.csv).
 | iteration | load_s | peak_rss_mb | p50_ms | p95_ms |
 | --- | --- | --- | --- | --- |
 | whole-XML initial | 1.871 | 715.328 | 38.074 | 107.649 |
-| streamed and settled-edge pruning | 1.290 | 293.859 | 26.443 | 67.585 |
+| streamed and settled-edge pruning | 1.414 | 293.531 | 27.584 | 80.292 |
 
 **Error analysis.** [worst_cases.csv](evidence/worst_cases.csv) lists ten cases per
 model, prioritizing unsafe encounters then ETA error. V1/V2 lack hazard awareness
@@ -311,6 +311,10 @@ Performance is an observation on this laptop, not a hard real-time guarantee.
 One run had transient latency outliers; the gate was retained, not relaxed.
 
 ## 7. Limitations and honest assumptions
+
+Synthetic truth shares the speed table and flood-tier structure with the reference
+model. This structurally favors V3 and tests the routing logic under designed
+conditions; it is not independent empirical validation of those assumptions.
 
 The supplied rectangle approximates the pilot and is not district-boundary proof.
 OSM speed/access/width tags are incomplete, and inferred speeds are not traffic

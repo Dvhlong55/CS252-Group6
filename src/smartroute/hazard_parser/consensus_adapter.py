@@ -1,0 +1,126 @@
+"""Consensus Adapter and Teammate Integration Bridge (Phuc <-> Duy <-> Bao).
+
+Provides the unified pipeline connecting:
+1. Phuc's parsed report (`ParsedHazardReport`)
+2. Duy's probability consensus filter (`P7` spatiotemporal quorum)
+3. Phuc's In-Memory Delta Overlay (`InMemoryDeltaOverlay`)
+"""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Callable
+from typing import Any
+
+from .delta_overlay import InMemoryDeltaOverlay
+from .models import ParsedHazardReport
+
+
+def haversine_distance_m(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    """Calculate the great-circle distance between two GPS coordinates in metres."""
+    r = 6371000.0  # Earth radius in metres
+    phi1, phi2 = math.radians(lat1), math.radians(lat2)
+    delta_phi = math.radians(lat2 - lat1)
+    delta_lambda = math.radians(lon2 - lon1)
+
+    a = (
+        math.sin(delta_phi / 2.0) ** 2
+        + math.cos(phi1) * math.cos(phi2) * math.sin(delta_lambda / 2.0) ** 2
+    )
+    c = 2.0 * math.atan2(math.sqrt(a), math.sqrt(1.0 - a))
+    return r * c
+
+
+class MockDuyConsensusFilter:
+    """Reference implementation of Trung Duy's P7 Spatiotemporal Consensus Filter.
+
+    Enforces:
+    - Quorum requirement: At least N >= 2 matching reports within radius <= 50m
+      in a rolling window of <= 300s (5 minutes).
+    - Emergency bypass: Single verified reports with depth >= 0.40m or severe alerts.
+    """
+
+    def __init__(
+        self,
+        quorum_count: int = 2,
+        max_distance_m: float = 50.0,
+        max_time_window_s: float = 300.0,
+    ) -> None:
+        self.quorum_count = quorum_count
+        self.max_distance_m = max_distance_m
+        self.max_time_window_s = max_time_window_s
+
+    def evaluate(
+        self, candidate: ParsedHazardReport, history: list[ParsedHazardReport]
+    ) -> tuple[bool, float]:
+        """Check if candidate report meets spatiotemporal consensus.
+
+        Returns (is_verified: bool, consensus_probability: float).
+        """
+        # Critical deep hazard bypass (e.g. > 40 cm with high confidence)
+        if candidate.depth_m >= 0.40 and candidate.confidence >= 0.90:
+            return True, 0.99
+
+        matching_count = 1  # includes candidate itself
+
+        for prior in history:
+            # Check time window
+            if abs(candidate.timestamp - prior.timestamp) > self.max_time_window_s:
+                continue
+
+            # Check street name or coordinates
+            if candidate.street_name == prior.street_name:
+                matching_count += 1
+            elif (
+                candidate.latitude is not None
+                and candidate.longitude is not None
+                and prior.latitude is not None
+                and prior.longitude is not None
+            ):
+                dist = haversine_distance_m(
+                    candidate.latitude, candidate.longitude, prior.latitude, prior.longitude
+                )
+                if dist <= self.max_distance_m:
+                    matching_count += 1
+
+            if matching_count >= self.quorum_count:
+                # Joint probability calculation: P = 1 - (1 - p1) * (1 - p2)
+                p = 1.0 - (1.0 - candidate.confidence) * (1.0 - prior.confidence)
+                return True, min(0.99, p)
+
+        return False, candidate.confidence * 0.5
+
+
+class ConsensusBridge:
+    """Coordinator mediating between LLM parser, Duy's filter, and Delta Overlay."""
+
+    def __init__(
+        self,
+        overlay: InMemoryDeltaOverlay | None = None,
+        duy_filter_fn: Callable[[ParsedHazardReport, list[ParsedHazardReport]], tuple[bool, float]] | None = None,
+    ) -> None:
+        self.overlay = overlay if overlay is not None else InMemoryDeltaOverlay()
+        self.duy_filter = duy_filter_fn or MockDuyConsensusFilter().evaluate
+        self.pending_reports: list[ParsedHazardReport] = []
+        self.verified_reports: list[ParsedHazardReport] = []
+
+    def ingest_report(self, report: ParsedHazardReport) -> tuple[bool, ParsedHazardReport]:
+        """Process incoming parsed report through Duy's filter and commit if verified."""
+        history_pool = self.pending_reports + self.verified_reports
+        is_verified, prob = self.duy_filter(report, history_pool)
+
+        if is_verified:
+            report.verified = True
+            report.confidence = prob
+            self.verified_reports.append(report)
+            # Commit to live overlay
+            self.overlay.register_hazard(report)
+            return True, report
+
+        # Keep in pending history for future correlation within rolling window
+        self.pending_reports.append(report)
+        return False, report
+
+
+# Compatibility alias
+ConsensusOverlayBridge = ConsensusBridge

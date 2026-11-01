@@ -73,3 +73,19 @@ def test_slides_outline_boundaries():
         assert len(plain.split()) <= 40
         links = re.findall(r"\]\(([^)]+)\)", slide)
         assert links and all((Path("docs/routing") / p).exists() for p in links)
+
+
+def test_compact_pr_body_contract():
+    body = Path("docs/routing/PR_BODY.md").read_text()
+    assert len(body.splitlines()) <= 60
+    commands = re.findall(r"```bash\n(.*?)```", body, re.S)
+    assert (
+        len(commands) == 1
+        and len([line for line in commands[0].splitlines() if line.strip()]) <= 5
+    )
+    assert "Human review pending" in body
+    assert "`demo`" in body and "`feat/osm-routing`" in body
+    for owner in ("Long", "Dũng", "Đức Toàn", "Phúc", "Duy", "Thanh Toàn"):
+        assert owner in body
+    table = [line for line in body.splitlines() if line.startswith("|")]
+    assert len(table) <= 10

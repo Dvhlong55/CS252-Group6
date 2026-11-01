@@ -24,7 +24,7 @@ costs and verify each require 95%. The source baseline for scope auditing is
 | F6 | COMPLETE | temporal.py proof; 300 properties; full graph FIFO; 500 TD safety; 200 TD perf | F6_gate.txt PASS, 104 tests, 93.89% |
 | F7 | COMPLETE | graph_patterns.csv/png; layer contracts; both Mermaid renders | F7_gate.txt PASS, 108 tests |
 | F8 | COMPLETE | CSV-generated report, 1435 prose words, max 25-word sentence; ten slides | F8_gate.txt PASS, 110 tests |
-| F9 | PENDING | ≤60-line PR body | full gate |
+| F9 | COMPLETE | 57 lines; five commands; eight gate rows; teammate links | F9_gate.txt PASS, 111 tests |
 | F10 | PENDING | Vietnamese defense and offline demos | full gate |
 | Grade/ship | PENDING | strict evidence-based rounds | bar or explicit stop rule |
 
@@ -95,3 +95,8 @@ Report generation refreshes tables from CSV after every benchmark. Permanent
 coverage.json and quality_metrics.csv replace stale manual metrics. Ten slides
 pass the 40-word bound and all evidence links resolve. Before/after lineage
 explicitly marks missing original measurements instead of inventing them.
+
+F9: compact PR body preserves attribution, demo-only target, all six teammate
+contracts, limitations and pending human review. Small F8 follow-up makes the
+search repetition explicit and adds the measured penalty/Yen decision table.
+Report remains 1456 prose words, maximum sentence length 25.

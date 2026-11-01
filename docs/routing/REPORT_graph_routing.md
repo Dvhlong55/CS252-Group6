@@ -9,7 +9,7 @@ Three results define this delivery:
 
 - V3 safely completes 286/300 T-base trips, versus 149/300 for V1. [Simulation counts](evidence/kpi_metrics.csv).
 - Both model-input safety sweeps have zero violations across their 500 cases. [Snapshot](evidence/safety_sweep.json), [TD](evidence/safety_sweep_td.json).
-- Measured p95 is 49.934 ms for snapshot and 140.441 ms for TD. Each uses 200 pairs. [Latency](evidence/performance_summary.csv).
+- Measured p95 is 37.533 ms for snapshot and 127.339 ms for TD. Each uses 200 pairs. [Latency](evidence/performance_summary.csv).
 
 <!-- KPI START -->
 ### KPI scorecard
@@ -23,7 +23,7 @@ Simulation: V3 safely completes 286/300 trips; V1 completes 149/300.
 | ETA MAPE | ≤8% | 10.680 | NOT MET | [kpi_metrics.csv row 2, mape_pct](evidence/kpi_metrics.csv) | unchanged; field validation pending |
 | Critical trips | 0% | 0.000 | NOT MEASURABLE IN SIMULATION | [kpi_metrics.csv row 2, critical_trip_pct](evidence/kpi_metrics.csv) | unchanged; field validation pending |
 | Travel-time saving | 15–25% | 8.469 | NOT MET | [kpi_metrics.csv row 2, saving_pct](evidence/kpi_metrics.csv) | unchanged; field validation pending |
-| Engine p95 | ≤200 ms | 49.934 | MET | [kpi_metrics.csv row 2, p95_ms](evidence/kpi_metrics.csv) | unchanged |
+| Engine p95 | ≤200 ms | 37.533 | MET | [kpi_metrics.csv row 2, p95_ms](evidence/kpi_metrics.csv) | unchanged |
 
 Savings use paired safe trips only. Unsafe V1 trips have no invented duration.
 Only 149/300 trips enter savings; the rest measure availability, not speed improvement.
@@ -58,7 +58,7 @@ Reject shared mutable state because updates could change a search halfway throug
 | Loader | Load s | Peak MiB |
 | --- | --- | --- |
 | whole-XML initial | 1.871 | 715.328 |
-| streamed and settled-edge pruning | 0.798 | 256.188 |
+| streamed and settled-edge pruning | 0.832 | 255.797 |
 
 Source: [loader_before_after.csv](evidence/loader_before_after.csv).
 
@@ -78,8 +78,8 @@ Reject drive-only coverage when it increases endpoint snapping distances in the 
 
 | Graph | Within 50 m % | Within 100 m % | Mean snap m | Reachable % | Peak MiB | Query p95 ms |
 | --- | --- | --- | --- | --- | --- | --- |
-| G-A | 76.667 | 94.333 | 37.872 | 100 | 223.297 | 9.018 |
-| G-B | 94 | 99.333 | 23.833 | 100 | 252.094 | 38.956 |
+| G-A | 76.667 | 94.333 | 37.872 | 100 | 222.750 | 7.803 |
+| G-B | 94 | 99.333 | 23.833 | 100 | 251.594 | 29.537 |
 
 Source: [graph_coverage.csv](evidence/graph_coverage.csv).
 
@@ -157,10 +157,10 @@ Reject raw non-FIFO decay because one settled label can miss a better later arri
 
 | Iteration | p50 ms | p95 ms | Setup ms |
 | --- | --- | --- | --- |
-| I1 NetworkX static | 3.599 | 8.992 | 66.218 |
-| I2 Dijkstra | 22.766 | 45.858 | 0 |
-| I3 A* | 19.749 | 43.590 | 0 |
-| I4 A* compiled | 12.717 | 34.432 | 128.768 |
+| I1 NetworkX static | 2.318 | 4.833 | 47.882 |
+| I2 Dijkstra | 20.261 | 33.586 | 0 |
+| I3 A* | 15.496 | 37.978 | 0 |
+| I4 A* compiled | 10.587 | 26.069 | 84.423 |
 
 Source: [algorithm_summary.csv](evidence/algorithm_summary.csv).
 
@@ -169,12 +169,22 @@ Simulation workload with a changed overlay, vehicle and departure each query; se
 
 | Method | Pairs | p50 ms | p95 ms |
 | --- | --- | --- | --- |
-| I1-dynamic | 50 | 61.966 | 124.798 |
-| I2 Dijkstra | 50 | 22.520 | 53.753 |
-| I3 A* | 50 | 16.858 | 46.508 |
-| I4 compiled per query | 50 | 86.093 | 133.912 |
+| I1-dynamic | 50 | 55.216 | 103.984 |
+| I2 Dijkstra | 50 | 19.319 | 36.723 |
+| I3 A* | 50 | 13.834 | 36.552 |
+| I4 compiled per query | 50 | 83.765 | 112.149 |
 
 Source: [dynamic_i1_summary.csv](evidence/dynamic_i1_summary.csv).
+
+
+Simulation alternative search: choose bounded penalties over Yen because they yield more accepted diverse routes in this workload.
+
+| Alternative method | Mean ms | Mean diverse routes |
+| --- | --- | --- |
+| penalty | 45.546 | 1.800 |
+| Yen | 181.058 | 0.200 |
+
+Source: [alternative_summary.csv](evidence/alternative_summary.csv).
 
 
 **Next.** Add an explicit waiting-state algorithm if reopening roads during a request becomes necessary.
@@ -261,11 +271,13 @@ sequenceDiagram
 ```text
 search(source, target, departure):
   label[source] = 0; push (h(source), 0, source)
-  pop smallest (f, g, node); discard stale or settled entries
-  for keyed successor in sorted order:
-    w, parts = cost(edge, departure + elapsed[node], vehicle)
-    skip infinity before queue insertion
-    relax length for V1; seconds otherwise
+  while heap is not empty:
+    pop smallest (f, g, node); discard stale or settled entries
+    if target: reconstruct keyed predecessor path
+    for keyed successor in sorted order:
+      w, parts = cost(edge, departure + elapsed[node], vehicle)
+      skip infinity before queue insertion
+      relax length for V1; seconds otherwise
   reconstruct exact keyed predecessor path or NO_SAFE_ROUTE
 verify(candidate):
   independently walk keys; recompute seconds, metres and arrival epochs
@@ -321,8 +333,8 @@ Simulation with the same forecast on each mode; snapshot verification rejects un
 
 | Mode | Trips | Completed | Unsafe returned | p95 ms |
 | --- | --- | --- | --- | --- |
-| V3 | 100 | 50 | 0 | 79.911 |
-| V3-TD | 100 | 100 | 0 | 147.146 |
+| V3 | 100 | 50 | 0 | 51.580 |
+| V3-TD | 100 | 100 | 0 | 129.126 |
 
 Source: [td_summary.csv](evidence/td_summary.csv).
 

@@ -290,6 +290,10 @@ Simulation workload with a changed overlay, vehicle and departure each query; se
 
 {table("dynamic_i1_summary.csv", [("method", "Method"), ("pairs", "Pairs"), ("p50_ms", "p50 ms"), ("p95_ms", "p95 ms")])}
 
+Simulation alternative search: choose bounded penalties over Yen because they yield more accepted diverse routes in this workload.
+
+{table("alternative_summary.csv", [("method", "Alternative method"), ("mean_ms", "Mean ms"), ("mean_diverse", "Mean diverse routes")])}
+
 **Next.** Add an explicit waiting-state algorithm if reopening roads during a request becomes necessary.
 
 ## 3. Contracts, flowchart and sequence
@@ -309,11 +313,13 @@ The diagram maps each sub-module to its source file, contract and update layer.
 ```text
 search(source, target, departure):
   label[source] = 0; push (h(source), 0, source)
-  pop smallest (f, g, node); discard stale or settled entries
-  for keyed successor in sorted order:
-    w, parts = cost(edge, departure + elapsed[node], vehicle)
-    skip infinity before queue insertion
-    relax length for V1; seconds otherwise
+  while heap is not empty:
+    pop smallest (f, g, node); discard stale or settled entries
+    if target: reconstruct keyed predecessor path
+    for keyed successor in sorted order:
+      w, parts = cost(edge, departure + elapsed[node], vehicle)
+      skip infinity before queue insertion
+      relax length for V1; seconds otherwise
   reconstruct exact keyed predecessor path or NO_SAFE_ROUTE
 verify(candidate):
   independently walk keys; recompute seconds, metres and arrival epochs

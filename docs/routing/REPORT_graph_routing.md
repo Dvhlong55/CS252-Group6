@@ -42,7 +42,7 @@ Simulation: V3 safely completes 280/300 trips; V1 completes 148/300.
 | ETA MAPE | ≤8% | 10.919 | NOT MET | [kpi_metrics.csv row 2, mape_pct](evidence/kpi_metrics.csv) | unchanged; field validation pending |
 | Critical trips | 0% | 0.000 | NOT MEASURABLE IN SIMULATION | [kpi_metrics.csv row 2, critical_trip_pct](evidence/kpi_metrics.csv) | unchanged; field validation pending |
 | Travel-time saving | 15–25% | 11.499 | NOT MET | [kpi_metrics.csv row 2, saving_pct](evidence/kpi_metrics.csv) | unchanged; field validation pending |
-| Engine p95 | ≤200 ms | 67.352 | MET | [kpi_metrics.csv row 2, p95_ms](evidence/kpi_metrics.csv) | unchanged |
+| Engine p95 | ≤200 ms | 37.915 | MET | [kpi_metrics.csv row 2, p95_ms](evidence/kpi_metrics.csv) | unchanged |
 
 Savings use paired safe trips only. Unsafe V1 trips have no invented duration.
 Only 148/300 trips enter savings; the rest measure availability, not speed improvement.

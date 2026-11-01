@@ -7,6 +7,7 @@ from dataclasses import dataclass, replace
 from datetime import datetime
 from functools import lru_cache
 from time import perf_counter
+from typing import cast
 
 import networkx as nx
 import osmnx as ox
@@ -17,6 +18,7 @@ from .config import CONFIG
 from .costs import ICT, ReferenceCost
 from .graph_builder import load_graph
 from .search import astar, dijkstra, great_circle_m
+from .temporal import FIFOEnvelopeCost, ForecastOverlay
 from .types import EdgeId, HazardOverlay, HazardState, RouteResult, RouteStatus, Vehicle
 from .verify import verify_route
 
@@ -104,6 +106,7 @@ def plan_route(
             "V1",
             "V2",
             "V3",
+            "V3-TD",
         }:
             raise ValueError("Unknown algorithm/cost model")
         if not isinstance(k_alternatives, int) or k_alternatives < 0:
@@ -113,7 +116,7 @@ def plan_route(
         bindings = load_integrations()
         live_overlay = overlay if overlay is not None else bindings.overlay
         frozen = None
-        if live_overlay is not None:
+        if live_overlay is not None and cost_model != "V3-TD":
             states = {}
             for edge in sorted(graph.edges(keys=True)):
                 state = live_overlay.get(edge, depart_at)
@@ -123,13 +126,23 @@ def plan_route(
         cf = float(
             CONFIG["congestion_by_hour"][datetime.fromtimestamp(depart_at, ICT).hour]
         )
-        cost = ReferenceCost(
-            cost_model,
-            overlay=frozen,
-            snapshot_at=depart_at,
-            congestion_factor=cf,
-            integrations=bindings,
-        )
+        cost: ReferenceCost | FIFOEnvelopeCost
+        if cost_model == "V3-TD":
+            if live_overlay is not None and type(live_overlay) is not ForecastOverlay:
+                raise ValueError("V3-TD requires an explicit immutable ForecastOverlay")
+            cost = FIFOEnvelopeCost(
+                depart_at,
+                overlay=cast(ForecastOverlay | None, live_overlay),
+                integrations=bindings,
+            )
+        else:
+            cost = ReferenceCost(
+                cost_model,
+                overlay=frozen,
+                snapshot_at=depart_at,
+                congestion_factor=cf,
+                integrations=bindings,
+            )
         search = astar if algorithm == "astar" else dijkstra
         result = search(graph, source, target, cost, depart_at, vehicle)
         result = replace(result, cost_model=cost.label)
@@ -137,18 +150,24 @@ def plan_route(
             graph, result, cost, depart_at, vehicle, overlay=live_overlay
         )
         if result.status in (RouteStatus.OK, RouteStatus.DEGRADED_DATA):
-            others = alternatives(
-                graph,
-                result,
-                cost,
-                depart_at,
-                vehicle,
-                k=k_alternatives,
-                overlay=live_overlay,
+            others = (
+                []
+                if cost_model == "V3-TD"
+                else alternatives(
+                    graph,
+                    result,
+                    cost,
+                    depart_at,
+                    vehicle,
+                    k=k_alternatives,
+                    overlay=live_overlay,
+                )
             )
             reasons = list(result.explanation)
             reasons.append(
-                "Optimal for the departure snapshot; in-transit conditions may change."
+                "FIFO conservative forecast; closures persist within this request; TD alternatives are deferred."
+                if cost_model == "V3-TD"
+                else "Optimal for the departure snapshot; in-transit conditions may change."
             )
             if frozen is not None:
                 for edge, state in sorted(frozen.states.items()):

@@ -84,3 +84,15 @@ references; broken imports in installed bridges propagate instead of hiding bugs
 `DictOverlay` is a replay/test stub, not an ingestion system or crowd consensus.
 `CLOSED` survives TTL/decay; removing it requires explicit feed intervention.
 Elevation is unavailable and must not be interpreted as a zero-metre DEM sample.
+
+## Optional V3-TD forecast mode
+Use `cost_model="V3-TD"` and `temporal.ForecastOverlay({edge: [(epoch, HazardState(depth)), (later, None)]})`.
+Forecast steps are immutable and right-continuous; None removes the forecast state.
+The monotone upper envelope evaluates costs at estimated edge arrival. Its exact
+formula and FIFO proof are in temporal.py. A forbidden interval stays forbidden
+within the two-hour request horizon; a fresh request may reopen a receded edge.
+Beyond the horizon the model fails closed. Arbitrary decaying/TTL overlays and
+time-dependent W_eff bridges require a declared breakpoint contract first.
+TD returns only the verified best route; penalty alternatives remain snapshot-only.
+All existing bridge names and snapshot defaults remain valid. This mode models
+edge-entry depth, not a hydrodynamic guarantee throughout edge traversal.

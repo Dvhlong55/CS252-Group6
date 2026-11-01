@@ -7,7 +7,8 @@ from datetime import datetime
 from .api import plan_route
 from .costs import ICT
 from .stubs import DictOverlay
-from .types import HazardState, Vehicle, edge_from_string
+from .temporal import ForecastOverlay
+from .types import HazardOverlay, HazardState, Vehicle, edge_from_string
 
 
 def main() -> None:
@@ -19,7 +20,7 @@ def main() -> None:
         "--vehicle", choices=[v.value for v in Vehicle], default="SCOOTER_AUTO"
     )
     parser.add_argument("--depart", default="2026-11-12T17:30:00+07:00")
-    parser.add_argument("--model", choices=["V1", "V2", "V3"], default="V3")
+    parser.add_argument("--model", choices=["V1", "V2", "V3", "V3-TD"], default="V3")
     parser.add_argument("--algorithm", choices=["astar", "dijkstra"], default="astar")
     parser.add_argument("--alternatives", type=int, default=2)
     parser.add_argument("--json", action="store_true")
@@ -28,6 +29,8 @@ def main() -> None:
         "--depth", type=float, default=0.32, help="Synthetic water depth in metres"
     )
     parser.add_argument("--closed", action="store_true", help="Synthetic CLOSED flag")
+    parser.add_argument("--flood-start-after", type=float, default=0)
+    parser.add_argument("--flood-end-after", type=float)
     args = parser.parse_args()
 
     def endpoint(text: str) -> tuple[float, float] | int:
@@ -39,7 +42,7 @@ def main() -> None:
     departure = datetime.fromisoformat(args.depart)
     if departure.tzinfo is None:
         departure = departure.replace(tzinfo=ICT)
-    overlay = None
+    overlay: HazardOverlay | None = None
     if args.flood_edge:
         overlay = DictOverlay(
             {
@@ -52,6 +55,24 @@ def main() -> None:
             decay_per_min=0,
             updated_at=departure.timestamp(),
         )
+    if args.flood_edge and (
+        args.model == "V3-TD"
+        or args.flood_start_after
+        or args.flood_end_after is not None
+    ):
+        events: list[tuple[float, HazardState | None]] = [
+            (
+                departure.timestamp() + args.flood_start_after,
+                HazardState(
+                    args.depth, frozenset({"CLOSED"}) if args.closed else frozenset()
+                ),
+            )
+        ]
+        if args.flood_end_after is not None:
+            if args.flood_end_after <= args.flood_start_after:
+                parser.error("Flood recession must follow onset")
+            events.append((departure.timestamp() + args.flood_end_after, None))
+        overlay = ForecastOverlay({edge_from_string(args.flood_edge): events})
     result = plan_route(
         endpoint(args.origin),
         endpoint(args.destination),

@@ -21,7 +21,7 @@ costs and verify each require 95%. The source baseline for scope auditing is
 | F3 | COMPLETE | truth_params.yaml commit 5d0651d before results; rank_stability.csv | F3_gate.txt PASS, 94 tests |
 | F4 | PARTIAL: residential-road proxy only | graph_coverage.csv, 600 points/300 OD; fixture/schema tests | F4_gate.txt PASS, 96 tests |
 | F5 | COMPLETE | dynamic_i1_summary.csv; 50 changed-overlay oracle pairs | F5_gate.txt PASS, 97 tests |
-| F6 | PENDING | FIFO V3-TD, temporal safety | full gate |
+| F6 | COMPLETE | temporal.py proof; 300 properties; full graph FIFO; 500 TD safety; 200 TD perf | F6_gate.txt PASS, 104 tests, 93.89% |
 | F7 | PENDING | graph patterns and decomposition | full gate |
 | F8 | PENDING | measured concise report and slides | full gate |
 | F9 | PENDING | ≤60-line PR body | full gate |
@@ -66,3 +66,11 @@ F5: I1-dynamic rebuilds weighted directed keyed choices and removes infinity
 inside each query timer. Overlay, vehicle and departure vary; all 50 queries match
 I2/I3. Cached I1 wins static query latency; custom A* wins changing-context
 end-to-end latency. No claims that NetworkX inherently cannot implement these features.
+
+F6: exact monotone upper envelope for immutable step forecasts plus hourly
+congestion, with horizon failure closed. Infinity persists until a fresh request.
+Unknown continuous feeds/bridges are rejected; snapshot remains default. TD
+alternatives are deferred because penalized objectives need richer temporal labels.
+S2 simulation: snapshot 50/100 completed, TD 100/100; both return zero unsafe
+routes. First benchmark attempt found list edge keys; tuple fix plus end-to-end
+regression passed. Failed log retained in F6_gate_attempt1.txt.

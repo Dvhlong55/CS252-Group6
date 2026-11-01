@@ -580,6 +580,9 @@ def main() -> None:
     from dynamic_i1 import benchmark as changing_context
 
     changing_context(graph, nodes, args.seed, write_csv)
+    from td_benchmark import benchmark as temporal_benchmark
+
+    temporal_benchmark(graph, write_csv, args.seed)
     alg, pairs, cost, simple = algorithm_tracks(graph, nodes, args.seed, 50)
     alt, tracks = track_comparisons(graph, pairs, cost, simple)
     alt_summary = [

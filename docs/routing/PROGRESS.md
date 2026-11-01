@@ -12,8 +12,8 @@ by the next task to avoid self-referential commit hashes.
 | 4 | T4 heap Dijkstra/A* | COMPLETE | 03eed1b | 18 tests incl. 300 examples PASS; search 98%, overall 95.67%; ruff/mypy PASS |
 | 5 | T5 costs and adapters | COMPLETE | af9a132 | 32 tests PASS; costs 97%, overall 95.80%; ruff/mypy PASS |
 | 6 | T2 OSM build and cache | COMPLETE | 76336ad | 39 tests PASS; real G-B 15893/35813, fixture 220 nodes; offline load 2.63 s; 91.60%; ruff/mypy PASS |
-| 7 | T6 verifier and alternatives | COMPLETE | current T6 commit | 44 tests PASS; 93.28% overall; search 98%, costs 97%; ruff/mypy PASS |
-| 8 | T7 facade, CLI, integration | PENDING | — | API tests and offline CLI |
+| 7 | T6 verifier and alternatives | COMPLETE | 5c8784e | 44 tests PASS; 93.28% overall; search 98%, costs 97%; ruff/mypy PASS |
+| 8 | T7 facade, CLI, integration | COMPLETE | current T7 commit | 64 tests PASS; 93%+ coverage; real fixture flood case; offline full CLI PASS; ruff/mypy PASS |
 | 9 | T8 regression, performance, safety | PENDING | — | full gate, ≥90%, zero violations |
 | 10 | T9 benchmark evidence | PENDING | — | reproducible CSV/MD/PNG <10 minutes |
 | 11 | T10 report, defense, declaration | PENDING | — | traceable claims, diagrams |

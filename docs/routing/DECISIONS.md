@@ -32,3 +32,7 @@
   any OSM endpoint is unavailable.
 
 - T2 real build: method=fallback_bbox; unbuffered area 30.243 km²; centroid [10.809999999999999, 106.71]; query bounds [106.68134201965421, 10.781383865840244, 106.73865788104959, 10.838616122184504]; buffer 400 m. G-B has 15893 nodes/35813 edges. 33732 edges lack maxspeed. Raw GraphML >25 MB; commit gzip (2503144 bytes). Preserve highway-tagged nodes during simplification to retain signals. Fixture centered on nearest mapped signal near Hàng Xanh. See graph_extent.png for visual inspection.
+
+- T6: Penalties change search priority/objective only; physical arrival clocks and
+  verified ETAs use unpenalized seconds. This avoids falsely delaying flood
+  evaluation while exploring alternatives. Every accepted alternative is re-walked.

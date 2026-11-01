@@ -150,6 +150,9 @@ def _search(
                 if math.isinf(w):
                     continue  # Never enqueue infinity, irrespective of detour cost.
                 step = float(data["length"]) if distance_objective else w
+                objective = getattr(cost_fn, "objective_weight", None)
+                if objective is not None:
+                    step = float(objective(edge, data, w))
                 if not math.isfinite(step) or step < 0:
                     raise ValueError("Invalid objective weight")
                 if debug:

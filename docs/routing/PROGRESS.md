@@ -36,7 +36,7 @@ run starts at 505fdf7 and has its own evidence and shipping status below.
 | Round1 and follow-up | COMPLETE | d320686,5b8daf5,304e71a; 89/100 then component analysis, controlled replays and independent origins |
 | Final technical gate | PASS | evidence/final_buildings_gate.txt; 117 tests, 93.425% coverage; both 500-case safety sweeps at zero violations |
 | Round2 | COMPLETE; score stop rule met | evidence/SELF_GRADE_round2.md; 96/100, all C2/C4≥70%, no penalties; evidence/round2_audit.json |
-| Correction-run push / PR | PENDING | demo absent at the latest remote check; ready PR_BODY.md targets demo only |
+| Correction-run push / PR | COMPLETE: authorized PR-body fallback | a274328 pushed and remote SHA verified; demo absent; evidence/strict_release_2026-11-02.md; PR_BODY.md ready for demo only |
 
 Final rubric scores: C1=5/5, C2=35/35, C3=9/10, C4=37.5/40, C5=9.5/10.
 The score is an AI self-audit, not proof of human review or real-world safety.

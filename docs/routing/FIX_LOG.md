@@ -27,7 +27,7 @@ costs and verify each require 95%. The source baseline for scope auditing is
 | F9 | COMPLETE | 57 lines; five commands; eight gate rows; teammate links | F9_gate.txt PASS, 111 tests |
 | F10 | COMPLETE | 25 Vietnamese questions, ten hardest; real-cache 3-minute demo and saved outputs | F10_gate.txt PASS, 113 tests |
 | Grade | COMPLETE | SELF_GRADE_round0.md → round1.md → round2.md: 43 → 89 → 96 | score bar met; every C2/C4 line ≥70%; zero penalties |
-| Ship | PENDING | final documentation commit, authorized feature push, demo-only PR handling | verify remote SHA; never target main |
+| Ship | COMPLETE: authorized fallback | a274328 pushed; strict_release_2026-11-02.md; demo absent; PR_BODY.md ready | remote SHA verified; no PR/main/merge action |
 
 F1 (2026-11-01): Preserve the pre-existing acceptance test; implement validated
 GADM boundary after both geocode and Overpass routes failed. Rebuild both tracks
@@ -163,3 +163,10 @@ The complete 117-test final_buildings gate remains applicable to unchanged code;
 this evidence audit does not claim a new full gate or fresh performance timings.
 Eight existing documentation, defense-link and scorecard checks passed again;
 see round2_delivery_checks.txt. No new test or relaxed assertion was introduced.
+
+Shipping (2026-11-02): pushed feat/osm-routing from505fdf7 to a274328;
+independent ls-remote matched a274328a7c4a092d84f0197c2ee3e4aae8e597fc.
+The same successful remote query returned no demo branch. Use the authorized
+PR-body fallback; Bảo/team lead must create demo before a PR can be opened.
+No main/teammate edits, merge or unsolicited messages. This follow-up commit
+records the verified delivery; final tip verification follows its own push.

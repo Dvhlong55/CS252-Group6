@@ -35,17 +35,17 @@ incomplete. See [extent](evidence/graph_extent.png),
 
 Travel-time values below are **simulation** (T-base). Latency is a local machine measurement.
 
-Simulation: V3 safely completes 280/300 trips; V1 completes 148/300.
+Simulation: V3 safely completes 286/300 trips; V1 completes 149/300.
 
 | KPI | Original target | Measured | Status | CSV source | Revised target / explanation |
 |---|---|---|---|---|---|
-| ETA MAPE | ≤8% | 10.919 | NOT MET | [kpi_metrics.csv row 2, mape_pct](evidence/kpi_metrics.csv) | unchanged; field validation pending |
+| ETA MAPE | ≤8% | 10.680 | NOT MET | [kpi_metrics.csv row 2, mape_pct](evidence/kpi_metrics.csv) | unchanged; field validation pending |
 | Critical trips | 0% | 0.000 | NOT MEASURABLE IN SIMULATION | [kpi_metrics.csv row 2, critical_trip_pct](evidence/kpi_metrics.csv) | unchanged; field validation pending |
-| Travel-time saving | 15–25% | 11.499 | NOT MET | [kpi_metrics.csv row 2, saving_pct](evidence/kpi_metrics.csv) | unchanged; field validation pending |
-| Engine p95 | ≤200 ms | 37.915 | MET | [kpi_metrics.csv row 2, p95_ms](evidence/kpi_metrics.csv) | unchanged |
+| Travel-time saving | 15–25% | 8.469 | NOT MET | [kpi_metrics.csv row 2, saving_pct](evidence/kpi_metrics.csv) | unchanged; field validation pending |
+| Engine p95 | ≤200 ms | 40.114 | MET | [kpi_metrics.csv row 2, p95_ms](evidence/kpi_metrics.csv) | unchanged |
 
 Savings use paired safe trips only. Unsafe V1 trips have no invented duration.
-Only 148/300 trips enter savings; the rest measure availability, not speed improvement.
+Only 149/300 trips enter savings; the rest measure availability, not speed improvement.
 [Per-scenario analysis](evidence/kpi_analysis.csv) counts identical routes and distance increases.
 The data support censoring and longer safety detours; they do not isolate grid density or congestion amplitude as causes.
 <!-- KPI END -->

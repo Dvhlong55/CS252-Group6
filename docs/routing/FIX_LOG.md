@@ -74,3 +74,11 @@ alternatives are deferred because penalized objectives need richer temporal labe
 S2 simulation: snapshot 50/100 completed, TD 100/100; both return zero unsafe
 routes. First benchmark attempt found list edge keys; tuple fix plus end-to-end
 regression passed. Failed log retained in F6_gate_attempt1.txt.
+
+F1 follow-up: an audit found 670 car-permitted edges whose cached OSM ways
+said motorcar=no/private. The ad-hoc cache rebuild had omitted this tag. Added
+--from-osm-response to the normal builder so network/cache acquisition share
+all tag configuration; regression tests failed before the fix and pass afterward.
+Both tracks rebuilt. Earlier CSV/performance evidence is retained under
+evidence/before_access_fix. Truth parameters and all golden records unchanged.
+F1_access_gate.txt PASS: 106 tests; no outside-scope files changed.

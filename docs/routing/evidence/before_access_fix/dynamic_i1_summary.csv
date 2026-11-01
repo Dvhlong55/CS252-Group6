@@ -1,0 +1,5 @@
+method,pairs,p50_ms,p95_ms,identical_cost,overlay_changes_every_query,setup_included
+I1-dynamic,50,60.972416500135296,125.37347309994402,True,True,True
+I2 Dijkstra,50,18.768707999925027,80.11739200012462,True,True,True
+I3 A*,50,13.131270500025494,42.19273109990808,True,True,True
+I4 compiled per query,50,91.18939550012328,129.19228559981093,True,True,True

@@ -107,3 +107,10 @@ polygons remove the opposite bank. The road cache is incomplete in Thanh Đa
 because all tested Overpass routes failed. This is disclosed in graph metadata,
 not relabelled as full coverage. Fixture and all 60 golden records are unchanged.
 See evidence/F1_gate.txt and evidence/boundary_before_after.csv.
+
+## Cached OSM reconstruction must preserve the same access tags
+F1's initial manual cache reconstruction omitted motorcar because OSMnx's default
+useful_tags_way lacks it. A 670-edge audit exposed the error. Use the builder's
+--from-osm-response CLI, which shares tag retention and preprocessing with live
+acquisition. Rebuilt outputs and benchmark differences are intentional correctness
+changes, not truth tuning. Before-access-fix evidence remains archived.

@@ -237,7 +237,9 @@ def load_graph(path: Path | str = DEFAULT_CACHE) -> nx.MultiDiGraph:
     return graph
 
 
-def build_graph(path: Path = DEFAULT_CACHE, *, track: str = "G-B") -> nx.MultiDiGraph:
+def build_graph(
+    path: Path = DEFAULT_CACHE, *, track: str = "G-B", response_path: Path | None = None
+) -> nx.MultiDiGraph:
     """Download only the explicit pilot polygon, preprocess, cache and log counts."""
     if track not in {"G-A", "G-B"}:
         raise ValueError("Expected graph track G-A or G-B")
@@ -251,9 +253,19 @@ def build_graph(path: Path = DEFAULT_CACHE, *, track: str = "G-B") -> nx.MultiDi
         )
     )
     polygon, meta = acquire_area()
-    responses = ox._overpass._download_overpass_network(
-        polygon, "drive", MOTORBIKE_FILTER if track == "G-B" else None
-    )
+    if response_path is None:
+        responses = ox._overpass._download_overpass_network(
+            polygon, "drive", MOTORBIKE_FILTER if track == "G-B" else None
+        )
+    else:
+        responses = iter([json.loads(response_path.read_text())])
+        meta["network_source"] = "cached raw OSM response"
+        meta["network_source_sha256"] = hashlib.sha256(
+            response_path.read_bytes()
+        ).hexdigest()
+        meta["coverage_limitation"] = (
+            "Cached response footprint may omit far-east Thanh Da; full refresh blocked by Overpass services."
+        )
     graph = ox.graph._create_graph(responses, bidirectional=False)
     graph = ox.truncate.truncate_graph_polygon(graph, polygon, truncate_by_edge=False)
     graph = ox.simplification.simplify_graph(graph, node_attrs_include=["highway"])
@@ -321,6 +333,7 @@ def main() -> None:
     parser.add_argument("--output", type=Path, default=DEFAULT_CACHE)
     parser.add_argument("--fixture", action="store_true")
     parser.add_argument("--refresh-boundary", action="store_true")
+    parser.add_argument("--from-osm-response", type=Path)
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO)
     if args.refresh_boundary:
@@ -330,7 +343,9 @@ def main() -> None:
             str(ROOT / "benchmarks/routing/acquire_boundary.py"), run_name="__main__"
         )
     if args.build:
-        graph = build_graph(args.output, track=args.track)
+        graph = build_graph(
+            args.output, track=args.track, response_path=args.from_osm_response
+        )
         if args.fixture:
             extract_fixture(
                 graph, ROOT / "tests/routing/fixtures/binh_thanh_small.graphml"

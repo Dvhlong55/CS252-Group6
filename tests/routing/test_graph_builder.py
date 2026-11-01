@@ -160,3 +160,46 @@ def test_metadata_and_attributes_rejected(tmp_path, toy_graph):
     save_graph(graph, path, {})
     with pytest.raises(ValueError, match="attributes"):
         load_graph(path)
+
+
+def test_cached_response_preserves_motorcar_tags(tmp_path, monkeypatch):
+    import smartroute.routing.graph_builder as builder
+
+    raw = {
+        "elements": [
+            {
+                "type": "node",
+                "id": 1,
+                "lat": 10.8,
+                "lon": 106.71,
+                "tags": {"highway": "traffic_signals"},
+            },
+            {"type": "node", "id": 2, "lat": 10.801, "lon": 106.711},
+            {
+                "type": "way",
+                "id": 10,
+                "nodes": [1, 2],
+                "tags": {"highway": "service", "motorcar": "no", "width": "4"},
+            },
+        ]
+    }
+    path = tmp_path / "response.json"
+    path.write_text(json.dumps(raw))
+    monkeypatch.setattr(
+        builder,
+        "acquire_area",
+        lambda: (box(106.70, 10.79, 106.72, 10.82), {"area_method": "mock"}),
+    )
+    graph = builder.build_graph(tmp_path / "roads.graphml", response_path=path)
+    assert graph.number_of_edges() == 2
+    assert all(
+        d["motorcar"] == "no" and not d["car_ok"]
+        for *_, d in graph.edges(keys=True, data=True)
+    )
+
+
+def test_full_graph_retains_known_motorcar_prohibition():
+    graph = load_graph()
+    data = graph.get_edge_data(366372116, 366443816, 0)
+    assert data["motorcar"] == "no"
+    assert data["car_ok"] is False

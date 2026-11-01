@@ -1,5 +1,5 @@
 kpi,target,measured,status,source,source_row,field,lower,upper,revised_target
-ETA MAPE,≤8%,10.919005416124415,NOT MET,kpi_metrics.csv,2,mape_pct,0,8,unchanged; field validation pending
+ETA MAPE,≤8%,10.679933115737311,NOT MET,kpi_metrics.csv,2,mape_pct,0,8,unchanged; field validation pending
 Critical trips,0%,0.0,NOT MEASURABLE IN SIMULATION,kpi_metrics.csv,2,critical_trip_pct,0,0,unchanged; field validation pending
-Travel-time saving,15–25%,11.49918561625822,NOT MET,kpi_metrics.csv,2,saving_pct,15,25,unchanged; field validation pending
-Engine p95,≤200 ms,37.91460590005045,MET,kpi_metrics.csv,2,p95_ms,0,200,unchanged
+Travel-time saving,15–25%,8.469265284576089,NOT MET,kpi_metrics.csv,2,saving_pct,15,25,unchanged; field validation pending
+Engine p95,≤200 ms,40.11365415024099,MET,kpi_metrics.csv,2,p95_ms,0,200,unchanged

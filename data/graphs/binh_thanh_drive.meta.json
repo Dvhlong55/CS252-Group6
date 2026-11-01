@@ -21,11 +21,12 @@
     106.7512,
     10.841746605704337
   ],
+  "network_source": "cached raw OSM response",
+  "network_source_sha256": "09060153b214ff6be8ea1e22dbeb09769363598760d4ef9fb31cd94146f9cfda",
+  "coverage_limitation": "Cached response footprint may omit far-east Thanh Da; full refresh blocked by Overpass services.",
   "track": "G-A",
-  "network_source": "existing OSM response 90425020fafa985d1333ea31ae7394e4f9a92ba8",
-  "coverage_limitation": "Original road query bounded by old bbox +400m; far-east Thanh Da roads need refresh after Overpass recovers",
   "maxspeed_missing_edges": 6088,
-  "built_at_utc": "2026-11-01T15:12:31.835864+00:00",
+  "built_at_utc": "2026-11-01T15:43:11.791569+00:00",
   "osmnx_version": "2.1.1",
   "nodes": 2963,
   "edges": 6557,
@@ -35,7 +36,7 @@
     106.7426296,
     10.8376348
   ],
-  "sha256": "7441c1e5c4dc9f2428e3d05ab6d19c31731f938e58bbea2834559b38f351ba67",
+  "sha256": "e8fcb9d258882b998c9ddf995d0600e49e8010872d3c28eee541dea9a942bede",
   "attribution": "© OpenStreetMap contributors, ODbL 1.0",
   "schema_version": 1
 }

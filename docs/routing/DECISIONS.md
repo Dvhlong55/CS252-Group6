@@ -99,3 +99,11 @@
   attempted and rejected because demo is absent. Follow the explicitly permitted
   PR_BODY.md fallback; do not create a shared integration branch or target main.
   The team must supply demo before a PR can be opened; no merge was performed.
+
+## F1: authoritative boundary, bounded cache reconstruction
+GADM 4.1 VNM.25.3_1 passes strict 18–23 km² and 1.5 km centroid bounds.
+The acquisition buffer is 400 m in projected metres; GADM Quận2 and ThủĐức
+polygons remove the opposite bank. The road cache is incomplete in Thanh Đa
+because all tested Overpass routes failed. This is disclosed in graph metadata,
+not relabelled as full coverage. Fixture and all 60 golden records are unchanged.
+See evidence/F1_gate.txt and evidence/boundary_before_after.csv.

@@ -23,9 +23,8 @@ from typing import Any
 import networkx as nx
 import osmnx as ox
 from shapely import wkt
-from shapely.geometry import LineString, box
+from shapely.geometry import LineString
 
-from .config import CONFIG
 from .costs import speed_mps
 from .search import great_circle_m
 from .types import Vehicle, edge_to_string
@@ -38,48 +37,11 @@ LOG = logging.getLogger(__name__)
 
 
 def acquire_area() -> tuple[Any, dict[str, Any]]:
-    """Resolve a plausible ~20 km² pilot polygon; buffer it by 400 metres."""
-    chosen = box(*BBOX)
-    method = "fallback_bbox"
-    for query in (
-        "Quận Bình Thạnh, Thành phố Hồ Chí Minh, Việt Nam",
-        "Binh Thanh District, Ho Chi Minh City",
-    ):
-        try:
-            candidate = ox.geocode_to_gdf(query).geometry.iloc[0]
-            projected, _ = ox.projection.project_geometry(candidate)
-            centroid = candidate.centroid
-            plausible = (
-                12 <= projected.area / 1e6 <= 35
-                and great_circle_m(centroid.y, centroid.x, 10.81, 106.71) < 2500
-            )
-            # Do not silently query a renamed city-wide administration boundary.
-            if plausible and box(*BBOX).buffer(0.001).covers(candidate):
-                chosen, method = candidate, query
-                break
-            LOG.warning("Rejected implausible/out-of-pilot geocode: %s", query)
-        except (
-            ValueError,
-            TypeError,
-            KeyError,
-            ox._errors.InsufficientResponseError,
-        ) as error:
-            LOG.warning("Area lookup failed: %s: %s", query, error)
-        except Exception as error:
-            # Network errors also permit the next bounded acquisition method.
-            LOG.warning("Area service unavailable: %s: %s", query, error)
-    projected, crs = ox.projection.project_geometry(chosen)
-    area_km2 = projected.area / 1e6
-    buffered, _ = ox.projection.project_geometry(
-        projected.buffer(float(CONFIG["area_buffer_m"])), crs=crs, to_latlong=True
-    )
-    return buffered, {
-        "area_method": method,
-        "area_km2": area_km2,
-        "centroid": [chosen.centroid.y, chosen.centroid.x],
-        "buffer_m": CONFIG["area_buffer_m"],
-        "query_bounds": list(buffered.bounds),
-    }
+    """Load the authoritative, committed polygon and river-side acquisition mask."""
+    from .boundary import load_boundary
+
+    _, buffered, metadata = load_boundary()
+    return buffered, metadata
 
 
 def preprocess(graph: nx.MultiDiGraph) -> nx.MultiDiGraph:
@@ -358,8 +320,15 @@ def main() -> None:
     parser.add_argument("--track", choices=["G-A", "G-B"], default="G-B")
     parser.add_argument("--output", type=Path, default=DEFAULT_CACHE)
     parser.add_argument("--fixture", action="store_true")
+    parser.add_argument("--refresh-boundary", action="store_true")
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO)
+    if args.refresh_boundary:
+        import runpy
+
+        runpy.run_path(
+            str(ROOT / "benchmarks/routing/acquire_boundary.py"), run_name="__main__"
+        )
     if args.build:
         graph = build_graph(args.output, track=args.track)
         if args.fixture:

@@ -23,13 +23,12 @@ alternatives, coordinate snapping and first-load latency are reported separately
 The runtime never downloads data. The committed gzip graph includes OSM
 attribution and a validated SHA-256 metadata record.
 
-The original administrative polygon could not be resolved: both named lookups
-failed DNS. The explicitly supplied fallback rectangle is approximately 30.243
-km², centered at 10.81 N, 106.71 E, with a projected 400 m buffer. This is an
-approximate pilot extent, **not** a verified former-district boundary; it includes
-some neighboring roads and omits parts outside the supplied rectangle. No city-wide
-download was made. See [area evidence](evidence/graph_extent.png) and
-[acquisition decisions](DECISIONS.md).
+GADM 4.1 supplies the former Bình Thạnh polygon: 20.697 km², centroid 685 m
+from the reference point. A 400 m buffer preserves local detours; adjacent
+GADM east-bank districts are excluded. Both graph tracks were rebuilt from cached
+OSM responses after network refresh failed. Far-east Thanh Đa coverage remains
+incomplete. See [extent](evidence/graph_extent.png),
+[before/after](evidence/boundary_before_after.csv) and [limitations](FIX_LOG.md).
 
 ## 2. CT pillars applied to this module
 

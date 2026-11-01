@@ -16,7 +16,7 @@ costs and verify each require 95%. The source baseline for scope auditing is
 | Task | Status | Commit/evidence | Gate |
 |---|---|---|---|
 | Baseline | COMPLETE | evidence/baseline_gate.txt; SELF_GRADE_round0.md | Fresh full gate PASS; 88 tests, 94.52%; strict score 43/100 |
-| F1 | PENDING | authoritative pilot polygon | full gate |
+| F1 | PARTIAL (external road refresh blocked) | GADM 20.697 km²; boundary_before_after.csv; existing golden unchanged | F1_gate.txt PASS, 91 tests, 94.15% |
 | F2 | PENDING | honest KPI scorecard and units | full gate |
 | F3 | PENDING | independent truth and rank stability | parameters first; full gate |
 | F4 | PENDING | realistic snapping/reachability trade-off | full gate |
@@ -27,3 +27,19 @@ costs and verify each require 95%. The source baseline for scope auditing is
 | F9 | PENDING | ≤60-line PR body | full gate |
 | F10 | PENDING | Vietnamese defense and offline demos | full gate |
 | Grade/ship | PENDING | strict evidence-based rounds | bar or explicit stop rule |
+
+F1 (2026-11-01): Preserve the pre-existing acceptance test; implement validated
+GADM boundary after both geocode and Overpass routes failed. Rebuild both tracks
+from cached raw OSM, clip to a projected 400 m buffer minus GADM opposite-bank
+districts, retain largest SCC. Buffer keeps local detours and junction context;
+the mask prevents crossing into Thảo Điền/Thủ Thiêm. No golden regeneration.
+Existing fallback tests were migrated to authoritative-provenance/strict-area
+checks and exact per-node polygon containment; obsolete bbox-coordinate assertions
+were replaced, not loosened. All numeric performance/property gates unchanged.
+Fresh /tmp/smartroute-strict installed from requirements.txt; F1 gate passed.
+External gap: main Overpass returns 406/502, Kumi 429, private.coffee times out
+with a meaningful project User-Agent. OSM map API fails DNS. Cached query omits
+far-east Thanh Đa; no independent river-water geometry acquired. Do not claim
+full district road coverage. GADM opposite-bank exclusion is the current mask.
+Historical main...HEAD includes upstream teammate work predating this task;
+2c06742...working-tree audit confirms this run changes only permitted paths.

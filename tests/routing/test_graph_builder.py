@@ -87,17 +87,13 @@ def test_preprocess_roundtrip_and_corruption(tmp_path):
 def test_area_fallback_and_validation(monkeypatch):
     import smartroute.routing.graph_builder as builder
 
-    calls = []
-
-    def unavailable(query):
-        calls.append(query)
-        raise ValueError("No polygon")
-
-    monkeypatch.setattr(builder.ox, "geocode_to_gdf", unavailable)
+    # Acquisition now fails closed to a validated offline polygon. No runtime DNS.
+    monkeypatch.setattr(builder.ox, "geocode_to_gdf", lambda q: pytest.fail("network"))
     polygon, meta = acquire_area()
-    assert len(calls) == 2 and meta["area_method"] == "fallback_bbox"
-    assert polygon.area > box(106.685, 10.785, 106.735, 10.835).area
-    assert 10 < meta["area_km2"] < 40
+    assert meta["area_method"] in {"geocode", "overpass", "gadm", "bbox_clipped"}
+    assert 18 <= meta["area_km2"] <= 23
+    assert meta["centroid_distance_m"] <= 1500
+    assert polygon.is_valid
 
 
 @pytest.mark.network
@@ -105,9 +101,10 @@ def test_live_build(tmp_path):
     graph = build_graph(tmp_path / "live.graphml")
     assert 1000 <= len(graph) <= 50000
     assert_graph(graph)
-    west, south, east, north = graph.graph["bbox"]
-    assert west >= 106.68 and east <= 106.74
-    assert south >= 10.78 and north <= 10.84
+    from shapely.geometry import Point
+
+    polygon, _ = acquire_area()
+    assert all(polygon.covers(Point(d["x"], d["y"])) for _, d in graph.nodes(data=True))
 
 
 def test_full_cache_exists():
@@ -115,29 +112,13 @@ def test_full_cache_exists():
 
 
 def test_area_valid_invalid_service_error(monkeypatch):
-    from types import SimpleNamespace
+    from smartroute.routing.boundary import validate_boundary
 
-    import smartroute.routing.graph_builder as builder
-
-    def frame(polygon):
-        return SimpleNamespace(geometry=SimpleNamespace(iloc=[polygon]))
-
-    monkeypatch.setattr(
-        builder.ox,
-        "geocode_to_gdf",
-        lambda query: frame(box(106.69, 10.79, 106.73, 10.83)),
-    )
-    assert builder.acquire_area()[1]["area_method"] != "fallback_bbox"
-    monkeypatch.setattr(
-        builder.ox, "geocode_to_gdf", lambda query: frame(box(106, 10, 107, 11))
-    )
-    assert builder.acquire_area()[1]["area_method"] == "fallback_bbox"
-
-    def failure(query):
-        raise OSError("service down")
-
-    monkeypatch.setattr(builder.ox, "geocode_to_gdf", failure)
-    assert builder.acquire_area()[1]["area_method"] == "fallback_bbox"
+    assert validate_boundary(box(106.69, 10.79, 106.73, 10.83))["area_km2"] >= 18
+    with pytest.raises(ValueError, match="area"):
+        validate_boundary(box(106, 10, 107, 11))
+    with pytest.raises(ValueError, match="centroid"):
+        validate_boundary(box(106.79, 10.79, 106.83, 10.83))
 
 
 def test_build_pipeline_mocked(monkeypatch, tmp_path, toy_graph):

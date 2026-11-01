@@ -1,30 +1,41 @@
 {
-  "area_method": "fallback_bbox",
-  "area_km2": 30.242810017759822,
-  "centroid": [
-    10.809999999999999,
-    106.71
-  ],
+  "role": "district",
+  "area_method": "gadm",
+  "source": "https://geodata.ucdavis.edu/gadm/gadm4.1/json/gadm41_VNM_2.json.zip",
   "buffer_m": 400,
+  "attempts": [
+    "Quận Bình Thạnh, Thành phố Hồ Chí Minh, Việt Nam: ConnectionError: HTTPSConnectionPool(host='nominatim.openstreetmap.org', port=443): Max retries exceeded with url: /search?format=json&polygon_geojson=1&dedupe=0&limit=50&q=Qu%E1%BA%ADn+B%C3%ACnh+Th%E1%BA%A1nh%2C+Th%C3%A0nh+ph%E1%BB%91+H%E1%BB%93+Ch%C3%AD+Minh%2C+Vi%E1%BB%87t+Nam (Caused by NameResolutionError(\"HTTPSConnection(host='nominatim.openstreetmap.org', port=443): Failed to resolve 'nominatim.openstreetmap.org' ([Errno 8] nodename nor servname provided, or not known)\"))",
+    "Binh Thanh District, Ho Chi Minh City, Vietnam: ConnectionError: HTTPSConnectionPool(host='nominatim.openstreetmap.org', port=443): Max retries exceeded with url: /search?format=json&polygon_geojson=1&dedupe=0&limit=50&q=Binh+Thanh+District%2C+Ho+Chi+Minh+City%2C+Vietnam (Caused by NameResolutionError(\"HTTPSConnection(host='nominatim.openstreetmap.org', port=443): Failed to resolve 'nominatim.openstreetmap.org' ([Errno 8] nodename nor servname provided, or not known)\"))",
+    "https://overpass-api.de/api/interpreter: HTTPError: 406 Client Error: Not Acceptable for url: https://overpass-api.de/api/interpreter?data=%5Bout%3Ajson%5D%5Bdate%3A%222024-01-01T00%3A00%3A00Z%22%5D%5Btimeout%3A30%5D%3Brelation%5B%22boundary%22%3D%22administrative%22%5D%5B%22admin_level%22%3D%226%22%5D%5B%22name%22~%22B%C3%ACnh+Th%E1%BA%A1nh%22%5D%3Bout+geom%3B",
+    "https://overpass.kumi.systems/api/interpreter: HTTPError: 429 Client Error: Too Many Requests for url: https://overpass.kumi.systems/api/interpreter?data=%5Bout%3Ajson%5D%5Bdate%3A%222024-01-01T00%3A00%3A00Z%22%5D%5Btimeout%3A30%5D%3Brelation%5B%22boundary%22%3D%22administrative%22%5D%5B%22admin_level%22%3D%226%22%5D%5B%22name%22~%22B%C3%ACnh+Th%E1%BA%A1nh%22%5D%3Bout+geom%3B"
+  ],
+  "area_km2": 20.697406111124653,
+  "centroid": [
+    10.811834707922861,
+    106.71598939838942
+  ],
+  "centroid_distance_m": 685.2447755103002,
   "query_bounds": [
-    106.68134201965421,
-    10.781383865840244,
-    106.73865788104959,
-    10.838616122184504
+    106.6802432480161,
+    10.78271725567959,
+    106.7512,
+    10.841746605704337
   ],
   "track": "G-A",
-  "maxspeed_missing_edges": 12557,
-  "built_at_utc": "2026-11-01T06:01:04.089004+00:00",
+  "network_source": "existing OSM response 90425020fafa985d1333ea31ae7394e4f9a92ba8",
+  "coverage_limitation": "Original road query bounded by old bbox +400m; far-east Thanh Da roads need refresh after Overpass recovers",
+  "maxspeed_missing_edges": 6088,
+  "built_at_utc": "2026-11-01T15:12:31.835864+00:00",
   "osmnx_version": "2.1.1",
-  "nodes": 6447,
-  "edges": 14013,
+  "nodes": 2963,
+  "edges": 6557,
   "bbox": [
-    106.6813459,
-    10.7814144,
-    106.7386477,
-    10.8386061
+    106.6806595,
+    10.7842773,
+    106.7426296,
+    10.8376348
   ],
-  "sha256": "bc5cbdf55727eda16c18dda6c71c540cb8d1d21135575a2c816dd344b03c503a",
+  "sha256": "7441c1e5c4dc9f2428e3d05ab6d19c31731f938e58bbea2834559b38f351ba67",
   "attribution": "© OpenStreetMap contributors, ODbL 1.0",
   "schema_version": 1
 }

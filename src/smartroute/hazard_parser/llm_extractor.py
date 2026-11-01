@@ -327,3 +327,7 @@ class LLMHazardParser:
             "location_desc": text[:80],
             "confidence": 0.95,
         }
+
+
+# Compatibility alias
+LLMReportExtractor = LLMHazardParser

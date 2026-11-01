@@ -144,5 +144,6 @@ class ConsensusBridge:
         return False, report
 
 
-# Compatibility alias
+# Compatibility aliases
 ConsensusOverlayBridge = ConsensusBridge
+ConsensusFilterAdapter = ConsensusBridge

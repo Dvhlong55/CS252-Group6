@@ -31,8 +31,9 @@ class InMemoryDeltaOverlay:
     def __init__(
         self,
         default_ttl_s: float = 7200.0,  # 2 hours
-        default_decay_lambda_per_s: float = 0.00058,  # ~0.035/min (90-120m recession)
-        stale_threshold_s: float = 14400.0,  # 4 hours max stale bound
+        default_decay_lambda_per_s: float = 0.0003,  # 0.018/min (90-120m recession, report Sec 4.3)
+        stale_threshold_s: float = 900.0,  # 15 minutes max stale bound (CONFIG['overlay']['stale_after_s'])
+        updated_at: float | None = None,
     ) -> None:
         self.default_ttl_s = default_ttl_s
         self.default_decay_lambda_per_s = default_decay_lambda_per_s
@@ -48,7 +49,9 @@ class InMemoryDeltaOverlay:
         self._street_expiry_table: dict[str, float] = {}
 
         self._lock = threading.RLock()
-        self._last_update_ts: float = time.time()
+        self._last_update_ts: float = (
+            updated_at if updated_at is not None else time.time()
+        )
         self._safety_hold: bool = False
 
     def set_safety_hold(self, active: bool) -> None:
@@ -140,6 +143,14 @@ class InMemoryDeltaOverlay:
         self, base_state: HazardState, t: float
     ) -> HazardState | None:
         """Deduplicated helper evaluating exponential decay and dynamic flags."""
+        # Query before report occurred: incident not yet observed
+        if t < base_state.t_report:
+            return None
+
+        # Fail closed on malformed reports (preserve invalid data for verifier)
+        if not math.isfinite(base_state.depth_m) or base_state.depth_m < 0:
+            return base_state
+
         if not base_state.is_flood:
             return base_state
 

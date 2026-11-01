@@ -198,7 +198,7 @@ class HazardState:
     severity: str = "LOW"
     street_name: str = ""
     peak_depth_m: float = 0.0
-    decay_lambda: float = 0.035
+    decay_lambda: float = 0.0003
     safety_hold: bool = False
 
     @property

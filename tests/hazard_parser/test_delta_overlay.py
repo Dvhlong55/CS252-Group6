@@ -35,6 +35,10 @@ def test_delta_overlay_registration_and_lookup():
     assert state.street_name == "Nguyễn Hữu Cảnh"
     assert "FLOOD" in state.flags
 
+    # Causal temporal check: query before incident occurred returns None
+    assert overlay.get((1001, 1002, 0), t=999.0) is None
+    assert overlay.get((1001, 1002, 0), t=-1.0) is None
+
 
 def test_exponential_decay():
     overlay = InMemoryDeltaOverlay(default_decay_lambda_per_s=0.001)
@@ -212,3 +216,26 @@ def test_thread_safety():
         t.join()
 
     assert len(errors) == 0
+
+
+def test_malformed_report_preserved_for_safety_failure():
+    """Adversarial/malformed non-finite depth must be preserved so downstream fails closed."""
+    overlay = InMemoryDeltaOverlay(updated_at=0.0)
+    rep = ParsedHazardReport(
+        street_name="Nguyễn Hữu Cảnh",
+        hazard_type=HazardType.FLOOD,
+        depth_m=math.nan,
+        timestamp=0.0,
+        edge_ids=[(1001, 1002, 0)],
+    )
+    overlay.register_hazard(rep)
+    state = overlay.get((1001, 1002, 0), t=10.0)
+    assert state is not None
+    assert math.isnan(state.depth_m)
+
+
+def test_staleness_detection_configurable():
+    """Overlay accurately flags stale feeds beyond stale_threshold_s."""
+    overlay = InMemoryDeltaOverlay(stale_threshold_s=900.0, updated_at=1000.0)
+    assert overlay.is_stale(1800.0) is False  # 800s <= 900s
+    assert overlay.is_stale(1950.0) is True  # 950s > 900s

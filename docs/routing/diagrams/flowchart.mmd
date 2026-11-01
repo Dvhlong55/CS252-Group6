@@ -1,15 +1,37 @@
 flowchart TD
-    A[Origin, destination, time, vehicle] --> B[Load validated offline graph]
-    B --> C[Validate and snap endpoints]
-    C --> D{Input valid?}
-    D -->|No| X[INVALID_INPUT]
-    D -->|Yes| E[Freeze overlay and bind cost snapshot]
-    E --> F[Deterministic Dijkstra or A star]
-    F --> G{Candidate exists?}
-    G -->|No| N[NO_SAFE_ROUTE]
-    G -->|Yes| H[Independent arrival-time verification]
-    H --> I{Safe and consistent?}
-    I -->|No| N
-    I -->|Yes| J[Search and verify diverse alternatives]
-    J --> K[Explain cost, clearance and staleness]
-    K --> L[OK or DEGRADED_DATA]
+    subgraph Static["Static rebuild: M2"]
+        BND["boundary.py: polygon + provenance"] --> GB["graph_builder.py: keyed MultiDiGraph, metres, m/s"]
+        GB --> CACHE["Offline GraphML + checksum"]
+    end
+    subgraph Slow["Slow configuration"]
+        CFG["config.py + types.py: YAML, Vehicle, EdgeId, seconds"]
+    end
+    subgraph Fast["Fast versioned feeds"]
+        AD["adapters.py + stubs.py: get EdgeId, epoch -> HazardState"]
+    end
+    subgraph Request["Per request: M8"]
+        API["api.py + cli.py: endpoints, departure, vehicle"] --> VALID{"Valid input and mode?"}
+        VALID -->|No| INVALID["INVALID_INPUT"]
+        VALID -->|Yes| MODE{"V3-TD?"}
+        MODE -->|Yes| TD["temporal.py: immutable steps + FIFO envelope"]
+        MODE -->|No| COST["costs.py: frozen W_eff in seconds"]
+        TD --> SEARCH["search.py: deterministic keyed A* or Dijkstra"]
+        COST --> SEARCH
+        COST -.-> OPT["optimized.py: optional fixed-context compilation"]
+        OPT -.-> SEARCH
+        SEARCH --> FOUND{"Candidate exists?"}
+        FOUND -->|No| NONE["NO_SAFE_ROUTE"]
+        FOUND -->|Yes| VERIFY["verify.py: independent arrival-time rewalk"]
+        VERIFY --> SAFE{"Safe and consistent?"}
+        SAFE -->|No| NONE
+        SAFE -->|Yes| SNAP{"Snapshot mode?"}
+        SNAP -->|Yes| ALT["alternatives.py: bounded diversity"]
+        SNAP -->|No| RESULT
+        ALT --> RESULT["RouteResult: OK or DEGRADED_DATA, coords, seconds, metres"]
+    end
+    CACHE --> API
+    CFG --> COST
+    CFG --> TD
+    AD --> COST
+    AD --> TD
+    AD --> VERIFY

@@ -22,7 +22,7 @@ costs and verify each require 95%. The source baseline for scope auditing is
 | F4 | PARTIAL: residential-road proxy only | graph_coverage.csv, 600 points/300 OD; fixture/schema tests | F4_gate.txt PASS, 96 tests |
 | F5 | COMPLETE | dynamic_i1_summary.csv; 50 changed-overlay oracle pairs | F5_gate.txt PASS, 97 tests |
 | F6 | COMPLETE | temporal.py proof; 300 properties; full graph FIFO; 500 TD safety; 200 TD perf | F6_gate.txt PASS, 104 tests, 93.89% |
-| F7 | PENDING | graph patterns and decomposition | full gate |
+| F7 | COMPLETE | graph_patterns.csv/png; layer contracts; both Mermaid renders | F7_gate.txt PASS, 108 tests |
 | F8 | PENDING | measured concise report and slides | full gate |
 | F9 | PENDING | ≤60-line PR body | full gate |
 | F10 | PENDING | Vietnamese defense and offline demos | full gate |
@@ -82,3 +82,9 @@ all tag configuration; regression tests failed before the fix and pass afterward
 Both tracks rebuilt. Earlier CSV/performance evidence is retained under
 evidence/before_access_fix. Truth parameters and all golden records unchanged.
 F1_access_gate.txt PASS: 106 tests; no outside-scope files changed.
+
+F7: graph distributions, unbuffered-polygon signal density, keyed parallel pairs
+and car exclusions exported with a chart. Decomposition/sequence diagrams map
+source files, units, layers and snapshot/TD branches. Mermaid CLI 12.0.0 parsed
+and rendered both offline; SVGs and chart visually inspected. Syntax fallback
+remains available when the optional renderer is absent.

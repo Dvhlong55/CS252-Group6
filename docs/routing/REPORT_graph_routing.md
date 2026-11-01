@@ -42,7 +42,7 @@ Simulation: V3 safely completes 286/300 trips; V1 completes 149/300.
 | ETA MAPE | ≤8% | 10.680 | NOT MET | [kpi_metrics.csv row 2, mape_pct](evidence/kpi_metrics.csv) | unchanged; field validation pending |
 | Critical trips | 0% | 0.000 | NOT MEASURABLE IN SIMULATION | [kpi_metrics.csv row 2, critical_trip_pct](evidence/kpi_metrics.csv) | unchanged; field validation pending |
 | Travel-time saving | 15–25% | 8.469 | NOT MET | [kpi_metrics.csv row 2, saving_pct](evidence/kpi_metrics.csv) | unchanged; field validation pending |
-| Engine p95 | ≤200 ms | 40.114 | MET | [kpi_metrics.csv row 2, p95_ms](evidence/kpi_metrics.csv) | unchanged |
+| Engine p95 | ≤200 ms | 39.921 | MET | [kpi_metrics.csv row 2, p95_ms](evidence/kpi_metrics.csv) | unchanged |
 
 Savings use paired safe trips only. Unsafe V1 trips have no invented duration.
 Only 149/300 trips enter savings; the rest measure availability, not speed improvement.
@@ -140,42 +140,73 @@ multiple OD queries; it must be discarded after graph/feed/vehicle changes.
 
 ```mermaid
 flowchart TD
-    A[Origin, destination, time, vehicle] --> B[Load validated offline graph]
-    B --> C[Validate and snap endpoints]
-    C --> D{Input valid?}
-    D -->|No| X[INVALID_INPUT]
-    D -->|Yes| E[Freeze overlay and bind cost snapshot]
-    E --> F[Deterministic Dijkstra or A star]
-    F --> G{Candidate exists?}
-    G -->|No| N[NO_SAFE_ROUTE]
-    G -->|Yes| H[Independent arrival-time verification]
-    H --> I{Safe and consistent?}
-    I -->|No| N
-    I -->|Yes| J[Search and verify diverse alternatives]
-    J --> K[Explain cost, clearance and staleness]
-    K --> L[OK or DEGRADED_DATA]
+    subgraph Static["Static rebuild: M2"]
+        BND["boundary.py: polygon + provenance"] --> GB["graph_builder.py: keyed MultiDiGraph, metres, m/s"]
+        GB --> CACHE["Offline GraphML + checksum"]
+    end
+    subgraph Slow["Slow configuration"]
+        CFG["config.py + types.py: YAML, Vehicle, EdgeId, seconds"]
+    end
+    subgraph Fast["Fast versioned feeds"]
+        AD["adapters.py + stubs.py: get EdgeId, epoch -> HazardState"]
+    end
+    subgraph Request["Per request: M8"]
+        API["api.py + cli.py: endpoints, departure, vehicle"] --> VALID{"Valid input and mode?"}
+        VALID -->|No| INVALID["INVALID_INPUT"]
+        VALID -->|Yes| MODE{"V3-TD?"}
+        MODE -->|Yes| TD["temporal.py: immutable steps + FIFO envelope"]
+        MODE -->|No| COST["costs.py: frozen W_eff in seconds"]
+        TD --> SEARCH["search.py: deterministic keyed A* or Dijkstra"]
+        COST --> SEARCH
+        COST -.-> OPT["optimized.py: optional fixed-context compilation"]
+        OPT -.-> SEARCH
+        SEARCH --> FOUND{"Candidate exists?"}
+        FOUND -->|No| NONE["NO_SAFE_ROUTE"]
+        FOUND -->|Yes| VERIFY["verify.py: independent arrival-time rewalk"]
+        VERIFY --> SAFE{"Safe and consistent?"}
+        SAFE -->|No| NONE
+        SAFE -->|Yes| SNAP{"Snapshot mode?"}
+        SNAP -->|Yes| ALT["alternatives.py: bounded diversity"]
+        SNAP -->|No| RESULT
+        ALT --> RESULT["RouteResult: OK or DEGRADED_DATA, coords, seconds, metres"]
+    end
+    CACHE --> API
+    CFG --> COST
+    CFG --> TD
+    AD --> COST
+    AD --> TD
+    AD --> VERIFY
 ```
 
 ```mermaid
 sequenceDiagram
     participant UI as Long / M1
-    participant M2 as Bao / M2 cache
-    participant M8 as Bao / M8
-    participant Feed as Phuc overlay / Duy profiles
-    participant Cost as Dung W_eff / Toan signal
-    participant M9 as M9 explanation / M10 benchmark
-    UI->>M8: plan_route endpoints, epoch, vehicle
-    M8->>M2: load graph once, validate checksum
-    M8->>Feed: snapshot get(edge, t0), staleness
-    M8->>Cost: bind optional bridge or reference
-    loop deterministic heap relaxation
-        M8->>Cost: edge cost at estimated arrival
-        Cost-->>M8: seconds and cost breakdown
+    participant Cache as graph_builder.py / M2
+    participant API as api.py / M8
+    participant Feed as adapters.py / forecast overlay
+    participant Cost as costs.py or temporal.py
+    participant Core as search.py / verify.py
+    UI->>API: origin, destination, epoch_s, Vehicle
+    API->>Cache: load checksum-validated graph once
+    API->>API: validate and snap
+    alt V3-TD
+        API->>Feed: require immutable exact step forecast
+        API->>Cost: FIFO envelope plus hourly breakpoints
+    else snapshot default
+        API->>Feed: freeze get(edge, departure) and staleness
+        API->>Cost: bind snapshot W_eff
     end
-    M8->>Feed: independent safety check at arrivals
-    M8->>M8: verify and generate alternatives
-    M8-->>M9: RouteResult and evidence metrics
-    M8-->>UI: status, Folium coords, GeoJSON
+    loop deterministic heap relaxation
+        Core->>Cost: cost(edge, estimated arrival, vehicle)
+        Cost-->>Core: seconds, CostBreakdown or infinity
+    end
+    Core->>Feed: independent live check at edge arrivals
+    Core->>Core: reject inconsistent or unsafe candidate
+    opt verified snapshot route
+        Core->>Core: search and verify diverse alternatives
+    end
+    Core-->>API: status, keyed path, geometry, costs
+    API-->>UI: RouteResult, GeoJSON and explanation
 ```
 
 Bridge names are opt-in integration contracts, not assertions that absent teammate
@@ -399,3 +430,12 @@ I1-dynamic 61.73 ms versus custom A* 12.67 ms across 50 changed contexts.
 Keep the custom core for per-vehicle infinity, arrival-time callables, keyed paths
 and verifier integration. A NetworkX wrapper can implement static safety too;
 this benchmark compares concrete implementations, not library impossibility.
+
+### Five graph patterns and decisions
+[Actual counts](evidence/graph_patterns.csv), [highways](evidence/highway_distribution.csv),
+and [degree distribution](evidence/degree_distribution.csv) replace generic claims.
+Missing maxspeed drives configurable fallback speeds; service/residential dominance
+drives the G-B access experiment. Signal density justifies retaining signal nodes.
+Parallel directed edges require keyed EdgeIds. Degree distribution supports a sparse
+heap search; car-forbidden edges require vehicle-specific pruning.
+![Actual cached graph patterns](evidence/graph_patterns.png)

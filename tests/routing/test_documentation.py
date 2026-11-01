@@ -23,3 +23,23 @@ def test_report_defense_and_declaration():
     declaration = Path("docs/reports/AI_Declaration.md").read_text()
     assert "M2/M8 implementation" in declaration
     assert "Human review pending" in declaration
+
+
+def test_all_report_diagrams_parse():
+    from doc_checks import check_mermaid
+
+    root = Path("docs/routing")
+    blocks = re.findall(
+        r"```mermaid\n(.*?)```", (root / "REPORT_graph_routing.md").read_text(), re.S
+    )
+    assert len(blocks) == 2
+    for block in blocks:
+        check_mermaid(block)
+
+
+def test_mermaid_checker_rejects_unbalanced_syntax():
+    import pytest
+    from doc_checks import check_mermaid
+
+    with pytest.raises(ValueError):
+        check_mermaid("flowchart TD\n A[unterminated")

@@ -573,6 +573,9 @@ def main() -> None:
     started = time.perf_counter()
     OUT.mkdir(parents=True, exist_ok=True)
     graph = load_graph()
+    from patterns import generate as graph_patterns
+
+    graph_patterns(graph, write_csv, OUT)
     summary, nodes = scenarios(graph, args.seed, args.pairs)
     from graph_utility import benchmark as graph_utility
 

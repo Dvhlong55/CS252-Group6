@@ -1,2 +1,2 @@
 nodes,edges,maxspeed_missing_edges,maxspeed_missing_pct,signal_nodes,pilot_signal_nodes,pilot_area_km2,signal_density_per_km2,parallel_pairs,extra_parallel_edges,car_forbidden_edges,service_edges,residential_edges
-9212,20939,20178,96.36563350685324,127,90,20.697406111124653,4.348370975415411,152,152,690,10689,6960
+9654,21928,21159,96.49306822327618,127,90,20.697406111124653,4.348370975415411,157,157,698,11088,7492

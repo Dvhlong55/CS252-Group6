@@ -7,26 +7,26 @@ All travel-time and hazard outcomes below are **simulation**. Local latency and 
 
 Three results define this delivery:
 
-- V3 safely completes 286/300 T-base trips, versus 149/300 for V1. [Simulation counts](evidence/kpi_metrics.csv).
+- V3 safely completes 269/300 T-base trips, versus 151/300 for V1. [Simulation counts](evidence/kpi_metrics.csv).
 - Both model-input safety sweeps have zero violations across their 500 cases. [Snapshot](evidence/safety_sweep.json), [TD](evidence/safety_sweep_td.json).
-- Measured p95 is 38.898 ms for snapshot and 141.163 ms for TD. Each uses 200 pairs. [Latency](evidence/performance_summary.csv).
+- Measured p95 is 51.030 ms for snapshot and 182.914 ms for TD. Each uses 200 pairs. [Latency](evidence/performance_summary.csv).
 
 <!-- KPI START -->
 ### KPI scorecard
 
 Travel-time values below are **simulation** (T-base). Latency is a local machine measurement.
 
-Simulation: V3 safely completes 286/300 trips; V1 completes 149/300.
+Simulation: V3 safely completes 269/300 trips; V1 completes 151/300.
 
 | KPI | Original target | Measured | Status | CSV source | Revised target / explanation |
 |---|---|---|---|---|---|
-| ETA MAPE | ≤8% | 10.680 | NOT MET | [kpi_metrics.csv row 2, mape_pct](evidence/kpi_metrics.csv) | unchanged; field validation pending |
+| ETA MAPE | ≤8% | 11.303 | NOT MET | [kpi_metrics.csv row 2, mape_pct](evidence/kpi_metrics.csv) | unchanged; field validation pending |
 | Critical trips | 0% | 0.000 | NOT MEASURABLE IN SIMULATION | [kpi_metrics.csv row 2, critical_trip_pct](evidence/kpi_metrics.csv) | unchanged; field validation pending |
-| Travel-time saving | 15–25% | 8.469 | NOT MET | [kpi_metrics.csv row 2, saving_pct](evidence/kpi_metrics.csv) | unchanged; field validation pending |
-| Engine p95 | ≤200 ms | 38.898 | MET | [kpi_metrics.csv row 2, p95_ms](evidence/kpi_metrics.csv) | unchanged |
+| Travel-time saving | 15–25% | 8.078 | NOT MET | [kpi_metrics.csv row 2, saving_pct](evidence/kpi_metrics.csv) | unchanged; field validation pending |
+| Engine p95 | ≤200 ms | 51.030 | MET | [kpi_metrics.csv row 2, p95_ms](evidence/kpi_metrics.csv) | unchanged |
 
 Savings use paired safe trips only. Unsafe V1 trips have no invented duration.
-Only 149/300 trips enter savings; the rest measure availability, not speed improvement.
+Only 151/300 trips enter savings; the rest measure availability, not speed improvement.
 [Per-scenario analysis](evidence/kpi_analysis.csv) counts identical routes and distance increases.
 The data support censoring and longer safety detours; they do not isolate grid density or congestion amplitude as causes.
 <!-- KPI END -->
@@ -41,7 +41,17 @@ Statuses are `OK`, `DEGRADED_DATA`, `NO_SAFE_ROUTE`, and `INVALID_INPUT`.
 [API contract](../../src/smartroute/routing/api.py) preserves the teammate bridges in [INTEGRATION](INTEGRATION.md).
 
 **Boundary.** GADM supplies the former district polygon; the projected buffer preserves local detours and excludes adjacent east-bank districts.
-[Boundary before/after](evidence/boundary_before_after.csv) records area and graph size. [Extent](evidence/graph_extent.png) exposes incomplete Thanh Đa road coverage.
+[Boundary before/after](evidence/boundary_before_after.csv) retains historical area and graph size. [Extent](evidence/graph_extent.png) shows both freshly rebuilt tracks and residual missing roads.
+The official OSM map API supplied fresh roads when Overpass failed. Both tracks pass 95% physical road coverage inside the unchanged GADM polygon.
+
+| Track | Nodes | Edges | Thanh Đa check nodes | Covered m | Eligible m | Coverage % |
+| --- | --- | --- | --- | --- | --- | --- |
+| G-A | 3160 | 6979 | 147 | 255249.717 | 266726.604 | 95.697 |
+| G-B | 9654 | 21928 | 221 | 452179.117 | 464394.300 | 97.370 |
+
+Source: [road_length_coverage.csv](evidence/road_length_coverage.csv).
+
+The [coverage method](evidence/ROAD_COVERAGE.md) retains missing roads in the denominator, verifies way identity and geometry, and counts reverse edges once.
 The runtime is offline. Non-goals are live ingestion, empirical traffic calibration, legal turn-by-turn navigation, city-wide coverage, and hydrodynamic prediction.
 
 ## 2. Four CT pillars: decisions and iterations
@@ -59,8 +69,8 @@ Reject shared mutable state because updates could change a search halfway throug
 
 | Loader | Load s | Peak MiB |
 | --- | --- | --- |
-| whole XML | 1.189 | 501.375 |
-| streaming | 0.825 | 251.219 |
+| whole XML | 1.368 | 517.109 |
+| streaming | 0.855 | 255.500 |
 
 Source: [loader_same_graph.csv](evidence/loader_same_graph.csv).
 
@@ -81,20 +91,20 @@ Reject drive-only coverage when it increases endpoint snapping distances in the 
 
 | Graph | Within 50 m % | Within 100 m % | Mean snap m | Reachable % | Peak MiB | Query p95 ms |
 | --- | --- | --- | --- | --- | --- | --- |
-| G-A | 51.500 | 80.500 | 81.186 | 94.667 | 222.672 | 9.448 |
-| G-B | 91.333 | 95 | 46.586 | 94.667 | 251.766 | 32.286 |
+| G-A | 54.167 | 84.333 | 60.338 | 100 | 226.062 | 9.731 |
+| G-B | 96.500 | 100 | 23.944 | 100 | 256.297 | 34.369 |
 
 Source: [graph_coverage.csv](evidence/graph_coverage.csv).
 
 
 | Actual pattern | Design consequence | Evidence |
 |---|---|---|
-| 20178/20939 missing maxspeed | Configurable defaults; calibration remains necessary | graph_patterns.csv row 2 |
-| 10689 service and 6960 residential edges | Compare alley-aware topology | highway_distribution.csv |
+| 21159/21928 missing maxspeed | Configurable defaults; calibration remains necessary | graph_patterns.csv row 2 |
+| 11088 service and 7492 residential edges | Compare alley-aware topology | highway_distribution.csv |
 | 127 signals; 90 inside polygon, density 4.348/km² | Preserve signal nodes and charge incoming edges | graph_patterns.csv row 2 |
-| 152 parallel directed pairs | Keep `(u,v,key)` throughout search and verification | graph_patterns.csv row 2 |
+| 157 parallel directed pairs | Keep `(u,v,key)` throughout search and verification | graph_patterns.csv row 2 |
 | Directed degree distribution is concentrated at small degrees | Use sparse adjacency and a heap | degree_distribution.csv |
-| 690 car-forbidden edges | Apply per-vehicle pruning | graph_patterns.csv row 2 |
+| 698 car-forbidden edges | Apply per-vehicle pruning | graph_patterns.csv row 2 |
 
 Sources: [counts](evidence/graph_patterns.csv), [highway distribution](evidence/highway_distribution.csv), [degrees](evidence/degree_distribution.csv).
 ![Actual cached OSM patterns](evidence/graph_patterns.png)
@@ -113,9 +123,9 @@ Defer lane/turn expansion because the current inputs lack complete restrictions.
 
 | Model | Safe completion fraction | MAPE % |
 | --- | --- | --- |
-| V3 | 0.953 | 10.680 |
-| V2 | 0.610 | 26.633 |
-| V1 | 0.497 | 37.706 |
+| V3 | 0.897 | 11.303 |
+| V2 | 0.590 | 27.330 |
+| V1 | 0.503 | 36.839 |
 
 Source: [rank_stability.csv](evidence/rank_stability.csv).
 
@@ -162,10 +172,10 @@ Reject raw non-FIFO decay because one settled label can miss a better later arri
 
 | Iteration | p50 ms | p95 ms | Setup ms |
 | --- | --- | --- | --- |
-| I1 NetworkX static | 2.372 | 4.902 | 49.475 |
-| I2 Dijkstra | 22.164 | 38.767 | 0 |
-| I3 A* | 15.258 | 35.074 | 0 |
-| I4 A* compiled | 11.069 | 23.765 | 78.158 |
+| I1 NetworkX static | 2.999 | 6.866 | 117.469 |
+| I2 Dijkstra | 19.693 | 37.576 | 0 |
+| I3 A* | 16.005 | 40.682 | 0 |
+| I4 A* compiled | 12.758 | 28.454 | 35.507 |
 
 Source: [algorithm_summary.csv](evidence/algorithm_summary.csv).
 
@@ -174,10 +184,10 @@ Simulation workload with a changed overlay, vehicle and departure each query; se
 
 | Method | Pairs | p50 ms | p95 ms |
 | --- | --- | --- | --- |
-| I1-dynamic | 50 | 59.867 | 127.824 |
-| I2 Dijkstra | 50 | 20.574 | 55.897 |
-| I3 A* | 50 | 14.875 | 66.691 |
-| I4 compiled per query | 50 | 76.774 | 113.690 |
+| I1-dynamic | 50 | 62.755 | 129.724 |
+| I2 Dijkstra | 50 | 12.876 | 82.191 |
+| I3 A* | 50 | 10.879 | 51.070 |
+| I4 compiled per query | 50 | 80.727 | 140.138 |
 
 Source: [dynamic_i1_summary.csv](evidence/dynamic_i1_summary.csv).
 
@@ -186,8 +196,8 @@ Simulation alternative search: choose bounded penalties over Yen because they yi
 
 | Alternative method | Mean ms | Mean diverse routes |
 | --- | --- | --- |
-| penalty | 45.359 | 1.800 |
-| Yen | 173.988 | 0.200 |
+| penalty | 55.487 | 1.950 |
+| Yen | 300.813 | 0.150 |
 
 Source: [alternative_summary.csv](evidence/alternative_summary.csv).
 
@@ -274,6 +284,16 @@ sequenceDiagram
 
 ## 4. Search, verification, alternatives and FIFO proof
 
+### Algorithm design: candidates considered and rejected
+
+[Duan, Mao, Mao, Shu and Yin (2025)](https://arxiv.org/abs/2504.17033), “Breaking the Sorting Barrier for Directed Single-Source Shortest Paths,” establishes deterministic `O(m log^(2/3) n)` SSSP.
+The theorem assumes directed graphs with nonnegative static real weights in the comparison-addition model.
+This is a literature/theoretical consideration only: no implementation or benchmarks of this algorithm exist in this project.
+It computes single-source distances to all vertices; our point-to-point searches stop when the target is settled.
+At illustrative `n ≈ 16k`, `(log₂ n)^(1/3) ≈ 2.4×` before potentially large constants; this is not a measured speedup.
+The illustrative size is not the rebuilt graph count. Our current snapshot p95 is 51.030 ms against 200 ms; [measured CSV](evidence/performance_summary.csv).
+Changing the shortest-path solver alone does not improve ETA accuracy or savings. Decision: cite, do not implement.
+
 ```text
 search(source, target, departure):
   label[source] = 0; push (h(source), 0, source)
@@ -323,9 +343,9 @@ T-base copies historical assumptions; independence of code does not make those a
 
 | Truth | V3 safe completion | Critical trips | MAPE % | Safety-first rank |
 | --- | --- | --- | --- | --- |
-| T-base | 0.953 | 0 | 10.680 | 1 |
-| T-perturbed | 0.953 | 0 | 12.036 | 1 |
-| T-adversarial | 0.953 | 0 | 26.924 | 1 |
+| T-base | 0.897 | 0 | 11.303 | 1 |
+| T-perturbed | 0.897 | 0 | 12.728 | 1 |
+| T-adversarial | 0.897 | 0 | 26.031 | 1 |
 
 Source: [rank_stability.csv](evidence/rank_stability.csv).
 
@@ -339,8 +359,8 @@ Simulation with the same forecast on each mode; snapshot verification rejects un
 
 | Mode | Trips | Completed | Unsafe returned | p95 ms |
 | --- | --- | --- | --- | --- |
-| V3 | 100 | 50 | 0 | 53.231 |
-| V3-TD | 100 | 100 | 0 | 120.829 |
+| V3 | 100 | 50 | 0 | 54.321 |
+| V3-TD | 100 | 97 | 0 | 149.975 |
 
 Source: [td_summary.csv](evidence/td_summary.csv).
 
@@ -349,14 +369,14 @@ The completion difference supports forecast-aware routing for this constructed S
 [Dynamic-query rows](evidence/dynamic_i1_queries.csv) establish equal costs; [alternative comparison](evidence/alternative_summary.csv) measures penalty search versus Yen.
 
 Original savings and MAPE targets remain unchanged. [Paired-trip analysis](evidence/kpi_analysis.csv) identifies censoring, unchanged routes and distance increases.
-The following **simulation** accounting uses per-trip cost components. All original fields remain identical across the fixed cohort. [Equivalence evidence](evidence/component_equivalence.json).
+The following **simulation** accounting uses per-trip cost components. This cohort differs from round1; no unchanged-outcome claim is made. [Equivalence evidence](evidence/component_equivalence.json).
 
 | Scenario | Paired safe | Excluded | Driving saving pp | Signal saving pp | Flood saving pp | Total saving % |
 | --- | --- | --- | --- | --- | --- | --- |
-| S1 | 100 | 0 | 1.681 | 7.001 | 0 | 8.682 |
-| S2 | 32 | 68 | 5.600 | 2.123 | 0.639 | 8.362 |
-| S3 | 17 | 83 | 3.156 | 3.436 | 0.829 | 7.421 |
-| All | 149 | 151 | 2.691 | 5.547 | 0.232 | 8.469 |
+| S1 | 100 | 0 | 3.532 | 5.788 | 0 | 9.319 |
+| S2 | 33 | 67 | 3.068 | 1.229 | 0.669 | 4.966 |
+| S3 | 18 | 82 | 2.418 | 3.852 | 0.618 | 6.888 |
+| All | 151 | 149 | 3.298 | 4.561 | 0.220 | 8.078 |
 
 Source: [saving_components.csv](evidence/saving_components.csv).
 
@@ -367,9 +387,9 @@ Unsafe baseline trips have no invented travel times; their exclusion is explicit
 
 | Truth | V3 MAPE % | Signed driving error pp | Absolute driving error pp | Absolute signal error pp | Absolute flood error pp |
 | --- | --- | --- | --- | --- | --- |
-| T-base | 10.680 | -9.235 | 9.235 | 5.281 | 0.045 |
-| T-perturbed | 12.036 | -10.567 | 10.567 | 5.130 | 0.099 |
-| T-adversarial | 26.924 | -17.995 | 19.667 | 4.202 | 6.888 |
+| T-base | 11.303 | -9.262 | 9.262 | 4.980 | 0.064 |
+| T-perturbed | 12.728 | -10.575 | 10.575 | 5.035 | 0.110 |
+| T-adversarial | 26.031 | -17.564 | 18.939 | 4.093 | 6.423 |
 
 Source: [error_components_summary.csv](evidence/error_components_summary.csv).
 
@@ -388,7 +408,7 @@ F3 still changes cohorts and truth regimes; its historical MAPE comparison is de
 
 ## 6. Verification and reproducibility
 
-[Quality metrics](evidence/quality_metrics.csv) and [coverage details](evidence/coverage.json) record the current fresh-environment run.
+[Quality metrics](evidence/quality_metrics.csv) and [coverage details](evidence/coverage.json) record the current repository-environment run.
 The overall coverage requirement is 92%; search, costs and verifier each require 95%.
 Oracle properties retain 300 examples; TD adds another 300 lower-bound examples.
 All 60 golden records remain unchanged. Both safety sweeps retain 500 cases; both performance modes use 200 OD pairs.
@@ -402,7 +422,7 @@ This historical scope discrepancy remains a delivery caveat, not permission to e
 
 | Limitation | Impact | Concrete next action |
 |---|---|---|
-| Incomplete Thanh Đa OSM footprint | Missing origins and detours | Refresh both graph tracks after Overpass recovers |
+| Residual raw roads outside the largest SCC or trimmed at the mask | Coverage exceeds 95%, not 100%; some detours remain absent | Inspect retained per-way missing lengths without weakening eligibility or SCC rules |
 | GADM neighbour mask; no independent river-water extract | River-side validation is administrative | Download OSM main-channel geometry and recheck containment |
 | Imagery-derived footprint centroids | Entrances and travel demand are unverified | Survey access points and weight observed OD demand |
 | Different historical OD pools | Before/after is not causal | Replay a frozen endpoint/forecast cohort across graph versions |

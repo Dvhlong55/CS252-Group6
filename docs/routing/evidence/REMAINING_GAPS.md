@@ -1,10 +1,13 @@
-# Remaining gaps after strict round 2 — 2026-11-02 ICT
+# Remaining gaps after round 3 — 2026-11-02 ICT
 
-The correction loop stops at **96/100**, with every C2/C4 line ≥70% and zero
-penalties. See [line-by-line grade](SELF_GRADE_round2.md). This is an AI
-self-grade; human review remains pending. The score is not field validation.
+The historical [round2 full self-grade](SELF_GRADE_round2.md) was **96/100**.
+Round3 reassesses only **1.2, 3.5, 4.2 and 4.7**, with no point changes;
+see [limited examiner re-grade](SELF_GRADE_round3.md). It is not a new full
+grade or field validation. **Human review pending** remains unchanged.
 
-## Rubric lines below full marks
+## Retained round2 deductions
+
+Only 3.5 below was reassessed in round3; other awards are historical.
 
 | Line | Award | Unmet part and why it remains | Concrete next action |
 |---|---:|---|---|
@@ -16,10 +19,21 @@ self-grade; human review remains pending. The score is not field validation.
 
 ## External data and model limitations
 
-- **F1 remains partial.** GADM provides a validated 20.697406 km² former-district
-  polygon, but the cached OSM roads omit far-east Thanh Đa. Overpass routes and
-  the OSM map API failed during acquisition. Refresh both graph tracks when a
-  source is available, then rerun topology, containment, golden and full gates.
+- **The stale far-east Thanh Đa road-footprint gap is closed.** Nineteen fresh
+  official OSM map API responses supplied both rebuilt tracks after Overpass
+  failed. Against the same raw-road reference, G-A physical coverage improved
+  88.139984%→95.697134% and G-B 90.745885%→97.369653%. The stronger far-east
+  check inside GADM increased 0→71 and 0→191 nodes respectively; the coarse
+  requested box already contained 147/221 nodes before refresh. See
+  [method, provenance and map](ROAD_COVERAGE.md), [CSV](road_length_coverage.csv),
+  [acceptance tests](../../../tests/routing/test_road_coverage.py) and
+  [completed gate](round3_fresh_gate.txt). The 20.697406 km² GADM polygon,
+  400 m acquisition mask, filters and routing semantics are unchanged.
+- **F1 is not fully resolved.** Coverage exceeds 95%, not 100%: G-A retains
+  11.476888 km and G-B 12.215184 km of unmatched eligible raw roads. Inspect
+  [G-A](road_length_G-A.csv) and [G-B](road_length_G-B.csv) missing portions,
+  including SCC-discarded and mask-trimmed roads, without weakening eligibility
+  or SCC rules. Raw OSM completeness itself is not independently surveyed.
 - **River validation is administrative.** The 400 m buffer excludes GADM
   opposite-bank districts; an independent main-channel water extract was not
   available. Acquire that geometry and repeat every-node containment checks.
@@ -37,6 +51,11 @@ self-grade; human review remains pending. The score is not field validation.
 - **Historical cohorts differ.** Earlier adversarial evidence includes one
   critical V3 trip. The final zero must not be described as a causal safety
   improvement; retain the archived cohorts and frozen truth parameters.
+  This graph refresh also changes node-derived OD pools and paired-safe cohorts.
+  [Archived pre-refresh KPIs](round2_before_refresh/manifest.json) remain visible;
+  their differences are not causal ETA or savings gains from the new roads.
+  The two new F1 coverage rows use a controlled common reference; historical
+  F3/F5 comparability deductions remain.
 
 ## Original KPI targets remain visible
 
@@ -45,14 +64,21 @@ Source: [scorecard](kpi_scorecard.csv), [per-trip component analysis](saving_com
 
 | KPI | Original target | Current value | Status |
 |---|---|---|---|
-| ETA MAPE | ≤8% | 10.679933% | NOT MET |
-| Travel-time saving | 15–25% | 8.469265%, from 149 paired safe trips | NOT MET |
+| ETA MAPE | ≤8% | 11.303344% | NOT MET |
+| Travel-time saving | 15–25% | 8.078304%, from 151 paired safe trips | NOT MET |
 | Critical trips | 0% | 0/300 in current T-base simulation | NOT MEASURABLE IN SIMULATION for the real-world claim |
-| Engine p95 | ≤200 ms | 38.898284 ms, 200 pairs | MET locally |
+| Engine p95 | ≤200 ms | 51.030473 ms, 200 pairs | MET locally |
 
-V3 safely completes 286/300 T-base trips; V1 completes 149/300. Adversarial
-V3 MAPE is 26.924286%. Keep these denominators and stress results visible.
+V3 safely completes 269/300 T-base trips; V1 completes 151/300. Adversarial
+V3 MAPE is 26.031050%. The constructed mid-trip comparison completes 50/100
+for snapshot and 97/100 for TD, with zero unsafe returned paths
+([TD CSV](td_summary.csv)). TD engine p95 is 182.914462 ms over 200 pairs,
+against 300 ms ([performance CSV](performance_summary.csv)). Keep these
+denominators and stress results visible.
 No revised target is claimed without a field-calibrated basis.
+
+The Duan et al. note is literature only: no implementation, benchmark, measured
+speedup, ETA gain or savings gain is attributed to that algorithm.
 
 ## Human delivery actions
 

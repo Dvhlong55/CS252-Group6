@@ -164,7 +164,7 @@ def generate():
             final="20.697",
             baseline_source="boundary_before_after.csv",
             source="boundary_before_after.csv",
-            comparability="authoritative polygon replaces bbox; road coverage remains incomplete",
+            comparability="historical boundary correction; current road completeness measured separately against fresh OSM",
         ),
         dict(
             fix="F3 V3 base MAPE %",
@@ -218,6 +218,28 @@ def generate():
             ),
         ]
     )
+    road_rows = rows("road_length_coverage.csv")
+    for track in ("G-A", "G-B"):
+        before = next(
+            r
+            for r in road_rows
+            if r["track"] == track and r["phase"] == "before_31035f1"
+        )
+        after = next(
+            r
+            for r in road_rows
+            if r["track"] == track and r["phase"] == "after_fresh_osm"
+        )
+        comparisons.append(
+            dict(
+                fix=f"F1 {track} district physical road coverage % (31035f1 -> fresh OSM)",
+                round0=before["coverage_pct"],
+                final=after["coverage_pct"],
+                baseline_source="road_length_coverage.csv:before_31035f1",
+                source="road_length_coverage.csv:after_fresh_osm",
+                comparability="same fresh raw ways, GADM polygon, track eligibility and physical-length metric; round0 column here means explicitly named 31035f1 baseline",
+            )
+        )
     write("fix_before_after.csv", comparisons)
     old = (DOC / "REPORT_graph_routing.md").read_text()
     score = re.search(r"<!-- KPI START -->.*?<!-- KPI END -->", old, re.S).group(0)
@@ -246,7 +268,11 @@ Statuses are `OK`, `DEGRADED_DATA`, `NO_SAFE_ROUTE`, and `INVALID_INPUT`.
 [API contract](../../src/smartroute/routing/api.py) preserves the teammate bridges in [INTEGRATION](INTEGRATION.md).
 
 **Boundary.** GADM supplies the former district polygon; the projected buffer preserves local detours and excludes adjacent east-bank districts.
-[Boundary before/after](evidence/boundary_before_after.csv) records area and graph size. [Extent](evidence/graph_extent.png) exposes incomplete Thanh Đa road coverage.
+[Boundary before/after](evidence/boundary_before_after.csv) retains historical area and graph size. [Extent](evidence/graph_extent.png) shows both freshly rebuilt tracks and residual missing roads.
+The official OSM map API supplied fresh roads when Overpass failed. Both tracks pass 95% physical road coverage inside the unchanged GADM polygon.
+
+{table("road_length_coverage.csv", [("track", "Track"), ("nodes", "Nodes"), ("edges", "Edges"), ("thanh_da_nodes", "Thanh Đa check nodes"), ("covered_length_m", "Covered m"), ("eligible_length_m", "Eligible m"), ("coverage_pct", "Coverage %")], [r for r in road_rows if r["phase"] == "after_fresh_osm"])}
+The [coverage method](evidence/ROAD_COVERAGE.md) retains missing roads in the denominator, verifies way identity and geometry, and counts reverse edges once.
 The runtime is offline. Non-goals are live ingestion, empirical traffic calibration, legal turn-by-turn navigation, city-wide coverage, and hydrodynamic prediction.
 
 ## 2. Four CT pillars: decisions and iterations
@@ -372,6 +398,16 @@ The diagram maps each sub-module to its source file, contract and update layer.
 
 ## 4. Search, verification, alternatives and FIFO proof
 
+### Algorithm design: candidates considered and rejected
+
+[Duan, Mao, Mao, Shu and Yin (2025)](https://arxiv.org/abs/2504.17033), “Breaking the Sorting Barrier for Directed Single-Source Shortest Paths,” establishes deterministic `O(m log^(2/3) n)` SSSP.
+The theorem assumes directed graphs with nonnegative static real weights in the comparison-addition model.
+This is a literature/theoretical consideration only: no implementation or benchmarks of this algorithm exist in this project.
+It computes single-source distances to all vertices; our point-to-point searches stop when the target is settled.
+At illustrative `n ≈ 16k`, `(log₂ n)^(1/3) ≈ 2.4×` before potentially large constants; this is not a measured speedup.
+The illustrative size is not the rebuilt graph count. Our current snapshot p95 is {perf["p95_ms"]:.3f} ms against 200 ms; [measured CSV](evidence/performance_summary.csv).
+Changing the shortest-path solver alone does not improve ETA accuracy or savings. Decision: cite, do not implement.
+
 ```text
 search(source, target, departure):
   label[source] = 0; push (h(source), 0, source)
@@ -458,7 +494,7 @@ F3 still changes cohorts and truth regimes; its historical MAPE comparison is de
 
 ## 6. Verification and reproducibility
 
-[Quality metrics](evidence/quality_metrics.csv) and [coverage details](evidence/coverage.json) record the current fresh-environment run.
+[Quality metrics](evidence/quality_metrics.csv) and [coverage details](evidence/coverage.json) record the current repository-environment run.
 The overall coverage requirement is 92%; search, costs and verifier each require 95%.
 Oracle properties retain 300 examples; TD adds another 300 lower-bound examples.
 All 60 golden records remain unchanged. Both safety sweeps retain 500 cases; both performance modes use 200 OD pairs.
@@ -472,7 +508,7 @@ This historical scope discrepancy remains a delivery caveat, not permission to e
 
 | Limitation | Impact | Concrete next action |
 |---|---|---|
-| Incomplete Thanh Đa OSM footprint | Missing origins and detours | Refresh both graph tracks after Overpass recovers |
+| Residual raw roads outside the largest SCC or trimmed at the mask | Coverage exceeds 95%, not 100%; some detours remain absent | Inspect retained per-way missing lengths without weakening eligibility or SCC rules |
 | GADM neighbour mask; no independent river-water extract | River-side validation is administrative | Download OSM main-channel geometry and recheck containment |
 | Imagery-derived footprint centroids | Entrances and travel demand are unverified | Survey access points and weight observed OD demand |
 | Different historical OD pools | Before/after is not causal | Replay a frozen endpoint/forecast cohort across graph versions |

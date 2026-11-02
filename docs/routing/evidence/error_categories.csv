@@ -1,6 +1,5 @@
 model,category,count
 V1,closure,10
 V2,closure,10
-V3,flood_drag,1
 V3,signal_phase,1
-V3,speed_congestion,8
+V3,speed_congestion,9

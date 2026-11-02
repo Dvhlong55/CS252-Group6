@@ -11,8 +11,8 @@ Bằng chứng: [hợp đồng API](INTEGRATION.md).
 
 ### 2. Ranh giới Bình Thạnh lấy từ đâu?
 
-Hai truy vấn geocode và các tuyến Overpass không cung cấp được dữ liệu hợp lệ; GADM 4.1 cung cấp polygon quận cũ. Diện tích khoảng 20,697 km² và tâm cách điểm tham chiếu khoảng 685 m; đường OSM ở phía đông Thanh Đa vẫn chưa đầy đủ.
-Bằng chứng: [trước/sau](evidence/boundary_before_after.csv), [bản đồ](evidence/graph_extent.png).
+GADM 4.1 cung cấp polygon quận cũ, diện tích khoảng 20,697 km² và tâm cách điểm tham chiếu khoảng 685 m. Ranh giới và buffer 400 m được giữ nguyên. API bản đồ chính thức của OSM đã cung cấp dữ liệu mới khi Overpass lỗi; độ phủ chiều dài đường trong polygon đạt 97,370% cho G-B và 95,697% cho G-A. Các đoạn thiếu vẫn được tính vào mẫu số; đây không phải tuyên bố phủ 100% hay kiểm chứng lòng sông độc lập.
+Bằng chứng: [số liệu và phương pháp](evidence/ROAD_COVERAGE.md), [CSV](evidence/road_length_coverage.csv), [bản đồ](evidence/graph_extent.png).
 
 ### 3. CF bằng 1,2 có mâu thuẫn với CF không quá 1 không?
 
@@ -33,6 +33,9 @@ Bằng chứng: [phản ví dụ](evidence/infinity_vs_penalty.csv).
 
 Khoảng cách chim bay chia tốc độ tối đa không vượt chi phí tự do của đường đi. Chiều dài cạnh không nhỏ hơn khoảng cách hai đầu, còn đèn và ngập chỉ tăng chi phí, nên heuristic nhất quán.
 Bằng chứng: [kiểm tra toàn đồ thị](../../tests/routing/test_regression.py), [chứng minh](REPORT_graph_routing.md).
+
+**Ứng viên đã cân nhắc và loại — Duan và cộng sự (2025).** Bài “Breaking the Sorting Barrier for Directed Single-Source Shortest Paths” chứng minh SSSP tất định `O(m log^(2/3) n)` trên đồ thị có hướng với trọng số thực tĩnh, không âm. Đây chỉ là cân nhắc lý thuyết/tài liệu: dự án không triển khai hay benchmark thuật toán này. Bài toán tính khoảng cách từ một nguồn tới mọi đỉnh không có cách dừng sớm tại đích như truy vấn điểm-điểm của chúng em. Với `n ≈ 16k` để minh họa, `(log₂ n)^(1/3) ≈ 2,4×`, trước các hằng số có thể lớn; đó không phải mức tăng tốc đo được, cũng không phải số đỉnh hiện tại. P95 thực đo được đối chiếu trực tiếp với mốc 200 ms trong CSV. Đổi bộ tìm đường này tự nó không cải thiện độ chính xác ETA hay mức tiết kiệm. Quyết định: trích dẫn, không triển khai.
+Bằng chứng: [bài gốc, Định lý 1.1 và Bổ đề 3.12](https://arxiv.org/abs/2504.17033), [p95 hiện tại](evidence/performance_summary.csv), [quyết định ở §4](REPORT_graph_routing.md).
 
 ### 7. Tại sao phải giữ key của cạnh?
 
@@ -140,6 +143,6 @@ Script chặn truy cập mạng, nạp graph cache thật và dùng nước ng�
 - **0:20–1:10:** Mở [demo hai xe](evidence/demo_vehicle_clearance.txt). Cùng cạnh 0,32 m: scooter đi vòng, SUV đi qua cạnh với chi phí tăng.
 - **1:10–2:10:** Mở [demo giữa chuyến](evidence/demo_midtrip.txt). Nước xuất hiện sau khi xuất phát, trước lúc tới cạnh: snapshot từ chối, TD tìm đường tránh.
 - **2:10–2:40:** Mở [scorecard](evidence/kpi_scorecard.csv). Đọc đúng hai KPI NOT MET và giới hạn của zero vi phạm mô phỏng.
-- **2:40–3:00:** Nêu thiếu đường Thanh Đa, sai số footprint và nhu cầu, giới hạn FIFO; nhắc human review vẫn pending.
+- **2:40–3:00:** Nêu phần đường còn thiếu dù độ phủ vượt 95%, sai số footprint và nhu cầu, giới hạn FIFO; nhắc human review vẫn pending.
 
 Đầu ra máy đọc: [manifest demo](evidence/demo_manifest.csv).

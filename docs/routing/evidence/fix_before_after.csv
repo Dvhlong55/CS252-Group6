@@ -1,8 +1,10 @@
 fix,round0,final,baseline_source,source,comparability
-F1 area km²,30.243,20.697,boundary_before_after.csv,boundary_before_after.csv,authoritative polygon replaces bbox; road coverage remains incomplete
-F3 V3 base MAPE %,11.21559651921894,10.679933115737311,round0/scenario_summary.csv,kpi_metrics.csv,"different OD, boundary and truth implementation; descriptive, not causal"
-F3 V3 adversarial MAPE %,not implemented,26.924285646281636,round0/scenario_summary.csv,rank_stability.csv,new stress regime; do not invent an original measurement
-F4 G-A snap within 50m %,51.16666666666667,51.5,graph_coverage_round0_replay.csv,graph_coverage.csv,same 600 independent building centroids replayed on round0/current graph
-F4 G-B snap within 50m %,90.83333333333333,91.33333333333333,graph_coverage_round0_replay.csv,graph_coverage.csv,same 600 independent building centroids replayed on round0/current graph
-F5 I1 median ms,3.2282499996654224,59.86689600013051,round0/algorithm_summary.csv,dynamic_i1_summary.csv,static query-only before; dynamic setup-inclusive after; current controls establish fairness
-F6 mid-trip completed /100,50,100,legacy_snapshot_replay.csv,td_summary.csv,actual round0 API replay on identical current graph/forecasts; all snapshot outputs match current V3
+F1 area km²,30.243,20.697,boundary_before_after.csv,boundary_before_after.csv,historical boundary correction; current road completeness measured separately against fresh OSM
+F3 V3 base MAPE %,11.21559651921894,11.303343517218662,round0/scenario_summary.csv,kpi_metrics.csv,"different OD, boundary and truth implementation; descriptive, not causal"
+F3 V3 adversarial MAPE %,not implemented,26.03104981931569,round0/scenario_summary.csv,rank_stability.csv,new stress regime; do not invent an original measurement
+F4 G-A snap within 50m %,51.16666666666667,54.166666666666664,graph_coverage_round0_replay.csv,graph_coverage.csv,same 600 independent building centroids replayed on round0/current graph
+F4 G-B snap within 50m %,90.83333333333333,96.5,graph_coverage_round0_replay.csv,graph_coverage.csv,same 600 independent building centroids replayed on round0/current graph
+F5 I1 median ms,3.2282499996654224,62.75537500187056,round0/algorithm_summary.csv,dynamic_i1_summary.csv,static query-only before; dynamic setup-inclusive after; current controls establish fairness
+F6 mid-trip completed /100,50,97,legacy_snapshot_replay.csv,td_summary.csv,actual round0 API replay on identical current graph/forecasts; all snapshot outputs match current V3
+F1 G-A district physical road coverage % (31035f1 -> fresh OSM),88.13998428734091,95.69713430058087,road_length_coverage.csv:before_31035f1,road_length_coverage.csv:after_fresh_osm,"same fresh raw ways, GADM polygon, track eligibility and physical-length metric; round0 column here means explicitly named 31035f1 baseline"
+F1 G-B district physical road coverage % (31035f1 -> fresh OSM),90.74588494177446,97.36965257278506,road_length_coverage.csv:before_31035f1,road_length_coverage.csv:after_fresh_osm,"same fresh raw ways, GADM polygon, track eligibility and physical-length metric; round0 column here means explicitly named 31035f1 baseline"

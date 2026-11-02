@@ -1,0 +1,227 @@
+{
+  "audited_at": "2026-11-02T14:38:23.738972+07:00",
+  "baseline_commit": "31035f1c632f27cb502a8cd509ee6a29fde915df",
+  "method": "Direct local hash, raw XML, graph, CSV and report reconciliation; no acquisition, graph rebuild or benchmark rerun",
+  "frozen_files": {
+    "benchmarks/routing/truth_params.yaml": {
+      "before_sha256": "321fbdeae776adb7ac6fa93bf14e1b0a28a0d8012c4b568b0e1b4fd3dee67044",
+      "after_sha256": "321fbdeae776adb7ac6fa93bf14e1b0a28a0d8012c4b568b0e1b4fd3dee67044",
+      "unchanged": true
+    },
+    "data/graphs/binh_thanh_boundary.geojson": {
+      "before_sha256": "dbaa4c9c741ae307315bea0575c57c8f103929c824a62214c34015be25b09783",
+      "after_sha256": "dbaa4c9c741ae307315bea0575c57c8f103929c824a62214c34015be25b09783",
+      "unchanged": true
+    },
+    "tests/routing/golden/routes.json": {
+      "before_sha256": "7be1cf55edd96a6c857e8a69c0df26b270391f38dcae01f943f225367a4e3923",
+      "after_sha256": "7be1cf55edd96a6c857e8a69c0df26b270391f38dcae01f943f225367a4e3923",
+      "unchanged": true
+    }
+  },
+  "runtime_semantics_and_threshold_files_unchanged": true,
+  "raw_acquisition": {
+    "tiles": 19,
+    "nodes": 219333,
+    "ways": 49551,
+    "manifest_sha256": "1e271d83fbe74669e20c257f37184b3118fc5050e848df39a60f92d2de0c7560",
+    "started_at_utc": "2026-11-02T06:45:28.253826+00:00",
+    "finished_at_utc": "2026-11-02T06:46:36.019214+00:00",
+    "gzip_and_raw_checksums_valid": true,
+    "xml_bounds_match_manifest": true,
+    "referenced_nodes_and_duplicate_versions_valid": true,
+    "filters_and_boundary_match": true,
+    "atomic_snapshot": false
+  },
+  "baseline_archives_match_commit": [
+    {
+      "file": "binh_thanh.graphml.gz",
+      "sha256": "a97ec94d80e99f36cf656ae7a6924909d055837ee59abda735ebd1946eff86d6"
+    },
+    {
+      "file": "binh_thanh.meta.json",
+      "sha256": "7d5d974310b47b1e856ea7f2bf282868e47091d35896e8b642fe4b8c7727b65d"
+    },
+    {
+      "file": "binh_thanh_drive.graphml.gz",
+      "sha256": "e8fcb9d258882b998c9ddf995d0600e49e8010872d3c28eee541dea9a942bede"
+    },
+    {
+      "file": "binh_thanh_drive.meta.json",
+      "sha256": "7f8f87f0c933c192194dabd5314ea0affc937864b84f38e1b09c235c18942665"
+    },
+    {
+      "file": "fix_before_after.csv",
+      "sha256": "63903b4e57853f0b70121e033d5c24abd967f4e0842c291e8715dcafa5649afe"
+    },
+    {
+      "file": "graph_coverage.csv",
+      "sha256": "30869d2a7748247e8b489fbd8e76e11ea2b989ed74e2d903793924e028214ac2"
+    },
+    {
+      "file": "kpi_metrics.csv",
+      "sha256": "f8d5473ceb6dd1bcd3938aaf44784125e38277327ca288ff66d27eab52355879"
+    },
+    {
+      "file": "kpi_scorecard.csv",
+      "sha256": "eeab98d16c272e016fb4e97b3de43682e3e1bff0eb8f8f8af2e3b71785d6c10a"
+    },
+    {
+      "file": "performance_summary.csv",
+      "sha256": "7c6e374ee5f84f226aa1e12083f0ea11c2584147e2f9b2553a6daa151cb3129b"
+    },
+    {
+      "file": "quality_metrics.csv",
+      "sha256": "b4af55d295ab18f25694d8e7d429b7ab862c465954e0b6d01050505d3329c195"
+    },
+    {
+      "file": "rank_stability.csv",
+      "sha256": "d1d4017bd674bec004e9690c955ef3f1f93dccfa3553f7f4d0e21a254af3fff6"
+    }
+  ],
+  "graphs": {
+    "G-B": {
+      "sha256": "65efafd1f3c4181929175d3e50c640597ef274d85906b5a968c036f6126f4e7a",
+      "nodes": 9654,
+      "edges": 21928,
+      "far_east_nodes": 191,
+      "coarse_box_nodes": 221,
+      "before_coverage_pct": 90.74588494177446,
+      "coverage_pct": 97.36965257278506,
+      "covered_length_m": 452179.11692948063,
+      "eligible_length_m": 464394.30046386475,
+      "missing_length_m": 12215.183534384123,
+      "strongly_connected": true,
+      "all_nodes_within_mask": true,
+      "replay_input_sha256_verified": true
+    },
+    "G-A": {
+      "sha256": "9246b9d56f9d2bc2ae63cd5f180514f39c2985a8a8bafaee8e603157a0cf09cf",
+      "nodes": 3160,
+      "edges": 6979,
+      "far_east_nodes": 71,
+      "coarse_box_nodes": 147,
+      "before_coverage_pct": 88.13998428734091,
+      "coverage_pct": 95.69713430058087,
+      "covered_length_m": 255249.71654704324,
+      "eligible_length_m": 266726.60410636134,
+      "missing_length_m": 11476.8875593181,
+      "strongly_connected": true,
+      "all_nodes_within_mask": true,
+      "replay_input_sha256_verified": true
+    }
+  },
+  "csv_reconciliation": {
+    "scenario_rows": 2700,
+    "balanced_cells": 54,
+    "rows_per_cell": 50,
+    "component_accounting": true,
+    "scenario_and_rank_summaries": true,
+    "kpis": {
+      "simulation": "True",
+      "trips": "300",
+      "completed": "269",
+      "safe_completion_rate": "0.8966666666666666",
+      "v1_safe_completion_rate": "0.5033333333333333",
+      "mape_pct": "11.303343517218662",
+      "critical_trips": "0",
+      "critical_edge_encounters": "0",
+      "critical_trip_pct": "0.0",
+      "saving_pct": "8.078304025267533",
+      "paired_safe_n": "151",
+      "p95_ms": "51.03047259799495"
+    },
+    "saving_components": true,
+    "error_components": true,
+    "category_counts": true,
+    "dynamic_and_static_equal_costs": true,
+    "graph_access_from_600_endpoints": true,
+    "td_completed": {
+      "V3": 50,
+      "V3-TD": 97
+    },
+    "performance_sources": true
+  },
+  "report_csv_tables_verified": [
+    "road_length_coverage.csv",
+    "loader_same_graph.csv",
+    "graph_coverage.csv",
+    "rank_stability.csv",
+    "algorithm_summary.csv",
+    "dynamic_i1_summary.csv",
+    "alternative_summary.csv",
+    "rank_stability.csv",
+    "td_summary.csv",
+    "saving_components.csv",
+    "error_components_summary.csv"
+  ],
+  "prose_metrics": {
+    "prose_words": 1858,
+    "sentences": 169,
+    "long_sentences": 0,
+    "longest_sentence": 25,
+    "long_fraction": 0.0
+  },
+  "literature_scope": "Static directed nonnegative real-weight SSSP; comparison-addition model; illustrative ratio only; not implemented or benchmarked",
+  "new_out_of_scope_files": [],
+  "task_files_under_25_mib": true,
+  "full_gate": {
+    "source": "round3_fresh_gate.txt",
+    "sha256": "7c369fabb796ce107f6ec2b2c417d9edcef110716aa17cddae9f091adc7ffdb4",
+    "offline_tests": 121,
+    "full_gate_rerun": false,
+    "graph_builder_rerun": false,
+    "post_gate_change": "CSV writer newline normalization only; checked with all 7,354 data rows and byte-for-byte writer reproduction; metrics, graphs, routing and tests unchanged"
+  },
+  "status": "PASS",
+  "delivery_checks": {
+    "command": ".venv/bin/python -m pytest tests/routing/test_documentation.py tests/routing/test_defense_demo.py tests/routing/test_kpis.py -q",
+    "source": "round3_delivery_checks.txt",
+    "passed": 10,
+    "sha256": "0bce3b22ff696b0993d8c06ad7a060173c4f51f161c105fe2b153ce5a74255e0"
+  },
+  "updated_document_links_validated": 157,
+  "pr_body_contract": {
+    "lines": 57,
+    "bash_blocks": 1,
+    "commands": 4,
+    "table_lines": 10,
+    "human_review": "pending"
+  },
+  "graph_extent_visual_review": "Both panels, district/mask boundaries, road geometry, residual red segments, titles and legend inspected; values match CSV; no independent water validation claimed",
+  "handoff_files_unchanged_at_initial_audit": 91,
+  "final_serialization_fix": {
+    "reason": "Default csv writer emitted CRLF flagged by git diff --check; use explicit LF consistent with existing benchmark writers",
+    "code": "benchmarks/routing/road_coverage.py:write_csv",
+    "files": [
+      {
+        "file": "docs/routing/evidence/road_length_G-A.csv",
+        "before_sha256": "647c12a06411a366a2fea74337e848abc54c033293d0000311857ef22e006923",
+        "after_sha256": "b6d2f419915c6e88546ff95f663225f4e25fd24d4a248930ad9abdb470c09b37",
+        "rows": 2189,
+        "parsed_values_unchanged": true,
+        "writer_reproduces_lf_bytes": true
+      },
+      {
+        "file": "docs/routing/evidence/road_length_G-B.csv",
+        "before_sha256": "c945a60717c40815dcafeef177f6628e2369ca909141aceea100a50d0f20d4ae",
+        "after_sha256": "fc1c2b2fef00ead699f054a79896052a0a75750e6ed0cdcd72e7fd21d7efebab",
+        "rows": 5161,
+        "parsed_values_unchanged": true,
+        "writer_reproduces_lf_bytes": true
+      },
+      {
+        "file": "docs/routing/evidence/road_length_coverage.csv",
+        "before_sha256": "a6e05e6e7fba5dac4490890833cfa3d38f5aa2e5522fcd77915ffb2b1094301c",
+        "after_sha256": "5c57feb11fe3bd982f958503cc79c0c8d062928ef8c5a686cea14972f4dcb0e0",
+        "rows": 4,
+        "parsed_values_unchanged": true,
+        "writer_reproduces_lf_bytes": true
+      }
+    ],
+    "metric_logic_unchanged": true,
+    "graph_rebuild": false,
+    "benchmark_rerun": false
+  },
+  "final_handoff_files_unchanged": 87
+}

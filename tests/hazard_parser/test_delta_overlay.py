@@ -7,8 +7,12 @@ import math
 import threading
 import time
 import pytest
-from smartroute.hazard_parser.delta_overlay import InMemoryDeltaOverlay
+from smartroute.hazard_parser.delta_overlay import (
+    InMemoryDeltaOverlay,
+    estimate_flood_depth_with_datum,
+)
 from smartroute.hazard_parser.models import (
+    HazardState,
     HazardType,
     ParsedHazardReport,
     SeverityLevel,
@@ -239,3 +243,80 @@ def test_staleness_detection_configurable():
     overlay = InMemoryDeltaOverlay(stale_threshold_s=900.0, updated_at=1000.0)
     assert overlay.is_stale(1800.0) is False  # 800s <= 900s
     assert overlay.is_stale(1950.0) is True  # 950s > 900s
+
+
+def test_suv_passable_at_exact_half_meter():
+    """Water at exactly 0.50m must NOT be marked CLOSED, allowing SUVs to proceed."""
+    overlay = InMemoryDeltaOverlay()
+    rep = ParsedHazardReport(
+        street_name="Ung Văn Khiêm",
+        hazard_type=HazardType.FLOOD,
+        depth_m=0.50,
+        timestamp=100.0,
+        edge_ids=[(2001, 2002, 0)],
+    )
+    overlay.register_hazard(rep)
+    state = overlay.get((2001, 2002, 0), t=100.0)
+    assert state is not None
+    assert state.depth_m == 0.50
+    assert "CLOSED" not in state.flags
+    assert "FLOOD" in state.flags
+
+
+def test_dict_overlay_compatibility_kwargs():
+    """Verify 100% parameter compatibility with Bao's DictOverlay test contract."""
+    edge = (1, 2, 0)
+    # 1. Decay and TTL check matching test_costs.py
+    overlay = InMemoryDeltaOverlay(
+        {edge: HazardState(0.30, t_report=0)}, ttl_s=10000, decay_per_min=0.018
+    )
+    assert overlay.get(edge, 60).depth_m == pytest.approx(0.30 * math.exp(-0.018))
+    assert overlay.get(edge, 6000) is None
+    assert overlay.get(edge, 0).depth_m == 0.30
+    assert overlay.get(edge, -1) is None
+    assert overlay.get((2, 3, 0), 0) is None
+
+    # 2. Hard closure persistence check matching test_costs.py
+    closed = InMemoryDeltaOverlay(
+        {edge: HazardState(0.3, frozenset({"CLOSED"}))}, ttl_s=1
+    )
+    assert "CLOSED" in closed.get(edge, 100000).flags
+    assert closed.is_stale(100000)
+    assert not closed.is_stale(0)
+
+
+def test_snapshot_overlay_creation_fifo():
+    """Frozen snapshot at t0 preserves edge state and guarantees FIFO search."""
+    overlay = InMemoryDeltaOverlay(default_decay_lambda_per_s=0.01)
+    rep = ParsedHazardReport(
+        street_name="Bạch Đằng",
+        hazard_type=HazardType.FLOOD,
+        depth_m=0.40,
+        timestamp=0.0,
+        edge_ids=[(5001, 5002, 0)],
+    )
+    overlay.register_hazard(rep)
+
+    # Snapshot at t0 = 0.0
+    snap = overlay.create_snapshot_overlay(t0=0.0)
+    # In frozen snapshot, decay is zero so t=500s still yields 0.40m
+    s_snap = snap.get((5001, 5002, 0), t=500.0)
+    assert s_snap is not None
+    assert s_snap.depth_m == 0.40
+
+    # In live overlay, depth has decayed to 0.40 * exp(-5) < 0.05 (None)
+    assert overlay.get((5001, 5002, 0), t=500.0) is None
+
+
+def test_datum_offset_depth_calculation():
+    """Verify Eq. (26) depth calculation with vertical datum offset."""
+    # Phú An tide = 1.60m, Ground elevation = 1.35m, Datum offset = 0.0m
+    d1 = estimate_flood_depth_with_datum(tide_gauge_m=1.60, ground_elevation_m=1.35)
+    assert d1 == pytest.approx(0.25, abs=1e-3)
+
+    # If DEM elevation is 10cm higher due to geoid datum offset (+0.10m):
+    # effective ground = 1.35 + 0.10 = 1.45m -> depth = 1.60 - 1.45 = 0.15m
+    d2 = estimate_flood_depth_with_datum(
+        tide_gauge_m=1.60, ground_elevation_m=1.35, datum_offset_m=0.10
+    )
+    assert d2 == pytest.approx(0.15, abs=1e-3)

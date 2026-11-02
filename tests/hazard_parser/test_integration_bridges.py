@@ -57,7 +57,25 @@ def test_input_understanding_reexport():
         InMemoryDeltaOverlay,
         ConsensusBridge,
     )
+
     assert LLMHazardParser is not None
     assert ParsedHazardReport is not None
     assert InMemoryDeltaOverlay is not None
     assert ConsensusBridge is not None
+
+
+def test_smartroute_integrations_bridges():
+    """Verify smartroute_integrations bridges export required symbols for Bao's adapters.py."""
+    # 1. Clearance bridge (Duy/Bao contract)
+    from smartroute_integrations.clearance import H_SAFE
+
+    assert H_SAFE["SCOOTER_AUTO"] == 0.20
+    assert H_SAFE["SEDAN"] == 0.25
+    assert H_SAFE["MOTORBIKE_MANUAL"] == 0.30
+    assert H_SAFE["SUV"] == 0.50
+
+    # 2. Signal delay bridge (Toàn/Bao Webster contract)
+    from smartroute_integrations.signal import signal_delay
+
+    # 90s Red, 30s Green, CF=1.2 -> (90^2 / (2 * 120)) * 1.2 = (8100 / 240) * 1.2 = 33.75 * 1.2 = 40.5s
+    assert signal_delay(90, 30, 1.2) == pytest.approx(40.5, abs=1e-6)

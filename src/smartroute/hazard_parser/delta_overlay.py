@@ -20,6 +20,7 @@ from __future__ import annotations
 import math
 import threading
 import time
+from collections.abc import Mapping
 from typing import Any
 
 from .models import HazardState, HazardType, ParsedHazardReport
@@ -30,28 +31,61 @@ class InMemoryDeltaOverlay:
 
     def __init__(
         self,
-        default_ttl_s: float = 7200.0,  # 2 hours
-        default_decay_lambda_per_s: float = 0.0003,  # 0.018/min (90-120m recession, report Sec 4.3)
-        stale_threshold_s: float = 900.0,  # 15 minutes max stale bound (CONFIG['overlay']['stale_after_s'])
+        entries: Mapping[tuple[int, int, int], HazardState] | None = None,
+        *,
+        default_ttl_s: float | None = None,
+        ttl_s: float | None = None,
+        default_decay_lambda_per_s: float | None = None,
+        decay_per_min: float | None = None,
+        stale_threshold_s: float | None = None,
+        stale_after_s: float | None = None,
         updated_at: float | None = None,
     ) -> None:
-        self.default_ttl_s = default_ttl_s
-        self.default_decay_lambda_per_s = default_decay_lambda_per_s
-        self.stale_threshold_s = stale_threshold_s
+        # Resolve TTL (default: 7200s = 2h)
+        if ttl_s is not None:
+            self.default_ttl_s = float(ttl_s)
+        elif default_ttl_s is not None:
+            self.default_ttl_s = float(default_ttl_s)
+        else:
+            self.default_ttl_s = 7200.0
+
+        # Resolve decay rate (default: 0.018/min = 0.0003/s, report Sec 4.3)
+        if decay_per_min is not None:
+            self.default_decay_lambda_per_s = float(decay_per_min) / 60.0
+        elif default_decay_lambda_per_s is not None:
+            self.default_decay_lambda_per_s = float(default_decay_lambda_per_s)
+        else:
+            self.default_decay_lambda_per_s = 0.0003
+
+        # Resolve staleness bound (default: 900s = 15m, CONFIG['overlay']['stale_after_s'])
+        if stale_after_s is not None:
+            self.stale_threshold_s = float(stale_after_s)
+        elif stale_threshold_s is not None:
+            self.stale_threshold_s = float(stale_threshold_s)
+        else:
+            self.stale_threshold_s = 900.0
 
         # Map: EdgeId (u, v, key) -> HazardState
-        self._edge_table: dict[tuple[int, int, int], HazardState] = {}
+        self._edge_table: dict[tuple[int, int, int], HazardState] = dict(entries or {})
         # Map: canonical street name -> HazardState
         self._street_table: dict[str, HazardState] = {}
         # Map: EdgeId -> expiration timestamp
-        self._expiry_table: dict[tuple[int, int, int], float] = {}
+        self._expiry_table: dict[tuple[int, int, int], float] = {
+            e: (s.t_report + self.default_ttl_s) for e, s in self._edge_table.items()
+        }
         # Map: canonical street name -> expiration timestamp
         self._street_expiry_table: dict[str, float] = {}
 
         self._lock = threading.RLock()
-        self._last_update_ts: float = (
-            updated_at if updated_at is not None else time.time()
-        )
+        if updated_at is not None:
+            self._last_update_ts = float(updated_at)
+        elif self._edge_table:
+            # When preloaded with historical/simulated entries, anchor to latest report epoch
+            self._last_update_ts = max(
+                (s.t_report for s in self._edge_table.values()), default=0.0
+            )
+        else:
+            self._last_update_ts = time.time()
         self._safety_hold: bool = False
 
     def set_safety_hold(self, active: bool) -> None:
@@ -104,7 +138,7 @@ class InMemoryDeltaOverlay:
         flags_set = set()
         if report.hazard_type == HazardType.FLOOD:
             flags_set.add("FLOOD")
-            if report.depth_m >= 0.50:
+            if report.depth_m > 0.50:  # Strictly > 0.50m (Report Sec 4.3: SUV passable up to 0.50m)
                 flags_set.add("CLOSED")
         elif report.hazard_type == HazardType.POTHOLE:
             flags_set.add("POTHOLE")
@@ -155,10 +189,19 @@ class InMemoryDeltaOverlay:
             return base_state
 
         delta_t_s = max(0.0, t - base_state.t_report)
-        effective_lambda = 0.0 if self._safety_hold else base_state.decay_lambda
+        effective_lambda = (
+            0.0
+            if (self._safety_hold or self.default_decay_lambda_per_s == 0.0)
+            else base_state.decay_lambda
+        )
+        peak_depth = (
+            base_state.peak_depth_m
+            if base_state.peak_depth_m > 0
+            else base_state.depth_m
+        )
 
         # H(t) = H_peak * exp(-lambda * delta_t)
-        decayed_depth = base_state.peak_depth_m * math.exp(
+        decayed_depth = peak_depth * math.exp(
             -effective_lambda * delta_t_s
         )
 
@@ -166,13 +209,20 @@ class InMemoryDeltaOverlay:
         if decayed_depth < 0.05 and not self._safety_hold:
             return None
 
-        # Dynamic closure unlocking: if water drops < 0.50m, remove CLOSED flag
+        # Dynamic closure unlocking: if flood was CLOSED due to deep water (>0.50m)
+        # and receded to <= 0.50m, discard CLOSED to allow SUVs to pass with Tier 2 drag penalty.
+        # Hard non-flood closures (CONSTRUCTION or manual barricades) MUST retain CLOSED.
         active_flags = set(base_state.flags)
-        if decayed_depth < 0.50:
+        is_deep_flood_closure = (
+            base_state.is_flood
+            and base_state.peak_depth_m > 0.50
+            and "CONSTRUCTION" not in base_state.flags
+        )
+        if is_deep_flood_closure and decayed_depth <= 0.50:
             active_flags.discard("CLOSED")
 
         return HazardState(
-            depth_m=round(decayed_depth, 3),
+            depth_m=decayed_depth,
             flags=frozenset(active_flags),
             t_report=base_state.t_report,
             hazard_type=base_state.hazard_type,
@@ -193,6 +243,17 @@ class InMemoryDeltaOverlay:
             base_state = self._edge_table.get(edge)
             if not base_state:
                 return None
+
+            # Historical query check: incident not yet reported at query time t
+            if t < base_state.t_report:
+                return None
+
+            # Hard safety closures: non-flood CLOSED barricades persist
+            # and do not expire prematurely to prevent routing into danger
+            if "CLOSED" in base_state.flags and not (
+                base_state.is_flood and base_state.peak_depth_m > 0.50
+            ):
+                return base_state
 
             expires_at = self._expiry_table.get(edge, float("inf"))
             if t > expires_at:
@@ -290,6 +351,64 @@ class InMemoryDeltaOverlay:
     def __len__(self) -> int:
         with self._lock:
             return len(self._edge_table)
+
+    def snapshot(
+        self, t: float | None = None
+    ) -> dict[tuple[int, int, int], HazardState]:
+        """Produce an immutable snapshot of all active edge hazards evaluated at epoch t.
+
+        Guarantees First-In-First-Out (FIFO) property during route search expansion
+        per Report Section 3 (Table 1 M6/M8).
+        """
+        query_t = t if t is not None else time.time()
+        snap = {}
+        with self._lock:
+            for edge in list(self._edge_table.keys()):
+                state = self.get(edge, query_t)
+                if state is not None:
+                    snap[edge] = state
+        return snap
+
+    def create_snapshot_overlay(self, t0: float) -> InMemoryDeltaOverlay:
+        """Create a frozen, immutable snapshot overlay fixed at departure time t0."""
+        frozen_entries = {}
+        with self._lock:
+            for edge in list(self._edge_table.keys()):
+                state = self.get(edge, t0)
+                if state is not None:
+                    # Freeze at evaluated depth with lambda = 0
+                    frozen_entries[edge] = HazardState(
+                        depth_m=state.depth_m,
+                        flags=state.flags,
+                        t_report=t0,
+                        hazard_type=state.hazard_type,
+                        severity=state.severity,
+                        street_name=state.street_name,
+                        peak_depth_m=state.depth_m,
+                        decay_lambda=0.0,
+                        safety_hold=True,
+                    )
+        return InMemoryDeltaOverlay(
+            entries=frozen_entries,
+            default_decay_lambda_per_s=0.0,
+            updated_at=t0,
+        )
+
+
+def estimate_flood_depth_with_datum(
+    tide_gauge_m: float,
+    ground_elevation_m: float,
+    datum_offset_m: float = 0.0,
+    basin_mask: float = 1.0,
+    rain_ponding_m: float = 0.0,
+) -> float:
+    """Calculate water depth according to Report Section 4.3 Eq. (26) with datum offset.
+
+    H_water = I_basin * max(0, H_tide - (z_dem + datum_offset)) + P_rain
+    """
+    effective_ground_m = ground_elevation_m + datum_offset_m
+    submergence = max(0.0, tide_gauge_m - effective_ground_m)
+    return round(basin_mask * submergence + rain_ponding_m, 3)
 
 
 _GLOBAL_OVERLAY: InMemoryDeltaOverlay | None = None

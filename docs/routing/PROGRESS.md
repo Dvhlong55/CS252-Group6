@@ -41,3 +41,21 @@ run starts at 505fdf7 and has its own evidence and shipping status below.
 Final rubric scores: C1=5/5, C2=35/35, C3=9/10, C4=37.5/40, C5=9.5/10.
 The score is an AI self-audit, not proof of human review or real-world safety.
 See [remaining gaps](evidence/REMAINING_GAPS.md) and [correction log](FIX_LOG.md).
+
+## Round3 fresh-road delivery — 2 November 2026 ICT
+
+- Payload `f09036e81303471d9f80eb0c4b0d9dd9652dc8e0` pushed to
+  `origin/feat/osm-routing`; remote SHA verified on 2 November 2026.
+- Nineteen retained official OSM responses close the stale far-east Thanh Đa
+  footprint gap. G-A/G-B road coverage is 95.697134%/97.369653%; residual roads
+  and independent river-water validation remain in the linked remaining gaps.
+- Saved full gate PASS: 121 tests and 93.425239% coverage. Final documentation,
+  demo and KPI checks: 10 passed; subsequent CSV LF normalization preserves all
+  7,354 rows and passes writer reproduction and lint checks.
+- Only rubric lines 1.2/3.5/4.2/4.7 were reassessed: 13/13.5, unchanged.
+  Round2's full score above remains historical. Human review pending.
+- `origin/demo` remains absent; PR skipped under the authorized fallback.
+  [PR body](PR_BODY.md) is ready for feature→demo only.
+- See [round3 release evidence](evidence/round3_release_2026-11-02.md) for
+  shipping verification and preserved hashes. No graph or benchmark was rerun
+  during final delivery.

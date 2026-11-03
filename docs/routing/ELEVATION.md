@@ -117,6 +117,8 @@ Downloader dùng HTTP Range để chỉ lấy một member của ZIP lớn. Tile
 FABDEM và các giá trị cao độ phái sinh: **CC BY-NC-SA 4.0** (phi thương mại,
 ghi nguồn, chia sẻ tương tự). Giữ [license](../../data/elevation/FABDEM_license.txt)
 và [readme gốc](../../data/elevation/FABDEM_readme.txt) cùng dữ liệu.
+Các bản sao chỉ chuẩn hóa khoảng trắng/xuống dòng và gạch chân tiêu đề;
+cache tải xuống giữ nguyên byte gốc.
 Thành phần OSM giữ attribution **© OpenStreetMap contributors, ODbL 1.0**.
 
 Hawker, L., Uhe, P., Paulo, L., Sosa, J., Savage, J., Sampson, C., & Neal, J.

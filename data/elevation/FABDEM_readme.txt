@@ -34,7 +34,7 @@ wide areas
 
 
 License
-=======
+-------
 
 The FABDEM dataset is licensed under a Creative Commons "CC BY-NC-SA 4.0" license.
 This is a non-commercial and ShareAlike license. In other words, FABDEM may not be used for commercial purposes, and if it is remixed, transformed or built upon you must redistribute your contributions under the same license.

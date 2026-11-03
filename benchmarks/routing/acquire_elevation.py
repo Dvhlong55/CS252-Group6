@@ -118,7 +118,11 @@ def main():
     target.with_suffix(".meta.json").write_text(json.dumps(metadata, indent=2) + "\n")
     for name in ("readme.txt", "license.txt"):
         # Keep the original download in cache; normalize only text whitespace.
-        text = "\n".join(line.rstrip() for line in (CACHE / name).read_text().splitlines())
+        text = "\n".join(
+            line.rstrip() for line in (CACHE / name).read_text().splitlines()
+        )
+        # The upstream seven-equals heading otherwise resembles a merge marker.
+        text = text.replace("\n=======\n", "\n-------\n")
         (OUTPUT / ("FABDEM_" + name)).write_text(text.rstrip() + "\n")
     print(json.dumps(metadata, indent=2))
 

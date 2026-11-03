@@ -25,6 +25,40 @@
 
 - **Project Title:** Context-Aware Dynamic Routing Assistant Minimizing Real-World Urban Travel Time
 
+Historical rainfall and sea-level collection for the Binh Thanh pilot is available in
+[`src/flood_predictor`](src/flood_predictor/README.md). Run from the repository root:
+
+```powershell
+python -m src.flood_predictor --start 2025-10-01 --end 2025-10-07
+```
+
+Phu An station observations and forecasts can also be imported from KTTV Nam Bo PDF bulletins:
+
+```powershell
+.venv\Scripts\python.exe -m src.flood_predictor.phu_an --latest --max-bulletins 3 --allow-http
+```
+
+See the module guide for environment setup and joining observed station data with rainfall.
+
+The module also provides `calculate_h_water(...)` and `HistoricalWaterEstimator` in
+`src/flood_predictor/water_depth.py`. Road elevation is passed in from M2; the baseline
+returns separate tidal/rain contributions and marks estimates as uncalibrated.
+
+Address lookup is available via [`src/input_understanding/geocoding.py`](src/input_understanding/README.md).
+Use `--address "144 Điện Biên Phủ, Bình Thạnh, TP.HCM"` with the history CLI to resolve
+coordinates automatically before downloading weather data.
+
+Area-wide H_water snapshots and an offline road/zone map are now available. M2 remains
+unimplemented; the runnable demo uses explicitly synthetic roads and elevations:
+
+```powershell
+.venv\Scripts\python.exe -m src.flood_predictor.area --at 2026-02-21T07:00:00+07:00
+```
+
+See [the area module guide](src/flood_predictor/AREA_GUIDE.md) for real Open-Meteo/Phu An
+inputs, cache behavior, snapshot lookup, M2 parameters and benchmarks. This MVP supports
+historical reconstruction; future forecasts require the planned forecast adapter.
+
 ---
 
 ## 📁 Repository Structure

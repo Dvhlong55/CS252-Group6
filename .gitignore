@@ -229,3 +229,7 @@ __marimo__/
 *.fls
 *.fdb_latexmk
 *.synctex.gz
+
+# Downloaded hydrometeorological data (raw responses and derived exports)
+/data/flood/
+/data/geocoding/

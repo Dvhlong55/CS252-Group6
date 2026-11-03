@@ -1,0 +1,149 @@
+import csv
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+import tempfile
+import unittest
+
+from src.flood_predictor.phu_an import export_csv
+from src.flood_predictor.water_depth import HistoricalWaterEstimator, calculate_h_water
+
+
+class FormulaTests(unittest.TestCase):
+    def test_report_example_units_and_components(self):
+        result = calculate_h_water(road_elevation_m=1.35, tide_level_m=1.60,
+                                   rainfall_mm=70, drainage_capacity_mm_h=20)
+        self.assertAlmostEqual(result.tidal_depth_m, .25)
+        self.assertAlmostEqual(result.rain_ponding_m, .05)
+        self.assertAlmostEqual(result.h_water_m, .30)
+        self.assertEqual(result.status, 'UNCALIBRATED')
+
+    def test_rain_is_total_not_intensity_and_capacity_scales_with_time(self):
+        result = calculate_h_water(road_elevation_m=2, tide_level_m=1,
+                                   rainfall_mm=40, duration_hours=2, drainage_capacity_mm_h=10)
+        self.assertAlmostEqual(result.h_water_m, .02)
+        dry = calculate_h_water(road_elevation_m=2, tide_level_m=1,
+                                rainfall_mm=5, drainage_capacity_mm_h=10)
+        self.assertEqual(dry.h_water_m, 0)
+
+    def test_m2_elevation_offset_and_basin_mask(self):
+        result = calculate_h_water(road_elevation_m=1.3, tide_level_m=1.4,
+                                   tide_to_road_offset_m=.2, rainfall_mm=0)
+        self.assertAlmostEqual(result.h_water_m, .3)
+        disconnected = calculate_h_water(road_elevation_m=1.3, tide_level_m=None,
+                                         basin_connected=False, rainfall_mm=20)
+        self.assertAlmostEqual(disconnected.h_water_m, .02)
+        self.assertEqual(disconnected.tidal_depth_m, 0)
+
+    def test_missing_is_not_dry_but_negative_elevations_are_valid(self):
+        for tide, rain in ((None, 0), (1.4, None), (None, None)):
+            result = calculate_h_water(road_elevation_m=1.3, tide_level_m=tide, rainfall_mm=rain)
+            self.assertIsNone(result.h_water_m)
+            self.assertEqual(result.status, 'NO_DATA')
+        result = calculate_h_water(road_elevation_m=-.5, tide_level_m=-.2, rainfall_mm=0)
+        self.assertAlmostEqual(result.h_water_m, .3)
+
+    def test_invalid_numbers_rejected(self):
+        base = dict(road_elevation_m=1, tide_level_m=1.5, rainfall_mm=10)
+        for key, value in [('road_elevation_m', float('nan')), ('tide_level_m', float('inf')),
+                           ('rainfall_mm', -1), ('drainage_capacity_mm_h', -1),
+                           ('duration_hours', 0), ('basin_connected', 1), ('rainfall_mm', True)]:
+            with self.subTest(key=key, value=value), self.assertRaises(ValueError):
+                calculate_h_water(**dict(base, **{key: value}))
+
+
+class HistoryEstimationTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.directory = Path(self.temp.name)
+        self.rain_path, self.tide_path = self.directory / 'hourly.csv', self.directory / 'phu_an.csv'
+        self.begin = datetime(2026, 2, 21, tzinfo=timezone.utc)
+        self.rain_rows = [dict(time_utc=(self.begin + timedelta(hours=h)).isoformat(), precipitation_mm=2)
+                          for h in range(24)]
+        self.events = [dict(station='Phu An', kind='observed', event_type=kind, water_level_m=level,
+                            time_utc=(self.begin + timedelta(hours=h)).isoformat(), value_status='available',
+                            issued_at='2026-02-22T08:00:00+07:00', source_url='https://kttvnb.vn/example.pdf')
+                       for h, kind, level in [(0, 'high', 1.), (6, 'low', -.2), (12, 'high', 1.8), (18, 'low', -.3)]]
+        self.write_files()
+
+    def write_files(self):
+        with self.rain_path.open('w', encoding='utf-8', newline='') as stream:
+            writer = csv.DictWriter(stream, fieldnames=['time_utc', 'precipitation_mm'])
+            writer.writeheader()
+            writer.writerows(self.rain_rows)
+        export_csv(self.tide_path, self.events)
+
+    def estimator(self):
+        return HistoricalWaterEstimator(self.rain_path, self.tide_path)
+
+    def test_exact_point_and_linear_interpolation_and_timezone(self):
+        estimator = self.estimator()
+        exact = estimator.estimate(at='2026-02-21T07:00:00+07:00', road_elevation_m=.5)
+        self.assertAlmostEqual(exact['h_water_m'], .502)
+        self.assertEqual(exact['tide_input']['method'], 'observed_extremum')
+        interpolated = estimator.estimate(at='2026-02-21T10:00:00+07:00', road_elevation_m=.1)
+        self.assertAlmostEqual(interpolated['h_water_m'], .302)
+        self.assertEqual(interpolated['tide_input']['method'], 'linear_between_extrema')
+        self.assertEqual(interpolated['mode'], 'historical_reconstruction')
+        self.assertEqual(len(interpolated['tide_input']['points']), 2)
+
+    def test_no_extrapolation_large_gaps_or_disabled_interpolation(self):
+        estimator = self.estimator()
+        for at, options, reason in [
+            ('2026-02-21T23:00:00+00:00', {}, 'TIDE_NOT_BRACKETED'),
+            ('2026-02-21T03:00:00+00:00', {'max_tide_gap_hours': 4}, 'TIDE_GAP_TOO_LARGE'),
+            ('2026-02-21T03:00:00+00:00', {'interpolate_tide': False}, 'NO_EXACT_TIDE_OBSERVATION')]:
+            with self.subTest(reason=reason):
+                result = estimator.estimate(at=at, road_elevation_m=.5, **options)
+                self.assertIsNone(result['h_water_m'])
+                self.assertEqual(result['tide_input']['reason'], reason)
+
+    def test_non_alternating_extrema_are_not_interpolated(self):
+        self.events[1]['event_type'] = 'high'
+        self.write_files()
+        result = self.estimator().estimate(at='2026-02-21T03:00:00+00:00', road_elevation_m=.5)
+        self.assertEqual(result['tide_input']['reason'], 'NON_ALTERNATING_EXTREMA')
+
+    def test_rain_window_partial_hour_and_missing_coverage(self):
+        estimator = self.estimator()
+        result = estimator.estimate(at='2026-02-21T03:30:00+00:00', road_elevation_m=5,
+                                     rain_window_hours=2.5)
+        self.assertAlmostEqual(result['rainfall_mm'], 5)
+        self.assertEqual(result['rain_method'], 'uniform_within_hour')
+        self.assertAlmostEqual(result['h_water_m'], .005)
+        early = estimator.estimate(at='2026-02-21T00:00:00+00:00', road_elevation_m=5,
+                                    rain_window_hours=3)
+        self.assertEqual(early['status'], 'NO_DATA')
+        self.rain_rows[3]['precipitation_mm'] = ''
+        self.write_files()
+        missing = self.estimator().estimate(at='2026-02-21T03:00:00+00:00', road_elevation_m=5)
+        self.assertIsNone(missing['h_water_m'])
+        self.assertIn('MISSING_RAIN', missing['reason_codes'])
+
+    def test_rain_gap_and_overlap_not_silently_used(self):
+        self.rain_rows.pop(3)
+        self.write_files()
+        result = self.estimator().estimate(at='2026-02-21T03:00:00+00:00', road_elevation_m=5)
+        self.assertIsNone(result['h_water_m'])
+        self.rain_rows.append(dict(time_utc='2026-02-21T01:30:00+00:00', precipitation_mm=2))
+        self.write_files()
+        with self.assertRaisesRegex(ValueError, 'Overlapping'):
+            self.estimator()
+
+    def test_no_tide_needed_for_disconnected_road_and_no_naive_datetime(self):
+        estimator = self.estimator()
+        result = estimator.estimate(at='2026-02-21T23:00:00+00:00', road_elevation_m=5, basin_connected=False)
+        self.assertAlmostEqual(result['h_water_m'], .002)
+        self.assertEqual(result['tide_input']['method'], 'not_required')
+        with self.assertRaisesRegex(ValueError, 'timezone'):
+            estimator.estimate(at='2026-02-21T12:00:00', road_elevation_m=5)
+
+    def test_forecast_csv_cannot_enter_historical_reconstruction(self):
+        self.events[0]['kind'] = 'forecast'
+        self.write_files()
+        with self.assertRaisesRegex(ValueError, 'not forecasts'):
+            self.estimator()
+
+
+if __name__ == '__main__':
+    unittest.main()

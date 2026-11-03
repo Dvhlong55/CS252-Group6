@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>H_water · Bản đồ theo vùng</title>
+<style>
+:root{font-family:system-ui,sans-serif;color:#17324a;background:#edf3f7}*{box-sizing:border-box}
+body{margin:0}header{padding:22px 28px;background:#102c43;color:white}h1{font-size:24px;margin:0 0 8px}
+header p{margin:5px 0;color:#cee0ee;font-size:14px}.badge{display:inline-block;background:#f9cc73;color:#432c08;padding:4px 9px;border-radius:5px;font-size:12px;margin-bottom:10px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:18px;padding:20px}.panel{background:white;border:1px solid #d6e1e9;border-radius:10px;overflow:hidden}
+.toolbar{padding:14px;display:flex;gap:14px;align-items:center;flex-wrap:wrap;border-bottom:1px solid #e4eaf0}
+select,button{font:inherit;font-size:13px;background:white;color:#17324a;border:1px solid #a6bac9;padding:7px;border-radius:5px;cursor:pointer}
+label{font-size:13px}svg{display:block;width:100%;height:520px;background:#f5f8fb;touch-action:none;cursor:grab}
+svg path:focus,svg path:hover{filter:brightness(.83);outline:none}svg path{cursor:pointer}
+.legend{display:flex;flex-wrap:wrap;gap:14px;padding:15px;font-size:12px}.swatch{display:inline-block;width:14px;height:14px;margin-right:4px;border-radius:3px;vertical-align:middle}
+.note{font-size:12px;color:#5b7183;padding:0 15px 14px;margin:0}.side{padding:18px}.side h2{font-size:17px;margin:0 0 12px}.side p{font-size:13px;line-height:1.5}
+pre{font-size:11px;background:#f1f5f8;padding:12px;white-space:pre-wrap;word-break:break-word;max-height:340px;overflow:auto}
+.tablewrap{max-height:240px;overflow:auto}table{font-size:12px;border-collapse:collapse;width:100%}td,th{text-align:left;padding:8px 4px;border-bottom:1px solid #e4eaf0}tr[data-edge]{cursor:pointer}tr[data-edge]:hover{background:#edf5fa}
+@media(max-width:900px){main{grid-template-columns:1fr}.side{order:2}svg{height:420px}}
+</style></head><body>
+<header><span class="badge" id="badge"></span><h1>H_water theo đường và khu vực</h1><p id="subtitle"></p><p id="counts"></p></header>
+<main><section class="panel"><div class="toolbar"><label><input id="roads" type="checkbox" checked> Đoạn đường</label><label><input id="zones" type="checkbox" checked> Ô thống kê</label><select id="metric" aria-label="Đại lượng vùng"><option value="h_max_m">Độ sâu lớn nhất trong ô</option><option value="h_mean_length_weighted_m">Trung bình theo chiều dài</option></select><button id="reset">Về toàn vùng</button></div>
+<svg id="map" viewBox="0 0 1000 650" aria-label="Bản đồ đường và ô mô hình"><defs><pattern id="missing" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="#d9dfe4"/><path d="M0 8L8 0" stroke="#a4afb8" stroke-width="1"/></pattern></defs><g id="viewport"><g id="zoneLayer"></g><g id="roadLayer"></g></g></svg>
+<div class="legend" id="legend"></div><p class="note">Kéo để di chuyển · Cuộn để phóng to · Bấm đường hoặc ô để xem nguồn và tham số. Màu ô là thống kê trên đường, không phải diện tích nước ngập. Thang màu không phải ngưỡng an toàn xe.</p>
+</section><aside class="panel side"><h2 id="selection">Chi tiết snapshot</h2><p id="description"></p><div class="tablewrap"><table><thead><tr><th>Đoạn</th><th>H_water</th><th>Dữ liệu</th></tr></thead><tbody id="edges"></tbody></table></div><pre id="detail"></pre><p>Sơ đồ tọa độ hoạt động offline; không dùng bản đồ nền. Mô hình B0 chưa hiệu chỉnh, triều truyền theo giả định identity.</p></aside></main>
+<script id="data" type="application/json">__AREA_DATA__</script>
+<script>
+const D=JSON.parse(document.getElementById('data').textContent), $=id=>document.getElementById(id), NS='http://www.w3.org/2000/svg';
+$('badge').textContent=`${D.manifest.road_source==='fixture'?'ĐƯỜNG GIẢ LẬP':'ĐƯỜNG ĐẦU VÀO'} · ${D.inputs.rain_source==='fixture'?'MƯA GIẢ LẬP':'MƯA OPEN-METEO'} · CHƯA HIỆU CHỈNH`;
+$('subtitle').textContent=`${D.manifest.area_id} · ${new Date(D.manifest.time_utc).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})} (UTC+7) · ${D.manifest.mode}`;
+$('counts').textContent=`${D.manifest.metrics.edge_count_with_depth}/${D.edges.length} cạnh đủ dữ liệu · ${D.manifest.metrics.zone_count} ô · ${D.manifest.metrics.response_group_count} nhóm · Polygon: ${D.manifest.polygon_source}`;
+$('description').textContent='Coverage tính trên bộ đường đầu vào. Dữ liệu giả lập không đại diện toàn bộ đường thật ở Bình Thạnh.';
+$('detail').textContent=JSON.stringify(D.manifest,null,2);
+const palette=['#b6dcd6','#74c7df','#f1cd6b','#eb9865','#cb5361','#a3adb6'];
+function colour(h){return h===null?palette[5]:h<=0?palette[0]:h<=.05?palette[1]:h<=.2?palette[2]:h<=.3?palette[3]:palette[4]}
+['0 m','0–0,05 m','0,05–0,20 m','0,20–0,30 m','> 0,30 m','Thiếu dữ liệu'].forEach((label,i)=>{const item=document.createElement('span'),swatch=document.createElement('span');swatch.className='swatch';swatch.style.background=palette[i];item.append(swatch,document.createTextNode(label));$('legend').append(item)});
+const coordinates=[];
+function flatten(c){if(typeof c[0]==='number')coordinates.push(c);else c.forEach(flatten)}
+[...D.zones.features,...D.roads.features].forEach(f=>flatten(f.geometry.coordinates));
+if(!coordinates.length)coordinates.push([0,0],[1,1]);
+let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
+for(const [x,y] of coordinates){minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y)}
+const cos=Math.cos((minY+maxY)/2*Math.PI/180),scale=Math.min(920/Math.max((maxX-minX)*cos,1e-9),570/Math.max(maxY-minY,1e-9));
+const point=([x,y])=>[500+(x-(minX+maxX)/2)*cos*scale,325-(y-(minY+maxY)/2)*scale];
+function line(coords,close=false){return coords.map((p,i)=>(i?'L':'M')+point(p).join(',')).join(' ')+(close?' Z':'')}
+function path(g){if(g.type==='LineString')return line(g.coordinates);if(g.type==='MultiLineString')return g.coordinates.map(c=>line(c)).join(' ');if(g.type==='Polygon')return g.coordinates.map(c=>line(c,true)).join(' ');return g.coordinates.flatMap(p=>p.map(c=>line(c,true))).join(' ')}
+function show(title,object){$('selection').textContent=title;$('detail').textContent=JSON.stringify(object,null,2)}
+function draw(){
+ $('zoneLayer').replaceChildren();$('roadLayer').replaceChildren();
+ for(const [features,layer,isRoad] of [[D.zones.features,'zoneLayer',false],[D.roads.features,'roadLayer',true]]){
+  for(const f of features){const el=document.createElementNS(NS,'path'),p=f.properties,h=isRoad?p.h_water_m:p[$('metric').value];el.setAttribute('d',path(f.geometry));el.setAttribute('vector-effect','non-scaling-stroke');el.setAttribute('tabindex','0');el.setAttribute('role','button');el.setAttribute('aria-label',`${isRoad?p.parent_edge_id:p.zone_id}: ${h===null?'thiếu dữ liệu':h+' m'}`);
+   el.setAttribute('fill',isRoad?'none':h===null?'url(#missing)':colour(h));el.setAttribute('fill-rule','evenodd');el.setAttribute('fill-opacity',isRoad?'1':'.5');el.setAttribute('stroke',isRoad?colour(h):'#9aafbf');el.setAttribute('stroke-width',isRoad?'6':'1');
+   const select=()=>{if(!suppressClick)show(isRoad?p.parent_edge_id:p.zone_id,isRoad?{...p,rain_source:D.inputs.rain_sources[p.rain_source_key],tide_source:D.inputs.tide_metadata}:p)};
+   el.addEventListener('click',select);el.addEventListener('keydown',e=>{if(e.key==='Enter')select()});$(layer).append(el);
+  }
+ }
+}
+for(const edge of D.edges){const tr=document.createElement('tr');tr.dataset.edge=edge.edge_id;for(const value of [edge.edge_id,edge.h_water_m===null?'—':edge.h_water_m.toFixed(3)+' m',edge.data_status]){const td=document.createElement('td');td.textContent=value;tr.append(td)}tr.addEventListener('click',()=>show(edge.edge_id,{...edge,pieces:D.roads.features.filter(f=>f.properties.parent_edge_id===edge.edge_id).map(f=>f.properties)}));$('edges').append(tr)}
+draw();$('metric').addEventListener('change',draw);
+for(const [toggle,layer] of [['roads','roadLayer'],['zones','zoneLayer']])$(toggle).addEventListener('change',()=>$(layer).style.display=$(toggle).checked?'':'none');
+let zoom=1,tx=0,ty=0,start=null,suppressClick=false;const svg=$('map'),view=$('viewport'),apply=()=>view.setAttribute('transform',`translate(${tx} ${ty}) scale(${zoom})`);
+const local=e=>{const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(svg.getScreenCTM().inverse())};
+svg.addEventListener('wheel',e=>{e.preventDefault();const p=local(e),next=Math.max(.6,Math.min(12,zoom*(e.deltaY<0?1.15:1/1.15)));tx=p.x-(p.x-tx)*next/zoom;ty=p.y-(p.y-ty)*next/zoom;zoom=next;apply()},{passive:false});
+svg.addEventListener('pointerdown',e=>{const p=local(e);suppressClick=false;start={x:p.x,y:p.y,tx,ty}});
+svg.addEventListener('pointermove',e=>{if(start){const p=local(e);if(Math.hypot(p.x-start.x,p.y-start.y)>3){suppressClick=true;svg.setPointerCapture(e.pointerId)}if(suppressClick){tx=start.tx+p.x-start.x;ty=start.ty+p.y-start.y;apply()}}});
+svg.addEventListener('pointerup',()=>start=null);svg.addEventListener('pointercancel',()=>start=null);svg.addEventListener('pointerleave',()=>{if(!suppressClick)start=null});
+$('reset').addEventListener('click',()=>{zoom=1;tx=ty=0;apply()});
+</script></body></html>

@@ -2,6 +2,7 @@ pdfplumber==0.11.9
 shapely==2.1.2
 pyproj==3.7.2
 osmnx>=2.0
+rasterio>=1.4
 networkx>=3.2
 numpy>=1.24
 shapely>=2.0

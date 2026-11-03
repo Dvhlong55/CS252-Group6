@@ -1,0 +1,7 @@
+{
+  "baseline_commit": "31035f1c632f27cb502a8cd509ee6a29fde915df",
+  "truth_sha256_before": "321fbdeae776adb7ac6fa93bf14e1b0a28a0d8012c4b568b0e1b4fd3dee67044",
+  "boundary_sha256_before": "dbaa4c9c741ae307315bea0575c57c8f103929c824a62214c34015be25b09783",
+  "manual_build_preserved_at": "/tmp/cs252-manual-build-preserved",
+  "golden_sha256_before": "7be1cf55edd96a6c857e8a69c0df26b270391f38dcae01f943f225367a4e3923"
+}

@@ -1,0 +1,40 @@
+# Frozen before independent-regime results. No imports or aliases from routing YAML.
+version: 1
+seed: 42
+units: {speed: m/s, length: m, depth: m, duration: s}
+speed_kph: {motorway: 60, trunk: 50, primary: 40, secondary: 35, tertiary: 30, residential: 25, living_street: 15, service: 15, unclassified: 25, default: 20}
+clearance_m: {SCOOTER_AUTO: 0.20, SEDAN: 0.25, MOTORBIKE_MANUAL: 0.30, SUV: 0.50}
+signal: {red_s: 90, green_s: 30, queue_multiplier: 1.2}
+scenario_cf: {S1: 0.9, S2: 0.6, S3: 0.8}
+regimes:
+  T-base:
+    speed_family: uniform_fraction_of_independent_table
+    speed_noise: [0.8, 1.0]
+    signal_multiplier: [1.0, 1.0]
+    congestion_amplitude_multiplier: [1.0, 1.0]
+    depth_multiplier: [1.0, 1.0]
+    depth_error_sigma_m: 0.0
+    flood_model: original_tiers
+  T-perturbed:
+    speed_family: uniform_fraction_of_independent_table
+    speed_noise: [0.8, 1.0]
+    edge_speed_multiplier: [0.8, 1.2]
+    signal_multiplier: [0.8, 1.2]
+    congestion_amplitude_multiplier: [0.8, 1.2]
+    depth_multiplier: [0.8, 1.2]
+    depth_error_sigma_m: 0.0
+    flood_model: original_tiers
+  T-adversarial:
+    speed_family: lognormal
+    lognormal_median_mps: 7.0
+    lognormal_sigma: 0.4
+    speed_min_mps: 1.0
+    speed_max_mps: 20.0
+    signal_multiplier: [0.8, 1.2]
+    congestion_amplitude_multiplier: [0.8, 1.2]
+    depth_multiplier: [1.0, 1.0]
+    depth_error_sigma_m: 0.05
+    flood_model: continuous_quadratic
+monte_carlo: {draws: 1000, depth_mean_m: 0.16, depth_sigma_m: 0.06, congestion_min: 0.5, congestion_max: 0.7, margin_m: 0.05}
+# Origin sampling must not be changed based on route performance.
+coverage_sample: {seed: 42, points: 600, pairs: 300, thresholds_m: [50, 100, 300]}

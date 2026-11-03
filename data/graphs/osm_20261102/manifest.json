@@ -1,0 +1,339 @@
+{
+  "source": "OpenStreetMap official map API 0.6",
+  "endpoint": "https://api.openstreetmap.org/api/0.6/map",
+  "started_at_utc": "2026-11-02T06:45:28.253826+00:00",
+  "boundary_sha256": "dbaa4c9c741ae307315bea0575c57c8f103929c824a62214c34015be25b09783",
+  "filters": {
+    "G-B": "[\"highway\"~\"^(trunk|primary|secondary|tertiary|unclassified|residential|living_street|service)(_link)?$\"][\"area\"!=\"yes\"][\"access\"!~\"private|no\"][\"motor_vehicle\"!=\"no\"]",
+    "G-A": "[\"highway\"][\"area\"!~\"yes\"][\"access\"!~\"private\"][\"highway\"!~\"abandoned|bridleway|bus_guideway|construction|corridor|cycleway|elevator|escalator|footway|no|path|pedestrian|planned|platform|proposed|raceway|razed|rest_area|service|services|steps|track\"][\"motor_vehicle\"!~\"no\"][\"motorcar\"!~\"no\"][\"service\"!~\"alley|driveway|emergency_access|parking|parking_aisle|private\"]"
+  },
+  "osmnx_version": "2.1.1",
+  "tiles": [
+    {
+      "file": "tile_0_0.osm.gz",
+      "url": "https://api.openstreetmap.org/api/0.6/map?bbox=106.680243148%2C10.782717156%2C106.694434698%2C10.797474693",
+      "bbox": [
+        106.680243148,
+        10.782717156,
+        106.694434698,
+        10.797474693
+      ],
+      "started_at_utc": "2026-11-02T06:45:28.254983+00:00",
+      "downloaded_at_utc": "2026-11-02T06:45:32.592135+00:00",
+      "server_date": "Mon, 02 Nov 2026 06:45:31 GMT",
+      "generator": "openstreetmap-cgimap 2.1.0 (1169579 spike-06.openstreetmap.org)",
+      "raw_sha256": "f87a8db082f4db0bde3f1723f59613b40f1a11f1b8c92e69385bdb3462ae5d6f",
+      "gzip_sha256": "8639e8eefb022f1a9b10f2a177087ef532d3594b72f0487a96c93c0039eb583e",
+      "bytes": 3891137
+    },
+    {
+      "file": "tile_0_1.osm.gz",
+      "url": "https://api.openstreetmap.org/api/0.6/map?bbox=106.680243148%2C10.797474493%2C106.694434698%2C10.812232031",
+      "bbox": [
+        106.680243148,
+        10.797474493,
+        106.694434698,
+        10.812232031
+      ],
+      "started_at_utc": "2026-11-02T06:45:32.594162+00:00",
+      "downloaded_at_utc": "2026-11-02T06:45:35.664397+00:00",
+      "server_date": "Mon, 02 Nov 2026 06:45:34 GMT",
+      "generator": "openstreetmap-cgimap 2.1.0 (1075430 spike-06.openstreetmap.org)",
+      "raw_sha256": "dcae8a05780be072e9e7f1ac6316e5c62e0de75480dce7a122f8d3f23695fe3f",
+      "gzip_sha256": "b59193730bfdaaa15c0105672bc1f0dcaa446713efd6e1829a010f976caa0205",
+      "bytes": 3067362
+    },
+    {
+      "file": "tile_0_2.osm.gz",
+      "url": "https://api.openstreetmap.org/api/0.6/map?bbox=106.680243148%2C10.812231831%2C106.694434698%2C10.826989368",
+      "bbox": [
+        106.680243148,
+        10.812231831,
+        106.694434698,
+        10.826989368
+      ],
+      "started_at_utc": "2026-11-02T06:45:35.665976+00:00",
+      "downloaded_at_utc": "2026-11-02T06:45:38.747986+00:00",
+      "server_date": "Mon, 02 Nov 2026 06:45:37 GMT",
+      "generator": "openstreetmap-cgimap 2.1.0 (1083121 spike-06.openstreetmap.org)",
+      "raw_sha256": "f305ceec04ef309e7cbec2c1e38d774271633db0ad1669f7e4eb04d00f02977d",
+      "gzip_sha256": "5052c47034539f8f7c42f26e445613a6f80dc8b4ffcff6b73ef59ee3c438eee9",
+      "bytes": 3714005
+    },
+    {
+      "file": "tile_0_3.osm.gz",
+      "url": "https://api.openstreetmap.org/api/0.6/map?bbox=106.680243148%2C10.826989168%2C106.694434698%2C10.841746706",
+      "bbox": [
+        106.680243148,
+        10.826989168,
+        106.694434698,
+        10.841746706
+      ],
+      "started_at_utc": "2026-11-02T06:45:38.749960+00:00",
+      "downloaded_at_utc": "2026-11-02T06:45:40.980240+00:00",
+      "server_date": "Mon, 02 Nov 2026 06:45:40 GMT",
+      "generator": "openstreetmap-cgimap 2.1.0 (1233091 spike-06.openstreetmap.org)",
+      "raw_sha256": "25bdc8ccf8e6a8c0449f1b229d4211aa2ff0eb0b3328debcd3b69d7eddb38768",
+      "gzip_sha256": "3ea74b9df82c3ea3a65370cb6c9f06c669034a20d1109b04a8f3280541ec46d5",
+      "bytes": 1686157
+    },
+    {
+      "file": "tile_1_0.osm.gz",
+      "url": "https://api.openstreetmap.org/api/0.6/map?bbox=106.694434498%2C10.782717156%2C106.708626049%2C10.797474693",
+      "bbox": [
+        106.694434498,
+        10.782717156,
+        106.708626049,
+        10.797474693
+      ],
+      "started_at_utc": "2026-11-02T06:45:40.981166+00:00",
+      "downloaded_at_utc": "2026-11-02T06:45:44.040393+00:00",
+      "server_date": "Mon, 02 Nov 2026 06:45:42 GMT",
+      "generator": "openstreetmap-cgimap 2.1.0 (1105183 spike-06.openstreetmap.org)",
+      "raw_sha256": "a46e16d7437433a450f2018bbfb9a3412402cc2d3b8e3fd8a03f231c95c9cb9b",
+      "gzip_sha256": "80574c57f94c424acde64f39f72a138ff6c9d9f01adf42a34f97b49921fc5d30",
+      "bytes": 4204995
+    },
+    {
+      "file": "tile_1_1.osm.gz",
+      "url": "https://api.openstreetmap.org/api/0.6/map?bbox=106.694434498%2C10.797474493%2C106.708626049%2C10.812232031",
+      "bbox": [
+        106.694434498,
+        10.797474493,
+        106.708626049,
+        10.812232031
+      ],
+      "started_at_utc": "2026-11-02T06:45:44.042396+00:00",
+      "downloaded_at_utc": "2026-11-02T06:45:47.983527+00:00",
+      "server_date": "Mon, 02 Nov 2026 06:45:45 GMT",
+      "generator": "openstreetmap-cgimap 2.1.0 (1266923 spike-06.openstreetmap.org)",
+      "raw_sha256": "1d31fefde3e693caff57271b71452cf192bf4212c81850615c2d71e89bc71a64",
+      "gzip_sha256": "7aa10cd5c48aeb2e281f16de2706880f0f889ec737d08bd6865787ea6b595b76",
+      "bytes": 2674784
+    },
+    {
+      "file": "tile_1_2.osm.gz",
+      "url": "https://api.openstreetmap.org/api/0.6/map?bbox=106.694434498%2C10.812231831%2C106.708626049%2C10.826989368",
+      "bbox": [
+        106.694434498,
+        10.812231831,
+        106.708626049,
+        10.826989368
+      ],
+      "started_at_utc": "2026-11-02T06:45:47.984808+00:00",
+      "downloaded_at_utc": "2026-11-02T06:45:50.478068+00:00",
+      "server_date": "Mon, 02 Nov 2026 06:45:49 GMT",
+      "generator": "openstreetmap-cgimap 2.1.0 (1233091 spike-06.openstreetmap.org)",
+      "raw_sha256": "5eb57a360f08761149f26faa244b706c0828c03ff2a84456db367a29e1fdbdcd",
+      "gzip_sha256": "4becc9733e048a46bbeebd021824f763cc9e311b3771c331aa43c094ea9e3336",
+      "bytes": 3120448
+    },
+    {
+      "file": "tile_1_3.osm.gz",
+      "url": "https://api.openstreetmap.org/api/0.6/map?bbox=106.694434498%2C10.826989168%2C106.708626049%2C10.841746706",
+      "bbox": [
+        106.694434498,
+        10.826989168,
+        106.708626049,
+        10.841746706
+      ],
+      "started_at_utc": "2026-11-02T06:45:50.479726+00:00",
+      "downloaded_at_utc": "2026-11-02T06:45:53.264373+00:00",
+      "server_date": "Mon, 02 Nov 2026 06:45:51 GMT",
+      "generator": "openstreetmap-cgimap 2.1.0 (1266923 spike-06.openstreetmap.org)",
+      "raw_sha256": "d5667369ce3812303f6bc2e0f1a8ea5c31028c4cc8600005d32af93eaacb3c3b",
+      "gzip_sha256": "e4f67c67f652fc8cd5e912f125f1a6aba73e08721d046536635d5e74be274715",
+      "bytes": 1590589
+    },
+    {
+      "file": "tile_2_0.osm.gz",
+      "url": "https://api.openstreetmap.org/api/0.6/map?bbox=106.708625849%2C10.782717156%2C106.722817399%2C10.797474693",
+      "bbox": [
+        106.708625849,
+        10.782717156,
+        106.722817399,
+        10.797474693
+      ],
+      "started_at_utc": "2026-11-02T06:45:53.265322+00:00",
+      "downloaded_at_utc": "2026-11-02T06:46:04.517949+00:00",
+      "server_date": "Mon, 02 Nov 2026 06:45:55 GMT",
+      "generator": "openstreetmap-cgimap 2.1.0 (1266945 spike-06.openstreetmap.org)",
+      "raw_sha256": "0bbd48392c7fbce614aff9f8269e7194f04639be2191ad6fbc9c5bd92b009e77",
+      "gzip_sha256": "7acb672afce4b9ff2cb2c0f5aaaa6acf25a171f7eda29538e8a7661d4c8efcab",
+      "bytes": 3813344
+    },
+    {
+      "file": "tile_2_1.osm.gz",
+      "url": "https://api.openstreetmap.org/api/0.6/map?bbox=106.708625849%2C10.797474493%2C106.722817399%2C10.812232031",
+      "bbox": [
+        106.708625849,
+        10.797474493,
+        106.722817399,
+        10.812232031
+      ],
+      "started_at_utc": "2026-11-02T06:46:04.519684+00:00",
+      "downloaded_at_utc": "2026-11-02T06:46:07.204417+00:00",
+      "server_date": "Mon, 02 Nov 2026 06:46:05 GMT",
+      "generator": "openstreetmap-cgimap 2.1.0 (1266917 spike-06.openstreetmap.org)",
+      "raw_sha256": "dcd18a3351663e965d734d89fe6df0ba8cda4360907e9251ad1917adb072dcf1",
+      "gzip_sha256": "aa1c267b3eb98e4ca8f2afa9dafec2116a8a1cad5d574ec7b9e1b152c028f99c",
+      "bytes": 3893796
+    },
+    {
+      "file": "tile_2_2.osm.gz",
+      "url": "https://api.openstreetmap.org/api/0.6/map?bbox=106.708625849%2C10.812231831%2C106.722817399%2C10.826989368",
+      "bbox": [
+        106.708625849,
+        10.812231831,
+        106.722817399,
+        10.826989368
+      ],
+      "started_at_utc": "2026-11-02T06:46:07.206589+00:00",
+      "downloaded_at_utc": "2026-11-02T06:46:10.253667+00:00",
+      "server_date": "Mon, 02 Nov 2026 06:46:08 GMT",
+      "generator": "openstreetmap-cgimap 2.1.0 (1075430 spike-06.openstreetmap.org)",
+      "raw_sha256": "eb56b532e02303d435a6b71584c98efdbf30a7fa5c32fffac5b4691ab29f5984",
+      "gzip_sha256": "0894910ad199ed8b48fa809310130930e403d9e57fa36602ed0db4ed91326fbd",
+      "bytes": 5938945
+    },
+    {
+      "file": "tile_2_3.osm.gz",
+      "url": "https://api.openstreetmap.org/api/0.6/map?bbox=106.708625849%2C10.826989168%2C106.722817399%2C10.841746706",
+      "bbox": [
+        106.708625849,
+        10.826989168,
+        106.722817399,
+        10.841746706
+      ],
+      "started_at_utc": "2026-11-02T06:46:10.256451+00:00",
+      "downloaded_at_utc": "2026-11-02T06:46:15.705907+00:00",
+      "server_date": "Mon, 02 Nov 2026 06:46:13 GMT",
+      "generator": "openstreetmap-cgimap 2.1.0 (1169579 spike-06.openstreetmap.org)",
+      "raw_sha256": "993f6b4ae9b9534a3f68a1a968a5e0bd352c90dd5633ff2f7cc8715089617023",
+      "gzip_sha256": "62d889e3c5d44d184aa8222821d303e7633baa23f7089f3ce19b5cd0b76fd392",
+      "bytes": 8939270
+    },
+    {
+      "file": "tile_3_0.osm.gz",
+      "url": "https://api.openstreetmap.org/api/0.6/map?bbox=106.722817199%2C10.782717156%2C106.737008750%2C10.797474693",
+      "bbox": [
+        106.722817199,
+        10.782717156,
+        106.73700875,
+        10.797474693
+      ],
+      "started_at_utc": "2026-11-02T06:46:15.709868+00:00",
+      "downloaded_at_utc": "2026-11-02T06:46:17.877704+00:00",
+      "server_date": "Mon, 02 Nov 2026 06:46:17 GMT",
+      "generator": "openstreetmap-cgimap 2.1.0 (1071640 spike-06.openstreetmap.org)",
+      "raw_sha256": "f0ca695aea9ec4e530a61441f7a14ddd1e25b510523ac4feb01e29e7408acbac",
+      "gzip_sha256": "f409f5809631321bd2a31f05f568e57df9bbd00e017e0463d60b5dfde72af839",
+      "bytes": 3284857
+    },
+    {
+      "file": "tile_3_1.osm.gz",
+      "url": "https://api.openstreetmap.org/api/0.6/map?bbox=106.722817199%2C10.797474493%2C106.737008750%2C10.812232031",
+      "bbox": [
+        106.722817199,
+        10.797474493,
+        106.73700875,
+        10.812232031
+      ],
+      "started_at_utc": "2026-11-02T06:46:17.879410+00:00",
+      "downloaded_at_utc": "2026-11-02T06:46:21.227929+00:00",
+      "server_date": "Mon, 02 Nov 2026 06:46:20 GMT",
+      "generator": "openstreetmap-cgimap 2.1.0 (1092895 spike-06.openstreetmap.org)",
+      "raw_sha256": "8e01b5448b90f83e6f7bc4714fee102145b6b74bbc4dea4bdb08ed8cbf4d1795",
+      "gzip_sha256": "16022b25cc1d096d5914525f7dcde140cad29e8b58c3610f286f031f108ca21f",
+      "bytes": 2994709
+    },
+    {
+      "file": "tile_3_2.osm.gz",
+      "url": "https://api.openstreetmap.org/api/0.6/map?bbox=106.722817199%2C10.812231831%2C106.737008750%2C10.826989368",
+      "bbox": [
+        106.722817199,
+        10.812231831,
+        106.73700875,
+        10.826989368
+      ],
+      "started_at_utc": "2026-11-02T06:46:21.229684+00:00",
+      "downloaded_at_utc": "2026-11-02T06:46:23.464394+00:00",
+      "server_date": "Mon, 02 Nov 2026 06:46:22 GMT",
+      "generator": "openstreetmap-cgimap 2.1.0 (1233104 spike-06.openstreetmap.org)",
+      "raw_sha256": "e2d743750ca9958cedd2287676d87c57087e6738d48dea03d645d854ff134d8d",
+      "gzip_sha256": "f4db6688eafaf433f10c37c1efb42ee083ff8c579224753ad71cbca8152963e9",
+      "bytes": 2559300
+    },
+    {
+      "file": "tile_3_3.osm.gz",
+      "url": "https://api.openstreetmap.org/api/0.6/map?bbox=106.722817199%2C10.826989168%2C106.737008750%2C10.841746706",
+      "bbox": [
+        106.722817199,
+        10.826989168,
+        106.73700875,
+        10.841746706
+      ],
+      "started_at_utc": "2026-11-02T06:46:23.466063+00:00",
+      "downloaded_at_utc": "2026-11-02T06:46:28.015698+00:00",
+      "server_date": "Mon, 02 Nov 2026 06:46:26 GMT",
+      "generator": "openstreetmap-cgimap 2.1.0 (1123948 spike-06.openstreetmap.org)",
+      "raw_sha256": "f9596ca5fde8ea41f3358cfd5bf2ebeb015e751c06b2e0ce4f6f890716da1fba",
+      "gzip_sha256": "0a26e238c889853e4061ccf7767ab79d5492dc9dcd176407b34f4140bff71ad0",
+      "bytes": 11236229
+    },
+    {
+      "file": "tile_4_1.osm.gz",
+      "url": "https://api.openstreetmap.org/api/0.6/map?bbox=106.737008550%2C10.797474493%2C106.751200100%2C10.812232031",
+      "bbox": [
+        106.73700855,
+        10.797474493,
+        106.7512001,
+        10.812232031
+      ],
+      "started_at_utc": "2026-11-02T06:46:28.020466+00:00",
+      "downloaded_at_utc": "2026-11-02T06:46:30.597314+00:00",
+      "server_date": "Mon, 02 Nov 2026 06:46:29 GMT",
+      "generator": "openstreetmap-cgimap 2.1.0 (1097023 spike-06.openstreetmap.org)",
+      "raw_sha256": "09264115d327a74f185bc468f2ac6521488153e7c506f89c40065a9e799a010d",
+      "gzip_sha256": "b9b609044b2e1435e180419995730699e35d9353630c1556042e3008a29c328c",
+      "bytes": 2523100
+    },
+    {
+      "file": "tile_4_2.osm.gz",
+      "url": "https://api.openstreetmap.org/api/0.6/map?bbox=106.737008550%2C10.812231831%2C106.751200100%2C10.826989368",
+      "bbox": [
+        106.73700855,
+        10.812231831,
+        106.7512001,
+        10.826989368
+      ],
+      "started_at_utc": "2026-11-02T06:46:30.598665+00:00",
+      "downloaded_at_utc": "2026-11-02T06:46:31.977568+00:00",
+      "server_date": "Mon, 02 Nov 2026 06:46:31 GMT",
+      "generator": "openstreetmap-cgimap 2.1.0 (1233104 spike-06.openstreetmap.org)",
+      "raw_sha256": "ec4382b78747dcca1d340b1e168a3ce9b635539d6cca273364ed5fb59b548291",
+      "gzip_sha256": "95e928693b96bd06f2b48629c62d2b7469171fa41786444211c30c60de4b136e",
+      "bytes": 570216
+    },
+    {
+      "file": "tile_4_3.osm.gz",
+      "url": "https://api.openstreetmap.org/api/0.6/map?bbox=106.737008550%2C10.826989168%2C106.751200100%2C10.841746706",
+      "bbox": [
+        106.73700855,
+        10.826989168,
+        106.7512001,
+        10.841746706
+      ],
+      "started_at_utc": "2026-11-02T06:46:31.978435+00:00",
+      "downloaded_at_utc": "2026-11-02T06:46:36.016733+00:00",
+      "server_date": "Mon, 02 Nov 2026 06:46:35 GMT",
+      "generator": "openstreetmap-cgimap 2.1.0 (1233091 spike-06.openstreetmap.org)",
+      "raw_sha256": "b8f3bb5cfe00dd92b3f26299c207688fd5b3faf8b3381a12ac5e3a6e42b75a34",
+      "gzip_sha256": "28c3307757b0d588817c17e6a209d94450bab5b4485a26ad6243b26219543db0",
+      "bytes": 1447891
+    }
+  ],
+  "complete": true,
+  "attribution": "\u00a9 OpenStreetMap contributors, ODbL 1.0",
+  "finished_at_utc": "2026-11-02T06:46:36.019214+00:00"
+}

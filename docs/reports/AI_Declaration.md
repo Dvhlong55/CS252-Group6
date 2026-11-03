@@ -34,3 +34,28 @@ We have read, understood and verified all AI-assisted content in this submission
 | Trần Đức Toàn | 25125091 | 4.1 Traffic Signal Delay Modeling | |
 | Nguyễn Thái Bảo | 25125051 | 4.2 Graph Architecture & Routing Engine | |
 | Lê Quang Nguyên Phúc | 25125070 | 4.3 Multi-Source Data & Dynamic Override | |
+
+---
+
+## M2/M8 implementation — 1 November 2026
+
+This entry concerns the new `feat/osm-routing` implementation, not the earlier W4
+report review statements above. Tool: OpenAI Codex. Prompt: the user's SmartRoute
+M2/M8 specification (graph acquisition, deterministic search, tests, benchmark,
+report, defense notes and delivery). AI assisted implementation, acceptance-test
+design, documentation, synthetic benchmark design and review. The LLM is not part
+of runtime route calculation or hazard-cost computation.
+
+Verification executed by the agent: red-before-green acceptance tests, NetworkX
+oracle properties, exact formula/boundary tests, offline real-OSM fixture checks,
+independent route verification, golden regression, seeded hazard sweeps, Ruff,
+mypy, measured performance/RSS and reproducible simulated benchmark evidence.
+Evidence and conventional commit history are in `docs/routing/PROGRESS.md` and
+`docs/routing/evidence/`. Synthetic results are explicitly labelled and are not
+represented as real road-trip measurements. Automated checks are not evidence of
+human comprehension or peer approval.
+
+**Human review pending:** Nguyễn Thái Bảo must read the implementation, reproduce
+its checks, and confirm that he can explain it before presenting it as reviewed
+coursework. The agent cannot truthfully sign this attestation on his behalf.
+The Vietnamese defense notes are preparation material, not a completed review.

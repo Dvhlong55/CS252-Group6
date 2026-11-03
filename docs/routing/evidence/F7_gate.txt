@@ -1,0 +1,161 @@
+$ ruff check src/smartroute/routing tests/routing benchmarks/routing
+All checks passed!
+EXIT=0
+
+$ ruff format --check src/smartroute/routing tests/routing benchmarks/routing
+47 files already formatted
+EXIT=0
+
+$ mypy src/smartroute/routing
+Success: no issues found in 15 source files
+EXIT=0
+
+$ pytest -m not network --cov=smartroute.routing --cov-report=term-missing --cov-report=json:/tmp/smartroute-strict-coverage.json --cov-fail-under=92 -q
+........................................................................ [ 66%]
+....................................                                     [100%]
+================================ tests coverage ================================
+______________ coverage: platform darwin, python 3.11.17-final-0 _______________
+
+Name                                      Stmts   Miss  Cover   Missing
+-----------------------------------------------------------------------
+src/smartroute/routing/__init__.py            3      0   100%
+src/smartroute/routing/adapters.py           31      2    94%   40, 54
+src/smartroute/routing/alternatives.py       50      2    96%   88, 94
+src/smartroute/routing/api.py                98      1    99%   39
+src/smartroute/routing/boundary.py           30      0   100%
+src/smartroute/routing/cli.py                53      9    83%   44, 63-75, 105, 111
+src/smartroute/routing/config.py             11      1    91%   15
+src/smartroute/routing/costs.py              80      2    98%   124, 156
+src/smartroute/routing/graph_builder.py     198     34    83%   121, 167, 201, 221, 292-325, 330-355, 359
+src/smartroute/routing/optimized.py          22      0   100%
+src/smartroute/routing/search.py            102      3    97%   87, 159, 163
+src/smartroute/routing/stubs.py              35      0   100%
+src/smartroute/routing/temporal.py           62      1    98%   85
+src/smartroute/routing/types.py              90      0   100%
+src/smartroute/routing/verify.py             74      3    96%   52, 55, 68
+-----------------------------------------------------------------------
+TOTAL                                       939     58    94%
+Coverage JSON written to file /tmp/smartroute-strict-coverage.json
+Required test coverage of 92% reached. Total coverage: 93.82%
+108 passed, 1 deselected in 37.98s
+EXIT=0
+
+$ pytest -m perf -q
+..                                                                       [100%]
+2 passed, 107 deselected in 21.95s
+EXIT=0
+
+$ /private/tmp/smartroute-strict/bin/python -m smartroute.routing.cli --from 10.8016,106.7110 --to 10.7950,106.7218 --vehicle SCOOTER_AUTO --model V3
+status | model | distance_m | ETA_s | drive_s | signal_s | hazard_s | latency_ms
+OK | V3[reference,snapshot] | 2109.3 | 506.97 | 385.47 | 121.50 | 0.00 | 970.33
+121.5 s expected waiting at 3 signalised junctions.
+Optimal for the departure snapshot; in-transit conditions may change.
+Alternative 1: ETA 600.9s, ΔETA +93.9s, Δdistance +641.9m
+Alternative 2: ETA 618.4s, ΔETA +111.5s, Δdistance +863.7m
+EXIT=0
+
+$ /private/tmp/smartroute-strict/bin/python benchmarks/routing/run_benchmarks.py --seed 42
+S1: simulated 50 OD x 2 vehicles x 3 models
+S2: simulated 50 OD x 2 vehicles x 3 models
+S3: simulated 50 OD x 2 vehicles x 3 models
+Route verification failed: Live arrival-time hazard forbids edge
+Route verification failed: Live arrival-time hazard forbids edge
+Route verification failed: Live arrival-time hazard forbids edge
+Route verification failed: Live arrival-time hazard forbids edge
+Route verification failed: Live arrival-time hazard forbids edge
+Route verification failed: Live arrival-time hazard forbids edge
+Route verification failed: Live arrival-time hazard forbids edge
+Route verification failed: Live arrival-time hazard forbids edge
+Route verification failed: Live arrival-time hazard forbids edge
+Route verification failed: Live arrival-time hazard forbids edge
+Route verification failed: Live arrival-time hazard forbids edge
+Route verification failed: Live arrival-time hazard forbids edge
+Route verification failed: Live arrival-time hazard forbids edge
+Route verification failed: Live arrival-time hazard forbids edge
+Route verification failed: Live arrival-time hazard forbids edge
+Route verification failed: Live arrival-time hazard forbids edge
+Route verification failed: Live arrival-time hazard forbids edge
+Route verification failed: Live arrival-time hazard forbids edge
+Route verification failed: Live arrival-time hazard forbids edge
+Route verification failed: Live arrival-time hazard forbids edge
+Route verification failed: Live arrival-time hazard forbids edge
+Route verification failed: Live arrival-time hazard forbids edge
+Route verification failed: Live arrival-time hazard forbids edge
+Route verification failed: Live arrival-time hazard forbids edge
+Route verification failed: Live arrival-time hazard forbids edge
+Route verification failed: Live arrival-time hazard forbids edge
+Route verification failed: Live arrival-time hazard forbids edge
+Route verification failed: Live arrival-time hazard forbids edge
+Route verification failed: Live arrival-time hazard forbids edge
+Route verification failed: Live arrival-time hazard forbids edge
+Route verification failed: Live arrival-time hazard forbids edge
+Route verification failed: Live arrival-time hazard forbids edge
+Route verification failed: Live arrival-time hazard forbids edge
+Route verification failed: Live arrival-time hazard forbids edge
+Route verification failed: Live arrival-time hazard forbids edge
+Route verification failed: Live arrival-time hazard forbids edge
+Route verification failed: Live arrival-time hazard forbids edge
+Route verification failed: Live arrival-time hazard forbids edge
+Route verification failed: Live arrival-time hazard forbids edge
+Route verification failed: Live arrival-time hazard forbids edge
+Route verification failed: Live arrival-time hazard forbids edge
+Route verification failed: Live arrival-time hazard forbids edge
+Route verification failed: Live arrival-time hazard forbids edge
+Route verification failed: Live arrival-time hazard forbids edge
+Route verification failed: Live arrival-time hazard forbids edge
+Route verification failed: Live arrival-time hazard forbids edge
+Route verification failed: Live arrival-time hazard forbids edge
+Route verification failed: Live arrival-time hazard forbids edge
+Route verification failed: Live arrival-time hazard forbids edge
+Route verification failed: Live arrival-time hazard forbids edge
+I1 NetworkX static complete
+I2 Dijkstra complete
+I3 A* complete
+I4 A* compiled complete
+Complete in 57.60 seconds. See /Users/bao/Documents/ChatGPT/CS252/CS252-Group6/docs/routing/evidence/BENCHMARKS.md
+EXIT=0
+
+$ git diff --stat main...HEAD -- . :!src/smartroute/routing :!tests/routing :!benchmarks/routing :!docs/routing :!data/graphs
+ .gitignore                                         |     11 +
+ docs/logbooks/W4_logbook.md                        |     61 +
+ docs/reports/AI_Declaration.md                     |     61 +
+ docs/reports/Appendix/appendix.tex                 |      1 +
+ docs/reports/Contents/0. Frontpage.tex             |     67 +
+ docs/reports/Contents/1. well_defined_problem.tex  |     24 +
+ docs/reports/Contents/2. input_output_metrics.tex  |    134 +
+ .../reports/Contents/3. initial_ct_formulation.tex |    136 +
+ docs/reports/Contents/4. planning_solution.tex     |     12 +
+ docs/reports/Contents/ct-iteration-section.tex     |     40 +
+ docs/reports/Contents/graph-routing-section.tex    |    240 +
+ .../Contents/multi-source-override-section.tex     |    171 +
+ .../Contents/traffic-signal-delay-section.tex      |     59 +
+ docs/reports/Figures/0. General/VNU.png            |    Bin 0 -> 622647 bytes
+ docs/reports/Figures/0. General/VNU_gray.png       |    Bin 0 -> 53285 bytes
+ docs/reports/Figures/0. General/fit.png            |    Bin 0 -> 121665 bytes
+ docs/reports/Figures/0. General/fit@hcmus.png      |    Bin 0 -> 145100 bytes
+ docs/reports/Figures/0. General/fixed.jpeg         |    Bin 0 -> 108255 bytes
+ docs/reports/Figures/0. General/folder.png         |    Bin 0 -> 114603 bytes
+ docs/reports/Figures/0. General/hcmus.png          |    Bin 0 -> 113442 bytes
+ docs/reports/Figures/0. General/hcmus_gray.png     |    Bin 0 -> 131059 bytes
+ docs/reports/Figures/0. General/tree_folder.png    |    Bin 0 -> 90519 bytes
+ docs/reports/General/Preamble.tex                  |     58 +
+ docs/reports/General/Settings.tex                  |    169 +
+ docs/reports/LICENSE                               |     21 +
+ docs/reports/README.md                             |     43 +
+ docs/reports/asset/frontpage.png                   |    Bin 0 -> 1061183 bytes
+ docs/reports/main.pdf                              |    Bin 0 -> 645692 bytes
+ docs/reports/main.tex                              |     33 +
+ docs/reports/ref/References.bib                    |    216 +
+ docs/reports/ref/References.tex                    |      4 +
+ presentation/CS252_GROUP_06.pdf                    | 102995 ++++++++++++++++++
+ pyproject.toml                                     |     36 +
+ requirements.txt                                   |     14 +
+ src/smartroute/__init__.py                         |      1 +
+ 35 files changed, 104607 insertions(+)
+EXIT=0
+
+search.py: 97.0588% (required >=95%)
+costs.py: 97.5000% (required >=95%)
+verify.py: 95.9459% (required >=95%)
+Actual run scope outside allowed paths: []
+PASS; elapsed_s=125.48

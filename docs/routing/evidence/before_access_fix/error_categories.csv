@@ -1,0 +1,5 @@
+model,category,count
+V1,hazard_or_closure,10
+V2,hazard_or_closure,10
+V3,hazard_or_closure,1
+V3,speed_signal_model_error,9

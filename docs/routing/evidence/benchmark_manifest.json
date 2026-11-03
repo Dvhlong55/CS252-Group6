@@ -1,0 +1,8 @@
+{
+  "seed": 42,
+  "scenario_pairs": 50,
+  "wall_s": 79.53118241599441,
+  "simulation": true,
+  "graph_sha256": "65efafd1f3c4181929175d3e50c640597ef274d85906b5a968c036f6126f4e7a",
+  "truth_params_sha256": "321fbdeae776adb7ac6fa93bf14e1b0a28a0d8012c4b568b0e1b4fd3dee67044"
+}

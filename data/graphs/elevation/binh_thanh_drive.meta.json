@@ -1,0 +1,82 @@
+{
+  "role": "district",
+  "area_method": "gadm",
+  "source": "https://geodata.ucdavis.edu/gadm/gadm4.1/json/gadm41_VNM_2.json.zip",
+  "buffer_m": 400,
+  "attempts": [
+    "Quận Bình Thạnh, Thành phố Hồ Chí Minh, Việt Nam: ConnectionError: HTTPSConnectionPool(host='nominatim.openstreetmap.org', port=443): Max retries exceeded with url: /search?format=json&polygon_geojson=1&dedupe=0&limit=50&q=Qu%E1%BA%ADn+B%C3%ACnh+Th%E1%BA%A1nh%2C+Th%C3%A0nh+ph%E1%BB%91+H%E1%BB%93+Ch%C3%AD+Minh%2C+Vi%E1%BB%87t+Nam (Caused by NameResolutionError(\"HTTPSConnection(host='nominatim.openstreetmap.org', port=443): Failed to resolve 'nominatim.openstreetmap.org' ([Errno 8] nodename nor servname provided, or not known)\"))",
+    "Binh Thanh District, Ho Chi Minh City, Vietnam: ConnectionError: HTTPSConnectionPool(host='nominatim.openstreetmap.org', port=443): Max retries exceeded with url: /search?format=json&polygon_geojson=1&dedupe=0&limit=50&q=Binh+Thanh+District%2C+Ho+Chi+Minh+City%2C+Vietnam (Caused by NameResolutionError(\"HTTPSConnection(host='nominatim.openstreetmap.org', port=443): Failed to resolve 'nominatim.openstreetmap.org' ([Errno 8] nodename nor servname provided, or not known)\"))",
+    "https://overpass-api.de/api/interpreter: HTTPError: 406 Client Error: Not Acceptable for url: https://overpass-api.de/api/interpreter?data=%5Bout%3Ajson%5D%5Bdate%3A%222024-01-01T00%3A00%3A00Z%22%5D%5Btimeout%3A30%5D%3Brelation%5B%22boundary%22%3D%22administrative%22%5D%5B%22admin_level%22%3D%226%22%5D%5B%22name%22~%22B%C3%ACnh+Th%E1%BA%A1nh%22%5D%3Bout+geom%3B",
+    "https://overpass.kumi.systems/api/interpreter: HTTPError: 429 Client Error: Too Many Requests for url: https://overpass.kumi.systems/api/interpreter?data=%5Bout%3Ajson%5D%5Bdate%3A%222024-01-01T00%3A00%3A00Z%22%5D%5Btimeout%3A30%5D%3Brelation%5B%22boundary%22%3D%22administrative%22%5D%5B%22admin_level%22%3D%226%22%5D%5B%22name%22~%22B%C3%ACnh+Th%E1%BA%A1nh%22%5D%3Bout+geom%3B"
+  ],
+  "area_km2": 20.697406111124653,
+  "centroid": [
+    10.811834707922861,
+    106.71598939838942
+  ],
+  "centroid_distance_m": 685.2447755103002,
+  "query_bounds": [
+    106.6802432480161,
+    10.78271725567959,
+    106.7512,
+    10.841746605704337
+  ],
+  "network_source": "fresh official OSM map API responses; offline deterministic replay",
+  "network_source_sha256": "22768ad7174c2eaf19a801903f14551a6586288727e7f8f1687cd811aacbb73d",
+  "track": "G-A",
+  "maxspeed_missing_edges": 6506,
+  "built_at_utc": "2026-11-03T08:50:08.200590+00:00",
+  "osmnx_version": "2.1.1",
+  "nodes": 3160,
+  "edges": 6979,
+  "bbox": [
+    106.6804112,
+    10.7842773,
+    106.7501274,
+    10.8376348
+  ],
+  "sha256": "71b3451c63b1792f466fdf9a5b45de955b5844f00a59b0db6b7e66270e7cbc71",
+  "attribution": "© OpenStreetMap contributors, ODbL 1.0",
+  "schema_version": 1,
+  "provenance_manifest": "data/graphs/osm_20261102/manifest.json",
+  "provenance_sha256": "1e271d83fbe74669e20c257f37184b3118fc5050e848df39a60f92d2de0c7560",
+  "download_started_at_utc": "2026-11-02T06:45:28.253826+00:00",
+  "download_finished_at_utc": "2026-11-02T06:46:36.019214+00:00",
+  "eligibility_filter": "[\"highway\"][\"area\"!~\"yes\"][\"access\"!~\"private\"][\"highway\"!~\"abandoned|bridleway|bus_guideway|construction|corridor|cycleway|elevator|escalator|footway|no|path|pedestrian|planned|platform|proposed|raceway|razed|rest_area|service|services|steps|track\"][\"motor_vehicle\"!~\"no\"][\"motorcar\"!~\"no\"][\"service\"!~\"alley|driveway|emergency_access|parking|parking_aisle|private\"]",
+  "road_coverage": {
+    "track": "G-A",
+    "nodes": 3160,
+    "edges": 6979,
+    "thanh_da_nodes": 147,
+    "far_east_nodes": 71,
+    "eligible_ways_in_district": 2189,
+    "covered_length_m": 255249.71654704324,
+    "eligible_length_m": 266726.60410636134,
+    "missing_length_m": 11476.8875593181,
+    "coverage_pct": 95.69713430058087,
+    "metric_crs": "EPSG:32648",
+    "geometric_tolerance_m": 0.05
+  },
+  "road_coverage_evidence": "docs/routing/evidence/road_length_coverage.csv",
+  "base_graph_sha256": "9246b9d56f9d2bc2ae63cd5f180514f39c2985a8a8bafaee8e603157a0cf09cf",
+  "elevation": {
+    "dataset": "FABDEM V1-2",
+    "dem_sha256": "d1d4357e341ddf699bb3f9f5cd7c76c5e454b7fad0d31baa3cbf933de2fd1e2e",
+    "vertical_datum": "EGM2008",
+    "vertical_units": "m",
+    "method": "minimum of all FABDEM cells touched by the edge centerline",
+    "resolution_arcsec": 1,
+    "gauge_datum_conversion": "not_applied; Hon Dau offset requires validation",
+    "local_vertical_accuracy_m": null,
+    "limitations": "Terrain estimate only; no road survey, basin connectivity or flood certification",
+    "status_counts": {
+      "estimated": 6893,
+      "unavailable": 86
+    },
+    "reason_counts": {
+      "terrain_estimate": 6893,
+      "structure_requires_survey": 86
+    }
+  },
+  "elevation_license": "CC BY-NC-SA 4.0 (FABDEM-derived attributes); ODbL 1.0 (OSM graph)"
+}

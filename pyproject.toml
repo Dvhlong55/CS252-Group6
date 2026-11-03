@@ -32,5 +32,5 @@ files = ["src/smartroute/routing"]
 disallow_untyped_defs = true
 check_untyped_defs = true
 [[tool.mypy.overrides]]
-module = ["osmnx.*", "shapely.*", "sklearn.*"]
+module = ["osmnx.*", "shapely.*", "sklearn.*", "rasterio.*"]
 ignore_missing_imports = true

@@ -4,6 +4,7 @@ from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
+from urllib.parse import parse_qs, urlsplit
 
 from pyproj import Transformer
 
@@ -31,8 +32,35 @@ class AreaTests(unittest.TestCase):
         self.mapping = build_area_mapping(self.config, self.roads)
         self.rain = ROOT / "tests/fixtures/area_rain.json"
         self.tide = ROOT / "tests/fixtures/area_phu_an_observed.csv"
+        self.weather = read_json(self.rain)
+        self.zone_by_point = {
+            (z["representative_lat"], z["representative_lon"]): z["zone_id"]
+            for z in self.mapping["zones"]
+        }
         self.inputs = prepare_area_inputs(self.mapping, self.config, at=AT,
-                                          rain_fixture=self.rain, phu_an_csv=self.tide)
+                                          fetcher=self.fetch_rain, request_pause_s=0, phu_an_csv=self.tide)
+
+    def fetch_rain(self, url, on_attempt):
+        # The test transport returns fixture responses; the production loader only uses Open-Meteo.
+        request = urlsplit(url)
+        self.assertEqual(request.netloc, "archive-api.open-meteo.com")
+        self.assertEqual(request.path, "/v1/archive")
+        query = parse_qs(request.query)
+        self.assertEqual(query["models"], ["ecmwf_ifs"])
+        point = (float(query["latitude"][0]), float(query["longitude"][0]))
+        zone = self.zone_by_point[point]
+        key = self.weather["zone_sources"].get(zone, self.weather["default_source"])
+        on_attempt()
+        raw = deepcopy(self.weather["sources"][key])
+        raw["hourly"]["precipitation"] = [v + 1 for v in raw["hourly"]["rain"]]
+        return raw
+
+    def test_synthetic_rain_source_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "requires Open-Meteo"):
+            prepare_area_inputs(self.mapping, self.config, at=AT, rain_source="fixture",
+                                phu_an_csv=self.tide, fetcher=self.fetch_rain)
+        with self.assertRaisesRegex(ValueError, "requires Open-Meteo"):
+            self.result({**self.inputs, "rain_source": "fixture"})
 
     def point(self, x, y):
         ox, oy = self.config["grid_origin_m"]
@@ -104,9 +132,9 @@ class AreaTests(unittest.TestCase):
                          rainfall_mm=self.inputs["rain_sources"][p["rain_source_key"]]["rainfall_mm"])
             self.assertEqual(p["h_water_m"], expected.h_water_m)
         by_id = {row["edge_id"]: row for row in result["edge_depths"]}
-        self.assertAlmostEqual(by_id["demo-a"]["h_water_m"], .32)
-        self.assertAlmostEqual(by_id["demo-e"]["h_water_m"], .34)
-        self.assertAlmostEqual(by_id["demo-d"]["h_water_m"], .02)
+        self.assertAlmostEqual(by_id["demo-a"]["h_water_m"], .321)
+        self.assertAlmostEqual(by_id["demo-e"]["h_water_m"], .341)
+        self.assertAlmostEqual(by_id["demo-d"]["h_water_m"], .021)
         self.assertIsNone(by_id["demo-missing"]["h_water_m"])
         self.assertEqual(result["metrics"]["edge_count_returned"], 10)
         self.assertLess(result["metrics"]["formula_evaluation_count"], result["metrics"]["piece_count"])
@@ -128,7 +156,7 @@ class AreaTests(unittest.TestCase):
         result = self.result(inputs)
         edge = next(e for e in result["edge_depths"] if e["edge_id"] == "demo-e")
         self.assertIsNone(edge["h_water_m"])
-        self.assertAlmostEqual(edge["known_max_depth_m"], .32)
+        self.assertAlmostEqual(edge["known_max_depth_m"], .321)
         self.assertGreater(edge["known_length_fraction"], 0)
         self.assertLess(edge["known_length_fraction"], 1)
         self.assertIn("MISSING_RAIN", edge["reason_codes"])
@@ -150,7 +178,7 @@ class AreaTests(unittest.TestCase):
         config["edge_overrides"]["demo-b"] = {"drainage_capacity_mm_h": 5, "assumed_elevation_m": 1.4}
         result = self.result(config=config, elevation_mode="assumed")
         p = next(f["properties"] for f in result["edge_pieces"]["features"] if f["properties"]["parent_edge_id"] == "demo-b")
-        self.assertAlmostEqual(p["h_water_m"], .115)
+        self.assertAlmostEqual(p["h_water_m"], .116)
         self.assertEqual(p["parameter_provenance"]["drainage_capacity_mm_h"], "edge:demo-b")
         missing = next(e for e in result["edge_depths"] if e["edge_id"] == "demo-missing")
         self.assertIsNotNone(missing["h_water_m"])
@@ -175,11 +203,11 @@ class AreaTests(unittest.TestCase):
         for kwargs in ({"mode": "forecast", "at": AT}, {"at": "2999-01-01T00:00:00+00:00"},
                        {"at": "2026-02-21T00:00:00"}):
             with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):
-                prepare_area_inputs(self.mapping, self.config, rain_fixture=self.rain, phu_an_csv=self.tide, **kwargs)
+                prepare_area_inputs(self.mapping, self.config, fetcher=self.fetch_rain, request_pause_s=0, phu_an_csv=self.tide, **kwargs)
         path = self.directory / "forecast.csv"
         path.write_text(self.tide.read_text(encoding="utf-8").replace(",observed,", ",forecast,"), encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "not forecasts"):
-            prepare_area_inputs(self.mapping, self.config, at=AT, rain_fixture=self.rain, phu_an_csv=path)
+            prepare_area_inputs(self.mapping, self.config, at=AT, fetcher=self.fetch_rain, request_pause_s=0, phu_an_csv=path)
 
     def test_live_sources_cache_and_identity_revision(self):
         raw = read_json(self.rain)["sources"]["rain-west"]
@@ -211,13 +239,13 @@ class AreaTests(unittest.TestCase):
 
     def test_partial_hour_requires_next_endpoint_and_warmup_is_complete(self):
         config = {**self.config, "rain_window_hours": 12}
-        inputs = prepare_area_inputs(self.mapping, config, at=AT, rain_fixture=self.rain, phu_an_csv=self.tide)
-        self.assertEqual(sorted(source["rainfall_mm"] for source in inputs["rain_sources"].values()), [20, 40])
+        inputs = prepare_area_inputs(self.mapping, config, at=AT, fetcher=self.fetch_rain, request_pause_s=0, phu_an_csv=self.tide)
+        self.assertEqual(sorted(source["rainfall_mm"] for source in inputs["rain_sources"].values()), [32, 32, 52, 52])
         inputs = prepare_area_inputs(self.mapping, self.config, at="2026-02-21T07:30:00+07:00",
-                                     rain_fixture=self.rain, phu_an_csv=self.tide)
-        self.assertEqual(sorted(source["rainfall_mm"] for source in inputs["rain_sources"].values()), [15, 30])
+                                     fetcher=self.fetch_rain, request_pause_s=0, phu_an_csv=self.tide)
+        self.assertEqual(sorted(source["rainfall_mm"] for source in inputs["rain_sources"].values()), [16, 16, 31, 31])
         inputs = prepare_area_inputs(self.mapping, {**config, "rain_window_hours": 24}, at=AT,
-                                     rain_fixture=self.rain, phu_an_csv=self.tide)
+                                     fetcher=self.fetch_rain, request_pause_s=0, phu_an_csv=self.tide)
         self.assertTrue(all(row["rainfall_mm"] is None for row in inputs["rain_sources"].values()))
 
     def test_snapshot_integrity_lookup_and_atomic_failure_keeps_latest(self):
@@ -225,7 +253,7 @@ class AreaTests(unittest.TestCase):
         kwargs = dict(road_source="fixture", elevation_mode="provided")
         path, manifest = publish_snapshot(self.directory, self.config, self.mapping, self.inputs, predictions, **kwargs)
         self.assertEqual(manifest["status"], "PARTIAL")
-        self.assertAlmostEqual(lookup_edge_depth(path, "demo-a")["h_water_m"], .32)
+        self.assertAlmostEqual(lookup_edge_depth(path, "demo-a")["h_water_m"], .321)
         with self.assertRaises(KeyError):
             lookup_edge_depth(path, "missing-edge")
         pointer = self.directory / self.config["area_id"] / "latest.json"
@@ -244,7 +272,7 @@ class AreaTests(unittest.TestCase):
     def test_run_area_integration_and_fail_validation_before_weather(self):
         provider = FixtureRoadProvider(ROOT / "tests/fixtures/area_roads.json")
         kwargs = dict(config=self.config, road_provider=provider, at=AT, output=self.directory,
-                      rain_fixture=self.rain, phu_an_csv=self.tide)
+                      fetcher=self.fetch_rain, phu_an_csv=self.tide)
         result = run_area(**kwargs)
         self.assertTrue(Path(result["map_path"]).exists())
         self.assertEqual(result["manifest"]["metrics"]["edge_count_returned"], 10)

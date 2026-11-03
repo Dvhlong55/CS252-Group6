@@ -7,7 +7,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from .area_config import atomic_json, fingerprint, read_json
-from .map_export import export_map
+from .map_export import export_map, export_overview
 
 
 def publish_snapshot(output, config, mapping, inputs, predictions, *, road_source,
@@ -26,6 +26,8 @@ def publish_snapshot(output, config, mapping, inputs, predictions, *, road_sourc
                 "time_utc": inputs["time_utc"], "run_issued_at": inputs["run_issued_at"], "mode": inputs["mode"],
                 "status": "COMPLETE" if available == len(rows) else "PARTIAL" if available else "NO_DATA",
                 "model_status": "UNCALIBRATED", "model_version": "b0-v1", "road_source": road_source,
+                "rain_source": inputs["rain_source"],
+                "rain_model": inputs["rain_model"],
                 "elevation_mode": elevation_mode, "graph_version": mapping["graph_version"],
                 "mapping_version": mapping["mapping_version"], "mapping_cache_hit": mapping["cache_hit"],
                 "polygon_source": config["polygon_source"], "polygon_version": config["polygon_version"],
@@ -38,7 +40,9 @@ def publish_snapshot(output, config, mapping, inputs, predictions, *, road_sourc
                     "Elevation inherited from each edge; provided values may themselves be assumed.",
                     "Datum offsets, drainage and tidal connection are configured assumptions.",
                     "Phu An identity transfer; additive B0 with no retained water state or hydraulic simulation.",
-                    "Historical reconstruction may use observations issued after t0; not an as-issued forecast.",
+                    ("Forecast uses one representative rain point and data selected at as_of."
+                     if inputs["mode"] == "forecast" else
+                     "Historical reconstruction may use observations issued after t0; not an as-issued forecast."),
                     "Partial edges have null H_water; known maximum is diagnostic only."]}
     for row in rows:
         row["snapshot_id"] = snapshot_id
@@ -52,11 +56,25 @@ def publish_snapshot(output, config, mapping, inputs, predictions, *, road_sourc
         atomic_json(stage / name, data)
     columns = ("edge_id", "graph_version", "snapshot_id", "time_utc", "h_water_m", "known_max_depth_m",
                "known_length_fraction", "total_length_m", "inside_length_m", "outside_length_m", "data_status", "model_status")
+    if inputs["mode"] == "forecast":
+        columns += ("as_of", "valid_at", "reason_codes")
+        manifest["as_of"] = inputs["run_issued_at"]
+        manifest["valid_at"] = inputs["time_utc"]
+        manifest["tide_metadata"] = inputs["tide_metadata"]
+        manifest["routing_ready"] = False
+        hourly = inputs["hourly_forecast"]
+        with (stage / "hourly_forecast.csv").open("w", encoding="utf-8", newline="") as stream:
+            writer = csv.DictWriter(stream, fieldnames=("as_of", *hourly[0]))
+            writer.writeheader()
+            writer.writerows({"as_of": manifest["as_of"], **row} for row in hourly)
     with (stage / "edge_depths.csv").open("w", encoding="utf-8", newline="") as stream:
         writer = csv.DictWriter(stream, fieldnames=columns, extrasaction="ignore")
         writer.writeheader()
         writer.writerows(rows)
     export_map(stage / "map.html", predictions, manifest, inputs)
+    export_overview(stage / "map-overview.svg", predictions["edge_pieces"], manifest, inputs)
+    export_overview(stage / "rain-map.svg", predictions["edge_pieces"], manifest, inputs,
+                    rain_zones=predictions["zone_summary"])
     # Read back serialized JSON and verify complete edge identity before publishing.
     if {e["edge_id"] for e in read_json(stage / "edge_depths.json")} != expected:
         raise ValueError("Serialized snapshot coverage mismatch")
@@ -66,7 +84,8 @@ def publish_snapshot(output, config, mapping, inputs, predictions, *, road_sourc
                                        "bytes": path.stat().st_size} for path in sorted(stage.iterdir())}
     atomic_json(stage / "manifest.json", manifest)
     stage.rename(final)
-    atomic_json(area_root / "latest.json", {"snapshot_id": snapshot_id, "relative_path": f"snapshots/{snapshot_id}",
+    pointer = "latest_forecast.json" if inputs["mode"] == "forecast" else "latest.json"
+    atomic_json(area_root / pointer, {"snapshot_id": snapshot_id, "relative_path": f"snapshots/{snapshot_id}",
                                            "time_utc": inputs["time_utc"], "status": manifest["status"]})
     return final, manifest
 

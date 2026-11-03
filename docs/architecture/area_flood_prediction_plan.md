@@ -1,8 +1,8 @@
 # Kế hoạch tính H_water toàn vùng theo nhóm đường và hiển thị heatmap
 
-Ngày lập: 02/11/2026. Cập nhật triển khai 03/11/2026: **MVP bước 1–6 đã có code**, kèm benchmark offline bước 8. Bước 7 forecast và tích hợp M2 thật để phát triển sau. Xem [hướng dẫn chạy](../../src/flood_predictor/AREA_GUIDE.md). Khu vực thí điểm: Bình Thạnh, TP.HCM; polygon và đường mẫu hiện là giả lập.
+Ngày lập 02/11/2026. Bước 1–6 và benchmark offline bước 8 đã triển khai. Bước 7 forecast vẫn là phần phát triển sau.
 
-Cập nhật 03/11/2026 theo yêu cầu người dùng: **M2 tạm để trống**. Module ngập phát triển độc lập bằng `FixtureRoadProvider` theo [hợp đồng đầu vào M2](m2_flood_input_contract.md). Không triển khai lấy graph, lấy cao độ, map-matching hoặc routing M2 trong phạm vi này. Schema, provider fixture, mapping, tính theo nhóm, snapshot, lookup edge_id và bản đồ đã có code. `M2RoadProvider` chỉ là placeholder báo lỗi khi được chọn.
+Cập nhật 03/11/2026. `M2RoadProvider` đã đọc graph OSM offline và M5 đã dùng được polygon Bình Thạnh từ M2. Cao độ M2 vẫn thiếu. [Hướng dẫn chạy hiện tại](../../src/flood_predictor/AREA_GUIDE.md). Nội dung kế hoạch MVP bên dưới ghi lại giai đoạn ban đầu khi chỉ có fixture.
 
 ## 1. Kết quả cần đạt
 
@@ -130,7 +130,7 @@ Hiện code có `HistoricalWaterEstimator` cho tái dựng lịch sử; đây l�
 
 | Chế độ | Đầu vào hợp lệ | Điều cần bảo toàn |
 |---|---|---|
-| `historical_reconstruction` | Mưa ERA5 và triều thực đo đã công bố | Có thể biết dữ liệu sau t0; không gọi đó là dự báo tại t0 |
+| `historical_reconstruction` | Mưa ECMWF IFS và triều thực đo đã công bố | Có thể biết dữ liệu sau t0; không gọi đó là dự báo tại t0 |
 | `forecast` | Mưa dự báo và bản tin triều dự báo có `issued_at <= run_issued_at` | Chỉ dùng dữ liệu đã sẵn có khi chạy; không lấy thực đo tương lai để lấp thiếu |
 
 MVP không tự chuyển từ chế độ này sang chế độ khác. Để hỗ trợ t0 tương lai, cần bổ sung adapter Weather Forecast và lựa chọn phiên bản bản tin Phú An dự báo. Nếu thiếu dự báo hoặc không có hai mốc triều phù hợp, trả `NO_DATA` cho nhóm bị ảnh hưởng. `t0` là thời điểm cần tính; `run_issued_at` là thời điểm phát hành snapshot, không đồng nhất hai trường.
@@ -247,10 +247,10 @@ CLI hiện có (chạy trên một dòng hoặc dùng dấu tiếp dòng của s
 python -m src.flood_predictor.area --area-config configs/areas/binh_thanh.json
     --road-source fixture --fixture-path tests/fixtures/area_roads.json
     --at 2026-02-21T07:00:00+07:00 --mode historical_reconstruction
-    --elevation-mode provided
+    --elevation-mode provided --phu-an-csv <file>
 ```
 
-Lệnh trên dùng cao độ trong fixture, có thể khác nhau giữa các đoạn nhưng đều được gắn nhãn giả lập. Để thử cao độ chung, chọn `--elevation-mode assumed --assumed-elevation-m 1.20`; 1,20 m chỉ là ví dụ. Sau khi người dùng bổ sung M2, đổi `--road-source m2` mà không sửa pipeline ngập. Nguồn mặc định là fixture mưa/triều; chọn `--rain-source open-meteo --phu-an-csv <file>` để dùng dữ liệu web. Lookup tọa độ vẫn là giao diện dự kiến; hiện lookup theo edge_id.
+Lệnh trên dùng cao độ trong fixture, có thể khác nhau giữa các đoạn nhưng đều được gắn nhãn giả lập. Để thử cao độ chung, chọn `--elevation-mode assumed --assumed-elevation-m 1.20`; 1,20 m chỉ là ví dụ. Sau khi người dùng bổ sung M2, đổi `--road-source m2` mà không sửa pipeline ngập. M5 chỉ dùng mưa lịch sử Open-Meteo và yêu cầu `--phu-an-csv <file>`. Lookup tọa độ vẫn là giao diện dự kiến; hiện lookup theo edge_id.
 
 ## 11. Cấu trúc triển khai
 
@@ -308,7 +308,7 @@ Các kiểm thử chức năng cần có:
 - Thiếu cao độ M2 khác với cao độ 0; dùng cao độ giả định phải là cấu hình chủ động.
 - Cùng dữ liệu, cấu hình và phiên bản cho kết quả tất định; thay mưa chỉ cập nhật các nhóm phụ thuộc nguồn đó.
 - Snapshot cũ không bị sửa dở khi tải API lỗi hoặc ghi output thất bại; router không đọc chéo phiên bản.
-- Cache không trộn ERA5 với dự báo, không trộn mốc thời gian/phiên bản trạm, không làm mới giả tuổi dữ liệu khi đọc cache.
+- Cache phân biệt mô hình lịch sử và dự báo, không trộn mốc thời gian/phiên bản trạm, không làm mới giả tuổi dữ liệu khi đọc cache.
 - Forecast chỉ dùng dữ liệu có sẵn tại thời điểm phát hành; historical được gắn nhãn riêng.
 - Màu/popup/đơn vị khớp số liệu, không làm tròn qua ngưỡng M7; heatmap không thay đổi kết quả routing.
 

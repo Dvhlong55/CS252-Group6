@@ -9,7 +9,9 @@ from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 RAIN_URL = "https://archive-api.open-meteo.com/v1/archive"
+HISTORICAL_RAIN_MODEL = "ecmwf_ifs"
 MARINE_URL = "https://marine-api.open-meteo.com/v1/marine"
+FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
 
 
 class DataError(ValueError):
@@ -35,7 +37,7 @@ def request_url(source, latitude, longitude, start, end):
     if source == "rain":
         endpoint = RAIN_URL
         params.update(hourly="precipitation,rain", precipitation_unit="mm",
-                      models="era5")
+                      models=HISTORICAL_RAIN_MODEL)
     elif source == "marine":
         endpoint = MARINE_URL
         params.update(hourly="sea_level_height_msl", length_unit="metric",
@@ -43,6 +45,16 @@ def request_url(source, latitude, longitude, start, end):
     else:
         raise ValueError(f"Unknown source: {source}")
     return endpoint + "?" + urlencode(params)
+
+
+def precipitation_forecast_url(latitude, longitude):
+    if not (-90 <= latitude <= 90 and -180 <= longitude <= 180):
+        raise ValueError("Latitude/longitude out of range")
+    return FORECAST_URL + "?" + urlencode({
+        "latitude": latitude, "longitude": longitude, "hourly": "precipitation",
+        "precipitation_unit": "mm", "timezone": "GMT", "past_days": 1,
+        "forecast_days": 3,
+    })
 
 
 def fetch_json(url, *, timeout=30, attempts=3, opener=urlopen, sleep=time.sleep, on_attempt=None):
@@ -79,6 +91,7 @@ def normalize(data, source):
     """Map hourly data to UTC keys. Missing is None, never zero."""
     specs = {
         "rain": {"precipitation": ("precipitation_mm", "mm"), "rain": ("rain_mm", "mm")},
+        "forecast": {"precipitation": ("precipitation_mm", "mm")},
         "marine": {"sea_level_height_msl": ("sea_level_height_msl_m", "m")},
     }[source]
     if data.get("utc_offset_seconds") != 0:
@@ -108,7 +121,7 @@ def normalize(data, source):
             if number is not None:
                 if isinstance(number, bool) or not isinstance(number, (float, int)) or not math.isfinite(number):
                     raise DataError(f"Invalid value for {variable}")
-                if source == "rain" and number < 0:
+                if source in ("rain", "forecast") and number < 0:
                     raise DataError("Negative precipitation")
             row[column] = number
         rows[timestamp] = row

@@ -2,7 +2,7 @@
 
 Module lấy dữ liệu đầu vào, tạo đặc trưng chuỗi thời gian và tính baseline `H_water`. Cao độ đường được truyền từ M2 vào hàm tính; chưa cần cài module lấy cao độ hoặc huấn luyện mô hình.
 
-Đã có [pipeline tính toàn vùng và bản đồ offline](AREA_GUIDE.md): chạy `python -m src.flood_predictor.area --at 2026-02-21T07:00:00+07:00`. M2 vẫn để trống; bản demo có đường/cao độ/polygon giả lập, hỗ trợ nguồn mưa giả lập hoặc Open-Meteo thật cùng CSV Phú An. Chế độ hiện có là tái dựng lịch sử.
+Đã có [pipeline tính toàn vùng và bản đồ offline](AREA_GUIDE.md). Chọn `--road-source m2` để dùng graph và polygon Bình Thạnh đã lưu. M2 chưa có cao độ, nên có thể chạy kịch bản với cao độ giả định tường minh. Chế độ hiện có là tái dựng lịch sử, dùng mưa lịch sử Open-Meteo cùng CSV Phú An.
 
 ## Chạy
 
@@ -147,7 +147,7 @@ Các tùy chọn: `--rain-window-hours`, `--drainage-capacity-mm-h`, `--tide-to-
 
 ## Dữ liệu và đầu ra
 
-- Mưa: Historical Weather API, model `era5`, `precipitation` và `rain` theo giờ. Đây là dữ liệu tái phân tích, không phải số đo trạm hoặc kho dự báo đã phát hành.
+- Mưa: Historical Weather API, model `ecmwf_ifs` (9 km), `precipitation` và `rain` theo giờ. Open-Meteo cung cấp lịch sử IFS từ năm 2017.
 - Triều: Marine API, `sea_level_height_msl`, giá trị mô hình mực nước biển bao gồm triều, đơn vị mét theo global mean sea level. Không dùng chiều cao sóng.
 - Tải theo các khoảng ngày không chồng lấn. Retry tối đa 3 lần khi lỗi mạng/429/5xx; lỗi API được ghi vào manifest. Nếu một nguồn lỗi, nguồn còn lại vẫn được xuất.
 
@@ -181,7 +181,7 @@ Parser Phú An được kiểm tra thêm bằng fixture bảng trích từ bản
 
 ## Tài liệu và ghi nguồn
 
-- [Open-Meteo Historical Weather API](https://open-meteo.com/en/docs/historical-weather-api): mưa ERA5 / Copernicus Climate Change Service.
+- [Open-Meteo Historical Weather API](https://open-meteo.com/en/docs/historical-weather-api): mưa ECMWF IFS.
 - [Open-Meteo Marine API](https://open-meteo.com/en/docs/marine-weather-api): MeteoFrance SMOC / Copernicus Marine Service cho mực nước gồm triều.
 - [KTTV Nam Bộ](https://kttvnb.vn/index.php/thong-tin-kttv/thuy-van): bản tin thực đo/dự báo thủy triều Phú An. Nguồn được lưu trên từng dòng CSV.
 

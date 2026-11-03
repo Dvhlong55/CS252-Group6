@@ -102,6 +102,8 @@ def validate_area_config(config):
         _number(name, config.get(name), minimum=0)
         if config[name] == 0:
             raise ValueError(f"{name} must be positive")
+    if config.get("phu_an_alert_level_m") is not None:
+        _number("phu_an_alert_level_m", config["phu_an_alert_level_m"])
     origin = config.get("grid_origin_m")
     if not isinstance(origin, list) or len(origin) != 2:
         raise ValueError("grid_origin_m must be [x, y]")
@@ -119,4 +121,16 @@ def validate_area_config(config):
 
 
 def load_area_config(path):
-    return validate_area_config(read_json(path))
+    path = Path(path)
+    config = read_json(path)
+    if isinstance(config, dict) and "polygon_file" in config:
+        if "polygon" in config:
+            raise ValueError("Specify either polygon or polygon_file")
+        boundary = read_json(path.parent / config.pop("polygon_file"))
+        role = config.pop("polygon_feature_role")
+        geometries = [feature["geometry"] for feature in boundary["features"]
+                      if feature["properties"].get("role") == role]
+        if len(geometries) != 1:
+            raise ValueError(f"Expected exactly one boundary feature with role={role}")
+        config["polygon"] = geometries[0]
+    return validate_area_config(config)

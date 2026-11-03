@@ -1,6 +1,6 @@
 # Hợp đồng đầu vào M2 → module dự báo ngập
 
-Cập nhật: 03/11/2026. Trạng thái: schema/validation và provider fixture đã triển khai; **M2 vẫn để trống**. Pipeline hiện tại chạy được bằng dữ liệu giả lập có cùng cấu trúc; không cần tải graph OSM, tính cao độ hoặc xây router. Xem [hướng dẫn chạy](../../src/flood_predictor/AREA_GUIDE.md).
+Cập nhật 03/11/2026. M5 đã đọc graph M2 offline qua `M2RoadProvider` và dùng polygon quận Bình Thạnh cũ từ M2. M2 cung cấp ID, hình học, chiều dài và tag cầu/hầm. Cao độ và mốc cao độ vẫn thiếu. Xem [hướng dẫn chạy](../../src/flood_predictor/AREA_GUIDE.md).
 
 ## 1. Ranh giới trách nhiệm
 
@@ -96,7 +96,7 @@ Tọa độ và cao độ dưới đây chỉ tạo một đoạn giả lập đ
 
 Vùng giả lập phải có polygon riêng trong `AreaConfig` và bao phủ các đường fixture. Không dùng tọa độ mẫu để tuyên bố đã có toàn bộ mạng đường Bình Thạnh.
 
-## 5. Giao diện provider dự kiến
+## 5. Giao diện provider
 
 ```python
 class RoadProvider:
@@ -104,18 +104,13 @@ class RoadProvider:
         """Trả payload theo schema 1.0, không lấy mưa/triều."""
         ...
 
-# Giai đoạn hiện tại:
-provider = FixtureRoadProvider("tests/fixtures/area_roads.json")
-road_input = provider.load_edges(area_id)
+provider = M2RoadProvider()
+area_config = load_area_config("configs/areas/binh_thanh_m2.json")
+road_input = provider.load_edges(area_config["area_id"])
 mapping = build_area_mapping(area_config, road_input)
-inputs = prepare_area_inputs(mapping, t0, mode, run_issued_at)
-snapshot = predict_area(mapping, inputs, model_config)
-
-# Sau khi M2 được bổ sung, đổi provider; không đổi thuật toán ngập:
-provider = M2RoadProvider(m2_client)
 ```
 
-Đây là sơ đồ giao diện; lời gọi chạy đầy đủ nằm trong `run_area(...)` của `src/flood_predictor/area.py`. `FixtureRoadProvider` và validation đã có trong source, M2 để trống. `M2RoadProvider` hiện chỉ báo `M2_NOT_CONFIGURED`; adapter thật sẽ được bổ sung sau, không trả danh sách giả dưới tên M2.
+Lời gọi chạy đầy đủ nằm trong `run_area(...)` của `src/flood_predictor/area.py`. Chế độ fixture tiếp tục dùng `FixtureRoadProvider` với cấu hình vùng demo riêng.
 
 ## 6. Kiểm tra hợp đồng và xử lý thiếu dữ liệu
 

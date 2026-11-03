@@ -48,14 +48,16 @@ Address lookup is available via [`src/input_understanding/geocoding.py`](src/inp
 Use `--address "144 Điện Biên Phủ, Bình Thạnh, TP.HCM"` with the history CLI to resolve
 coordinates automatically before downloading weather data.
 
-Area-wide H_water snapshots and an offline road/zone map are now available. M2 remains
-unimplemented; the runnable demo uses explicitly synthetic roads and elevations:
+Area-wide H_water snapshots and an offline road/zone map are available. The default
+demo uses synthetic roads and elevations. Pass `--road-source m2` to load the
+committed Bình Thạnh road graph and district polygon. M2 elevations are unavailable,
+so a numerical scenario requires `--elevation-mode assumed --assumed-elevation-m <m>`.
 
 ```powershell
-.venv\Scripts\python.exe -m src.flood_predictor.area --at 2026-02-21T07:00:00+07:00
+.venv\Scripts\python.exe -m src.flood_predictor.area --at 2026-02-21T07:00:00+07:00 --phu-an-csv "PATH_TO/phu_an_observed.csv"
 ```
 
-See [the area module guide](src/flood_predictor/AREA_GUIDE.md) for real Open-Meteo/Phu An
+Rainfall comes from ECMWF IFS (9 km) in the Open-Meteo historical archive. See [the area module guide](src/flood_predictor/AREA_GUIDE.md) for real Open-Meteo/Phu An
 inputs, cache behavior, snapshot lookup, M2 parameters and benchmarks. This MVP supports
 historical reconstruction; future forecasts require the planned forecast adapter.
 

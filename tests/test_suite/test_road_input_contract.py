@@ -20,12 +20,20 @@ class RoadContractTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "area_id"):
             provider.load_edges("different_area")
 
-    def test_m2_placeholder_and_empty_input_fail_explicitly(self):
-        with self.assertRaisesRegex(ValueError, "M2_NOT_CONFIGURED"):
-            M2RoadProvider().load_edges("binh_thanh")
+    def test_m2_unsupported_area_and_empty_input_fail_explicitly(self):
+        with self.assertRaisesRegex(ValueError, "area_id=binh_thanh"):
+            M2RoadProvider().load_edges("other_area")
         self.payload["edges"] = []
         with self.assertRaisesRegex(ValueError, "EMPTY_ROAD_INPUT"):
             validate_road_input(self.payload)
+
+    def test_m2_area_config_uses_district_feature_from_committed_boundary(self):
+        config = load_area_config(ROOT / "configs/areas/binh_thanh_m2.json")
+        boundary = read_json(ROOT / "data/graphs/binh_thanh_boundary.geojson")
+        district = next(f for f in boundary["features"] if f["properties"]["role"] == "district")
+        self.assertEqual(config["area_id"], "binh_thanh")
+        self.assertEqual(config["polygon_source"], "provided")
+        self.assertEqual(config["polygon"], district["geometry"])
 
     def test_structural_errors_are_not_silently_dropped(self):
         patches = [{"edge_id": "demo-b"}, {"road_elevation_m": float("nan")},

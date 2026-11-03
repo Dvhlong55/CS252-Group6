@@ -20,15 +20,35 @@ pre{font-size:11px;background:#f1f5f8;padding:12px;white-space:pre-wrap;word-bre
 <main><section class="panel"><div class="toolbar"><label><input id="roads" type="checkbox" checked> Đoạn đường</label><label><input id="zones" type="checkbox" checked> Ô thống kê</label><select id="metric" aria-label="Đại lượng vùng"><option value="h_max_m">Độ sâu lớn nhất trong ô</option><option value="h_mean_length_weighted_m">Trung bình theo chiều dài</option></select><button id="reset">Về toàn vùng</button></div>
 <svg id="map" viewBox="0 0 1000 650" aria-label="Bản đồ đường và ô mô hình"><defs><pattern id="missing" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="#d9dfe4"/><path d="M0 8L8 0" stroke="#a4afb8" stroke-width="1"/></pattern></defs><g id="viewport"><g id="zoneLayer"></g><g id="roadLayer"></g></g></svg>
 <div class="legend" id="legend"></div><p class="note">Kéo để di chuyển · Cuộn để phóng to · Bấm đường hoặc ô để xem nguồn và tham số. Màu ô là thống kê trên đường, không phải diện tích nước ngập. Thang màu không phải ngưỡng an toàn xe.</p>
-</section><aside class="panel side"><h2 id="selection">Chi tiết snapshot</h2><p id="description"></p><div class="tablewrap"><table><thead><tr><th>Đoạn</th><th>H_water</th><th>Dữ liệu</th></tr></thead><tbody id="edges"></tbody></table></div><pre id="detail"></pre><p>Sơ đồ tọa độ hoạt động offline; không dùng bản đồ nền. Mô hình B0 chưa hiệu chỉnh, triều truyền theo giả định identity.</p></aside></main>
+</section><aside class="panel side"><section id="forcing" hidden><h2>Mưa và triều theo giờ</h2><p id="cutoff"></p><div class="tablewrap"><table><thead><tr><th>Giờ (UTC+7)</th><th>Mưa (mm)</th><th>Phú An (m)</th></tr></thead><tbody id="forecast-hours"></tbody></table></div><p>Mực nước tại trạm có thể được nội suy giữa đỉnh và chân triều. Dấu — là thiếu dữ liệu.</p></section><h2 id="selection">Chi tiết snapshot</h2><p id="description"></p><div class="tablewrap"><table><thead><tr><th>Đoạn</th><th>H_water</th><th>Dữ liệu</th></tr></thead><tbody id="edges"></tbody></table></div><pre id="detail"></pre><p>Sơ đồ tọa độ hoạt động offline; không dùng bản đồ nền. Mô hình B0 chưa hiệu chỉnh, triều truyền theo giả định identity.</p></aside></main>
 <script id="data" type="application/json">__AREA_DATA__</script>
 <script>
 const D=JSON.parse(document.getElementById('data').textContent), $=id=>document.getElementById(id), NS='http://www.w3.org/2000/svg';
-$('badge').textContent=`${D.manifest.road_source==='fixture'?'ĐƯỜNG GIẢ LẬP':'ĐƯỜNG ĐẦU VÀO'} · ${D.inputs.rain_source==='fixture'?'MƯA GIẢ LẬP':'MƯA OPEN-METEO'} · CHƯA HIỆU CHỈNH`;
+const rainLabel = D.inputs.rain_source==='fixture' ? 'MƯA GIẢ LẬP' : 'MƯA OPEN-METEO';
+const modelLabel = D.inputs.rain_model==='ecmwf_ifs' ? ' IFS 9 KM' : '';
+$('badge').textContent=`${D.manifest.road_source==='fixture'?'ĐƯỜNG GIẢ LẬP':'ĐƯỜNG OSM TỪ M2'} · ${rainLabel}${modelLabel} · ${D.manifest.elevation_mode==='assumed'?'CAO ĐỘ GIẢ ĐỊNH · ':''}CHƯA HIỆU CHỈNH`;
 $('subtitle').textContent=`${D.manifest.area_id} · ${new Date(D.manifest.time_utc).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})} (UTC+7) · ${D.manifest.mode}`;
 $('counts').textContent=`${D.manifest.metrics.edge_count_with_depth}/${D.edges.length} cạnh đủ dữ liệu · ${D.manifest.metrics.zone_count} ô · ${D.manifest.metrics.response_group_count} nhóm · Polygon: ${D.manifest.polygon_source}`;
-$('description').textContent='Coverage tính trên bộ đường đầu vào. Dữ liệu giả lập không đại diện toàn bộ đường thật ở Bình Thạnh.';
+$('description').textContent=D.manifest.road_source==='m2'
+ ?'Bảng hiển thị các cạnh M2 trong snapshot. Cạnh thiếu đầu vào hoặc nằm toàn phần hay một phần ngoài polygon có H_water trống.'
+ :'Coverage tính trên bộ đường giả lập.';
 $('detail').textContent=JSON.stringify(D.manifest,null,2);
+if(D.inputs.hourly_forecast){
+ const local=t=>new Date(t).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'});
+ $('forcing').hidden=false;
+ $('cutoff').textContent='Dữ liệu có đến '+local(D.inputs.run_issued_at)+' · Tổng mưa trong '+D.inputs.rain_window_hours+' giờ trước mỗi mốc.';
+ for(const row of D.inputs.hourly_forecast){
+  const tr=document.createElement('tr');
+  for(const value of [local(row.valid_at),row.precipitation_window_mm?.toFixed(2),row.phu_an_level_m?.toFixed(2)]){
+   const td=document.createElement('td');td.textContent=value??'—';tr.append(td);
+  }
+  if(row.rain_and_high_tide===true){
+   tr.style.background='#fff0ce';
+   tr.title='Có mưa và triều Phú An đạt mức tham chiếu '+D.inputs.phu_an_alert_level_m+' m';
+  }
+  $('forecast-hours').append(tr);
+ }
+}
 const palette=['#b6dcd6','#74c7df','#f1cd6b','#eb9865','#cb5361','#a3adb6'];
 function colour(h){return h===null?palette[5]:h<=0?palette[0]:h<=.05?palette[1]:h<=.2?palette[2]:h<=.3?palette[3]:palette[4]}
 ['0 m','0–0,05 m','0,05–0,20 m','0,20–0,30 m','> 0,30 m','Thiếu dữ liệu'].forEach((label,i)=>{const item=document.createElement('span'),swatch=document.createElement('span');swatch.className='swatch';swatch.style.background=palette[i];item.append(swatch,document.createTextNode(label));$('legend').append(item)});

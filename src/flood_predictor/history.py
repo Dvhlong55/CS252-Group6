@@ -27,10 +27,15 @@ def load_phu_an_observations(path):
 
 def normalize_phu_an_observations(events):
     """Normalize already loaded CSV rows, sharing validation with file consumers."""
+    return normalize_phu_an_events(events, kind="observed")
+
+
+def normalize_phu_an_events(events, *, kind):
     indexed = {}
     for event in events:
-        if event.get("kind") != "observed" or event.get("station") != "Phu An":
-            raise DataError("Expected a Phu An observed CSV, not forecasts or another station")
+        if event.get("kind") != kind or event.get("station") != "Phu An":
+            expected = "observed CSV, not forecasts or another station" if kind == "observed" else "forecast CSV"
+            raise DataError(f"Expected a Phu An {expected}")
         if event.get("value_status") == "missing":
             continue
         if event.get("value_status") != "available":
@@ -109,10 +114,10 @@ def collect_history(start, end, latitude, longitude, output, *, marine_latitude=
     manifest = {
         "schema_version": 1, "run_id": run_id, "start_date_utc": start.isoformat(),
         "end_date_utc": end.isoformat(), "status": "running", "requests": [],
-        "sources": {"rain": "Open-Meteo Historical Weather / ERA5 reanalysis",
+        "sources": {"rain": "Open-Meteo Historical Weather / ECMWF IFS",
                     "marine": "Open-Meteo Marine / modelled sea level including tides"},
         "vertical_datum": "global mean sea level (marine variable)",
-        "attribution": "Open-Meteo; ERA5 / Copernicus Climate Change Service; "
+        "attribution": "Open-Meteo; ECMWF IFS; "
                        "MeteoFrance SMOC / Copernicus Marine Service",
         "docs": ["https://open-meteo.com/en/docs/historical-weather-api",
                  "https://open-meteo.com/en/docs/marine-weather-api"],

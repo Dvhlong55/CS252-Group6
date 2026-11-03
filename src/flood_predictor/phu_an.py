@@ -165,14 +165,14 @@ def parse_tables(text, tables, url, retrieved_at, digest):
         for raw_row in table:
             cells = [clean(c) for c in raw_row]
             heading = " ".join(cells)
-            observed = re.search(r"MỰC NƯỚC THỰC ĐO NGÀY\s*(\d{2}/\d{2}/\d{4})\s*\(m\)", heading, re.I)
+            observed = re.search(r"MỰC NƯỚC (?:THỰC ĐO )?NGÀY\s*(\d{2}/\d{2}/\d{4})\s*\(\s*m\s*\)", heading, re.I)
             if observed:
                 mode = "observed"
                 observed_day = datetime.strptime(observed[1], "%d/%m/%Y").date()
                 if not 0 <= (issued.date() - observed_day).days <= 7:
                     raise DataError("Observed date inconsistent with bulletin date")
                 continue
-            if re.search(r"MỰC NƯỚC DỰ BÁO\s*\(m\)", heading, re.I):
+            if re.search(r"MỰC NƯỚC DỰ BÁO\s*\(\s*m\s*\)", heading, re.I):
                 mode, station = "forecast", None
                 continue
             if not mode or len(cells) != 10:
@@ -225,36 +225,47 @@ def export_csv(path, rows):
         writer.writerows(rows)
 
 
-def collect_bulletins(urls, output, *, allow_http=False):
+def collect_bulletins(urls, output, *, allow_http=False, local_paths=()):
     # Check dependencies before downloading and producing an incomplete run.
     try:
         import pdfplumber  # noqa: F401
     except ImportError as exc:
         raise DataError("Install dependencies: python -m pip install -r requirements.txt") from exc
     urls = list(dict.fromkeys(source_url(url, allow_http) for url in urls))
-    if not urls:
-        raise DataError("No bulletin URLs supplied")
+    sources = urls + list(dict.fromkeys(Path(path).resolve() for path in local_paths))
+    if not sources:
+        raise DataError("No bulletin URLs or local PDFs supplied")
     run_dir = Path(output) / (datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S") + "_" + uuid4().hex[:8])
     (run_dir / "raw").mkdir(parents=True)
-    manifest = {"source": "KTTV Nam Bo / Phu An", "requests": [], "transport": "http" if allow_http else "https",
+    manifest = {"source": "KTTV Nam Bo / Phu An", "requests": [],
+                "transport": "local" if not urls else "http" if allow_http else "https",
                 "status": "running", "notes": ["Discrete tidal extrema, not hourly observations.",
                 "Observed and forecast records are kept in separate files; station datum is unspecified."]}
     rows = []
-    for index, url in enumerate(urls):
+    for index, source in enumerate(sources):
+        url = source.as_uri() if isinstance(source, Path) else source
         entry = {"url": url, "status": "error"}
         try:
-            if index:
-                time.sleep(0.5)
-            data, final_url = download(url, allow_http=allow_http)
+            if isinstance(source, Path):
+                with source.open("rb") as stream:
+                    data = stream.read(10_000_001)
+                if len(data) > 10_000_000:
+                    raise DataError("Source exceeds the 10 MB limit")
+                final_url, basename = url, source.name
+            else:
+                if index:
+                    time.sleep(0.5)
+                data, final_url = download(url, allow_http=allow_http)
+                basename = Path(urlsplit(final_url).path).name
             retrieved = datetime.now(timezone.utc).isoformat()
-            filename = f"raw/{index:03d}_{Path(urlsplit(final_url).path).name}"
+            filename = f"raw/{index:03d}_{basename}"
             (run_dir / filename).write_bytes(data)
             entry.update(raw_file=filename, retrieved_at=retrieved, resolved_url=final_url,
                          sha256=hashlib.sha256(data).hexdigest())
             parsed = parse_pdf(data, final_url, retrieved)
             rows.extend(parsed)
             entry.update(status="ok", records=len(parsed))
-        except (DataError, ValueError) as exc:
+        except (OSError, ValueError) as exc:
             entry["error"] = str(exc)
         manifest["requests"].append(entry)
         (run_dir / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -272,6 +283,7 @@ def main():
     parser = argparse.ArgumentParser(description="Download KTTV daily Phu An tide bulletins")
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--pdf-url", action="append", help="Daily HCMC_TVHN PDF URL; repeat for multiple dates")
+    group.add_argument("--pdf-file", action="append", help="Local daily HCMC_TVHN PDF; repeat for multiple dates")
     group.add_argument("--latest", action="store_true", help="Discover recent daily bulletins on the category page")
     parser.add_argument("--max-bulletins", type=int, default=3, help="Recent bulletins to fetch (1-8)")
     parser.add_argument("--allow-http", action="store_true", help="Use public HTTP explicitly if source HTTPS is unavailable")
@@ -279,7 +291,8 @@ def main():
     args = parser.parse_args()
     try:
         urls = discover_latest(args.max_bulletins, allow_http=args.allow_http) if args.latest else args.pdf_url
-        directory, summary = collect_bulletins(urls, args.output, allow_http=args.allow_http)
+        directory, summary = collect_bulletins(urls or [], args.output, allow_http=args.allow_http,
+                                              local_paths=args.pdf_file or [])
     except (ValueError, OSError) as exc:
         parser.exit(1, f"Error: {exc}\n")
     print(f"Output: {directory.resolve()}")

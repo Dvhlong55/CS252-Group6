@@ -30,8 +30,15 @@ def effective_parameters(config, edge, zone_id, elevation_mode):
 
 
 def predict_area(mapping, inputs, model_config, *, elevation_mode="provided"):
-    if inputs["mode"] != "historical_reconstruction":
-        raise ValueError("FORECAST_NOT_IMPLEMENTED")
+    product = {"historical_reconstruction": "archive", "forecast": "forecast"}.get(inputs["mode"])
+    if product is None:
+        raise ValueError("Unknown M5 mode")
+    if inputs.get("rain_source") != "open-meteo" or any(
+        source["metadata"].get("provider") != "open-meteo"
+        or source["metadata"].get("product") != product
+        for source in inputs["rain_sources"].values()
+    ):
+        raise ValueError("H_water requires Open-Meteo rainfall for the selected mode")
     edge_index = {edge["edge_id"]: edge for edge in mapping["road_input"]["edges"]}
     groups, pieces, edge_pieces, zone_pieces = {}, [], defaultdict(list), defaultdict(list)
     calculation_count = 0
@@ -49,6 +56,9 @@ def predict_area(mapping, inputs, model_config, *, elevation_mode="provided"):
         group_id = fingerprint(identity)
         if group_id not in groups:
             missing = [f"MISSING_{name.upper()}" for name, value in params.items() if value is None]
+            if (product == "forecast" and elevation_mode == "provided" and params["basin_connected"]
+                    and edge["vertical_datum"] == "unknown"):
+                missing.append("UNKNOWN_ROAD_VERTICAL_DATUM")
             if missing:
                 result = {"h_water_m": None, "tidal_depth_m": None, "rain_ponding_m": None,
                           "status": "NO_DATA", "reason_codes": missing}
@@ -89,6 +99,8 @@ def predict_area(mapping, inputs, model_config, *, elevation_mode="provided"):
         available = bool(parts) and len(known) == len(parts) and not reasons
         edges.append({"edge_id": edge_id, "name": edge.get("name"), "graph_version": mapping["graph_version"],
                       "time_utc": inputs["time_utc"], "h_water_m": known_max if available else None,
+                      **({"as_of": inputs["run_issued_at"], "valid_at": inputs["time_utc"]}
+                         if product == "forecast" else {}),
                       "known_max_depth_m": known_max,
                       "known_length_fraction": min(1.0, known_length / lengths["total_length_m"]),
                       **lengths, "model_status": "UNCALIBRATED", "data_status": "AVAILABLE" if available else "NO_DATA",

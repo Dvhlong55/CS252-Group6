@@ -1,0 +1,136 @@
+"""Validated area/model configuration and deterministic JSON/cache helpers."""
+
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+from uuid import uuid4
+
+from pyproj import CRS
+from shapely.geometry import shape
+
+from .water_depth import _number
+
+PARAMETERS = {"basin_connected", "drainage_capacity_mm_h", "tide_to_road_offset_m",
+              "local_tide_transfer_id", "assumed_elevation_m"}
+
+
+def read_json(path):
+    return json.loads(Path(path).read_text(encoding="utf-8-sig"))
+
+
+def fingerprint(value):
+    return hashlib.sha256(json.dumps(value, sort_keys=True, ensure_ascii=False,
+                                     allow_nan=False, separators=(",", ":")).encode()).hexdigest()
+
+
+def atomic_json(path, value):
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temp = path.with_name(f".{path.name}.{uuid4().hex}.tmp")
+    try:
+        with temp.open("w", encoding="utf-8") as stream:
+            json.dump(value, stream, ensure_ascii=False, indent=2, allow_nan=False)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temp, path)
+    finally:
+        temp.unlink(missing_ok=True)
+
+
+def validate_geometry(value, allowed):
+    if not isinstance(value, dict) or value.get("type") not in allowed:
+        raise ValueError(f"Geometry must be one of {sorted(allowed)}")
+
+    def coordinates(items):
+        if not isinstance(items, (list, tuple)) or not items:
+            raise ValueError("Empty/malformed coordinates")
+        if isinstance(items[0], (int, float)):
+            if len(items) != 2:
+                raise ValueError("Use 2D longitude/latitude coordinates; elevation is a separate field")
+            x, y = items
+            _number("longitude", x)
+            _number("latitude", y)
+            if not -180 <= x <= 180 or not -90 <= y <= 90:
+                raise ValueError("Longitude/latitude out of range")
+        else:
+            for child in items:
+                coordinates(child)
+    coordinates(value.get("coordinates"))
+    geometry = shape(value)
+    if geometry.is_empty or not geometry.is_valid or geometry.length == 0:
+        raise ValueError("Invalid or zero-length geometry")
+    return geometry
+
+
+def validate_parameters(values):
+    if not isinstance(values, dict) or set(values) - PARAMETERS:
+        raise ValueError(f"Unsupported model parameters: {values}")
+    for name, value in values.items():
+        if value is None:
+            continue  # Explicit missing is preserved, never replaced with a default.
+        if name == "basin_connected":
+            if not isinstance(value, bool):
+                raise ValueError("basin_connected must be boolean")
+        elif name == "local_tide_transfer_id":
+            if value != "identity":
+                raise ValueError("Only local_tide_transfer_id=identity is implemented")
+        else:
+            _number(name, value, minimum=0 if name == "drainage_capacity_mm_h" else None)
+
+
+def validate_area_config(config):
+    if not isinstance(config, dict):
+        raise ValueError("Area config must be an object")
+    for name in ("area_id", "polygon_version", "parameter_version"):
+        if not isinstance(config.get(name), str) or not config[name].strip():
+            raise ValueError(f"Missing {name}")
+    if not re.fullmatch(r"[A-Za-z0-9_-]+", config["area_id"]):
+        raise ValueError("area_id may contain only letters, digits, underscore and dash")
+    if config.get("polygon_source") not in ("synthetic", "provided"):
+        raise ValueError("Declare polygon_source=synthetic or provided")
+    polygon = validate_geometry(config.get("polygon"), {"Polygon", "MultiPolygon"})
+    crs = CRS.from_user_input(config.get("projected_crs"))
+    if not crs.is_projected or any(a.unit_conversion_factor != 1 for a in crs.axis_info[:2]):
+        raise ValueError("projected_crs must be projected with metre units")
+    bounds = crs.area_of_use
+    if bounds and not (bounds.west <= polygon.bounds[0] <= polygon.bounds[2] <= bounds.east
+                       and bounds.south <= polygon.bounds[1] <= polygon.bounds[3] <= bounds.north):
+        raise ValueError("Area polygon is outside the projected CRS area of use")
+    for name in ("grid_size_m", "rain_window_hours", "max_tide_gap_hours"):
+        _number(name, config.get(name), minimum=0)
+        if config[name] == 0:
+            raise ValueError(f"{name} must be positive")
+    if config.get("phu_an_alert_level_m") is not None:
+        _number("phu_an_alert_level_m", config["phu_an_alert_level_m"])
+    origin = config.get("grid_origin_m")
+    if not isinstance(origin, list) or len(origin) != 2:
+        raise ValueError("grid_origin_m must be [x, y]")
+    for v in origin:
+        _number("grid origin", v)
+    if config.get("outside_area_policy") != "no_data":
+        raise ValueError("Declare outside_area_policy=no_data (retain all input edges)")
+    validate_parameters(config.get("defaults", {}))
+    for level in ("zone_overrides", "edge_overrides"):
+        if not isinstance(config.get(level, {}), dict):
+            raise ValueError(f"{level} must be an object")
+        for values in config.get(level, {}).values():
+            validate_parameters(values)
+    return config
+
+
+def load_area_config(path):
+    path = Path(path)
+    config = read_json(path)
+    if isinstance(config, dict) and "polygon_file" in config:
+        if "polygon" in config:
+            raise ValueError("Specify either polygon or polygon_file")
+        boundary = read_json(path.parent / config.pop("polygon_file"))
+        role = config.pop("polygon_feature_role")
+        geometries = [feature["geometry"] for feature in boundary["features"]
+                      if feature["properties"].get("role") == role]
+        if len(geometries) != 1:
+            raise ValueError(f"Expected exactly one boundary feature with role={role}")
+        config["polygon"] = geometries[0]
+    return validate_area_config(config)

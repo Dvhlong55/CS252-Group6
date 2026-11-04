@@ -9,7 +9,11 @@ from .consensus_adapter import (
     ConsensusFilterAdapter,
     MockDuyConsensusFilter,
 )
-from .delta_overlay import InMemoryDeltaOverlay, get_global_overlay
+from .delta_overlay import (
+    InMemoryDeltaOverlay,
+    PhysicsFloodLoader,
+    get_global_overlay,
+)
 from .llm_extractor import LLMHazardParser, LLMReportExtractor
 from .models import (
     GeoPoint,
@@ -37,6 +41,7 @@ __all__ = [
     "LLMHazardParser",
     "LLMReportExtractor",
     "InMemoryDeltaOverlay",
+    "PhysicsFloodLoader",
     "get_global_overlay",
     "ConsensusBridge",
     "ConsensusFilterAdapter",

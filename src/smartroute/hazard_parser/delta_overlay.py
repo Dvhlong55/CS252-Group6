@@ -18,6 +18,7 @@ Features:
 from __future__ import annotations
 
 import math
+from pathlib import Path
 import threading
 import time
 from collections.abc import Mapping
@@ -457,6 +458,87 @@ def estimate_flood_depth_with_datum(
     effective_ground_m = ground_elevation_m + datum_offset_m
     submergence = max(0.0, tide_gauge_m - effective_ground_m)
     return round(basin_mask * submergence + rain_ponding_m, 3)
+
+
+class PhysicsFloodLoader:
+    """Reads Dũng's M5 flood snapshot and populates the Delta Overlay.
+
+    This serves as the PRIMARY flood data source (Ground Truth).
+    Community reports (M4) act as secondary delta patches that supplement
+    local micro-incidents (blocked drains, potholes, fallen trees).
+    """
+
+    @staticmethod
+    def load_from_m5_snapshot(
+        snapshot_path: str | Path,
+        overlay: InMemoryDeltaOverlay,
+        graph_edge_map: dict[str, tuple[int, int, int]],
+        t_snapshot: float,
+        decay_lambda_per_s: float = 0.00028,
+        default_ttl_s: float = 7200.0,
+        min_depth_threshold_m: float = 0.05,
+    ) -> int:
+        """Load M5 edge_depths.json into the live overlay.
+
+        Args:
+            snapshot_path: Directory containing edge_depths.json (or direct JSON file path).
+            overlay: Live InMemoryDeltaOverlay instance to populate.
+            graph_edge_map: Mapping from M5 edge_id strings to OSMnx (u, v, key) tuples.
+            t_snapshot: Epoch seconds when M5 snapshot was computed.
+            decay_lambda_per_s: Flood recession rate (default ~60 min half-life).
+            default_ttl_s: TTL before snapshot expires (default 2 hours).
+            min_depth_threshold_m: Minimum depth in metres to register as a hazard (default 0.05m).
+
+        Returns:
+            Number of edges successfully loaded into the overlay.
+        """
+        import json
+
+        p = Path(snapshot_path)
+        edge_file = p if p.is_file() and p.name.endswith(".json") else p / "edge_depths.json"
+        if not edge_file.exists():
+            raise FileNotFoundError(f"M5 snapshot edge file not found: {edge_file}")
+
+        rows = json.loads(edge_file.read_text(encoding="utf-8"))
+        loaded = 0
+
+        for row in rows:
+            if row.get("data_status") in ("NO_DATA", "PARTIAL") and not row.get("h_water_m"):
+                continue
+
+            h_water = row.get("h_water_m")
+            if h_water is None or float(h_water) < min_depth_threshold_m:
+                continue
+
+            depth_val = float(h_water)
+            edge_id = row.get("edge_id")
+            if not edge_id:
+                continue
+
+            uvk = graph_edge_map.get(edge_id)
+            if uvk is None:
+                continue
+
+            severity = (
+                "HIGH"
+                if depth_val > 0.35
+                else "MEDIUM"
+                if depth_val > 0.15
+                else "LOW"
+            )
+
+            overlay.add_hazard(
+                edge=uvk,
+                hazard_type="FLOOD",
+                depth_m=depth_val,
+                severity=severity,
+                t_report=t_snapshot,
+                decay_rate=decay_lambda_per_s,
+                ttl_s=default_ttl_s,
+            )
+            loaded += 1
+
+        return loaded
 
 
 _GLOBAL_OVERLAY: InMemoryDeltaOverlay | None = None

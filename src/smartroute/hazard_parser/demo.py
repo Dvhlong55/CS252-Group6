@@ -19,6 +19,7 @@ Demonstrates:
 import sys
 import time
 from datetime import datetime, timezone
+from pathlib import Path
 
 from smartroute.hazard_parser.models import (
     HazardType,
@@ -27,7 +28,10 @@ from smartroute.hazard_parser.models import (
 )
 from smartroute.hazard_parser.llm_extractor import LLMHazardParser
 from smartroute.hazard_parser.street_resolver import BinhThanhStreetResolver
-from smartroute.hazard_parser.delta_overlay import InMemoryDeltaOverlay
+from smartroute.hazard_parser.delta_overlay import (
+    InMemoryDeltaOverlay,
+    PhysicsFloodLoader,
+)
 from smartroute.hazard_parser.consensus_adapter import (
     ConsensusBridge,
     MockDuyConsensusFilter,
@@ -118,6 +122,30 @@ def run_demo() -> None:
         f"[*] LLM Engine Mode: "
         f"{'Live API' if parser.api_key else 'Deterministic Rule-Based Fallback'}"
     )
+    print("-" * 80)
+
+    print("\n--- PHASE 0: BOOTSTRAPPING PHYSICAL GROUND TRUTH (M5 SNAPSHOT) ---")
+    import json
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp_dir:
+        sample_m5_rows = [
+            {"edge_id": "m5-nhc-01", "h_water_m": 0.48, "data_status": "COMPLETE"},
+            {"edge_id": "m5-uvk-01", "h_water_m": 0.22, "data_status": "COMPLETE"},
+        ]
+        (Path(tmp_dir) / "edge_depths.json").write_text(
+            json.dumps(sample_m5_rows), encoding="utf-8"
+        )
+        m5_map = {"m5-nhc-01": (1001, 1002, 0), "m5-uvk-01": (2001, 2002, 0)}
+        n_phys = PhysicsFloodLoader.load_from_m5_snapshot(
+            snapshot_path=tmp_dir,
+            overlay=overlay,
+            graph_edge_map=m5_map,
+            t_snapshot=base_time,
+        )
+        print(f"[*] Boot sequence loaded {n_phys} physical flood edges from M5 hydrological snapshot:")
+        print(f"    - Edge (1001, 1002, 0) [Nguyễn Hữu Cảnh]: Depth = 0.48m (Physics ground truth)")
+        print(f"    - Edge (2001, 2002, 0) [Ung Văn Khiêm]  : Depth = 0.22m (Physics ground truth)")
+        print("[*] Cold-start solved: Router has complete flood map BEFORE any citizen report arrives!")
     print("-" * 80)
 
     print("\n--- PHASE 1: RAW VIETNAMESE REPORT INGESTION & EXTRACTION (M4) ---")

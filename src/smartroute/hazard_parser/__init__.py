@@ -18,6 +18,12 @@ from .models import (
     ParsedHazardReport,
     SeverityLevel,
 )
+from .spatial_matcher import (
+    EdgeMatch,
+    SpatialHazardMatcher,
+    haversine_distance,
+    point_to_segment_distance,
+)
 from .street_resolver import BinhThanhStreetResolver, ResolvedLocation
 
 __all__ = [
@@ -35,4 +41,8 @@ __all__ = [
     "ConsensusBridge",
     "ConsensusFilterAdapter",
     "MockDuyConsensusFilter",
+    "EdgeMatch",
+    "SpatialHazardMatcher",
+    "haversine_distance",
+    "point_to_segment_distance",
 ]

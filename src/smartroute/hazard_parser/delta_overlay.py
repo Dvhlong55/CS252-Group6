@@ -173,6 +173,53 @@ class InMemoryDeltaOverlay:
 
         return len(edges_to_update)
 
+    def add_hazard(
+        self,
+        edge: tuple[int, int, int],
+        hazard_type: str = "FLOOD",
+        depth_m: float = 0.0,
+        severity: str = "MEDIUM",
+        t_report: float | None = None,
+        decay_rate: float | None = None,
+        confidence: float = 0.95,
+        ttl_s: float | None = None,
+    ) -> None:
+        """Convenience method to register a single edge hazard into the live overlay."""
+        now = t_report if t_report is not None else time.time()
+        ttl = ttl_s if ttl_s is not None else self.default_ttl_s
+        expires_at = now + ttl
+
+        flags_set = set()
+        norm_type = (hazard_type or "FLOOD").upper()
+        if "FLOOD" in norm_type or "NGAP" in norm_type:
+            flags_set.add("FLOOD")
+            if depth_m > 0.50:
+                flags_set.add("CLOSED")
+        elif "CONSTRUCTION" in norm_type or "LO_COT" in norm_type:
+            flags_set.add("CONSTRUCTION")
+            flags_set.add("CLOSED")
+        elif "POTHOLE" in norm_type or "O_GA" in norm_type:
+            flags_set.add("POTHOLE")
+        elif "ACCIDENT" in norm_type:
+            flags_set.add("ACCIDENT")
+
+        hazard_state = HazardState(
+            depth_m=depth_m,
+            flags=frozenset(flags_set),
+            t_report=now,
+            hazard_type=norm_type,
+            severity=(severity or "MEDIUM").upper(),
+            street_name=f"Edge {edge}",
+            peak_depth_m=depth_m,
+            decay_lambda=decay_rate if decay_rate is not None else self.default_decay_lambda_per_s,
+            safety_hold=self._safety_hold,
+        )
+
+        with self._lock:
+            self._edge_table[edge] = hazard_state
+            self._expiry_table[edge] = expires_at
+            self._last_update_ts = now
+
     def _evaluate_decay(
         self, base_state: HazardState, t: float
     ) -> HazardState | None:

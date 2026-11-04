@@ -280,19 +280,20 @@ class InMemoryDeltaOverlay:
             safety_hold=self._safety_hold,
         )
 
-    def get(self, edge: tuple[int, int, int], t: float) -> HazardState | None:
+    def get(self, edge: tuple[int, int, int], t: float | None = None) -> HazardState | None:
         """Read-only O(1) hazard state lookup per edge at query timestamp t.
 
         Adheres strictly to Bao's HazardOverlay protocol.
         Computes dynamic exponential decay in a projection-safe manner.
         """
+        query_t = t if t is not None else time.time()
         with self._lock:
             base_state = self._edge_table.get(edge)
             if not base_state:
                 return None
 
             # Historical query check: incident not yet reported at query time t
-            if t < base_state.t_report:
+            if query_t < base_state.t_report:
                 return None
 
             # Hard safety closures: non-flood CLOSED barricades persist
@@ -303,10 +304,10 @@ class InMemoryDeltaOverlay:
                 return base_state
 
             expires_at = self._expiry_table.get(edge, float("inf"))
-            if t > expires_at:
+            if query_t > expires_at:
                 return None
 
-            return self._evaluate_decay(base_state, t)
+            return self._evaluate_decay(base_state, query_t)
 
     def get_by_street(
         self, street_name: str, t: float | None = None

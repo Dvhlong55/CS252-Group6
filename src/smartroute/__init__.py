@@ -1,1 +1,3 @@
-"""SmartRoute's additive M2/M8 package."""
+"""SmartRoute root package."""
+
+__version__ = "0.1.0"

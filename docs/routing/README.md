@@ -26,7 +26,11 @@ on degree-two road segments. Incoming edges carry their signal flag. Geometry,
 parallel keys and direction remain intact. Missing maxspeed uses documented
 urban defaults. Width <2.5 m or motorcar=no/private excludes cars. OSM access tags
 are incomplete; the graph does not model turn restrictions, lanes or legal advice.
-Missing elevation is explicitly `unavailable`, never fabricated as zero metres.
+The original caches mark elevation `unavailable`, never fabricated as zero.
+[FABDEM elevation derivatives and M5 exports](ELEVATION.md) now provide
+along-edge terrain estimates in EGM2008 under `data/graphs/elevation/`.
+Use these explicit enriched paths when elevation is needed; routing benchmarks
+continue to use their frozen base graphs.
 
 The committed GADM 4.1 former-district boundary replaces the original bbox.
 The 400 m projected buffer excludes adjacent east-bank districts. Cached road

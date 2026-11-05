@@ -59,3 +59,18 @@ See [remaining gaps](evidence/REMAINING_GAPS.md) and [correction log](FIX_LOG.md
 - See [round3 release evidence](evidence/round3_release_2026-11-02.md) for
   shipping verification and preserved hashes. No graph or benchmark was rerun
   during final delivery.
+
+## FABDEM elevation extension — 3 November 2026 ICT
+
+- Acquired official FABDEM V1-2 tile N10E106 and retained a native-grid pilot
+  crop, source fingerprints and license. Added offline along-edge minima.
+- Enriched graphs and M5 RoadInput exports are in `data/graphs/elevation/`:
+  G-B 21,809 estimated / 119 missing; G-A 6,893 estimated / 86 missing.
+  Missing road heights are tagged bridge/tunnel structures, not fabricated zeros.
+- [Integration and limitations](ELEVATION.md): EGM2008 terrain estimates;
+  gauge-datum conversion and local accuracy remain unvalidated.
+- [Targeted checks](evidence/elevation_checks_2026-11-03.md): 56 tests pass;
+  lint/format/types and the teammate's current RoadInput validator pass.
+  Human review pending. No historical KPI or self-grade has been revised.
+- Fresh remote inspection now finds `demo` at `878a5c6`; the earlier notes
+  about its absence above describe their historical delivery dates.

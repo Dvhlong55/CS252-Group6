@@ -233,3 +233,6 @@ __marimo__/
 # Downloaded hydrometeorological data (raw responses and derived exports)
 /data/flood/
 /data/geocoding/
+
+# Local Earth Engine project selection (credentials are managed by Earth Engine)
+/configs/earth_engine.local.json

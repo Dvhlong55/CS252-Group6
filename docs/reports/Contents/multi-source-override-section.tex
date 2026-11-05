@@ -5,7 +5,7 @@
 To reflect transient municipal disruptions inside our routing network in real time without processing bottlenecks or breaching local API usage limits, the ingestion pipeline is partitioned into four operational phases:
 \begin{itemize}
     \item \textbf{Non-blocking Telemetry Ingestion:} Fetching real-time hydrometric gauge levels, radar-derived precipitation streams, and lightweight commuter incident flags through asynchronous channels.
-    \item \textbf{Physical Flood Depth Estimation:} Calculating edge water depth $H_{\text{water}}$ from gauge elevations, rainfall rates, and baseline road topography.
+    \item \textbf{Physical Flood Depth Estimation:} Receiving \texttt{edge\_id} and $t_0$, then calculating $H_{\text{telemetry}}(e,t_0)$ from configured gauge/rainfall sources and baseline road topography.
     \item \textbf{In-Memory Delta Overlay \& Decay:} Overlaying localized water depths onto the immutable base graph via an ephemeral delta structure with progressive exponential depth decay.
     \item \textbf{Vehicle Clearance Evaluation:} Benchmarking water depths against the commuter's vehicle clearance profile ($H_{\text{safe}}$) at query time to evaluate traversal tiers.
 \end{itemize}
@@ -22,12 +22,14 @@ To reflect transient municipal disruptions inside our routing network in real ti
 To avoid engine hydro-lock while preventing unnecessary detours around manageable puddles, edge traversability is evaluated against vehicle-specific parameters.
 
 \paragraph{1. Flood Depth Calculation}
+M5 exposes \texttt{h\_telemetry(edge\_id, t0)} after its road and weather providers have been configured. Coordinate-to-edge matching takes place upstream in the separate edge lookup module. The detailed estimate preserves the graph version, the exact target timestamp in UTC, and missing-data reason codes. The telemetry-only depth below retains \texttt{h\_water\_m} as a compatibility field; combining it with crowd reports belongs to M6.
+
 \begin{equation}
-H_{\text{water}}(e, t_0) = I_{\text{basin}}(e) \cdot \max\bigl(0,\, H_{\text{tide}}(t_0) - z(e)\bigr) + P_{\text{rain}}(e, t_0)
+H_{\text{telemetry}}(e, t_0) = I_{\text{basin}}(e) \cdot \max\bigl(0,\, H_{\text{tide}}(t_0) - z(e)\bigr) + P_{\text{rain}}(e, t_0)
 \label{eq:flood-depth}
 \end{equation}
 \begin{itemize}
-    \item $H_{\text{water}}(e,t_0)$ [m]: estimated water depth on edge $e$ for departure time $t_0$.
+    \item $H_{\text{telemetry}}(e,t_0)$ [m]: estimated depth from rain/tide inputs on edge $e$ at the requested time $t_0$; \texttt{null} when the required data are unavailable, distinct from a calculated dry value of 0.
     \item $I_{\text{basin}}(e) \in \{0, 1\}$ [dimensionless]: hydraulic basin mask that limits the tidal term to coastal or canal-adjacent corridors.
     \item $H_{\text{tide}}(t_0)$ [m]: the live gauge reading (e.g., Phú An and Nhà Bè) \cite{srhnc2026tide} if $t_0 \approx$ now, otherwise the forecast tide curve at $t_0$ (UC-9 in Table~\ref{tab:use-cases}); changes during the trip are out of scope (Section~2 non-goals).
     \item $z(e)$ [m]: the lowest elevation sampled along the edge geometry, not only at its endpoints, from a public digital elevation model, refined with municipal survey points where available; DEM vertical error is a stated data-quality risk. (The signed grade $g_e$ of Section~\ref{sec:bao-routing} uses endpoint elevations, is an attribute only, and does not enter this equation.)

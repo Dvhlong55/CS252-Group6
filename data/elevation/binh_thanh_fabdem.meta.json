@@ -1,0 +1,37 @@
+{
+  "retrieved_at_utc": "2026-11-03T08:49:55.647516+00:00",
+  "archive_url": "https://data.bris.ac.uk/datasets/s5hqmjcdj8yo2ibzi9b4ew3sn/N10E100-N20E110_FABDEM_V1-2.zip",
+  "archive_etag": "\"63976bd1-668da1a5\"",
+  "archive_bytes": 1720557989,
+  "member": "N10E106_FABDEM_V1-2.tif",
+  "member_crc32": "6cdd5deb",
+  "member_bytes": 14427858,
+  "member_sha256": "4e950b275dcc2cffcfa13d816919c0de5de938e89fbe7a375e46543671a4207a",
+  "dataset": "FABDEM V1-2",
+  "source_readme_url": "https://data.bris.ac.uk/datasets/s5hqmjcdj8yo2ibzi9b4ew3sn/readme.txt",
+  "license": "CC BY-NC-SA 4.0",
+  "horizontal_crs": "EPSG:4326",
+  "vertical_datum": "EGM2008",
+  "vertical_crs": "EPSG:3855",
+  "vertical_units": "m",
+  "resolution_arcsec": 1,
+  "native_pixel_size_deg": [
+    0.0002777777777777778,
+    0.0002777777777777773
+  ],
+  "crop_window": [
+    2447,
+    582,
+    256,
+    198
+  ],
+  "crop_bounds": [
+    106.67958333333334,
+    10.783472222222223,
+    106.75069444444445,
+    10.838472222222222
+  ],
+  "resampled": false,
+  "sha256": "d1d4357e341ddf699bb3f9f5cd7c76c5e454b7fad0d31baa3cbf933de2fd1e2e",
+  "local_vertical_accuracy_m": null
+}

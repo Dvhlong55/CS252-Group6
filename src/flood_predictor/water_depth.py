@@ -44,12 +44,14 @@ class WaterDepthResult:
     tide_to_road_offset_m: float
     status: str
     reason_codes: tuple[str, ...]
+    runoff_accumulation_ratio: float = 1.0
 
 
 def calculate_h_water(*, road_elevation_m: float, tide_level_m: float | None,
                       rainfall_mm: float | None, duration_hours: float = 1.0,
                       drainage_capacity_mm_h: float = 0.0, basin_connected: bool = True,
-                      tide_to_road_offset_m: float = 0.0) -> WaterDepthResult:
+                      tide_to_road_offset_m: float = 0.0,
+                      runoff_accumulation_ratio: float = 1.0) -> WaterDepthResult:
     """Calculate the report's B0 baseline, in metres above the road.
 
     H = I_basin * max(0, tide + offset - road_elevation)
@@ -64,6 +66,7 @@ def calculate_h_water(*, road_elevation_m: float, tide_level_m: float | None,
     _number("tide_to_road_offset_m", tide_to_road_offset_m)
     _number("duration_hours", duration_hours, minimum=0)
     _number("drainage_capacity_mm_h", drainage_capacity_mm_h, minimum=0)
+    _number("runoff_accumulation_ratio", runoff_accumulation_ratio, minimum=0)
     if duration_hours == 0:
         raise ValueError("duration_hours must be positive")
     if not isinstance(basin_connected, bool):
@@ -74,7 +77,7 @@ def calculate_h_water(*, road_elevation_m: float, tide_level_m: float | None,
         _number("rainfall_mm", rainfall_mm, minimum=0)
     tide = tide_level_m + tide_to_road_offset_m if tide_level_m is not None else None
     tidal_depth = (max(0.0, tide - road_elevation_m) if tide is not None else None) if basin_connected else 0.0
-    ponding = max(0.0, rainfall_mm - drainage_capacity_mm_h * duration_hours) / 1000 if rainfall_mm is not None else None
+    ponding = max(0.0, rainfall_mm - drainage_capacity_mm_h * duration_hours) * runoff_accumulation_ratio / 1000 if rainfall_mm is not None else None
     reasons = []
     if basin_connected and tide is None:
         reasons.append("MISSING_TIDE")
@@ -85,7 +88,8 @@ def calculate_h_water(*, road_elevation_m: float, tide_level_m: float | None,
         raise ValueError("Inputs overflowed the water depth calculation")
     return WaterDepthResult(total, tidal_depth, ponding, road_elevation_m, tide, rainfall_mm,
                             duration_hours, drainage_capacity_mm_h, basin_connected, tide_to_road_offset_m,
-                            "NO_DATA" if reasons else "UNCALIBRATED", tuple(reasons))
+                            "NO_DATA" if reasons else "UNCALIBRATED", tuple(reasons),
+                            runoff_accumulation_ratio)
 
 
 class HistoricalWaterEstimator:
@@ -202,7 +206,8 @@ class HistoricalWaterEstimator:
     def estimate(self, *, at: datetime | str, road_elevation_m: float,
                  rain_window_hours: float = 1.0, drainage_capacity_mm_h: float = 0.0,
                  basin_connected: bool = True, tide_to_road_offset_m: float = 0.0,
-                 max_tide_gap_hours: float = 12.0, interpolate_tide: bool = True) -> dict:
+                 max_tide_gap_hours: float = 12.0, interpolate_tide: bool = True,
+                 runoff_accumulation_ratio: float = 1.0) -> dict:
         """Historical B0 estimate at t0; elevation/basin mask come from M2.
 
         Uses the latest bulletin revisions, including observations published after t0.
@@ -220,7 +225,8 @@ class HistoricalWaterEstimator:
         result = asdict(calculate_h_water(
             road_elevation_m=road_elevation_m, tide_level_m=tide, rainfall_mm=rain,
             duration_hours=rain_window_hours, drainage_capacity_mm_h=drainage_capacity_mm_h,
-            basin_connected=basin_connected, tide_to_road_offset_m=tide_to_road_offset_m))
+            basin_connected=basin_connected, tide_to_road_offset_m=tide_to_road_offset_m,
+            runoff_accumulation_ratio=runoff_accumulation_ratio))
         result.update(time_utc=at.isoformat(), mode="historical_reconstruction", model_version="b0-v1",
                       tide_input=provenance, rain_method=rain_method,
                       rain_window_start_utc=(at - timedelta(hours=rain_window_hours)).isoformat(),

@@ -76,7 +76,12 @@ def export_overview(path, pieces, manifest, inputs, *, rain_zones=None):
     metrics = manifest["metrics"]
     source = "Đường OSM từ M2" if manifest["road_source"] == "m2" else "Đường giả lập"
     elevation = " · Cao độ giả định" if manifest["elevation_mode"] == "assumed" else ""
-    rain = "Mưa giả lập" if inputs["rain_source"] == "fixture" else "Mưa Open-Meteo"
+    if manifest["tide_datum_policy"] == "assumed_offset_scenario":
+        elevation += " · Kịch bản offset triều"
+    rain = {"fixture": "Mưa giả lập", "open-meteo": "Mưa Open-Meteo",
+            "gauge-csv": "Mưa trạm mặt đất", "tomorrow-io": "Mưa Tomorrow.io", "gee-gsmap": "Mưa GSMaP v8 (GEE)",
+            "gee-imerg": "Mưa IMERG V07 (GEE)",
+            "gee-imerg-final": "Mưa IMERG V07 Final (GEE)"}[inputs["rain_source"]]
     if inputs.get("rain_model") == "ecmwf_ifs":
         rain += " IFS 9 km"
     title = "H_water theo đoạn đường"

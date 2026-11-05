@@ -1,0 +1,3 @@
+# Only needed to reacquire the original FABDEM tile. Offline enrichment uses
+# the small committed raster and the normal requirements.txt installation.
+remotezip==0.12.6

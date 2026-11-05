@@ -13,7 +13,7 @@ from shapely.geometry import shape
 from .water_depth import _number
 
 PARAMETERS = {"basin_connected", "drainage_capacity_mm_h", "tide_to_road_offset_m",
-              "local_tide_transfer_id", "assumed_elevation_m"}
+              "local_tide_transfer_id", "assumed_elevation_m", "runoff_accumulation_ratio"}
 
 
 def read_json(path):
@@ -77,7 +77,7 @@ def validate_parameters(values):
             if value != "identity":
                 raise ValueError("Only local_tide_transfer_id=identity is implemented")
         else:
-            _number(name, value, minimum=0 if name == "drainage_capacity_mm_h" else None)
+            _number(name, value, minimum=0 if name in ("drainage_capacity_mm_h", "runoff_accumulation_ratio") else None)
 
 
 def validate_area_config(config):
@@ -102,8 +102,15 @@ def validate_area_config(config):
         _number(name, config.get(name), minimum=0)
         if config[name] == 0:
             raise ValueError(f"{name} must be positive")
+    for name in ("forecast_max_lead_hours", "max_rain_capture_age_hours", "max_tide_bulletin_age_hours"):
+        if name in config:
+            _number(name, config[name], minimum=0)
+            if config[name] == 0:
+                raise ValueError(f"{name} must be positive")
     if config.get("phu_an_alert_level_m") is not None:
         _number("phu_an_alert_level_m", config["phu_an_alert_level_m"])
+    if not isinstance(config.get("allow_assumed_tide_datum", False), bool):
+        raise ValueError("allow_assumed_tide_datum must be boolean")
     origin = config.get("grid_origin_m")
     if not isinstance(origin, list) or len(origin) != 2:
         raise ValueError("grid_origin_m must be [x, y]")
@@ -111,6 +118,9 @@ def validate_area_config(config):
         _number("grid origin", v)
     if config.get("outside_area_policy") != "no_data":
         raise ValueError("Declare outside_area_policy=no_data (retain all input edges)")
+    if "rain_bias_correction" in config:
+        from .rain_bias import validate_bias_config
+        validate_bias_config(config["rain_bias_correction"])
     validate_parameters(config.get("defaults", {}))
     for level in ("zone_overrides", "edge_overrides"):
         if not isinstance(config.get(level, {}), dict):

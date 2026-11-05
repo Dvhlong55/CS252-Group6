@@ -59,6 +59,12 @@ Nếu không có `--phu-an-csv`, chương trình dùng luồng Marine API hiện
 - Giới hạn một yêu cầu mỗi 1,1 giây trong một process, khóa khi có nhiều thread, User-Agent riêng. Không tự quét địa chỉ hoặc chạy batch; với triển khai nhiều process/người dùng cần bộ giới hạn chung và máy chủ phù hợp.
 - Không thêm dependency; không có API key cho endpoint demo hiện tại. Photon cho phép dùng demo với lượng yêu cầu vừa phải, có thể giới hạn và không bảo đảm luôn sẵn sàng. [Điều kiện dùng Photon](https://github.com/komoot/photon#demo-server).
 
-Geocoding chưa cung cấp `edge_id`, cao độ hoặc liên thông thủy lực. M2 vẫn cần ánh xạ tọa độ vào đoạn đường và truyền `road_elevation_m` vào hàm H_water. Không tự tái sử dụng CSV mưa của địa chỉ khác chỉ vì có cùng trạm Phú An.
+Geocoding trả tọa độ; bước tiếp theo dùng [`smartroute.routing.edge_lookup`](../smartroute/routing/edge_lookup.py) để ánh xạ `(latitude, longitude)` sang `edge_id` của M2. Module đo khoảng cách tới toàn bộ hình học cạnh, giới hạn mặc định 300 m, và trả `graph_version`, khoảng cách cùng các ID đồng khoảng cách trong `candidate_edge_ids`. Tọa độ không xác định được chiều đi hoặc tầng đường; khi nhiều cạnh trùng vị trí, module chọn ID nhỏ nhất theo thứ tự số `(u, v, key)` và giữ các ứng viên để caller kiểm tra.
+
+```powershell
+.venv\Scripts\python.exe -m src.smartroute.routing.edge_lookup --lat 10.81 --lon 106.71
+```
+
+Graph mặc định là bản M2 đã bổ sung cao độ trong `data/graphs/elevation/`, cùng phiên bản dùng cho M5. Sau khi chọn cạnh, gọi `EdgeTelemetryEstimator.h_telemetry(edge_id, t0)` để tính độ sâu tại `t0`; xem [ví dụ tích hợp](../flood_predictor/AREA_GUIDE.md). M5 lấy cao độ từ RoadInput, còn liên thông thủy lực từ cấu hình. Không tự tái sử dụng CSV mưa của địa chỉ khác chỉ vì có cùng trạm Phú An.
 
 Nguồn và ghi công: © OpenStreetMap contributors, ODbL; Photon. API sử dụng `q`, `bbox`, `lat/lon`, trả điểm GeoJSON theo thứ tự `[longitude, latitude]`, được chuyển thành hai trường rõ ràng. [Tài liệu Photon API](https://github.com/komoot/photon/blob/master/docs/api-v1.md).

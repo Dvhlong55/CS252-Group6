@@ -8,30 +8,54 @@ from pathlib import Path
 import time
 
 from .area_config import atomic_json, fingerprint, read_json
-from .forecast import prepare_forecast_inputs
+from . import gee_rain, harmonic_tide
+from .forecast import prepare_forecast_inputs, validate_rain_source
 from .history import normalize_phu_an_observations
 from .open_meteo import HISTORICAL_RAIN_MODEL, fetch_json, normalize, request_url
 from .water_depth import HistoricalWaterEstimator, _utc
+from .rain_bias import apply_bias_correction
 
 
 def prepare_area_inputs(mapping, config, *, at, run_issued_at=None,
                         mode="historical_reconstruction", rain_source="open-meteo",
                         phu_an_csv=None, cache_dir=None,
                         data_revision="archive-v1", refresh=False, fetcher=fetch_json,
-                        request_pause_s=0.2, rain_forecasts=()):
+                        request_pause_s=0.2, rain_forecasts=(), tide_source=None,
+                        tide_model=None, gee_project=None, gee_fetcher=None, open_meteo_models=None, rain_gauge_csv=None):
     at = _utc(at)
     issued = _utc(run_issued_at) if run_issued_at else datetime.now(timezone.utc)
-    if rain_source != "open-meteo":
-        raise ValueError("H_water requires Open-Meteo rainfall")
+    validate_rain_source(mode, rain_source)
+    tide_source = tide_source or ("harmonic" if tide_model else "phu-an-csv")
+    if tide_source not in ("harmonic", "phu-an-csv"):
+        raise ValueError("Area tide source must be harmonic or phu-an-csv")
+    harmonic_model = None
+    if tide_source == "harmonic":
+        if not tide_model or phu_an_csv:
+            raise ValueError("Harmonic tide requires --tide-model and cannot be combined with --phu-an-csv")
+        harmonic_model = harmonic_tide.load_model(tide_model)
+        if harmonic_model.metadata.get("source_metadata", {}).get("absolute_datum_verified") is False:
+            transfer = harmonic_model.metadata.get("station_transfer", {})
+            if not (config.get("allow_assumed_tide_datum") is True
+                    and transfer.get("schema") == "phu-an-extrema-transfer-v1"
+                    and harmonic_model.metadata["vertical_datum"] == "station_datum_unspecified_in_bulletin"):
+                raise ValueError("Relative-datum tide cannot produce absolute flood depth; "
+                                 "a verified datum alignment and local station transfer are required. "
+                                 "An empirical Phu An transfer can only run as an assumed-datum scenario.")
+        if harmonic_model.metadata["station"] != "Phu An":
+            raise ValueError("Area identity transfer requires a Phu An harmonic model; "
+                             "Nha Be/Vung Tau need a calibrated local transfer first")
+    elif not phu_an_csv or tide_model:
+        raise ValueError("CSV tide requires --phu-an-csv and cannot be combined with --tide-model")
     if mode == "forecast":
-        if not run_issued_at or not phu_an_csv:
-            raise ValueError("Forecast requires --as-of and a Phu An forecast CSV")
+        if not run_issued_at:
+            raise ValueError("Forecast requires --as-of")
         if issued > datetime.now(timezone.utc) or at < issued:
             raise ValueError("Forecast requires as_of <= now and valid_at >= as_of")
         if refresh:
             raise ValueError("Capture new rainfall separately before replaying a forecast")
         return prepare_forecast_inputs(mapping, config, at=at, as_of=issued,
-                                       phu_an_csv=phu_an_csv, rain_paths=rain_forecasts)
+                                       phu_an_csv=phu_an_csv, rain_paths=rain_forecasts, rain_source=rain_source,
+                                       harmonic_model=harmonic_model)
     if mode != "historical_reconstruction":
         raise ValueError("Unknown M5 mode")
     if rain_forecasts:
@@ -40,19 +64,21 @@ def prepare_area_inputs(mapping, config, *, at, run_issued_at=None,
         raise ValueError("Historical reconstruction cannot target a future time")
     if not isinstance(data_revision, str) or not data_revision.strip():
         raise ValueError("data_revision must be nonempty")
-    if not phu_an_csv:
-        raise ValueError("Provide an observed Phu An CSV with --phu-an-csv")
-    tide_path = Path(phu_an_csv)
-    tide_bytes = tide_path.read_bytes()
-    tide_hash = hashlib.sha256(tide_bytes).hexdigest()
-    tide_rows, tide = normalize_phu_an_observations(
-        list(csv.DictReader(io.StringIO(tide_bytes.decode("utf-8-sig")))))
-    tide_level, tide_provenance = HistoricalWaterEstimator.from_series({}, tide).tide_at(
-        at, config["max_tide_gap_hours"])
-    tide_metadata = {"path": str(tide_path.resolve()), "sha256": tide_hash, "kind": "observed",
-                     "vertical_datums": sorted({row.get("vertical_datum", "unknown") for row in tide_rows}),
-                     "input_source_urls": sorted({row.get("source_url", "") for row in tide_rows}),
-                     **tide_provenance}
+    if harmonic_model is not None:
+        tide_hash = harmonic_model.source_key
+        tide_level, tide_metadata = harmonic_model.tide_at(at)
+    else:
+        tide_path = Path(phu_an_csv)
+        tide_bytes = tide_path.read_bytes()
+        tide_hash = hashlib.sha256(tide_bytes).hexdigest()
+        tide_rows, tide = normalize_phu_an_observations(
+            list(csv.DictReader(io.StringIO(tide_bytes.decode("utf-8-sig")))))
+        tide_level, tide_provenance = HistoricalWaterEstimator.from_series({}, tide).tide_at(
+            at, config["max_tide_gap_hours"])
+        tide_metadata = {"path": str(tide_path.resolve()), "sha256": tide_hash, "kind": "observed",
+                         "vertical_datums": sorted({row.get("vertical_datum", "unknown") for row in tide_rows}),
+                         "input_source_urls": sorted({row.get("source_url", "") for row in tide_rows}),
+                         **tide_provenance}
     stats = {"api_request_count": 0, "queried_location_count": 0,
              "rain_cache_hits": 0, "rain_source_count": 0, "tide_file_reads": 1}
     beginning = at - timedelta(hours=config["rain_window_hours"])
@@ -62,59 +88,126 @@ def prepare_area_inputs(mapping, config, *, at, run_issued_at=None,
     if ceiling < at:
         ceiling += timedelta(hours=1)
     sources, assignments = {}, {}
+    satellite = rain_source in gee_rain.PROVIDERS
+    om_models = open_meteo_models if open_meteo_models is not None else config.get("open_meteo_models", HISTORICAL_RAIN_MODEL)
+    om_models_str = ",".join(om_models) if isinstance(om_models, (list, tuple, set)) else str(om_models)
+    spec = gee_rain.dataset_spec(rain_source) if satellite else None
 
     def count_attempt():
         stats["api_request_count"] += 1
 
-    for zone in mapping["zones"]:
-        url = request_url("rain", zone["representative_lat"], zone["representative_lon"],
-                          beginning.date(), ceiling.date())
-        # Keep requested point in the identity. Equal returned coordinates or
-        # equal rainfall values alone do not prove equal downscaling inputs.
-        identity = {"provider": "open-meteo", "product": "archive", "model": HISTORICAL_RAIN_MODEL,
-                    "url": url, "data_revision": data_revision, "normalizer": "hourly-v2",
-                    "rain_variable": "precipitation"}
+    if rain_source == "gauge-csv":
+        gauge_file = rain_gauge_csv or config.get("rain_gauge_csv")
+        if not gauge_file:
+            raise ValueError("rain_source='gauge-csv' requires rain_gauge_csv parameter or config")
+        gauge_path = Path(gauge_file)
+        if not gauge_path.exists():
+            raise ValueError(f"Rain gauge CSV not found: {gauge_path}")
+        gauge_bytes = gauge_path.read_bytes()
+        gauge_hash = hashlib.sha256(gauge_bytes).hexdigest()
+        gauge_rows = list(csv.DictReader(io.StringIO(gauge_bytes.decode("utf-8-sig"))))
+        rain_series = {}
+        for row in gauge_rows:
+            t_str = row.get("time_utc")
+            if not t_str and "time_local" in row:
+                t_str = _utc(row["time_local"]).isoformat()
+            if not t_str:
+                raise ValueError("Gauge CSV rows must have 'time_utc' or 'time_local'")
+            t = _utc(t_str)
+            val = float(row["precipitation_mm"]) if row.get("precipitation_mm", "").strip() else None
+            rain_series[t] = val
+        estimator = HistoricalWaterEstimator.from_series(rain_series, {})
+        raw_amount, method = estimator.rainfall_at(at, config["rain_window_hours"])
+        bias_cfg = config.get("rain_bias_correction")
+        amount, bias_meta = apply_bias_correction(raw_amount, rain_source, bias_cfg)
+        identity = {"provider": "gauge-csv", "product": "archive", "path": str(gauge_path.resolve()),
+                    "sha256": gauge_hash, "data_revision": data_revision}
         key = fingerprint(identity)
-        metadata = {**identity, "requested_latitude": zone["representative_lat"],
-                    "requested_longitude": zone["representative_lon"]}
-        assignments[zone["zone_id"]] = key
-        if key in sources:
-            continue
-        raw = None
-        cached_path = Path(cache_dir) / f"{key}.json" if cache_dir else None
-        if cached_path and cached_path.exists() and not refresh:
-            cached = read_json(cached_path)
-            age = (datetime.now(timezone.utc) - _utc(cached["retrieved_at"])).total_seconds()
-            if cached.get("identity") == identity and 0 <= age < 86400:
-                raw = cached["response"]
-                metadata["retrieved_at"] = cached["retrieved_at"]
-                stats["rain_cache_hits"] += 1
-        if raw is None:
-            stats["queried_location_count"] += 1
-            try:
-                if stats["api_request_count"] and request_pause_s:
-                    time.sleep(request_pause_s)
-                raw = fetcher(url, on_attempt=count_attempt)
-                normalized = normalize(raw, "rain")
-            except (ValueError, OSError) as exc:
-                sources[key] = {"rainfall_mm": None, "rain_method": "RAIN_SOURCE_UNAVAILABLE",
-                                "metadata": {**metadata, "error": str(exc)}}
-                continue
-            metadata["retrieved_at"] = datetime.now(timezone.utc).isoformat()
-            if cached_path:
-                atomic_json(cached_path, {"identity": identity, "response": raw,
-                                         "retrieved_at": metadata["retrieved_at"]})
-        else:
-            normalized = normalize(raw, "rain")
-        metadata.update(returned_latitude=raw.get("latitude"), returned_longitude=raw.get("longitude"),
-                        returned_elevation_m=raw.get("elevation"), sha256=fingerprint(raw))
-        rain = {timestamp: row["precipitation_mm"] for timestamp, row in normalized.items()}
-        amount, method = HistoricalWaterEstimator.from_series(rain, {}).rainfall_at(at, config["rain_window_hours"])
+        metadata = {**identity, **bias_meta}
         sources[key] = {"rainfall_mm": amount, "rain_method": method, "metadata": metadata}
+        assignments = {zone["zone_id"]: key for zone in mapping["zones"]}
+    else:
+        for zone in mapping["zones"]:
+            # Keep requested point in the identity. Equal returned coordinates or
+            # equal rainfall values alone do not prove equal downscaling inputs.
+            if satellite:
+                identity = {"provider": rain_source, "product": "archive", "model": spec["collection"],
+                            "collection": spec["collection"], "rain_variable": spec["band"],
+                            "url": spec["catalog_url"], "step_minutes": spec["step_minutes"],
+                            "sampling_crs": "EPSG:4326", "sampling_transform": gee_rain.GRID_TRANSFORM,
+                            "requested_latitude": zone["representative_lat"],
+                            "requested_longitude": zone["representative_lon"],
+                            "start_utc": beginning.isoformat(), "end_utc": at.isoformat(),
+                            "data_revision": data_revision, "normalizer": "satellite-interval-v1"}
+            else:
+                url = request_url("rain", zone["representative_lat"], zone["representative_lon"],
+                                  beginning.date(), ceiling.date(), models=om_models_str)
+                identity = {"provider": "open-meteo", "product": "archive", "model": om_models_str,
+                            "url": url, "data_revision": data_revision, "normalizer": "hourly-v2",
+                            "rain_variable": "precipitation"}
+            key = fingerprint(identity)
+            metadata = {**identity, "requested_latitude": zone["representative_lat"],
+                        "requested_longitude": zone["representative_lon"]}
+            assignments[zone["zone_id"]] = key
+            if key in sources:
+                continue
+            raw = None
+            cached_path = Path(cache_dir) / f"{key}.json" if cache_dir else None
+            if cached_path and cached_path.exists() and not refresh:
+                cached = read_json(cached_path)
+                age = (datetime.now(timezone.utc) - _utc(cached["retrieved_at"])).total_seconds()
+                if cached.get("identity") == identity and 0 <= age < 86400:
+                    raw = cached["response"]
+                    metadata["retrieved_at"] = cached["retrieved_at"]
+                    stats["rain_cache_hits"] += 1
+            if raw is None:
+                stats["queried_location_count"] += 1
+                try:
+                    if stats["api_request_count"] and request_pause_s:
+                        time.sleep(request_pause_s)
+                    if satellite:
+                        raw = (gee_fetcher or gee_rain.fetch_rain)(
+                            zone["representative_lat"], zone["representative_lon"], beginning, at,
+                            provider=rain_source, project=gee_project, on_attempt=count_attempt)
+                        normalized = gee_rain.normalize(raw, rain_source)
+                    else:
+                        raw = fetcher(url, on_attempt=count_attempt)
+                        normalized = normalize(raw, "rain")
+                except (ValueError, OSError) as exc:
+                    sources[key] = {"rainfall_mm": None, "rain_method": "RAIN_SOURCE_UNAVAILABLE",
+                                    "metadata": {**metadata, "error": str(exc)}}
+                    continue
+                metadata["retrieved_at"] = datetime.now(timezone.utc).isoformat()
+                if cached_path:
+                    atomic_json(cached_path, {"identity": identity, "response": raw,
+                                             "retrieved_at": metadata["retrieved_at"]})
+            else:
+                normalized = gee_rain.normalize(raw, rain_source) if satellite else normalize(raw, "rain")
+            metadata.update(returned_latitude=raw.get("latitude"), returned_longitude=raw.get("longitude"),
+                            returned_elevation_m=raw.get("elevation"), sha256=fingerprint(raw))
+            if satellite:
+                samples = list(normalized.values())
+                metadata.update(image_statuses=raw.get("image_statuses", []),
+                                source_unit="mm/h", source_interval="starting_at_timestamp",
+                                source_resolution_m=spec["scale_m"],
+                                returned_latitude=samples[0]["latitude"] if samples else None,
+                                returned_longitude=samples[0]["longitude"] if samples else None,
+                                gauge_quality_values=sorted({row["gauge_quality"] for row in samples
+                                                             if row["gauge_quality"] is not None}),
+                                quality_note="Satellite estimate; provisional images may be revised")
+                amount, method = gee_rain.rainfall_at(normalized, at, config["rain_window_hours"])
+            else:
+                rain = {timestamp: row["precipitation_mm"] for timestamp, row in normalized.items()}
+                amount, method = HistoricalWaterEstimator.from_series(rain, {}).rainfall_at(at, config["rain_window_hours"])
+            bias_cfg = config.get("rain_bias_correction")
+            amount, bias_meta = apply_bias_correction(amount, rain_source, bias_cfg)
+            metadata.update(bias_meta)
+            sources[key] = {"rainfall_mm": amount, "rain_method": method, "metadata": metadata}
     stats["rain_source_count"] = len(sources)
     return {"time_utc": at.isoformat(), "run_issued_at": issued.isoformat(), "mode": mode,
             "rain_window_hours": config["rain_window_hours"], "rain_window_start_utc": beginning.isoformat(),
-            "rain_source": rain_source, "rain_model": HISTORICAL_RAIN_MODEL,
+            "rain_source": rain_source, "rain_model": "gauge_station_csv" if rain_source == "gauge-csv" else (spec["collection"] if satellite else om_models_str),
+            "tide_source": tide_source,
             "zone_rain_sources": assignments, "rain_sources": sources,
             "tide_source_key": tide_hash, "tide_level_m": tide_level, "tide_metadata": tide_metadata,
             "metrics": stats}

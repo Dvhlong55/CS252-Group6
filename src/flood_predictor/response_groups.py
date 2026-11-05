@@ -4,10 +4,11 @@ from collections import defaultdict
 from dataclasses import asdict
 
 from .area_config import fingerprint
+from .forecast import validate_rain_source
 from .water_depth import calculate_h_water
 from .zoning import LENGTH_TOLERANCE_M
 
-HYDRO_FIELDS = ("basin_connected", "drainage_capacity_mm_h", "tide_to_road_offset_m", "local_tide_transfer_id")
+HYDRO_FIELDS = ("basin_connected", "drainage_capacity_mm_h", "tide_to_road_offset_m", "local_tide_transfer_id", "runoff_accumulation_ratio")
 
 
 def effective_parameters(config, edge, zone_id, elevation_mode):
@@ -18,6 +19,9 @@ def effective_parameters(config, edge, zone_id, elevation_mode):
         values.update(patch)
         provenance.update({key: origin for key in patch})
     result = {name: values.get(name) for name in HYDRO_FIELDS}
+    if result.get("runoff_accumulation_ratio") is None:
+        result["runoff_accumulation_ratio"] = 1.0
+        provenance["runoff_accumulation_ratio"] = "default_unit_ratio"
     if elevation_mode == "provided":
         result["road_elevation_m"] = edge["road_elevation_m"]
         provenance["road_elevation_m"] = "payload:inherited_edge_minimum"
@@ -33,24 +37,37 @@ def predict_area(mapping, inputs, model_config, *, elevation_mode="provided"):
     product = {"historical_reconstruction": "archive", "forecast": "forecast"}.get(inputs["mode"])
     if product is None:
         raise ValueError("Unknown M5 mode")
-    if inputs.get("rain_source") != "open-meteo" or any(
-        source["metadata"].get("provider") != "open-meteo"
+    forecast_policy = inputs["forecast_policy"] if product == "forecast" else None
+    validate_rain_source(inputs["mode"], inputs.get("rain_source"))
+    if any(
+        source["metadata"].get("provider") != inputs["rain_source"]
         or source["metadata"].get("product") != product
         for source in inputs["rain_sources"].values()
     ):
-        raise ValueError("H_water requires Open-Meteo rainfall for the selected mode")
+        raise ValueError("Rainfall metadata must match the selected provider and mode")
     edge_index = {edge["edge_id"]: edge for edge in mapping["road_input"]["edges"]}
+    tide_datums = set(inputs.get("tide_metadata", {}).get("vertical_datums", []))
+    allow_assumed = model_config.get("allow_assumed_tide_datum", False)
     groups, pieces, edge_pieces, zone_pieces = {}, [], defaultdict(list), defaultdict(list)
     calculation_count = 0
     for piece in mapping["pieces"]:
         edge = edge_index[piece["parent_edge_id"]]
         params, provenance = effective_parameters(model_config, edge, piece["zone_id"], elevation_mode)
+        datum = edge["vertical_datum"]
+        check_datum = (elevation_mode == "provided" and params["basin_connected"] is True
+                       and edge["elevation_source"] in ("estimated", "measured"))
+        needs_alignment = check_datum and (datum == "unknown" or tide_datums != {datum})
+        if check_datum and not needs_alignment:
+            params["tide_to_road_offset_m"] = 0.0
+            provenance["tide_to_road_offset_m"] = "matching_vertical_datum"
+        datum_assumed = bool(needs_alignment and allow_assumed)
         rain_key = inputs["zone_rain_sources"][piece["zone_id"]]
         rain = inputs["rain_sources"][rain_key]
         identity = {"forcing_zone_id": piece["zone_id"], "rain_source_key": rain_key,
                     "tide_source_key": inputs["tide_source_key"], "parameters": params,
                     "road_structure_class": edge["road_structure_class"], "layer": edge.get("layer"),
-                    "vertical_datum": edge["vertical_datum"], "parameter_version": model_config["parameter_version"]}
+                    "vertical_datum": datum, "datum_unverified": needs_alignment,
+                    "tide_datum_assumed": datum_assumed, "parameter_version": model_config["parameter_version"]}
         if edge["road_structure_class"] == "unknown":
             identity["unknown_edge_id"] = edge["edge_id"]
         group_id = fingerprint(identity)
@@ -59,6 +76,10 @@ def predict_area(mapping, inputs, model_config, *, elevation_mode="provided"):
             if (product == "forecast" and elevation_mode == "provided" and params["basin_connected"]
                     and edge["vertical_datum"] == "unknown"):
                 missing.append("UNKNOWN_ROAD_VERTICAL_DATUM")
+            elif needs_alignment and not datum_assumed:
+                missing.append("UNVERIFIED_TIDE_DATUM")
+            if forecast_policy is not None and not forecast_policy["within_horizon"]:
+                missing.append("FORECAST_HORIZON_EXCEEDED")
             if missing:
                 result = {"h_water_m": None, "tidal_depth_m": None, "rain_ponding_m": None,
                           "status": "NO_DATA", "reason_codes": missing}
@@ -67,15 +88,26 @@ def predict_area(mapping, inputs, model_config, *, elevation_mode="provided"):
                 result = asdict(calculate_h_water(**args, rainfall_mm=rain["rainfall_mm"],
                                 tide_level_m=inputs["tide_level_m"], duration_hours=inputs["rain_window_hours"]))
                 calculation_count += 1
-            groups[group_id] = {**result, "response_group_id": group_id, "identity": identity,
+            if forecast_policy is not None:
+                reasons = list(result["reason_codes"])
+                if "MISSING_RAIN" in reasons:
+                    reasons.append(rain["rain_method"])
+                if "MISSING_TIDE" in reasons and inputs["tide_metadata"].get("reason"):
+                    reasons.append(inputs["tide_metadata"]["reason"])
+                result["reason_codes"] = reasons
+            groups[group_id] = {**result, "h_telemetry_m": result["h_water_m"],
+                                "response_group_id": group_id, "identity": identity,
                                 "effective_parameters": params, "rainfall_mm": rain["rainfall_mm"],
                                 "rain_method": rain["rain_method"], "model_status": "UNCALIBRATED",
                                 "data_status": "AVAILABLE" if result["h_water_m"] is not None else "NO_DATA"}
         result = groups[group_id]
         properties = {k: v for k, v in piece.items() if k != "geometry"}
-        properties.update({k: result[k] for k in ("response_group_id", "h_water_m", "tidal_depth_m",
+        properties.update({k: result[k] for k in ("response_group_id", "h_telemetry_m", "h_water_m", "tidal_depth_m",
                            "rain_ponding_m", "model_status", "data_status", "reason_codes")})
         properties.update(name=edge.get("name", edge["edge_id"]), effective_parameters=params,
+                          tide_datum_assumed=datum_assumed,
+                          elevation_dataset=edge.get("elevation_dataset") if elevation_mode == "provided" else None,
+                          elevation_reason=edge.get("elevation_reason") if elevation_mode == "provided" else None,
                           parameter_provenance=provenance, elevation_mode=elevation_mode,
                           elevation_source=edge["elevation_source"] if elevation_mode == "provided" else "assumed",
                           vertical_datum=edge["vertical_datum"] if elevation_mode == "provided" else "scenario_assumed_datum",
@@ -92,16 +124,29 @@ def predict_area(mapping, inputs, model_config, *, elevation_mode="provided"):
         parts, lengths = edge_pieces[edge_id], mapping["edge_lengths"][edge_id]
         known = [p for p in parts if p["h_water_m"] is not None]
         known_length = sum(p["length_m"] for p in known)
-        known_max = max((p["h_water_m"] for p in known), default=None)
+        deepest = max(known, key=lambda p: p["h_telemetry_m"], default=None)
+        known_max = deepest["h_telemetry_m"] if deepest is not None else None
         reasons = {r for p in parts for r in p["reason_codes"]}
         if lengths["outside_length_m"] > LENGTH_TOLERANCE_M or not parts:
             reasons.add("OUTSIDE_AREA")
         available = bool(parts) and len(known) == len(parts) and not reasons
+        governing = deepest if available else None
         edges.append({"edge_id": edge_id, "name": edge.get("name"), "graph_version": mapping["graph_version"],
-                      "time_utc": inputs["time_utc"], "h_water_m": known_max if available else None,
-                      **({"as_of": inputs["run_issued_at"], "valid_at": inputs["time_utc"]}
-                         if product == "forecast" else {}),
+                      "time_utc": inputs["time_utc"], "valid_at": inputs["time_utc"], "mode": inputs["mode"],
+                      "h_telemetry_m": known_max if available else None, "h_water_m": known_max if available else None,
+                      "tidal_depth_m": governing["tidal_depth_m"] if governing else None,
+                      "rain_ponding_m": governing["rain_ponding_m"] if governing else None,
+                      "governing_zone_id": governing["zone_id"] if governing else None,
+                      "rain_window_hours": inputs["rain_window_hours"],
+                      **({"as_of": inputs["run_issued_at"], "forecast_lead_hours": forecast_policy["lead_hours"]}
+                         if forecast_policy is not None else {}),
                       "known_max_depth_m": known_max,
+                      "road_elevation_m": edge["road_elevation_m"] if elevation_mode == "provided" else None,
+                      "elevation_source": edge["elevation_source"] if elevation_mode == "provided" else "assumed",
+                      "elevation_dataset": edge.get("elevation_dataset") if elevation_mode == "provided" else None,
+                      "vertical_datum": edge["vertical_datum"] if elevation_mode == "provided" else "scenario_assumed_datum",
+                      "elevation_reason": edge.get("elevation_reason") if elevation_mode == "provided" else None,
+                      "tide_datum_assumed": any(p["tide_datum_assumed"] for p in parts),
                       "known_length_fraction": min(1.0, known_length / lengths["total_length_m"]),
                       **lengths, "model_status": "UNCALIBRATED", "data_status": "AVAILABLE" if available else "NO_DATA",
                       "reason_codes": sorted(reasons), "edge_piece_ids": [p["edge_piece_id"] for p in parts]})

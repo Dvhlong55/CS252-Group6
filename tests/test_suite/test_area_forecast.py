@@ -7,6 +7,7 @@ from src.flood_predictor.area import run_area
 from src.flood_predictor.area_config import atomic_json, fingerprint, load_area_config
 from src.flood_predictor.area_inputs import prepare_area_inputs
 from src.flood_predictor.phu_an import export_csv
+from src.flood_predictor.response_groups import predict_area
 from src.flood_predictor.road_provider import FixtureRoadProvider
 from src.flood_predictor.snapshot import lookup_edge_depth
 
@@ -93,3 +94,60 @@ def test_forecast_snapshot_keeps_missing_elevation_and_separates_pointer(capture
     assert not (tmp_path / config["area_id"] / "latest.json").exists()
     with (path / "hourly_forecast.csv").open() as stream:
         assert len(list(csv.DictReader(stream))) == 24
+
+
+def test_estimated_elevation_requires_tide_alignment_or_explicit_scenario(captures):
+    from src.flood_predictor.zoning import build_area_mapping
+
+    tide, rain_paths = captures
+    config = load_area_config(ROOT / "configs/areas/binh_thanh.json")
+    roads = FixtureRoadProvider(ROOT / "tests/fixtures/area_roads.json").load_edges(config["area_id"])
+    edge = next(edge for edge in roads["edges"] if edge["edge_id"] == "demo-a")
+    edge.update(elevation_source="estimated", vertical_datum="EGM2008", elevation_dataset="FABDEM V1-2")
+    mapping = build_area_mapping(config, {**roads, "edges": [edge]})
+    inputs = prepare_area_inputs(mapping, config, mode="forecast", at=VALID_AT, run_issued_at=EARLY,
+                                 phu_an_csv=tide, rain_forecasts=rain_paths)
+
+    blocked = predict_area(mapping, inputs, config)["edge_depths"][0]
+    assert blocked["h_water_m"] is None
+    assert blocked["road_elevation_m"] == 1.2
+    assert blocked["reason_codes"] == ["UNVERIFIED_TIDE_DATUM"]
+
+    scenario_config = {**config, "allow_assumed_tide_datum": True,
+                       "defaults": {**config["defaults"], "tide_to_road_offset_m": .89}}
+    scenario = predict_area(mapping, inputs, scenario_config)["edge_depths"][0]
+    assert scenario["h_water_m"] == pytest.approx(1.302)
+    assert scenario["tide_datum_assumed"] is True
+
+    inputs["tide_metadata"]["vertical_datums"] = ["EGM2008"]
+    aligned = predict_area(mapping, inputs, scenario_config)["edge_depths"][0]
+    assert aligned["h_water_m"] == pytest.approx(.412)
+    assert aligned["tide_datum_assumed"] is False
+
+
+def test_direct_edge_telemetry_applies_lead_and_source_age_limits(captures, tmp_path):
+    tide, rain_paths = captures
+    config = load_area_config(ROOT / "configs/areas/binh_thanh.json")
+    provider = FixtureRoadProvider(ROOT / "tests/fixtures/area_roads.json")
+
+    def query(policy, as_of=EARLY):
+        return run_area(config={**config, **policy}, road_provider=provider, at=VALID_AT,
+                        output=tmp_path, mode="forecast", run_issued_at=as_of,
+                        phu_an_csv=tide, rain_forecasts=rain_paths, edge_id="demo-a")["telemetry"]
+
+    at_limit = query({"forecast_max_lead_hours": 4})
+    assert at_limit["forecast_policy"]["lead_hours"] == 4
+    assert at_limit["h_telemetry_m"] == pytest.approx(.412)
+    assert at_limit["h_telemetry_m"] == at_limit["h_water_m"]
+    assert at_limit["h_telemetry_m"] == pytest.approx(at_limit["tidal_depth_m"] + at_limit["rain_ponding_m"])
+    assert at_limit["governing_zone_id"]
+    assert not (tmp_path / config["area_id"] / "snapshots").exists()
+
+    outside = query({"forecast_max_lead_hours": 3.99})
+    assert outside["h_telemetry_m"] is None
+    assert outside["reason_codes"] == ["FORECAST_HORIZON_EXCEEDED"]
+
+    stale = query({"max_rain_capture_age_hours": .5, "max_tide_bulletin_age_hours": .5},
+                  as_of="2026-02-20T21:00:00+00:00")
+    assert stale["h_telemetry_m"] is None
+    assert {"STALE_RAIN_FORECAST", "STALE_TIDE_BULLETIN"}.issubset(stale["reason_codes"])

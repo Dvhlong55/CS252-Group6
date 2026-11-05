@@ -42,6 +42,27 @@ class FormulaTests(unittest.TestCase):
         result = calculate_h_water(road_elevation_m=-.5, tide_level_m=-.2, rainfall_mm=0)
         self.assertAlmostEqual(result.h_water_m, .3)
 
+    def test_runoff_accumulation_ratio(self):
+        # Default ratio 1.0: (70 - 20) * 1 / 1000 = 0.05 m ponding
+        res_default = calculate_h_water(road_elevation_m=2.0, tide_level_m=1.0,
+                                        rainfall_mm=70, drainage_capacity_mm_h=20)
+        self.assertAlmostEqual(res_default.rain_ponding_m, 0.05)
+        self.assertAlmostEqual(res_default.h_water_m, 0.05)
+        self.assertAlmostEqual(res_default.runoff_accumulation_ratio, 1.0)
+
+        # Catchment ratio 5.0 (roads receiving runoff from surrounding roofs/alleys):
+        # (70 - 20) * 5 / 1000 = 0.25 m ponding
+        res_scaled = calculate_h_water(road_elevation_m=2.0, tide_level_m=1.0,
+                                       rainfall_mm=70, drainage_capacity_mm_h=20,
+                                       runoff_accumulation_ratio=5.0)
+        self.assertAlmostEqual(res_scaled.rain_ponding_m, 0.25)
+        self.assertAlmostEqual(res_scaled.h_water_m, 0.25)
+        self.assertAlmostEqual(res_scaled.runoff_accumulation_ratio, 5.0)
+
+        # Invalid ratio rejected
+        with self.assertRaises(ValueError):
+            calculate_h_water(road_elevation_m=1, tide_level_m=1, rainfall_mm=10, runoff_accumulation_ratio=-1)
+
     def test_invalid_numbers_rejected(self):
         base = dict(road_elevation_m=1, tide_level_m=1.5, rainfall_mm=10)
         for key, value in [('road_elevation_m', float('nan')), ('tide_level_m', float('inf')),

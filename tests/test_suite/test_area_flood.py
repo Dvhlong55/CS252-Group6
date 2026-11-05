@@ -74,6 +74,21 @@ class AreaTests(unittest.TestCase):
     def result(self, inputs=None, config=None, **kwargs):
         return predict_area(self.mapping, inputs or self.inputs, config or self.config, **kwargs)
 
+    def test_predict_area_with_runoff_accumulation_ratio(self):
+        cfg_default = deepcopy(self.config)
+        cfg_scaled = deepcopy(self.config)
+        cfg_scaled["defaults"]["runoff_accumulation_ratio"] = 4.0
+
+        res_default = self.result(config=cfg_default)
+        res_scaled = self.result(config=cfg_scaled)
+
+        p_def = next(f["properties"] for f in res_default["edge_pieces"]["features"] if f["properties"]["parent_edge_id"] == "demo-d")
+        p_scale = next(f["properties"] for f in res_scaled["edge_pieces"]["features"] if f["properties"]["parent_edge_id"] == "demo-d")
+
+        self.assertAlmostEqual(p_scale["rain_ponding_m"], p_def["rain_ponding_m"] * 4.0, places=4)
+        self.assertAlmostEqual(p_scale["h_water_m"], p_def["h_water_m"] * 4.0, places=4)
+        self.assertEqual(p_scale["parameter_provenance"]["runoff_accumulation_ratio"], "area_default")
+
     def test_length_conservation_cross_cells_and_boundary_single_owner(self):
         for edge_id, lengths in self.mapping["edge_lengths"].items():
             self.assertAlmostEqual(sum(p["length_m"] for p in self.mapping["pieces"] if p["parent_edge_id"] == edge_id),

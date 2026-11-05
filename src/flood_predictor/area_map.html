@@ -16,7 +16,7 @@ pre{font-size:11px;background:#f1f5f8;padding:12px;white-space:pre-wrap;word-bre
 .tablewrap{max-height:240px;overflow:auto}table{font-size:12px;border-collapse:collapse;width:100%}td,th{text-align:left;padding:8px 4px;border-bottom:1px solid #e4eaf0}tr[data-edge]{cursor:pointer}tr[data-edge]:hover{background:#edf5fa}
 @media(max-width:900px){main{grid-template-columns:1fr}.side{order:2}svg{height:420px}}
 </style></head><body>
-<header><span class="badge" id="badge"></span><h1>H_water theo đường và khu vực</h1><p id="subtitle"></p><p id="counts"></p></header>
+<header><span class="badge" id="badge"></span><h1>H_water theo đường và khu vực</h1><p id="subtitle"></p><p id="counts"></p><p id="elevation-note" hidden></p></header>
 <main><section class="panel"><div class="toolbar"><label><input id="roads" type="checkbox" checked> Đoạn đường</label><label><input id="zones" type="checkbox" checked> Ô thống kê</label><select id="metric" aria-label="Đại lượng vùng"><option value="h_max_m">Độ sâu lớn nhất trong ô</option><option value="h_mean_length_weighted_m">Trung bình theo chiều dài</option></select><button id="reset">Về toàn vùng</button></div>
 <svg id="map" viewBox="0 0 1000 650" aria-label="Bản đồ đường và ô mô hình"><defs><pattern id="missing" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="#d9dfe4"/><path d="M0 8L8 0" stroke="#a4afb8" stroke-width="1"/></pattern></defs><g id="viewport"><g id="zoneLayer"></g><g id="roadLayer"></g></g></svg>
 <div class="legend" id="legend"></div><p class="note">Kéo để di chuyển · Cuộn để phóng to · Bấm đường hoặc ô để xem nguồn và tham số. Màu ô là thống kê trên đường, không phải diện tích nước ngập. Thang màu không phải ngưỡng an toàn xe.</p>
@@ -24,11 +24,20 @@ pre{font-size:11px;background:#f1f5f8;padding:12px;white-space:pre-wrap;word-bre
 <script id="data" type="application/json">__AREA_DATA__</script>
 <script>
 const D=JSON.parse(document.getElementById('data').textContent), $=id=>document.getElementById(id), NS='http://www.w3.org/2000/svg';
-const rainLabel = D.inputs.rain_source==='fixture' ? 'MƯA GIẢ LẬP' : 'MƯA OPEN-METEO';
+const rainLabel = {'fixture':'MƯA GIẢ LẬP','open-meteo':'MƯA OPEN-METEO','gauge-csv':'MƯA TRẠM MẶT ĐẤT','tomorrow-io':'MƯA TOMORROW.IO','gee-gsmap':'MƯA GSMaP v8 (GEE)','gee-imerg':'MƯA IMERG V07 (GEE)','gee-imerg-final':'MƯA IMERG V07 FINAL (GEE)'}[D.inputs.rain_source];
 const modelLabel = D.inputs.rain_model==='ecmwf_ifs' ? ' IFS 9 KM' : '';
-$('badge').textContent=`${D.manifest.road_source==='fixture'?'ĐƯỜNG GIẢ LẬP':'ĐƯỜNG OSM TỪ M2'} · ${rainLabel}${modelLabel} · ${D.manifest.elevation_mode==='assumed'?'CAO ĐỘ GIẢ ĐỊNH · ':''}CHƯA HIỆU CHỈNH`;
+const tideLabel = D.inputs.tide_source==='harmonic' ? ' · TRIỀU THIÊN VĂN UTide' : '';
+$('badge').textContent=`${D.manifest.road_source==='fixture'?'ĐƯỜNG GIẢ LẬP':'ĐƯỜNG OSM TỪ M2'} · ${rainLabel}${modelLabel}${tideLabel} · ${D.manifest.elevation_mode==='assumed'?'CAO ĐỘ GIẢ ĐỊNH · ':''}CHƯA HIỆU CHỈNH`;
 $('subtitle').textContent=`${D.manifest.area_id} · ${new Date(D.manifest.time_utc).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})} (UTC+7) · ${D.manifest.mode}`;
 $('counts').textContent=`${D.manifest.metrics.edge_count_with_depth}/${D.edges.length} cạnh đủ dữ liệu · ${D.manifest.metrics.zone_count} ô · ${D.manifest.metrics.response_group_count} nhóm · Polygon: ${D.manifest.polygon_source}`;
+if(D.manifest.elevation_metadata){
+ const note=$('elevation-note'), scenario=D.manifest.tide_datum_policy==='assumed_offset_scenario';
+ note.hidden=false;
+ const offset=D.manifest.default_tide_to_road_offset_m;
+ const offsetLabel=typeof offset==='number'?' ('+(offset>0?'+':'')+offset.toLocaleString('vi-VN')+' m)':'';
+ note.textContent=(scenario?'KỊCH BẢN · Offset triều chưa kiểm chứng'+offsetLabel+'. ':'')+
+  'Cao độ địa hình FABDEM V1-2 (EGM2008), CC BY-NC-SA 4.0 · © OpenStreetMap contributors, ODbL 1.0.';
+}
 $('description').textContent=D.manifest.road_source==='m2'
  ?'Bảng hiển thị các cạnh M2 trong snapshot. Cạnh thiếu đầu vào hoặc nằm toàn phần hay một phần ngoài polygon có H_water trống.'
  :'Coverage tính trên bộ đường giả lập.';
@@ -37,9 +46,13 @@ if(D.inputs.hourly_forecast){
  const local=t=>new Date(t).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'});
  $('forcing').hidden=false;
  $('cutoff').textContent='Dữ liệu có đến '+local(D.inputs.run_issued_at)+' · Tổng mưa trong '+D.inputs.rain_window_hours+' giờ trước mỗi mốc.';
+ if(D.inputs.forecast_policy){
+  $('cutoff').textContent+=' · M5 tính độ sâu trong '+D.inputs.forecast_policy.max_lead_hours+' giờ từ lúc phát hành.';
+ }
  for(const row of D.inputs.hourly_forecast){
   const tr=document.createElement('tr');
-  for(const value of [local(row.valid_at),row.precipitation_window_mm?.toFixed(2),row.phu_an_level_m?.toFixed(2)]){
+  const timeLabel=local(row.valid_at)+(row.within_telemetry_horizon===false?' (ngoài phạm vi M5)':'');
+  for(const value of [timeLabel,row.precipitation_window_mm?.toFixed(2),row.phu_an_level_m?.toFixed(2)]){
    const td=document.createElement('td');td.textContent=value??'—';tr.append(td);
   }
   if(row.rain_and_high_tide===true){

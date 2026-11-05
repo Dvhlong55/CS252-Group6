@@ -5,16 +5,37 @@ import csv
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
+from . import tomorrow_io
+from .gee_rain import PROVIDERS as SATELLITE_RAIN_PROVIDERS
 from .area_config import atomic_json, fingerprint, read_json
 from .history import normalize_phu_an_events
 from .open_meteo import fetch_json, normalize, precipitation_forecast_url
 from .phu_an import LOCAL
 from .water_depth import HistoricalWaterEstimator, _utc
+from .rain_bias import apply_bias_correction
+
+DEFAULT_FORECAST_MAX_LEAD_HOURS = 6
+FORECAST_RAIN_PROVIDERS = ("open-meteo", "tomorrow-io")
+RAIN_PROVIDERS = (*SATELLITE_RAIN_PROVIDERS, *FORECAST_RAIN_PROVIDERS, "gauge-csv")
 
 
-def capture_rain(latitude, longitude, directory, *, fetcher=fetch_json):
+def validate_rain_source(mode, provider):
+    if mode == "historical_reconstruction" and provider not in ("open-meteo", "gauge-csv", *SATELLITE_RAIN_PROVIDERS):
+        raise ValueError("Historical reconstruction requires Open-Meteo or GEE satellite rainfall")
+    if mode == "forecast" and provider in (*SATELLITE_RAIN_PROVIDERS, "gauge-csv"):
+        raise ValueError("GSMaP/IMERG are satellite observations, not future rainfall forecasts; "
+                         "use historical_reconstruction or select an explicit forecast rain source")
+    if provider not in RAIN_PROVIDERS:
+        raise ValueError("Unsupported rainfall provider")
+
+
+def capture_rain(latitude, longitude, directory, *, fetcher=None, provider="open-meteo", api_key=None):
+    if provider == "tomorrow-io":
+        return tomorrow_io.capture_rain(latitude, longitude, directory, api_key=api_key, fetcher=fetcher)
+    if provider != "open-meteo":
+        raise ValueError("Unsupported rainfall provider")
     url = precipitation_forecast_url(latitude, longitude)
-    raw = fetcher(url)
+    raw = (fetcher or fetch_json)(url)
     available_at = datetime.now(timezone.utc).isoformat()
     normalize(raw, "forecast")
     record = {
@@ -27,13 +48,15 @@ def capture_rain(latitude, longitude, directory, *, fetcher=fetch_json):
     return path
 
 
-def select_rain(paths, as_of):
+def select_rain(paths, as_of, provider="open-meteo"):
+    if provider not in FORECAST_RAIN_PROVIDERS:
+        raise ValueError("Unsupported rainfall provider")
     candidates = {}
     points = set()
     for path in paths:
         record = read_json(path)
-        if record["provider"] != "open-meteo" or record["product"] != "forecast":
-            raise ValueError("Expected captured Open-Meteo forecasts; archives cannot be replayed as forecasts")
+        if record["provider"] != provider or record["product"] != "forecast":
+            raise ValueError(f"Expected captured {provider} forecasts; use one provider per replay")
         available_at = _utc(record["available_at"])
         if available_at > as_of:
             continue
@@ -44,12 +67,18 @@ def select_rain(paths, as_of):
     if len(points) > 1:
         raise ValueError("Use the same representative point and model for all eligible rainfall captures")
     if not candidates:
-        return {}, {"provider": "open-meteo", "product": "forecast", "reason": "NO_RAIN_CAPTURE_AS_OF"}
+        return {}, {"provider": provider, "product": "forecast", "reason": "NO_RAIN_CAPTURE_AS_OF"}
     record = candidates[max(candidates)]
     raw = record["response"]
     if fingerprint(raw) != record["response_sha256"]:
         raise ValueError("Forecast rainfall response checksum mismatch")
-    rows = normalize(raw, "forecast")
+    if provider == "tomorrow-io":
+        if (record.get("rain_unit") != "mm" or record.get("rain_variable") != "rainAccumulation"
+                or record.get("rain_interval") != "preceding_hour"):
+            raise ValueError("Expected Tomorrow.io rainAccumulation in mm over the preceding hour")
+        rows = tomorrow_io.normalize(raw)
+    else:
+        rows = normalize(raw, "forecast")
     metadata = {name: value for name, value in record.items() if name != "response"}
     metadata.update(returned_latitude=raw.get("latitude"), returned_longitude=raw.get("longitude"))
     return {at: row["precipitation_mm"] for at, row in rows.items()}, metadata
@@ -81,15 +110,37 @@ def select_tide(path, as_of, valid_at):
     return {}, {"kind": "forecast", "reason": "NO_TIDE_BULLETIN_AS_OF"}
 
 
-def prepare_forecast_inputs(mapping, config, *, at, as_of, phu_an_csv, rain_paths):
-    rain, rain_metadata = select_rain(rain_paths, as_of)
-    tide, tide_metadata = select_tide(phu_an_csv, as_of, at)
+def prepare_forecast_inputs(mapping, config, *, at, as_of, phu_an_csv, rain_paths, rain_source="open-meteo",
+                            harmonic_model=None):
+    validate_rain_source("forecast", rain_source)
+    rain, rain_metadata = select_rain(rain_paths, as_of, provider=rain_source)
+    if harmonic_model is None:
+        tide, tide_metadata = select_tide(phu_an_csv, as_of, at)
+    else:
+        tide, tide_metadata = {}, dict(harmonic_model.metadata)
+    max_lead = config.get("forecast_max_lead_hours", DEFAULT_FORECAST_MAX_LEAD_HOURS)
+    lead = (at - as_of).total_seconds() / 3600
+    rain_age = ((as_of - _utc(rain_metadata["available_at"])).total_seconds() / 3600
+                if "available_at" in rain_metadata else None)
+    tide_age = ((as_of - _utc(tide_metadata["issued_at"])).total_seconds() / 3600
+                if "issued_at" in tide_metadata else None)
+    rain_age_limit = config.get("max_rain_capture_age_hours")
+    tide_age_limit = config.get("max_tide_bulletin_age_hours")
+    if rain_age is not None and rain_age_limit is not None and rain_age > rain_age_limit:
+        rain = {}
+        rain_metadata["reason"] = "STALE_RAIN_FORECAST"
+    if harmonic_model is None and tide_age is not None and tide_age_limit is not None and tide_age > tide_age_limit:
+        tide = {}
+        tide_metadata["reason"] = "STALE_TIDE_BULLETIN"
     estimator = HistoricalWaterEstimator.from_series(rain, tide)
     window = config["rain_window_hours"]
 
     def forcing(valid_at):
         amount, method = estimator.rainfall_at(valid_at, window)
-        level, tide_info = estimator.tide_at(valid_at, config["max_tide_gap_hours"])
+        if harmonic_model is None:
+            level, tide_info = estimator.tide_at(valid_at, config["max_tide_gap_hours"])
+        else:
+            level, tide_info = harmonic_model.tide_at(valid_at, as_of=as_of)
         # The shared interpolation code was originally written for observations.
         if tide_info["method"] == "observed_extremum":
             tide_info["method"] = "forecast_extremum"
@@ -99,46 +150,65 @@ def prepare_forecast_inputs(mapping, config, *, at, as_of, phu_an_csv, rain_path
             tide_info["reason"] = tide_metadata["reason"]
         return amount, method, level, tide_info
 
-    amount, method, level, tide_info = forcing(at)
+    bias_cfg = config.get("rain_bias_correction")
+    raw_amount, method, level, tide_info = forcing(at)
+    amount, bias_meta = apply_bias_correction(raw_amount, rain_source, bias_cfg)
+    rain_metadata.update(bias_meta)
     alert_level = config.get("phu_an_alert_level_m")
+    alert_reason = None
+    if (harmonic_model is not None and alert_level is not None
+            and config.get("phu_an_alert_vertical_datum") != tide_metadata.get("vertical_datum")):
+        alert_level = None
+        alert_reason = "UNVERIFIED_ALERT_DATUM"
     hourly = []
     first = at.replace(minute=0, second=0, microsecond=0)
     if first < at:
         first += timedelta(hours=1)
     for offset in range(24):
         valid_at = first + timedelta(hours=offset)
+        hourly_lead = (valid_at - as_of).total_seconds() / 3600
         rain_amount, rain_method, tide_level, tide_quality = forcing(valid_at)
+        corrected_rain, _ = apply_bias_correction(rain_amount, rain_source, bias_cfg)
         hourly.append({
-            "valid_at": valid_at.isoformat(), "precipitation_window_mm": rain_amount,
+            "valid_at": valid_at.isoformat(), "precipitation_window_mm": corrected_rain,
+            "forecast_lead_hours": hourly_lead, "within_telemetry_horizon": 0 <= hourly_lead <= max_lead,
             "rain_method": rain_method, "phu_an_level_m": tide_level,
             "tide_method": tide_quality["method"], "tide_reason": tide_quality.get("reason"),
-            "rain_and_high_tide": (rain_amount > 0 and tide_level >= alert_level
-                                   if None not in (alert_level, rain_amount, tide_level) else None),
+            "rain_and_high_tide": (corrected_rain > 0 and tide_level >= alert_level
+                                   if None not in (alert_level, corrected_rain, tide_level) else None),
         })
 
     rain_key = fingerprint(rain_metadata)
     return {
         "time_utc": at.isoformat(), "run_issued_at": as_of.isoformat(), "mode": "forecast",
+        "forecast_policy": {
+            "lead_hours": lead, "max_lead_hours": max_lead, "within_horizon": 0 <= lead <= max_lead,
+            "rain_capture_age_hours": rain_age, "max_rain_capture_age_hours": rain_age_limit,
+            "tide_bulletin_age_hours": tide_age, "max_tide_bulletin_age_hours": tide_age_limit,
+        },
         "rain_window_hours": window, "rain_window_start_utc": (at - timedelta(hours=window)).isoformat(),
-        "rain_source": "open-meteo", "rain_model": rain_metadata.get("model"),
+        "rain_source": rain_source, "rain_model": rain_metadata.get("model"),
+        "tide_source": "harmonic" if harmonic_model is not None else "phu-an-csv",
         "zone_rain_sources": {zone["zone_id"]: rain_key for zone in mapping["zones"]},
         "rain_sources": {rain_key: {"rainfall_mm": amount, "rain_method": method, "metadata": rain_metadata}},
         "tide_source_key": fingerprint(tide_metadata), "tide_level_m": level,
         "tide_metadata": {**tide_info, **tide_metadata}, "hourly_forecast": hourly,
         "phu_an_alert_level_m": alert_level,
+        "phu_an_alert_reason": alert_reason,
         "metrics": {"api_request_count": 0, "queried_location_count": 0, "rain_cache_hits": 0,
                     "rain_source_count": int(bool(rain)), "tide_file_reads": 1},
     }
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Capture a live Open-Meteo rain forecast for offline M5 replay")
+    parser = argparse.ArgumentParser(description="Capture a live hourly rain forecast for offline M5 replay")
+    parser.add_argument("--provider", choices=FORECAST_RAIN_PROVIDERS, default="open-meteo")
     parser.add_argument("--latitude", type=float, required=True)
     parser.add_argument("--longitude", type=float, required=True)
     parser.add_argument("--output", default="data/flood/rain_forecasts")
     args = parser.parse_args()
     try:
-        print(capture_rain(args.latitude, args.longitude, args.output).resolve())
+        print(capture_rain(args.latitude, args.longitude, args.output, provider=args.provider).resolve())
     except (ValueError, OSError) as exc:
         parser.exit(1, f"Error: {exc}\n")
 

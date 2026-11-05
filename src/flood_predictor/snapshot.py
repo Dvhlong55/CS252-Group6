@@ -22,13 +22,19 @@ def publish_snapshot(output, config, mapping, inputs, predictions, *, road_sourc
     stage = final.with_name(".pending_" + snapshot_id)
     stage.mkdir(parents=True, exist_ok=False)
     available = predictions["metrics"]["edge_count_with_depth"]
+    scenario = config.get("allow_assumed_tide_datum", False)
     manifest = {"schema_version": "1.0", "snapshot_id": snapshot_id, "area_id": config["area_id"],
                 "time_utc": inputs["time_utc"], "run_issued_at": inputs["run_issued_at"], "mode": inputs["mode"],
                 "status": "COMPLETE" if available == len(rows) else "PARTIAL" if available else "NO_DATA",
                 "model_status": "UNCALIBRATED", "model_version": "b0-v1", "road_source": road_source,
+                "output_quantity": "h_telemetry_m",
                 "rain_source": inputs["rain_source"],
                 "rain_model": inputs["rain_model"],
+                "tide_source": inputs.get("tide_source", "phu-an-csv"),
+                "tide_metadata": inputs["tide_metadata"],
                 "elevation_mode": elevation_mode, "graph_version": mapping["graph_version"],
+                "elevation_metadata": mapping["road_input"].get("elevation_metadata"),
+                "tide_datum_policy": "assumed_offset_scenario" if scenario else "require_matching_datum",
                 "mapping_version": mapping["mapping_version"], "mapping_cache_hit": mapping["cache_hit"],
                 "polygon_source": config["polygon_source"], "polygon_version": config["polygon_version"],
                 "parameter_version": config["parameter_version"], "config_sha256": fingerprint(config),
@@ -44,6 +50,11 @@ def publish_snapshot(output, config, mapping, inputs, predictions, *, road_sourc
                      if inputs["mode"] == "forecast" else
                      "Historical reconstruction may use observations issued after t0; not an as-issued forecast."),
                     "Partial edges have null H_water; known maximum is diagnostic only."]}
+    if scenario:
+        manifest["routing_ready"] = False
+        manifest["default_tide_to_road_offset_m"] = config.get("defaults", {}).get("tide_to_road_offset_m")
+        manifest["tide_datum_offset_reference"] = config.get("tide_datum_offset_reference")
+        manifest["assumptions"].append("Unverified tide offset enabled for a scenario, not for routing.")
     for row in rows:
         row["snapshot_id"] = snapshot_id
     for layer in ("edge_pieces", "zone_summary"):
@@ -55,12 +66,16 @@ def publish_snapshot(output, config, mapping, inputs, predictions, *, road_sourc
     for name, data in artifacts.items():
         atomic_json(stage / name, data)
     columns = ("edge_id", "graph_version", "snapshot_id", "time_utc", "h_water_m", "known_max_depth_m",
-               "known_length_fraction", "total_length_m", "inside_length_m", "outside_length_m", "data_status", "model_status")
+               "known_length_fraction", "total_length_m", "inside_length_m", "outside_length_m", "data_status", "model_status",
+               "road_elevation_m", "elevation_source", "elevation_dataset", "vertical_datum",
+               "elevation_reason", "tide_datum_assumed", "reason_codes", "valid_at", "mode",
+               "h_telemetry_m", "tidal_depth_m", "rain_ponding_m", "governing_zone_id", "rain_window_hours")
     if inputs["mode"] == "forecast":
-        columns += ("as_of", "valid_at", "reason_codes")
+        columns += ("as_of", "forecast_lead_hours")
         manifest["as_of"] = inputs["run_issued_at"]
         manifest["valid_at"] = inputs["time_utc"]
         manifest["tide_metadata"] = inputs["tide_metadata"]
+        manifest["forecast_policy"] = inputs["forecast_policy"]
         manifest["routing_ready"] = False
         hourly = inputs["hourly_forecast"]
         with (stage / "hourly_forecast.csv").open("w", encoding="utf-8", newline="") as stream:
@@ -84,7 +99,8 @@ def publish_snapshot(output, config, mapping, inputs, predictions, *, road_sourc
                                        "bytes": path.stat().st_size} for path in sorted(stage.iterdir())}
     atomic_json(stage / "manifest.json", manifest)
     stage.rename(final)
-    pointer = "latest_forecast.json" if inputs["mode"] == "forecast" else "latest.json"
+    pointer = "latest_forecast" if inputs["mode"] == "forecast" else "latest"
+    pointer += "_scenario.json" if scenario else ".json"
     atomic_json(area_root / pointer, {"snapshot_id": snapshot_id, "relative_path": f"snapshots/{snapshot_id}",
                                            "time_utc": inputs["time_utc"], "status": manifest["status"]})
     return final, manifest
@@ -99,5 +115,5 @@ def lookup_edge_depth(snapshot_path, edge_id):
         raise ValueError("Snapshot integrity mismatch")
     for edge in read_json(edge_file):
         if edge["edge_id"] == edge_id:
-            return edge
+            return {"h_telemetry_m": edge["h_water_m"], **edge}
     raise KeyError(f"Unknown edge_id in snapshot: {edge_id}")

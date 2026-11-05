@@ -1,6 +1,6 @@
 # M5 — thiết kế dự báo H_telemetry theo cạnh
 
-M5 nhận cạnh của graph Bình Thạnh, thời điểm cần tính `valid_at=t0`, chế độ lịch sử/dự báo và dữ liệu mưa/triều tương ứng. Nó trả độ sâu do nguồn khí tượng thủy văn, tính bằng mét. Báo cáo hiện trường, TTL đóng đường, ngưỡng xe và chi phí `W_hazard` thuộc các module sau M5.
+Giao diện truy vấn M5 nhận **`edge_id` và thời điểm `t0`**, trả **`H_telemetry(edge_id, t0)` bằng mét**. `EdgeTelemetryEstimator` cấu hình trước nguồn đường M2, cấu hình vùng, nguồn mưa/triều và chế độ lịch sử/dự báo. Tọa độ được ánh xạ sang ID ở module riêng `smartroute.routing.edge_lookup` trước khi gọi M5. Báo cáo hiện trường, TTL đóng đường, ngưỡng xe và chi phí `W_hazard` thuộc các module sau M5.
 
 ## Quy tắc thời gian
 
@@ -34,13 +34,23 @@ Trong cấu hình thử nghiệm hiện tại, FABDEM là cao độ địa hình
 
 ## Giao diện
 
-```powershell
-.venv\Scripts\python.exe -m src.flood_predictor.area --road-source m2 --mode forecast --edge-id "<u:v:key>" --as-of "<ISO có múi giờ>" --valid-at "<ISO có múi giờ>" --phu-an-csv "<phu_an_forecast.csv>" --rain-forecast "<bản mưa JSON đã lưu>"
+`EdgeLookup.nearest(latitude, longitude)` trả cạnh gần nhất theo hình học đường, ID chuẩn `u:v:key`, phiên bản graph và khoảng cách tính bằng mét. Giới hạn mặc định là 300 m; vượt giới hạn thì báo lỗi. Nếu nhiều cạnh cùng khoảng cách, chọn ID nhỏ nhất theo thứ tự số và trả cả `candidate_edge_ids`; tọa độ đơn lẻ không chứng minh chiều đi hoặc tầng đường. Dùng cùng graph đã bổ sung cao độ với `M2RoadProvider`, và ghép bằng `graph_version + edge_id`.
+
+```python
+# m5 đã được cấu hình một lần với RoadProvider, config và nguồn mưa/triều.
+h_telemetry_m = m5.h_telemetry(edge_id, t0)
+details = m5.estimate(edge_id, t0)
 ```
 
-Thêm `--edge-id` để trả JSON trực tiếp và không xuất snapshot toàn vùng. Trong Python, `run_area(..., edge_id=... )["telemetry"]` trả cùng bản ghi. Các trường chính gồm `edge_id`, `graph_version`, `valid_at`, `as_of` với dự báo, `h_telemetry_m`, `tidal_depth_m`, `rain_ponding_m`, `governing_zone_id`, `rain_window_hours`, `data_status`, `reason_codes` và thông tin về giới hạn dự báo. `h_water_m` giữ làm tên tương thích cho các snapshot và bản đồ cũ. Chế độ truy vấn trực tiếp trả mã 2 nếu không có độ sâu.
+Hai phương thức thuộc [`EdgeTelemetryEstimator`](../../src/flood_predictor/telemetry.py). `t0` là ISO 8601 có múi giờ hoặc `datetime` có múi giờ, được chuẩn hóa UTC và giữ nguyên phút/giây trong `valid_at`; không làm tròn về giờ. `.h_telemetry(...)` trả số hoặc `None` khi thiếu dữ liệu, còn `.estimate(...)` trả bản ghi với trạng thái/lý do. ID không có trong bộ đường báo lỗi. Chế độ dự báo vẫn cần cấu hình `run_issued_at` (`as_of`) để giới hạn dữ liệu được phép dùng. Xem [ví dụ khởi tạo](../../src/flood_predictor/AREA_GUIDE.md).
 
-Với nhiều cạnh tại cùng thời điểm, xuất một snapshot rồi tra theo `snapshot_path + edge_id`. Snapshot dự báo và kịch bản offset giữ `routing_ready=false`.
+```powershell
+.venv\Scripts\python.exe -m src.flood_predictor.area --road-source m2 --mode forecast --rain-source open-meteo --edge-id "<u:v:key>" --as-of "<ISO có múi giờ>" --t0 "<ISO có múi giờ>" --phu-an-csv "<phu_an_forecast.csv>" --rain-forecast "<bản mưa JSON đã lưu>"
+```
+
+Thêm `--edge-id` để trả JSON trực tiếp và không xuất snapshot toàn vùng. `--t0`, `--at` và `--valid-at` là các tên tương đương cho thời điểm cần tính. Trong Python, `run_area(..., edge_id=... )["telemetry"]` vẫn trả cùng bản ghi. Các trường chính gồm `edge_id`, `graph_version`, `valid_at`, `as_of` với dự báo, `h_telemetry_m`, `tidal_depth_m`, `rain_ponding_m`, `governing_zone_id`, `rain_window_hours`, `data_status`, `reason_codes` và thông tin về giới hạn dự báo. `h_water_m` giữ làm tên tương thích cho các snapshot và bản đồ cũ. Chế độ truy vấn trực tiếp trả mã 2 nếu không có độ sâu.
+
+Với nhiều cạnh tại cùng thời điểm, xuất một snapshot rồi tra theo `snapshot_path + edge_id`. Khi truyền thêm `t0` cho `lookup_edge_depth(...)` hoặc `--t0` cùng `--snapshot`, hệ thống kiểm thời điểm đó khớp `valid_at` của snapshot sau chuẩn hóa UTC; không dùng snapshot cũ để trả lời thời điểm khác. Snapshot dự báo và kịch bản offset giữ `routing_ready=false`.
 
 ## Kiểm chứng để chọn cửa sổ và độ xa dự báo
 

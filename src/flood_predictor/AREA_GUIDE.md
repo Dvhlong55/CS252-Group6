@@ -4,6 +4,46 @@ Pipeline đọc graph M2 hoặc payload mẫu → chia ô 500 m → lấy mưa/t
 
 Chế độ M2 dùng đường OSM và polygon quận Bình Thạnh cũ. Chế độ fixture dùng đường, cao độ và polygon giả lập. Có hai chế độ: tái dựng lịch sử (`historical_reconstruction`) và dự báo theo thời điểm phát hành (`forecast`).
 
+## Truy vấn M5: `edge_id, t0 → H_telemetry`
+
+[`EdgeTelemetryEstimator`](telemetry.py) cấu hình nguồn đường, tham số vùng và nguồn mưa/triều một lần. Mỗi lần truy vấn chỉ cần ID cạnh và thời điểm cần tính. Nếu đầu vào là tọa độ, dùng module ánh xạ riêng trước khi gọi M5:
+
+```python
+from src.smartroute.routing.edge_lookup import EdgeLookup
+from src.flood_predictor.area_config import load_area_config
+from src.flood_predictor.road_provider import M2RoadProvider
+from src.flood_predictor.telemetry import EdgeTelemetryEstimator
+
+config = load_area_config("configs/areas/binh_thanh_m2.json")
+provider = M2RoadProvider()
+roads = provider.load_edges(config["area_id"])
+mapper = EdgeLookup.from_road_input(roads)
+match = mapper.nearest(10.81, 106.71)  # latitude, longitude; giới hạn mặc định 300 m
+
+m5 = EdgeTelemetryEstimator(
+    config=config,
+    road_provider=provider,
+    road_source="m2",
+    rain_source="open-meteo",
+    phu_an_csv="DUONG_DAN/phu_an_observed.csv",
+)
+assert m5.graph_version == match.graph_version
+t0 = "2026-02-21T07:30:00+07:00"
+h_telemetry_m = m5.h_telemetry(match.edge_id, t0)
+details = m5.estimate(match.edge_id, t0)
+```
+
+Thay CSV bằng dữ liệu thực đo bao phủ `t0`; ví dụ này dùng tái dựng lịch sử và có thể tải mưa nếu cache chưa có. Với GEE, cấu hình `rain_source="gee-gsmap"`, `gee_project` và nguồn triều tương ứng. Với dự báo, cấu hình `mode="forecast"`, `run_issued_at` (mốc `as_of`) và `rain_forecasts`; hai đối số truy vấn vẫn là `edge_id, t0`.
+
+Mapper đo khoảng cách tới hình học toàn cạnh trong hệ tọa độ mét. Kết quả chứa `edge_id` chuẩn `u:v:key`, `graph_version`, `distance_m`, tọa độ gần nhất và `candidate_edge_ids`. Tọa độ không xác định chiều đi hoặc tầng đường; các cạnh đồng khoảng cách được liệt kê và ID nhỏ nhất theo thứ tự số được chọn ổn định. Truy vấn vượt giới hạn khoảng cách báo lỗi. Có thể dùng `EdgeLookup.from_graphml()` hoặc CLI sau để đọc graph đã bổ sung cao độ mặc định, cùng graph mà M5 sử dụng:
+
+```powershell
+.venv\Scripts\python.exe -m src.smartroute.routing.edge_lookup --lat 10.81 --lon 106.71
+.venv\Scripts\python.exe -m src.flood_predictor.area --road-source m2 --edge-id "<u:v:key trả từ mapper>" --t0 2026-02-21T07:30:00+07:00 --rain-source open-meteo --phu-an-csv "DUONG_DAN/phu_an_observed.csv"
+```
+
+`--t0` tương đương `--at`/`--valid-at`. `t0` trong Python nhận chuỗi ISO hoặc `datetime` có múi giờ; `valid_at` trả về UTC, giữ đúng phút/giây đã yêu cầu. Độ sâu là giá trị tính tại `t0`, dùng cửa sổ mưa kết thúc tại `t0` và mực triều tại `t0`. `.h_telemetry(...)` trả mét hoặc `None` nếu thiếu dữ liệu; `0.0` là kết quả khô có đủ dữ liệu. `.estimate(...)` trả cùng độ sâu trong `h_telemetry_m` và metadata/lý do. ID không tồn tại báo lỗi. Truy vấn cạnh không xuất snapshot toàn vùng; kết quả đủ dữ liệu vẫn mang `model_status=UNCALIBRATED`.
+
 ## Chạy với GEE và triều điều hòa — mặc định mới
 
 Đã có [model HOBO3 hiệu chỉnh về Phú An và hướng dẫn áp dụng](TIDE_TRANSFER_GUIDE.md).
@@ -116,9 +156,12 @@ from src.flood_predictor.snapshot import lookup_edge_depth
 
 depth = lookup_edge_depth(snapshot_path, "demo-a")
 # Ghép vào graph bằng graph_version + edge_id; giữ cố định snapshot trong mỗi truy vấn.
+# Nếu cần xác nhận thời điểm: lookup_edge_depth(snapshot_path, "demo-a", t0=t0).
 ```
 
-Cạnh thiếu bất kỳ phần nào hoặc đi ra ngoài polygon có `h_water_m=null`; `known_max_depth_m` và `known_length_fraction` chỉ mô tả phần đã biết. Cạnh hoàn toàn ngoài vùng vẫn có bản ghi `OUTSIDE_AREA`. Tổng hợp vùng loại trùng hai chiều chỉ khi `physical_segment_id` đã xác nhận cùng geometry/thuộc tính; còn lại tính chiều dài cạnh có hướng. Tra cứu M5 nhận `edge_id`; nối địa chỉ với cạnh vẫn cần một bước riêng.
+Snapshot giữ nguyên thời điểm đã tính. Nếu truyền thêm `--t0` khi dùng `--snapshot`, hoặc `t0=` trong Python, thời điểm đó phải bằng `valid_at` của bản ghi sau khi chuẩn hóa UTC; sai thời điểm báo lỗi, không trả độ sâu cũ cho thời điểm mới.
+
+Cạnh thiếu bất kỳ phần nào hoặc đi ra ngoài polygon có `h_water_m=null`; `known_max_depth_m` và `known_length_fraction` chỉ mô tả phần đã biết. Cạnh hoàn toàn ngoài vùng vẫn có bản ghi `OUTSIDE_AREA`. Tổng hợp vùng loại trùng hai chiều chỉ khi `physical_segment_id` đã xác nhận cùng geometry/thuộc tính; còn lại tính chiều dài cạnh có hướng. Tra cứu M5 nhận `edge_id`; nối địa chỉ với cạnh theo luồng geocoding → `EdgeLookup` → `EdgeTelemetryEstimator` ở ví dụ trên.
 
 ## Chạy với M2
 

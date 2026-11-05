@@ -84,7 +84,9 @@ Luồng thu thập này chỉ nhận `kind=observed`, từ chối file dự báo
 
 ## Tính H_water — giao diện M2 → M5
 
-Hàm số học độc lập nằm trong `water_depth.py`:
+Giao diện truy vấn M5 là [`EdgeTelemetryEstimator`](telemetry.py): cấu hình nguồn đường, nguồn mưa/triều và tham số một lần, rồi gọi `m5.h_telemetry(edge_id, t0)` để nhận `H_telemetry` bằng mét tại đúng `t0`. Dùng `m5.estimate(edge_id, t0)` khi cần thêm trạng thái, lý do thiếu dữ liệu và `graph_version`. `t0` phải có múi giờ; thiếu dữ liệu trả `None`, khác với kết quả khô `0.0`. Xem [ví dụ cấu hình và ánh xạ tọa độ → cạnh](AREA_GUIDE.md).
+
+`calculate_h_water(...)` vẫn là hàm số học bên dưới, nhận các giá trị đầu vào đã được chọn tại `t0`; nó không tự tra `edge_id` hoặc lấy thời tiết. Hàm độc lập nằm trong `water_depth.py`:
 
 ```python
 from src.flood_predictor.water_depth import calculate_h_water

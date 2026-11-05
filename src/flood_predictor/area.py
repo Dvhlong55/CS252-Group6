@@ -13,6 +13,7 @@ from .forecast import RAIN_PROVIDERS, validate_rain_source
 from .response_groups import effective_parameters, predict_area
 from .road_provider import FixtureRoadProvider, M2RoadProvider
 from .snapshot import lookup_edge_depth, publish_snapshot
+from .water_depth import _utc
 from .zoning import build_area_mapping
 
 
@@ -22,6 +23,7 @@ def run_area(*, config, road_provider, at, output="data/flood/areas", road_sourc
              refresh=False, fetcher=None, rain_forecasts=(), edge_id=None,
              tide_source=None, tide_model=None, gee_project=None, gee_fetcher=None):
     started = perf_counter()
+    at = _utc(at)
     config = validate_area_config(deepcopy(config))
     if mode not in {"historical_reconstruction", "forecast"}:
         raise ValueError("Unknown M5 mode")
@@ -84,7 +86,7 @@ def main():
     parser.add_argument("--area-config", help="Override the area config selected by --road-source")
     parser.add_argument("--road-source", choices=("fixture", "m2"), default="fixture")
     parser.add_argument("--fixture-path", default="tests/fixtures/area_roads.json")
-    parser.add_argument("--at", "--valid-at", help="Target ISO timestamp including timezone")
+    parser.add_argument("--at", "--valid-at", "--t0", help="Target t0 ISO timestamp including timezone")
     parser.add_argument("--mode", choices=("historical_reconstruction", "forecast"), default="historical_reconstruction")
     parser.add_argument("--run-issued-at", "--as-of", help="Forecast availability cutoff including timezone")
     parser.add_argument("--elevation-mode", choices=("provided", "assumed"), default="provided")
@@ -114,8 +116,9 @@ def main():
         if args.snapshot:
             if not args.edge_id:
                 raise ValueError("Snapshot lookup requires --edge-id")
-            print(json.dumps(lookup_edge_depth(args.snapshot, args.edge_id), ensure_ascii=False, indent=2))
-            return 0
+            row = lookup_edge_depth(args.snapshot, args.edge_id, t0=args.at)
+            print(json.dumps(row, ensure_ascii=False, indent=2))
+            return 2 if row["h_telemetry_m"] is None else 0
         if not args.at:
             raise ValueError("Supply --at including timezone")
         default_config = ("configs/areas/binh_thanh_m2.json" if args.road_source == "m2"

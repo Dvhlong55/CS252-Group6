@@ -8,6 +8,7 @@ from uuid import uuid4
 
 from .area_config import atomic_json, fingerprint, read_json
 from .map_export import export_map, export_overview
+from .water_depth import _utc
 
 
 def publish_snapshot(output, config, mapping, inputs, predictions, *, road_source,
@@ -106,10 +107,16 @@ def publish_snapshot(output, config, mapping, inputs, predictions, *, road_sourc
     return final, manifest
 
 
-def lookup_edge_depth(snapshot_path, edge_id):
-    """Pass an immutable snapshot directory; no weather API access or M2 lookup."""
+def lookup_edge_depth(snapshot_path, edge_id, *, t0=None):
+    """Read a snapshot, optionally requiring its time to equal the requested t0.
+
+    This is an exact-time lookup, with no interpolation or weather API access.
+    """
+    requested = _utc(t0) if t0 is not None else None
     directory = Path(snapshot_path)
     manifest = read_json(directory / "manifest.json")
+    if requested is not None and requested != _utc(manifest["time_utc"]):
+        raise ValueError("Snapshot timestamp does not match requested t0; calculate a new estimate")
     edge_file = directory / "edge_depths.json"
     if hashlib.sha256(edge_file.read_bytes()).hexdigest() != manifest["artifacts"]["edge_depths.json"]["sha256"]:
         raise ValueError("Snapshot integrity mismatch")

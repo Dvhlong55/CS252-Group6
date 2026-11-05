@@ -250,7 +250,7 @@ python -m src.flood_predictor.area --area-config configs/areas/binh_thanh.json
     --elevation-mode provided --phu-an-csv <file>
 ```
 
-Lệnh trên dùng cao độ trong fixture, có thể khác nhau giữa các đoạn nhưng đều được gắn nhãn giả lập. Để thử cao độ chung, chọn `--elevation-mode assumed --assumed-elevation-m 1.20`; 1,20 m chỉ là ví dụ. Sau khi người dùng bổ sung M2, đổi `--road-source m2` mà không sửa pipeline ngập. M5 chỉ dùng mưa lịch sử Open-Meteo và yêu cầu `--phu-an-csv <file>`. Lookup tọa độ vẫn là giao diện dự kiến; hiện lookup theo edge_id.
+Lệnh trên dùng cao độ trong fixture, có thể khác nhau giữa các đoạn nhưng đều được gắn nhãn giả lập. Để thử cao độ chung, chọn `--elevation-mode assumed --assumed-elevation-m 1.20`; 1,20 m chỉ là ví dụ. Sau khi người dùng bổ sung M2, đổi `--road-source m2` mà không sửa pipeline ngập. M5 chỉ dùng mưa lịch sử Open-Meteo và yêu cầu `--phu-an-csv <file>`. Cập nhật giao diện 05/11/2026: [`EdgeLookup`](../../src/smartroute/routing/edge_lookup.py) đã ánh xạ tọa độ sang ID cạnh; M5 nhận `edge_id, t0` qua [`EdgeTelemetryEstimator`](../../src/flood_predictor/telemetry.py), xem [hướng dẫn hiện tại](../../src/flood_predictor/AREA_GUIDE.md).
 
 ## 11. Cấu trúc triển khai
 

@@ -69,6 +69,16 @@ for historical and forecast inputs, cache behavior, snapshot lookup, M2 paramete
 and benchmarks. Existing Open-Meteo workflows remain available with explicit source
 flags documented in the guides.
 
+For a single road, resolve `(latitude, longitude)` to the nearest edge with
+[`EdgeLookup`](src/smartroute/routing/edge_lookup.py), then call
+[`EdgeTelemetryEstimator.h_telemetry(edge_id, t0)`](src/flood_predictor/telemetry.py).
+Configure the road provider and rain/tide sources once when constructing the
+estimator. The result is `H_telemetry` in metres at the exact timezone-aware `t0`;
+missing inputs return `None`, while a calculated dry edge returns `0.0`.
+Use `.estimate(edge_id, t0)` for the depth plus timestamp, graph version and reason
+codes. The [area guide](src/flood_predictor/AREA_GUIDE.md) includes Python and CLI
+examples (`--edge-id ... --t0 ...`).
+
 ---
 
 ## 📁 Repository Structure

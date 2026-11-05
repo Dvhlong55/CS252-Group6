@@ -1,0 +1,5 @@
+phase,track,area_method,area_km2,nodes,edges
+round0,G-B,fallback_bbox,30.242810017759822,15893,35813
+round0,G-A,fallback_bbox,30.242810017759822,6447,14013
+F1,G-B,gadm,20.697406111124653,9212,20939
+F1,G-A,gadm,20.697406111124653,2963,6557

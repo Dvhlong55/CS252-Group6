@@ -1,0 +1,10 @@
+{
+  "rows": 2700,
+  "old_columns_unchanged": false,
+  "old_source": "round1/scenario_trips.csv",
+  "new_source": "scenario_trips.csv",
+  "old_sha256": "b045154a41f66b34d2aacd5b1e08f95e9a1965bf02e049cec81dff2b9d1eb970",
+  "new_sha256": "de62ebd16802d768e5111e711be3d67dbc2a7b4c6afa7c5c6af9b78076763581",
+  "graph_sha256": "65efafd1f3c4181929175d3e50c640597ef274d85906b5a968c036f6126f4e7a",
+  "seed": 42
+}

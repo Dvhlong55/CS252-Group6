@@ -1,0 +1,6 @@
+fix,round0,final,source,comparability
+F1 area km²,30.243 bbox,20.697 GADM,boundary_before_after.csv,same geographic validation; OSM footprint remains incomplete
+F3 truth regimes,one shared-assumption regime,three frozen regimes,rank_stability.csv,new boundary/access changes OD pool; not causal before/after
+F4 snap within 50 m,not measured,G-A 76.667%; G-B 94.000%,graph_coverage.csv,600 common corridor proxies; independent buildings unavailable
+F5 dynamic I1,setup excluded,56.17616650033597 ms median including setup,dynamic_i1_summary.csv,"new within-run changing-overlay control, 50 pairs"
+F6 mid-trip completion,TD absent; not benchmarked,snapshot 50/100; TD 100/100,td_summary.csv,same 100 current pairs and forecast for both modes

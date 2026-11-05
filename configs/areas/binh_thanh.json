@@ -1,0 +1,56 @@
+{
+  "area_id": "binh_thanh_demo",
+  "polygon_source": "synthetic",
+  "polygon_version": "demo-square-v1",
+  "description": "Synthetic 1 km square near Binh Thanh, not an administrative boundary.",
+  "polygon": {
+    "type": "Polygon",
+    "coordinates": [
+      [
+        [
+          106.69935352948264,
+          10.7893153300013
+        ],
+        [
+          106.7084968580551,
+          10.789264987776074
+        ],
+        [
+          106.70854793421309,
+          10.798305069484451
+        ],
+        [
+          106.69940433261891,
+          10.798355454866329
+        ],
+        [
+          106.69935352948264,
+          10.7893153300013
+        ]
+      ]
+    ]
+  },
+  "projected_crs": "EPSG:32648",
+  "grid_size_m": 500,
+  "grid_origin_m": [
+    685800,
+    1193200
+  ],
+  "outside_area_policy": "no_data",
+  "rain_window_hours": 1,
+  "max_tide_gap_hours": 12,
+  "parameter_version": "assumptions-v1",
+  "defaults": {
+    "basin_connected": true,
+    "drainage_capacity_mm_h": 0,
+    "tide_to_road_offset_m": 0,
+    "local_tide_transfer_id": "identity",
+    "assumed_elevation_m": 1.2
+  },
+  "edge_overrides": {
+    "demo-d": {
+      "basin_connected": false
+    }
+  },
+  "zone_overrides": {}
+}

@@ -1,0 +1,4 @@
+simulation,scenario,trips,paired_safe_n,excluded_from_saving,same_route_n,mean_paired_saving_pct,mean_distance_increase_pct
+True,S1,100,100,0,24,9.319454325154648,5.045600348027166
+True,S2,100,33,67,4,4.966468252745655,5.308464952390255
+True,S3,100,18,82,3,6.888056831073664,4.2953744217923

@@ -1,0 +1,4 @@
+station,kind,event_type,slot,reported_date_local,time_local,time_utc,water_level_m,value_status,raw_level,raw_time,issued_at,bulletin_date,vertical_datum,source_url,retrieved_at,source_sha256
+Phu An,observed,low,,,,2026-02-20T18:00:00+00:00,-0.4,available,SYNTHETIC,,2026-02-22T08:00:00+07:00,,assumed_common_datum,synthetic-fixture:area-tide-v1,,
+Phu An,observed,high,,,,2026-02-21T00:00:00+00:00,1.5,available,SYNTHETIC,,2026-02-22T08:00:00+07:00,,assumed_common_datum,synthetic-fixture:area-tide-v1,,
+Phu An,observed,low,,,,2026-02-21T06:00:00+00:00,-0.8,available,SYNTHETIC,,2026-02-22T08:00:00+07:00,,assumed_common_datum,synthetic-fixture:area-tide-v1,,

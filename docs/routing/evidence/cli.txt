@@ -1,0 +1,6 @@
+status | model | distance_m | ETA_s | drive_s | signal_s | hazard_s | latency_ms
+OK | V3[reference,snapshot] | 2109.3 | 506.97 | 385.47 | 121.50 | 0.00 | 1476.35
+121.5 s expected waiting at 3 signalised junctions.
+Optimal for the departure snapshot; in-transit conditions may change.
+Alternative 1: ETA 600.9s, ΔETA +93.9s, Δdistance +641.9m
+Alternative 2: ETA 618.4s, ΔETA +111.5s, Δdistance +863.7m

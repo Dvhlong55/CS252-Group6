@@ -1,0 +1,20 @@
+{
+  "area_id": "binh_thanh",
+  "polygon_source": "provided",
+  "polygon_version": "m2-gadm-4.1-former-district",
+  "polygon_file": "../../data/graphs/binh_thanh_boundary.geojson",
+  "polygon_feature_role": "district",
+  "projected_crs": "EPSG:32648",
+  "grid_size_m": 500,
+  "grid_origin_m": [685800, 1193200],
+  "outside_area_policy": "no_data",
+  "rain_window_hours": 1,
+  "max_tide_gap_hours": 12,
+  "parameter_version": "binh-thanh-b0-assumptions-v1",
+  "defaults": {
+    "basin_connected": true,
+    "drainage_capacity_mm_h": 0,
+    "tide_to_road_offset_m": 0,
+    "local_tide_transfer_id": "identity"
+  }
+}

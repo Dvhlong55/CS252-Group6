@@ -75,3 +75,21 @@ Draft PR is [#3](https://github.com/Dvhlong55/CS252-Group6/pull/3), verified as 
 `dist/25125051_Lab04.zip` contains the five required items and this committed state. Latest delivery checkpoint is 23,975,320 bytes, built at 2026-11-06T14:25:09+07:00. The package retains R2 FAIL. All other requirements passed loop 5. Metadata uses fixed-width commit hashes and stored ZIP members to keep this byte-count checkpoint stable through the final commit.
 
 Five correction loops ended with R2 FAIL. Delivery confirmation after the final export only checks the packaged outcome. The final generated verification report may differ from its committed precursor only in the checked HEAD hash. STATE.md is committed and included byte-for-byte in the ZIP.
+
+## Follow-up run: R2 reconciliation
+
+Started 2026-11-06T15:28:11+07:00. The copied request is `03_development_report/prompts/CODEX_PROMPT_lab04_fix-R2.md`. Delivery deadline is 22:30 ICT on 6 November 2026.
+
+| Step | Status | Commit | Check result |
+|---|---|---|---|
+| 1 Confirm provenance | IN PROGRESS | d13ccce | Inspect FABDEM and append-only declaration history. |
+| 2 Reconcile allow-list | TODO | - | Exactly six paths, regression test and FIX_LOG entry. |
+| 3 Re-run gate | TODO | - | Full gate, viewer tests and routing-source diff. |
+| 4 Refresh evidence | TODO | - | Screenshot S08, captions, acceptance documents and declaration. |
+| 5 Optional phase OFF | TODO | - | Skip original section 10 throughout this follow-up. |
+| 6 Verify and package | TODO | - | Six logs, PDFs, complete ZIP and all sixteen checks. |
+| 7 Deliver | TODO | - | Push only docs/lab04-25125051 and verify the remote. |
+
+Next action — Complete Step 1 provenance checks before changing the allow-list.
+
+This follow-up supersedes the earlier stop condition only for the explicitly authorized R2 reconciliation. The original delivery ZIP is retained until a verified refreshed replacement is ready. Step rows record the commit checked or the implementation commit, avoiding self-referential hashes.

@@ -218,3 +218,23 @@ Date:   2026-11-06 14:15:49 +0700
  lab04/25125051_Lab04/STATE.md                      |  34 ++++++++++-----------
  lab04/25125051_Lab04/VERIFICATION_REPORT.md        |  14 ++++-----
  12 files changed, 117 insertions(+), 32 deletions(-)
+
+commit ed8ad4650ec5f8449c2c50a96186f6329ffd920a
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   2026-11-06 14:22:22 +0700
+
+    docs(lab04): export git commit logs
+    
+    Lab04: 25125051
+
+ .../evidence/submission_checks/attempt_4.md        |   24 +
+ lab04/25125051_Lab04/04_git_logs/LOG_INFO.md       |   37 +
+ .../25125051_Lab04/04_git_logs/git_log_feature.csv |   46 +
+ .../04_git_logs/git_log_feature_full.txt           | 1203 ++++++++++++++++++++
+ .../04_git_logs/git_log_feature_oneline.txt        |   45 +
+ .../04_git_logs/git_log_graph_all.txt              |   80 ++
+ .../04_git_logs/git_log_lab04_increment.txt        |  220 ++++
+ lab04/25125051_Lab04/04_git_logs/git_shortlog.txt  |    2 +
+ lab04/25125051_Lab04/STATE.md                      |   18 +-
+ lab04/25125051_Lab04/VERIFICATION_REPORT.md        |    2 +-
+ 10 files changed, 1668 insertions(+), 9 deletions(-)

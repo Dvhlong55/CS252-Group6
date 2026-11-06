@@ -188,9 +188,11 @@ def delivery_zip():
         for path in files:
             if path.stat().st_size > 50 * 1024 * 1024:
                 raise RuntimeError(f"Oversized package file {path}")
-            # A stored STATE.md permits a stable byte-count checkpoint inside the ZIP.
+            # Store metadata so fixed-width hashes preserve the ZIP checkpoint size.
             compression = (
-                zipfile.ZIP_STORED if path.name == "STATE.md" else zipfile.ZIP_DEFLATED
+                zipfile.ZIP_STORED
+                if path.name in {"STATE.md", "VERIFICATION_REPORT.md"}
+                else zipfile.ZIP_DEFLATED
             )
             archive.write(
                 path, path.relative_to(PACKAGE.parent), compress_type=compression

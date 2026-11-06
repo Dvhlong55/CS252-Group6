@@ -1,5 +1,6 @@
-* dffb868 (HEAD -> docs/lab04-25125051) docs(lab04): package verified source and synchronize submission checklist
-* 8193f8d (origin/docs/lab04-25125051) docs(lab04): screenshots, report, logs and AI declaration
+* ed8ad46 (HEAD -> docs/lab04-25125051, origin/docs/lab04-25125051) docs(lab04): export git commit logs
+* dffb868 docs(lab04): package verified source and synchronize submission checklist
+* 8193f8d docs(lab04): screenshots, report, logs and AI declaration
 * 11be2b0 docs(lab04): preserve resumable package state
 * 3428b4a fix(lab04): improve map labels and screenshot framing
 * dcf4dae fix(lab04): read expanded API evidence before browser capture

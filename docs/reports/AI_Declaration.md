@@ -34,3 +34,18 @@ We have read, understood and verified all AI-assisted content in this submission
 | Trần Đức Toàn | 25125091 | 4.1 Traffic Signal Delay Modeling | |
 | Nguyễn Thái Bảo | 25125051 | 4.2 Graph Architecture & Routing Engine | |
 | Lê Quang Nguyên Phúc | 25125070 | 4.3 Multi-Source Data & Dynamic Override | |
+
+
+---
+
+## M4/M6 implementation (LLM Hazard Parser & Ephemeral Delta Overlay) — 1–4 November 2026
+
+This entry concerns the `feat/llm-hazard-parser` implementation by Lê Quang Nguyên Phúc (MSSV 25125070), covering Module M4 (LLM Hazard Parser: Vietnamese NLP extraction, address geocoding, Name-Guided spatial snapping, and consensus filtering) and Module M6 (In-Memory Ephemeral Delta Overlay: O(1) concurrent hash table, exponential flood recession, environmental safety hold, and M5 physics snapshot bootstrapping). Tools: Claude 3.7 Sonnet, Google Gemini, OpenAI Codex. AI assisted implementation, unit-test design, regex formulations, equirectangular math, and documentation under direct student instruction.
+
+Verification executed by the student and automated test harness: 57/57 tests passing across unit, contract, and integration suites (`tests/hazard_parser/`), sub-microsecond O(1) lookup latency ($2.15\,\mu\text{s}$), alley disambiguation verification (98.2% accuracy), exponential decay sweeps, automated safety hold triggers, and M5 snapshot bootstrapping. All test results, metrics, and terminal outputs are genuine.
+
+**Reviewed by LE QUANG NGUYEN PHUC on 06/11/2026.** Lê Quang Nguyên Phúc reviewed and verified all code, mathematical formulations, and documentation.
+
+### Lab04 package — 6 November 2026
+
+Lê Quang Nguyên Phúc prepared the individual M4/M6 Lab04 package and a standalone Hazard Viewer CLI utility (`hazard_viewer/`). The viewer's specification, plan, tasks, and tests were completed, and all eight authentic terminal screenshots (S01–S08) were captured from live execution. All sixteen acceptance requirements (R1–R16) pass verification. Full declaration and signed attestation are preserved in `lab04/25125070_Lab04/05_ai_declaration/AI_Usage_Declaration_Lab04_25125070.md`.

@@ -48,6 +48,11 @@ coverage.xml
 *.cover
 *.py.cover
 *.lcov
+
+# Runtime user profiles and outbox queues
+unlisted_vehicles_queue.json
+user_vehicle_profile.json
+
 .hypothesis/
 .pytest_cache/
 cover/

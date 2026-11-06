@@ -1,6 +1,6 @@
 # Lab04 verification report
 
-Run began `2026-11-06T13:32:23.125995+07:00`. Checked branch `docs/lab04-25125051`. Final export/delivery HEAD `7a44f7ccb988dfa3ebd51b02f1196a50eef1e06b`.
+Run began `2026-11-06T13:32:23.125995+07:00`. Checked branch `docs/lab04-25125051`. Final export/delivery HEAD `17e8da9ab9b834b54773e00c0cb80978fab455fa`.
 
 | Requirement | Status | Evidence/result |
 |---|---|---|
@@ -9,7 +9,7 @@ Run began `2026-11-06T13:32:23.125995+07:00`. Checked branch `docs/lab04-2512505
 | R3 Feature behaviour preserved | PASS | Routing source, truth and goldens match baseline. Gate matches exact authorized R2 fix d686502 |
 | R4 Real screenshots | PASS | 8 valid, wide, perceptually distinct PNGs with complete provenance |
 | R5 Demonstrative scenarios | PASS | Same-input flood pair, closure exclusion, offline browser captures and warm timing assertions pass |
-| R6 Development report | PASS | All headings in order, 4298 prose words, 26 PDF pages and all referenced images |
+| R6 Development report | PASS | All headings in order, 4299 prose words, 26 PDF pages and all referenced images |
 | R7 Phased method | PASS | Timeline hashes resolve, retrospective labels retained, forward spec and completed task provenance present |
 | R8 Forward phase history | PASS | Constitution/spec → plan → tasks → tests/implementation, with required commit trailers |
 | R9 Mermaid design artifacts | PASS | Seven rendered Mermaid diagrams cover architecture, use case, activity, sequence, state machine and package types |

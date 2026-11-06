@@ -1,0 +1,21 @@
+flowchart LR
+  Driver["Driver / student"] -->|route request| SmartRoute["SmartRoute
+context-aware routing"]
+  OSM["OpenStreetMap
+road data"] -->|explicit acquisition| SmartRoute
+  DEM["FABDEM
+terrain raster"] -->|offline crop| SmartRoute
+  M5["M5 flood predictor
+Phạm Tiến Dũng"] -->|depth contract| SmartRoute
+  Signal["Signal module
+Trần Đức Toàn"] -->|delay contract| SmartRoute
+  Hazard["Hazard overlay
+Lê Quang Nguyên Phúc"] -->|validated reports| SmartRoute
+  Clearance["Vehicle clearance
+Phạm Trung Duy"] -->|H_safe| SmartRoute
+  SmartRoute --> UI["Integrated UI
+Đỗ Viết Hoàng Long"]
+  SmartRoute --> Evaluation["Evaluation scenarios
+Đặng Thanh Toàn"]
+  classDef core fill:#e7f5ef,stroke:#087f5b,stroke-width:2px
+  class SmartRoute core

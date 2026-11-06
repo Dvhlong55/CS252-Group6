@@ -1,0 +1,15 @@
+WARN Fixing invalid version specifier by removing stray quotes (before: `>= '2.7'`; after: `>= 2.7`)
+   Building specify-cli @ git+https://github.com/github/spec-kit.git@3ca735b846afcbcf3304d571f296ec542464e08c
+Downloading pygments (1.2MiB)
+Downloading cryptography (3.7MiB)
+Downloading pydantic-core (2.0MiB)
+ Downloaded pygments
+ Downloaded pydantic-core
+ Downloaded cryptography
+      Built specify-cli @ git+https://github.com/github/spec-kit.git@3ca735b846afcbcf3304d571f296ec542464e08c
+Installed 42 packages in 25ms
+Usage: specify init [OPTIONS] [project_name]
+Try 'specify init --help' for help.
+╭─ Error ──────────────────────────────────────────────────────────────────────╮
+│ No such option: --ai                                                         │
+╰──────────────────────────────────────────────────────────────────────────────╯

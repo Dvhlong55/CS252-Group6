@@ -1,0 +1,19 @@
+flowchart TD
+  Start(["Request"]) --> Validate["Validate model, vehicle, departure and locations"]
+  Validate --> Valid{"Valid inputs?"}
+  Valid -->|No| Invalid(["INVALID_INPUT"])
+  Valid -->|Yes| Graph["Load or accept graph, snap endpoints"]
+  Graph --> Snapshot["Resolve integrations and snapshot / FIFO cost"]
+  Snapshot --> Search["Dijkstra or A* expansion"]
+  Search --> Cost{"Edge cost finite?"}
+  Cost -->|No| Prune["Prune infinity edge"]
+  Prune --> Search
+  Cost -->|Yes| Relax["Relax eligible keyed edge"]
+  Relax --> Found{"Target reached?"}
+  Found -->|Continue| Search
+  Found -->|No reachable target| NoRoute(["NO_SAFE_ROUTE"])
+  Found -->|Yes| Check["Independent arrival-time verification"]
+  Check --> Safe{"Accepted?"}
+  Safe -->|No| NoRoute
+  Safe -->|Yes| Alternatives["Search and verify snapshot alternatives"]
+  Alternatives --> Success(["OK or DEGRADED_DATA"])

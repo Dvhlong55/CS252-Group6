@@ -1,0 +1,21 @@
+sequenceDiagram
+  actor User
+  participant App as app.py
+  participant API as api.plan_route
+  participant Search as search.py
+  participant Verify as verify.py
+  participant Render as render.py
+  User->>App: Select OD, vehicle, model, hazard, departure
+  App->>API: Public request with cached graph
+  API->>API: Validate and create snapshot / FIFO cost
+  API->>Search: astar() or dijkstra()
+  Search-->>API: Candidate or unavailable route
+  API->>Verify: Independent arrival-time traversal
+  Verify-->>API: Accepted result or NO_SAFE_ROUTE
+  opt Accepted snapshot route
+    API->>API: Search and verify alternatives
+  end
+  API-->>App: RouteResult
+  App->>Render: Format metrics and build map
+  Render-->>App: Offline geometry and display strings
+  App-->>User: Status, route, metrics and explanation

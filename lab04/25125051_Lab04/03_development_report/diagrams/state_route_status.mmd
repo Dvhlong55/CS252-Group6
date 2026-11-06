@@ -1,0 +1,21 @@
+stateDiagram-v2
+  [*] --> Normal
+  Normal --> Penalised: 0.05 <= H <= H_safe
+  Penalised --> Normal: H < 0.05
+  Normal --> Impassable: H > H_safe or H > 0.50
+  Penalised --> Impassable: H > H_safe or H > 0.50
+  Impassable --> Penalised: New report within clearance
+  Impassable --> Normal: New report below 0.05
+  Normal --> Closed: CLOSED flag
+  Penalised --> Closed: CLOSED flag
+  Impassable --> Closed: CLOSED flag
+  Closed --> Normal: Explicit feed removal
+  note right of Closed
+    CLOSED persists through TTL / decay.
+    State depicts overlay policy at a sample time.
+  end note
+  note left of Impassable
+    Infinity is pruned by search.
+    V3 snapshots at departure.
+    Verifier rechecks at arrival.
+  end note

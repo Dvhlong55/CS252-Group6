@@ -170,3 +170,14 @@ The same successful remote query returned no demo branch. Use the authorized
 PR-body fallback; Bảo/team lead must create demo before a PR can be opened.
 No main/teammate edits, merge or unsolicited messages. This follow-up commit
 records the verified delivery; final tip verification follows its own push.
+
+## Lab04 baseline audit - 6 November 2026
+
+A fresh environment and detached `dcabf06` checkout ran the unchanged strict gate.
+All 138 offline tests, performance tests, Ruff, formatting, mypy and coverage
+thresholds passed. The historical scope audit failed on pre-existing FABDEM
+files under `data/elevation/`, `requirements-elevation-download.txt` and the
+appended `docs/reports/AI_Declaration.md`. The gate compares against `2c06742`
+and excludes these paths. No gate, threshold or routing implementation was
+changed. Lab04 records this acceptance blocker in
+`lab04/25125051_Lab04/BLOCKERS.md` with the complete baseline log.

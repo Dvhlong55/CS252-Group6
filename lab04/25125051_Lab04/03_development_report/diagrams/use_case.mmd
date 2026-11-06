@@ -1,0 +1,11 @@
+flowchart LR
+  Driver["Driver / student"] --> Plan(["Plan route"])
+  Driver --> Compare(["Compare vehicles"])
+  Driver --> Hazard(["Apply simulated hazard"])
+  Teammate["Teammate module"] --> API(["Consume verified RouteResult"])
+  Teammate --> Export(["Read elevation export"])
+  Developer["Developer"] --> Rebuild(["Rebuild graph explicitly"])
+  Developer --> Verify(["Reproduce quality evidence"])
+  Plan --> API
+  Compare --> Plan
+  Hazard --> Plan

@@ -1,0 +1,8 @@
+$ .cache/lab04/venv/bin/python -m smartroute.routing.cli --from 366419346 --to 14086099584 --vehicle SCOOTER_AUTO --depart 2026-11-06T17:30:00+07:00 --model V3 --algorithm astar --flood-edge 366419346:12437015526:0 --depth 0.30
+status | model | distance_m | ETA_s | drive_s | signal_s | hazard_s | latency_ms
+OK | V3[reference,snapshot] | 812.6 | 222.14 | 141.14 | 81.00 | 0.00 | 941.47
+81.0 s expected waiting at 2 signalised junctions.
+Optimal for the departure snapshot; in-transit conditions may change.
+Excluded Bạch Đằng: estimated depth 0.30 m > SCOOTER_AUTO clearance 0.20 m.
+Alternative 1: ETA 260.3s, ΔETA +38.1s, Δdistance +7.3m
+Alternative 2: ETA 280.1s, ΔETA +57.9s, Δdistance +237.8m

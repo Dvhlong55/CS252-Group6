@@ -1,0 +1,18 @@
+flowchart TB
+  OSM["Retained OSM response"] --> Builder["graph_builder.py + boundary.py"]
+  Builder --> Cache[("Compressed graph cache")]
+  Cache --> API["api.plan_route"]
+  Viewer["Lab04 app.py"] --> API
+  CLI["cli.py"] --> API
+  API --> Costs["costs.py / temporal.py"]
+  API --> Search["search.py
+Dijkstra / A*"]
+  Costs --> Search
+  Search --> Verify["verify.py"]
+  Verify --> Result["types.RouteResult"]
+  Result --> Render["render.py + Streamlit/Folium"]
+  API --> Alt["alternatives.py"]
+  Alt --> Verify
+  Cache --> Elevation["elevation.py"]
+  FABDEM[("FABDEM raster + provenance")] --> Elevation
+  Elevation --> RoadInput["M5 RoadInput export"]

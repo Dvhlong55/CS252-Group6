@@ -70,3 +70,21 @@ licenses, limitations and reproduction instructions are in
 [ELEVATION.md](../routing/ELEVATION.md). Automated checks do not establish
 local vertical accuracy, a gauge-datum transformation or field safety.
 **Human review pending** remains applicable to this extension.
+
+### Lab04 package — 2026-11-06
+
+OpenAI Codex prepared Nguyễn Thái Bảo's individual M2/M8 Lab04 package and a
+separate read-only Route Demo Viewer. The viewer's specification, plan and tasks
+were committed before implementation. Earlier M2/M8 artifacts were reconstructed
+retrospectively and labelled accordingly. The supplied request declares Claude
+(Anthropic) assistance in drafting/refining the phased prompts and this Lab04
+request. Exact historical model versions were not recorded.
+
+The agent ran the existing routing checks and viewer tests, captured actual CLI
+and browser output, rendered Mermaid diagrams and PDFs, and exported history.
+The unchanged strict gate passed its executable checks but retained an inherited
+historical-scope failure, documented in the package's BLOCKERS.md. Simulation
+labels and unmet KPI targets remain explicit. No LLM is used in route computation
+or cost evaluation. **Human review pending**. Bảo's review checklist, signature
+and date remain blank in
+`lab04/25125051_Lab04/05_ai_declaration/AI_Usage_Declaration_Lab04_25125051.md`.

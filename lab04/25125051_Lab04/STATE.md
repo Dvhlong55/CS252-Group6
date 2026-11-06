@@ -1,6 +1,6 @@
-# Lab04 run state — last updated 2026-11-06T14:24:17+07:00 ICT
+# Lab04 run state — last updated 2026-11-06T14:25:09+07:00 ICT
 
-Branch `docs/lab04-25125051`. HEAD at state update `ed8ad4650ec5f8449c2c50a96186f6329ffd920a`. This hash identifies the observed commit before the state update is committed.
+Branch `docs/lab04-25125051`. HEAD at state update `1620c0505617283ef0e06ec480bdaa14cdf432c9`. This hash identifies the observed commit before the state update is committed.
 
 ## Full prompt
 
@@ -21,9 +21,9 @@ The copied prompt is present. The active request includes the STATE.md addendum 
 | G | DONE | 03_development_report/diagrams/ | 8193f8d | Seven Mermaid sources rendered successfully. R9 passes and rendered diagrams were visually inspected. |
 | H | DONE | 03_development_report/Lab04_Report_25125051.md and .pdf | 8193f8d | Report has 4193 prose words, all headings, 26 PDF pages and 15 embedded images. Checklist synchronized with the latest executed verifier result. |
 | I | DONE | 05_ai_declaration/; docs/reports/AI_Declaration.md | 8193f8d | R12 passes, earlier group declaration bytes preserved, signature/date blank. PDF visually inspected. |
-| J | DONE | 04_git_logs/ | ed8ad46 | Six logs and LOG_INFO.md pass R11 with 45 feature-history rows. Export commit includes the recorded documentation history and is pushed. |
+| J | DONE | 04_git_logs/ | 1620c05 | Six logs and LOG_INFO.md pass R11 with 45 feature-history rows. Export commit includes the recorded documentation history and is pushed. |
 | K | BLOCKED | verify_submission.py, VERIFICATION_REPORT.md, 03_development_report/evidence/submission_checks/attempt_5.md | ed8ad46 | Five correction loops completed. Fifteen requirements pass. R2 remains FAIL on the preserved inherited scope audit. Stop condition reached under section 8. |
-| L | DONE | dist/25125051_Lab04.zip; origin branch; draft PR 3 | ed8ad46 | ZIP integrity and remote branch checks passed in loop 5. Draft PR 3 is open against demo. Final checkpoint/export refresh follows those accepted delivery checks. R2 remains disclosed. |
+| L | DONE | dist/25125051_Lab04.zip; origin branch; draft PR 3 | 1620c05 | ZIP integrity and remote branch checks passed in loop 5. Draft PR 3 is open against demo. Final checkpoint/export refresh follows those accepted delivery checks. R2 remains disclosed. |
 | optional §10 | BLOCKED | separate feat/bridge-elevation only if all gates pass | none | R2 prevents optional gate from opening. |
 
 ## R1–R16
@@ -49,7 +49,9 @@ The copied prompt is present. The active request includes the STATE.md addendum 
 
 ## Next action
 
-Run `.cache/lab04/venv/bin/python lab04/25125051_Lab04/03_development_report/evidence/build_package.py logs`, rebuild and validate the ZIP, then commit the checkpoint and refreshed logs with `git commit -m "docs(lab04): export git commit logs" -m "Lab04: 25125051"`. Push with `git push origin docs/lab04-25125051`. After commit, rerun the verifier for delivery confirmation and rebuild the ZIP containing its final HEAD metadata. Then hand off `05_ai_declaration/AI_Usage_Declaration_Lab04_25125051.md` and report section 10 for Bảo to complete. R2 resolution requires a separately authorized scope-policy follow-up.
+Human action remains on `lab04/25125051_Lab04/05_ai_declaration/AI_Usage_Declaration_Lab04_25125051.md` and section 10 of `lab04/25125051_Lab04/03_development_report/Lab04_Report_25125051.md`. Bảo must read the code, complete the review checklist, confirm the contribution bullets, sign/date the declaration and upload the package before 23:59 ICT. R2 requires a separately authorized historical scope-policy follow-up. Optional section 10 remains gated off.
+
+The final export procedure is `.cache/lab04/venv/bin/python lab04/25125051_Lab04/verify_submission.py` followed by `.cache/lab04/venv/bin/python lab04/25125051_Lab04/03_development_report/evidence/build_package.py zip`. This confirms the post-commit delivery metadata. Resume corrective work only if that check introduces a new failure or the scope-policy constraint is explicitly changed.
 
 ## Decisions & facts to remember
 
@@ -70,6 +72,6 @@ Draft PR is [#3](https://github.com/Dvhlong55/CS252-Group6/pull/3), verified as 
 
 ## Zip checkpoint
 
-`dist/25125051_Lab04.zip` contains the five required items and this committed state. Latest delivery checkpoint is 23,974,940 bytes, built at 2026-11-06T14:24:17+07:00. The package retains R2 FAIL. All other requirements passed loop 5. Metadata uses fixed-width commit hashes and stored ZIP members to keep this byte-count checkpoint stable through the final commit.
+`dist/25125051_Lab04.zip` contains the five required items and this committed state. Latest delivery checkpoint is 23,975,320 bytes, built at 2026-11-06T14:25:09+07:00. The package retains R2 FAIL. All other requirements passed loop 5. Metadata uses fixed-width commit hashes and stored ZIP members to keep this byte-count checkpoint stable through the final commit.
 
 Five correction loops ended with R2 FAIL. Delivery confirmation after the final export only checks the packaged outcome. The final generated verification report may differ from its committed precursor only in the checked HEAD hash. STATE.md is committed and included byte-for-byte in the ZIP.

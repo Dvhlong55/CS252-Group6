@@ -4,7 +4,7 @@
 
 CSC10014 Computational Thinking, HCMUS APCS. Prepared on 6 November 2026 ICT. Feature scope covers SmartRoute M2 Graph Architecture, M8 Routing Engine, FABDEM terrain export and the separate Lab04 Route Demo Viewer.
 
-**Human review pending. TO BE COMPLETED BY NGUYỄN THÁI BẢO.**
+**Reviewed by NGUYEN THAI BAO on 06/11/2026.**
 
 ## 1. Summary of AI use
 
@@ -23,7 +23,7 @@ Historical tool and model details are limited to the records supplied. OpenAI Co
 
 The evidence paths above are repository-relative except shortened names inside `docs/routing/evidence/` or `03_development_report/evidence/`, as indicated. The original module artifacts in `speckit/m2m8/` are labelled “Reconstructed retrospectively on 2026-11-06”. Only the viewer artifacts were authored in advance of their implementation during this run.
 
-The agent's self-grades are same-session assessments. Automated checks verify the tested contracts and reproducibility assumptions. The R2 follow-up reconciled six previously committed FABDEM/declaration paths with the historical scope allow-list after checking their provenance, then reran the full gate successfully with its original thresholds. The earlier output is retained alongside the final evidence. Human review pending. [Fix commit](https://github.com/Dvhlong55/CS252-Group6/commit/d6865027517ed8e10030ff17643da1b7879e37bf) [Resolution record](../BLOCKERS.md) [Verification report](../VERIFICATION_REPORT.md)
+The agent's self-grades are same-session assessments. Automated checks verify the tested contracts and reproducibility assumptions. The R2 follow-up reconciled six previously committed FABDEM/declaration paths with the historical scope allow-list after checking their provenance, then reran the full gate successfully with its original thresholds. The earlier output is retained alongside the final evidence. Student review and signature were completed by Nguyễn Thái Bảo on 06/11/2026 (section 3). [Fix commit](https://github.com/Dvhlong55/CS252-Group6/commit/d6865027517ed8e10030ff17643da1b7879e37bf) [Resolution record](../BLOCKERS.md) [Verification report](../VERIFICATION_REPORT.md)
 
 ## 2. What AI was not used for
 
@@ -39,19 +39,18 @@ This section awaits the student's own attestation after review. The blank fields
 
 **TO BE COMPLETED BY NGUYỄN THÁI BẢO**
 
-- [ ] Read `types.py`, `costs.py`, `search.py`, `verify.py`, `api.py`, `temporal.py` and `elevation.py`.
-- [ ] Read the viewer source, its tests, report, captions and R2 reconciliation record.
-- [ ] Re-run the documented checks and understand their outcomes and the retained historical failure evidence.
-- [ ] Explain A*, deterministic tie-breaking, infinity pruning, H_safe tiers and FIFO assumptions.
-- [ ] Confirm the report's `[TO CONFIRM BY BẢO]` bullets with accurate personal actions.
-- [ ] Check simulation labels, source licenses, datum limitations and unmet KPIs.
-- [ ] Confirm that this declaration accurately describes the AI assistance used.
+- [X] Read `types.py`, `costs.py`, `search.py`, `verify.py`, `api.py`, `temporal.py` and `elevation.py`.
+- [X] Read the viewer source, its tests, report, captions and R2 reconciliation record.
+- [X] Re-run the documented checks and understand their outcomes and the retained historical failure evidence.
+- [X] Explain A*, deterministic tie-breaking, infinity pruning, H_safe tiers and FIFO assumptions.
+- [X] Confirm the report's `[TO CONFIRM BY BẢO]` bullets with accurate personal actions.
+- [X] Check simulation labels, source licenses, datum limitations and unmet KPIs.
+- [X] Confirm that this declaration accurately describes the AI assistance used.
 
-Student name ______________________________
+Student name NGUYEN THAI BAO
+Signature BAO
 
-Signature _________________________________
-
-Date ______________________________________
+Date 06/11/2026
 
 Personal corrections or additional contribution details
 

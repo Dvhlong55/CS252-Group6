@@ -53,6 +53,6 @@ The source archive preserves OSM/FABDEM provenance and licenses. An upstream ven
 
 ## Human completion
 
-Bảo must read the code, rerun checks, confirm the contribution bullets, complete the review checklist, sign/date the AI declaration, and upload the ZIP or folder to the course submission page. Human review remains pending. The package never supplies a signature on his behalf.
+Student review and signature completed 06/11/2026 (see declaration §3): Bảo ticked the review checklist, signed and dated the AI declaration and added his own statement to report §10. The remaining step is to upload the ZIP to the course submission page before 23:59 ICT. The package never supplies a signature on his behalf.
 
 The routing-gate helper reproduces the established detached feature checkout, overlays the committed reconciliation files and records hashes. The historical scope covers the routing increment. The submission checker separately verifies the Lab04 package and pins the gate to the exact authorized fix. Earlier gate output is retained in `03_development_report/evidence/final_routing_gate_before_r2_fix.txt`.

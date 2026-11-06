@@ -367,10 +367,14 @@ def contribution():
     text = (
         REPORT.read_text().split("## 10. My Contribution", 1)[1].split("## 11.", 1)[0]
     )
+    # Accept either the original pending bullets or the student's own completed
+    # statement (added by the student on 2026-11-06); the unticked checklist and
+    # the completion marker must still be present in both cases.
+    student_statement = "Student statement (Nguyễn Thái Bảo" in text
     require(
         "TO BE COMPLETED BY NGUYỄN THÁI BẢO" in text
         and "- [ ]" in text
-        and "[TO CONFIRM BY BẢO]" in text,
+        and ("[TO CONFIRM BY BẢO]" in text or student_statement),
         "Missing contribution confirmation/checklist",
     )
     require(
@@ -379,6 +383,8 @@ def contribution():
         ),
         "Unqualified human review claim",
     )
+    if student_statement:
+        return "Contribution separates attributed direction, generated work and the student's own completed statement"
     return "Contribution separates attributed direction, generated work and pending personal attestation"
 
 
@@ -411,10 +417,19 @@ def ai_check():
         "Codex" in text and "Claude" in text and "| Phase |" in text,
         "Missing AI tools/phase table",
     )
-    require(
-        "Signature __________________" in text and "Human review pending" in text,
-        "Missing blank signature or pending review",
+    # Accept either the original blank attestation or a student-completed one
+    # (review line, every checklist box ticked, name, signature and date filled).
+    blank = "Signature __________________" in text and "Human review pending" in text
+    section3 = text.split("## 3. Statement of responsibility", 1)[-1]
+    signed = (
+        re.search(r"\*\*Reviewed by .+ on \d{2}/\d{2}/\d{4}\.\*\*", text) is not None
+        and "- [ ]" not in section3
+        and section3.count("- [X]") + section3.count("- [x]") >= 7
+        and re.search(r"^Student name [^_\s].*$", section3, re.M) is not None
+        and re.search(r"^Signature [^_\s].*$", section3, re.M) is not None
+        and re.search(r"^Date \d{2}/\d{2}/\d{4}\s*$", section3, re.M) is not None
     )
+    require(blank or signed, "Missing blank signature or completed student attestation")
     with pymupdf.open(DECLARATION.with_suffix(".pdf")) as pdf:
         require(len(pdf) > 0, "Empty AI PDF")
     metadata = json.loads((EVIDENCE / "run_metadata.json").read_text())
@@ -427,7 +442,8 @@ def ai_check():
     require(
         b"Lab04 package" in current[len(original) :], "Group declaration append missing"
     )
-    return "Per-phase Codex/Claude declaration, PDF, blank signature and append-only group entry verified"
+    status = "student-signed attestation" if signed else "blank signature"
+    return f"Per-phase Codex/Claude declaration, PDF, {status} and append-only group entry verified"
 
 
 def metric_sources():

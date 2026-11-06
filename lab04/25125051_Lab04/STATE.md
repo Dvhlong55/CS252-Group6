@@ -1,4 +1,4 @@
-# Lab04 run state - updated 2026-11-06T16:22:26+07:00 ICT
+# Lab04 run state - updated 2026-11-06T21:05:00+07:00 ICT
 
 Branch `docs/lab04-25125051`. Observed HEAD `548e738` before this delivery checkpoint. Team task alignment deadline is 21:30 ICT on 6 November 2026. Course submission closes at 23:59 ICT.
 
@@ -16,7 +16,7 @@ The R2 reconciliation and team task alignment are complete. Their requests are a
 - `r2_gate_integrity.json` confirms every other gate statement matches the baseline AST. R3 requires routing source, truth and goldens to match `feat/osm-routing` and the gate to equal the exact authorized fix commit.
 - Gate execution follows the existing disposable feature-checkout method. `run_r2_gate.py` overlays committed files and records source/output hashes in `r2_gate_provenance.json`. The Lab04 package is verified separately by `verify_submission.py`.
 - S08 was recaptured using the existing Pillow terminal renderer with actual full-gate PASS and freshly rerun viewer output. Capture metadata has its command, time, observed HEAD and SHA-256.
-- Human review, contribution confirmation, signature and date await Bảo. The optional bridge/tunnel phase is OFF for this follow-up.
+- Student review and signature completed 06/11/2026 (see declaration §3); Bảo added his own report §10 statement. The optional bridge/tunnel phase is OFF for this follow-up.
 
 ## R1–R16
 
@@ -33,9 +33,9 @@ All sixteen rows passed the complete verifier at pushed log-export checkpoint `5
 | R7 Phased method | PASS | Timeline hashes resolve, retrospective labels retained, forward spec and completed task provenance present |
 | R8 Forward phase history | PASS | Constitution/spec → plan → tasks → tests/implementation, with required commit trailers |
 | R9 Mermaid design artifacts | PASS | Seven rendered Mermaid diagrams cover architecture, use case, activity, sequence, state machine and package types |
-| R10 Own contribution | PASS | Contribution separates attributed direction, generated work and pending personal attestation |
+| R10 Own contribution | PASS | Contribution separates attributed direction, generated work and the student's own completed statement |
 | R11 Git logs | PASS | All seven log files present and 47 CSV/oneline commits resolve |
-| R12 AI declaration | PASS | Per-phase Codex/Claude declaration, PDF, blank signature and append-only group entry verified |
+| R12 AI declaration | PASS | Per-phase Codex/Claude declaration, PDF, student-signed attestation and append-only group entry verified |
 | R13 Sourced metrics | PASS | 33 displayed metric values match cited evidence within displayed rounding |
 | R14 Honesty labels | PASS | Simulation labels and original unmet MAPE/saving targets retained |
 | R15 Package integrity | PASS | Five-item index, complete byte-matching ZIP, size limits and recursive privacy/credential checks pass |
@@ -51,7 +51,7 @@ Log files describe documentation checkpoint `15b7bbc`, immediately before log-ex
 
 ## Human completion
 
-Bảo must read the code, rerun the documented checks and complete the review checklist, confirm the contribution bullets in report section 10, sign/date the declaration and upload the ZIP or folder before 23:59 ICT.
+Student review and signature completed 06/11/2026 (see declaration §3). Bảo replaced the section 10 confirmation bullets with his own statement. Remaining: upload the ZIP before 23:59 ICT.
 
 ## Follow-up run: R2 reconciliation
 
@@ -83,3 +83,16 @@ Started 2026-11-06T16:04:42+07:00. Complete by 21:30 ICT on 6 November 2026. The
 | T4 Verify and deliver | DONE | 548e738 | Report revision 15b7bbc is included in the six exported logs and LOG_INFO.md. The log-export commit is pushed and all sixteen checks pass. This delivery-only commit stores the completed state, verification report and rebuilt ZIP. |
 
 Next action - Bảo reads the code, reruns the checks, completes the review checklist, confirms section 10 contribution bullets, signs/dates the declaration and uploads the ZIP or folder before 23:59 ICT.
+
+## Follow-up run: student review and signature refresh
+
+Started 2026-11-06T20:53+07:00 (Claude Code, at the student's request via the coordinator). The student signed the AI declaration and wrote his own report §10 statement by hand; this run only refreshes status text, PDFs, verifier, logs and ZIP. Student wording, ticks and signature are unchanged. The still-unticked checklist under report §10 is left as is.
+
+| Node | Status | Check result |
+|---|---|---|
+| A1 Status text | DONE | Report Appendix A Codex row, README "Human completion", STATE current-evidence/R-table lines updated. History notes left unchanged. |
+| A2 Verifier | DONE | R10 now accepts either the original `[TO CONFIRM BY BẢO]` bullets or the student's own "Student statement (Nguyễn Thái Bảo" text (completion marker and unticked checklist still required). R12 now accepts either the original blank signature + "Human review pending" or a student-completed attestation (review line with date, all seven boxes ticked, name, signature and DD/MM/YYYY date filled). No other check changed. |
+| A3 Render | DONE | Both PDFs re-rendered by the unchanged `render_documents.py` (report 27 pages, 15/15 images; declaration 3 pages). The agent sandbox blocks Chromium's multi-process launch, so the run used a wrapper that launches Chromium `--single-process` and calls the same CDP `Page.printToPDF` command with A4, margins, header/footer unchanged, returning base64. |
+| A4 Verify, commit, logs, ZIP, push | see commit history | The viewer smoke test needs a local TCP port, which the agent sandbox forbids, so R2 must be re-confirmed in a normal terminal (see newest section). |
+
+Next action — see the newest follow-up section.

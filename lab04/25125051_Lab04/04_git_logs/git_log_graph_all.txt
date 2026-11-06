@@ -1,4 +1,7 @@
-* 15b7bbc (HEAD -> docs/lab04-25125051, origin/docs/lab04-25125051) docs(lab04): align report and README with assigned sprint task
+* fb5259d (HEAD -> docs/lab04-25125051) docs(lab04): student review and signature
+* c5fd45e (origin/docs/lab04-25125051) docs(lab04): publish verified task-aligned submission archive
+* 548e738 docs(lab04): export git commit logs
+* 15b7bbc docs(lab04): align report and README with assigned sprint task
 * cd78fb0 docs(lab04): record verified feature delivery and draft team PR
 * 7d7d3de docs(lab04): map assigned sprint task to verifiable evidence
 * 7a4f8c9 docs(lab04): checkpoint team task alignment addendum

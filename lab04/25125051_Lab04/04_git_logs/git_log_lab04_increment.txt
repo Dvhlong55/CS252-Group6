@@ -518,3 +518,51 @@ Date:   2026-11-06 16:16:25 +0700
  lab04/25125051_Lab04/STATE.md                      |  21 +++++++++--------
  lab04/25125051_Lab04/VERIFICATION_REPORT.md        |   4 ++--
  7 files changed, 40 insertions(+), 16 deletions(-)
+
+commit 548e73869f94f5656b78cee8e6df33b480e0aca3
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   2026-11-06 16:17:38 +0700
+
+    docs(lab04): export git commit logs
+    
+    Lab04: 25125051
+
+ lab04/25125051_Lab04/04_git_logs/LOG_INFO.md       |  4 +-
+ .../04_git_logs/git_log_graph_all.txt              | 12 ++-
+ .../04_git_logs/git_log_lab04_increment.txt        | 90 ++++++++++++++++++++++
+ lab04/25125051_Lab04/VERIFICATION_REPORT.md        |  2 +-
+ 4 files changed, 103 insertions(+), 5 deletions(-)
+
+commit c5fd45ec71fa9a1b4b95853908327181e5fe9e2c
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   2026-11-06 16:22:41 +0700
+
+    docs(lab04): publish verified task-aligned submission archive
+    
+    Lab04: 25125051
+
+ dist/25125051_Lab04.zip                     | Bin 23993446 -> 24021051 bytes
+ lab04/25125051_Lab04/STATE.md               |  14 +++++++-------
+ lab04/25125051_Lab04/VERIFICATION_REPORT.md |   2 +-
+ 3 files changed, 8 insertions(+), 8 deletions(-)
+
+commit fb5259d4a575e7edecbf2d695d1c991131e42640
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   2026-11-06 20:58:16 +0700
+
+    docs(lab04): student review and signature
+    
+    Refresh status text after the student signed the AI declaration and wrote
+    his own report section 10 statement; re-render both PDFs; let R10/R12
+    accept a student-completed attestation.
+    
+    Co-Authored-By: Claude Opus 5.5 <[email redacted]>
+
+ .../03_development_report/Lab04_Report_25125051.md |  15 +++++------
+ .../Lab04_Report_25125051.pdf                      | Bin 3368634 -> 3526159 bytes
+ .../AI_Usage_Declaration_Lab04_25125051.md         |  25 +++++++++---------
+ .../AI_Usage_Declaration_Lab04_25125051.pdf        | Bin 168133 -> 206080 bytes
+ lab04/25125051_Lab04/README.md                     |   2 +-
+ lab04/25125051_Lab04/STATE.md                      |  23 +++++++++++++----
+ lab04/25125051_Lab04/verify_submission.py          |  28 ++++++++++++++++-----
+ 7 files changed, 59 insertions(+), 34 deletions(-)

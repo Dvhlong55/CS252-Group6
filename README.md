@@ -25,11 +25,14 @@
 
 - **Project Title:** Context-Aware Dynamic Routing Assistant Minimizing Real-World Urban Travel Time
 
-Historical rainfall and sea-level collection for the Binh Thanh pilot is available in
-[`src/flood_predictor`](src/flood_predictor/README.md). Run from the repository root:
+Rainfall and tide inputs for the Binh Thanh pilot now support **GEE GSMaP / IMERG**
+and **local UTide harmonic reconstruction**. The command-line default is GSMaP
+with a supplied station model. First configure an Earth Engine project and fit a
+model from real water-level observations using the
+[setup guide](src/flood_predictor/SATELLITE_TIDE_GUIDE.md). Then run from the repository root:
 
 ```powershell
-python -m src.flood_predictor --start 2025-10-01 --end 2025-10-07
+.venv\Scripts\python.exe -m src.flood_predictor --start 2025-10-01 --end 2025-10-07 --gee-project YOUR_PROJECT_ID --tide-model data/flood/models/phu_an.json
 ```
 
 Phu An station observations and forecasts can also be imported from KTTV Nam Bo PDF bulletins:
@@ -38,7 +41,10 @@ Phu An station observations and forecasts can also be imported from KTTV Nam Bo 
 .venv\Scripts\python.exe -m src.flood_predictor.phu_an --latest --max-bulletins 3 --allow-http
 ```
 
-See the module guide for environment setup and joining observed station data with rainfall.
+See the [module guide](src/flood_predictor/README.md) for joining observed station
+data with rainfall. Satellite rainfall is historical observation, so future rain
+still requires a forecast provider. A tidal curve is an astronomical model in
+the station's declared vertical datum, not a guarantee of actual river level.
 
 The module also provides `calculate_h_water(...)` and `HistoricalWaterEstimator` in
 `src/flood_predictor/water_depth.py`. Road elevation is passed in from M2; the baseline
@@ -50,16 +56,28 @@ coordinates automatically before downloading weather data.
 
 Area-wide H_water snapshots and an offline road/zone map are available. The default
 demo uses synthetic roads and elevations. Pass `--road-source m2` to load the
-committed Bình Thạnh road graph and district polygon. M2 elevations are unavailable,
-so a numerical scenario requires `--elevation-mode assumed --assumed-elevation-m <m>`.
+committed Bình Thạnh road graph, district polygon and estimated FABDEM elevations.
+Missing elevations remain unavailable; `--elevation-mode assumed
+--assumed-elevation-m <m>` explicitly selects a scenario instead.
 
 ```powershell
-.venv\Scripts\python.exe -m src.flood_predictor.area --at 2026-02-21T07:00:00+07:00 --phu-an-csv "PATH_TO/phu_an_observed.csv"
+.venv\Scripts\python.exe -m src.flood_predictor.area --at 2026-02-21T07:00:00+07:00 --gee-project YOUR_PROJECT_ID --tide-model data/flood/models/phu_an.json
 ```
 
-Rainfall comes from ECMWF IFS (9 km) in the Open-Meteo historical archive. See [the area module guide](src/flood_predictor/AREA_GUIDE.md) for real Open-Meteo/Phu An
-inputs, cache behavior, snapshot lookup, M2 parameters and benchmarks. This MVP supports
-historical reconstruction; future forecasts require the planned forecast adapter.
+Use `--rain-source gee-imerg` to select IMERG. See [the area module guide](src/flood_predictor/AREA_GUIDE.md)
+for historical and forecast inputs, cache behavior, snapshot lookup, M2 parameters
+and benchmarks. Existing Open-Meteo workflows remain available with explicit source
+flags documented in the guides.
+
+For a single road, resolve `(latitude, longitude)` to the nearest edge with
+[`EdgeLookup`](src/smartroute/routing/edge_lookup.py), then call
+[`EdgeTelemetryEstimator.h_telemetry(edge_id, t0)`](src/flood_predictor/telemetry.py).
+Configure the road provider and rain/tide sources once when constructing the
+estimator. The result is `H_telemetry` in metres at the exact timezone-aware `t0`;
+missing inputs return `None`, while a calculated dry edge returns `0.0`.
+Use `.estimate(edge_id, t0)` for the depth plus timestamp, graph version and reason
+codes. The [area guide](src/flood_predictor/AREA_GUIDE.md) includes Python and CLI
+examples (`--edge-id ... --t0 ...`).
 
 ---
 

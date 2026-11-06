@@ -27,6 +27,16 @@ class RoadContractTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "EMPTY_ROAD_INPUT"):
             validate_road_input(self.payload)
 
+    def test_m2_loads_enriched_export_with_height_and_structure_provenance(self):
+        roads = M2RoadProvider().load_edges("binh_thanh")
+        edges = roads["edges"]
+        self.assertEqual(roads["elevation_metadata"]["vertical_datum"], "EGM2008")
+        self.assertTrue(roads["graph_version"].startswith("sha256:"))
+        self.assertGreater(sum(edge["road_elevation_m"] is not None for edge in edges), 20_000)
+        structures = [edge for edge in edges if edge["elevation_reason"] == "structure_requires_survey"]
+        self.assertTrue(structures)
+        self.assertTrue(all(edge["road_elevation_m"] is None for edge in structures))
+
     def test_m2_area_config_uses_district_feature_from_committed_boundary(self):
         config = load_area_config(ROOT / "configs/areas/binh_thanh_m2.json")
         boundary = read_json(ROOT / "data/graphs/binh_thanh_boundary.geojson")
@@ -34,6 +44,8 @@ class RoadContractTests(unittest.TestCase):
         self.assertEqual(config["area_id"], "binh_thanh")
         self.assertEqual(config["polygon_source"], "provided")
         self.assertEqual(config["polygon"], district["geometry"])
+        self.assertTrue(config["allow_assumed_tide_datum"])
+        self.assertAlmostEqual(config["defaults"]["tide_to_road_offset_m"], .89)
 
     def test_structural_errors_are_not_silently_dropped(self):
         patches = [{"edge_id": "demo-b"}, {"road_elevation_m": float("nan")},

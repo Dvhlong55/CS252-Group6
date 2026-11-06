@@ -83,7 +83,11 @@ Adapters validate cost lower bounds and clearance values. Missing bridges use
 references; broken imports in installed bridges propagate instead of hiding bugs.
 `DictOverlay` is a replay/test stub, not an ingestion system or crowd consensus.
 `CLOSED` survives TTL/decay; removing it requires explicit feed intervention.
-Elevation is unavailable and must not be interpreted as a zero-metre DEM sample.
+The historical base caches have no elevation. The new
+[FABDEM derivatives](ELEVATION.md) in `data/graphs/elevation/` provide
+`road_elevation_m`/`z_e_m` terrain estimates in EGM2008, plus RoadInput v1.0
+exports for M5. Bridges/tunnels and missing samples remain unavailable. A
+validated gauge-datum conversion is still required; missing is never zero.
 
 ## Optional V3-TD forecast mode
 Use `cost_model="V3-TD"` and `temporal.ForecastOverlay({edge: [(epoch, HazardState(depth)), (later, None)]})`.

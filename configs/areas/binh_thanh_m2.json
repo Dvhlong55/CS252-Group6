@@ -6,15 +6,37 @@
   "polygon_feature_role": "district",
   "projected_crs": "EPSG:32648",
   "grid_size_m": 500,
-  "grid_origin_m": [685800, 1193200],
+  "grid_origin_m": [
+    685800,
+    1193200
+  ],
   "outside_area_policy": "no_data",
-  "rain_window_hours": 1,
+  "rain_window_hours": 3,
   "max_tide_gap_hours": 12,
-  "parameter_version": "binh-thanh-b0-assumptions-v1",
+  "forecast_max_lead_hours": 6,
+  "max_rain_capture_age_hours": 6,
+  "max_tide_bulletin_age_hours": 36,
+  "parameter_version": "binh-thanh-b0-phu-an-offset-089-v1",
+  "allow_assumed_tide_datum": true,
+  "tide_datum_offset_reference": "https://vjs.ac.vn/index.php/jse/article/download/9702/pdf/0",
+  "rain_bias_correction": {
+    "enabled": true,
+    "method": "convective_burst",
+    "burst_threshold_mm": 2.0,
+    "burst_factor": 6.0,
+    "factors": {
+      "open-meteo": 2.0,
+      "gee-gsmap": 2.5,
+      "gee-imerg": 1.3,
+      "gee-imerg-final": 1.3,
+      "gauge-csv": 1.0
+    }
+  },
   "defaults": {
     "basin_connected": true,
     "drainage_capacity_mm_h": 0,
-    "tide_to_road_offset_m": 0,
-    "local_tide_transfer_id": "identity"
+    "tide_to_road_offset_m": 0.89,
+    "local_tide_transfer_id": "identity",
+    "runoff_accumulation_ratio": 5.0
   }
 }

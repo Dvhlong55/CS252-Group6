@@ -1,14 +1,16 @@
 # Hợp đồng đầu vào M2 → module dự báo ngập
 
-Cập nhật 03/11/2026. M5 đã đọc graph M2 offline qua `M2RoadProvider` và dùng polygon quận Bình Thạnh cũ từ M2. M2 cung cấp ID, hình học, chiều dài và tag cầu/hầm. Cao độ và mốc cao độ vẫn thiếu. Xem [hướng dẫn chạy](../../src/flood_predictor/AREA_GUIDE.md).
+Cập nhật 05/11/2026. M5 đọc graph M2 offline qua `M2RoadProvider` và dùng polygon quận Bình Thạnh cũ từ M2. M2 cung cấp ID, hình học, chiều dài, tag cầu/hầm và cao độ FABDEM theo EGM2008 khi có; công trình chưa có cao độ giữ `null`. Giao diện truy vấn M5 nhận `edge_id, t0` và trả `H_telemetry` tại đúng `t0`. Xem [hướng dẫn chạy](../../src/flood_predictor/AREA_GUIDE.md).
 
 ## 1. Ranh giới trách nhiệm
 
-M2 tương lai cung cấp danh sách đoạn đường, hình học và cao độ/metadata khi có. Module ngập nhận dữ liệu đó, chia vùng, lấy mưa/triều, tính H_water và xuất kết quả theo `edge_id`.
+M2 cung cấp danh sách đoạn đường, hình học và cao độ/metadata khi có. Module ngập nhận dữ liệu đó, chia vùng, lấy mưa/triều, tính H_telemetry và xuất kết quả theo `edge_id`.
 
 Module ngập **không cần đối tượng graph, danh sách node hoặc thuật toán routing** để tính toàn vùng. Mỗi đoạn đường chỉ cần một bản ghi theo hợp đồng này. Một adapter ở thời điểm tích hợp sẽ chuyển dữ liệu nội bộ M2 sang cấu trúc chung.
 
-Polygon khu vực, t0, nguồn thời tiết và các tham số thủy văn nằm trong cấu hình module ngập. Không yêu cầu M2 biết API mưa/triều hoặc tự xác định khả năng thoát nước.
+Polygon khu vực, nguồn thời tiết, chế độ lịch sử/dự báo và các tham số thủy văn được cấu hình trước cho module ngập. `edge_id` và `t0` là hai đầu vào mỗi truy vấn. Không yêu cầu M2 biết API mưa/triều hoặc tự xác định khả năng thoát nước.
+
+Ánh xạ tọa độ thuộc [`smartroute.routing.edge_lookup`](../../src/smartroute/routing/edge_lookup.py), trước M5: `EdgeLookup.from_road_input(payload).nearest(latitude, longitude)` trả ID cùng `graph_version`. Khoảng cách đo tới hình học cạnh, giới hạn mặc định 300 m. Các cạnh đồng khoảng cách được trả trong `candidate_edge_ids`; caller cần phân biệt chiều/tầng khi có thêm ngữ cảnh. Module không dùng snap node của router để suy ra cạnh.
 
 ## 2. Dữ liệu M2 cần xuất sau này
 
@@ -41,7 +43,7 @@ Polygon khu vực, t0, nguồn thời tiết và các tham số thủy văn nằ
 
 M2 chỉ cần hỗ trợ các trường bắt buộc ở phiên bản đầu. Các trường cho phép `null/unknown` chưa có dữ liệu có thể để đúng giá trị đó; module ngập không yêu cầu thu thập cho đủ mới chạy.
 
-`edge_id` là khóa opaque: module ngập không phân tích cấu trúc của chuỗi. M2 có thể ánh xạ từ `(u,v,key)` vào ID này và lưu bảng ánh xạ riêng. Khóa snapshot đầy đủ gồm `graph_version + edge_id`.
+`edge_id` là khóa opaque đối với module ngập: M5 không phân tích cấu trúc của chuỗi. Export M2 và mapper dùng ID chuẩn `u:v:key` của cạnh có hướng `(u,v,key)`; fixture vẫn có thể dùng ID như `demo-a`. Khóa kết quả đầy đủ gồm `graph_version + edge_id + valid_at` (và `as_of` với dự báo). Không nối ID giữa hai phiên bản graph khác nhau.
 
 ## 3. Tham số không bắt buộc lấy từ M2
 
@@ -110,7 +112,7 @@ road_input = provider.load_edges(area_config["area_id"])
 mapping = build_area_mapping(area_config, road_input)
 ```
 
-Lời gọi chạy đầy đủ nằm trong `run_area(...)` của `src/flood_predictor/area.py`. Chế độ fixture tiếp tục dùng `FixtureRoadProvider` với cấu hình vùng demo riêng.
+Lời gọi chạy đầy đủ nằm trong `run_area(...)` của `src/flood_predictor/area.py`. [`EdgeTelemetryEstimator`](../../src/flood_predictor/telemetry.py) giữ các thiết lập đó cho truy vấn từng cạnh: `m5.h_telemetry(edge_id, t0)` trả số mét hoặc `None`; `m5.estimate(edge_id, t0)` trả bản ghi có metadata. `t0` phải có múi giờ; `valid_at` chuẩn hóa UTC và không làm tròn về giờ. Chế độ fixture tiếp tục dùng `FixtureRoadProvider` với cấu hình vùng demo riêng.
 
 ## 6. Kiểm tra hợp đồng và xử lý thiếu dữ liệu
 
@@ -125,11 +127,13 @@ Lời gọi chạy đầy đủ nằm trong `run_area(...)` của `src/flood_pre
 ## 7. Phần module ngập trả lại
 
 ```text
-graph_version, edge_id, snapshot_id, t0
-h_water_m, tidal_depth_m/rain_ponding_m khi có ý nghĩa ở cấp tổng hợp
+graph_version, edge_id, valid_at (= t0 chuẩn hóa UTC), mode
+h_telemetry_m, h_water_m (tên tương thích), tidal_depth_m, rain_ponding_m
 known_length_fraction, model_status, data_status, reason_codes
 elevation_used_m hoặc tham chiếu phần đường, assumptions, source_revisions
 ```
+
+`snapshot_id` chỉ có khi xuất snapshot; `as_of` có trong kết quả dự báo. Truy vấn đơn cạnh không tạo snapshot. Thiếu dữ liệu trả `h_telemetry_m=null`; giá trị `0.0` chỉ biểu thị mô hình tính được cạnh khô. ID không tồn tại báo lỗi.
 
 M6/M7/M8 sau này dùng `graph_version + edge_id` để ghép lại vào graph. Module ngập không xây route, không tạo trọng số xe trong bước này. Khi một cạnh đi qua nhiều vùng, danh sách phần đường là nguồn giải thích chính; không cộng các thành phần từ những phần khác nhau rồi coi đó là cùng một phép tính.
 

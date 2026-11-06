@@ -331,6 +331,7 @@ tests/routing/test_graph_builder.py
 tests/routing/test_graph_utility.py
 tests/routing/test_kpis.py
 tests/routing/test_performance.py
+tests/routing/test_quality_gate_scope.py
 tests/routing/test_regression.py
 tests/routing/test_road_coverage.py
 tests/routing/test_search.py

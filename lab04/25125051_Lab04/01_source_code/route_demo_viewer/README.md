@@ -25,7 +25,7 @@ The map draws cached OSM road geometry with vendored Leaflet 1.9.3 assets embedd
 .cache/lab04/venv/bin/python lab04/25125051_Lab04/01_source_code/route_demo_viewer/capture_screenshots.py --url http://127.0.0.1:8504
 ```
 
-The capture script runs the existing CLI, reruns viewer tests, loads real browser scenarios, blocks external browser requests, checks API payloads and writes screenshots plus provenance. It expects the saved final routing gate evidence. The recorded strict-gate scope failure is displayed honestly in the terminal evidence.
+The capture script runs the existing CLI, reruns viewer tests, loads real browser scenarios, blocks external browser requests, checks API payloads and writes screenshots plus provenance. It expects the saved final routing gate evidence. The terminal evidence renders the actual final gate status. Regenerate S08 alone with `capture_screenshots.py --tests-only` after the routing-gate helper finishes.
 
 Supported reproducible scenario query values are `normal`, `flood_scooter`, `flood_suv`, `closure` and `compare`. Changing sidebar controls recomputes the request. Warm performance excludes graph loading and includes API calculation plus map construction. The smoke test starts its own temporary server and cleans up the process.
 

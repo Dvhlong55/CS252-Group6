@@ -88,3 +88,15 @@ labels and unmet KPI targets remain explicit. No LLM is used in route computatio
 or cost evaluation. **Human review pending**. Bảo's review checklist, signature
 and date remain blank in
 `lab04/25125051_Lab04/05_ai_declaration/AI_Usage_Declaration_Lab04_25125051.md`.
+
+### Lab04 R2 reconciliation — 6 November 2026
+
+OpenAI Codex executed the user-authorized follow-up, verified the six path
+histories and added those exact exceptions to the historical routing scope
+allow-list in `d686502`. The gate retained its original executable checks and
+thresholds. Two scope regressions were added, the full gate exited 0 and the
+viewer suite passed. The package now records the resolution and retains the
+earlier output. **Human review pending**. Bảo's contribution confirmations,
+review checklist, signature and date await his own completion.
+
+[Fix commit](https://github.com/Dvhlong55/CS252-Group6/commit/d6865027517ed8e10030ff17643da1b7879e37bf)

@@ -120,30 +120,29 @@ Commit `3428b4ae23f01fa281e6810c6ff222292606d14e`. Timestamp `2026-11-06T06:57:4
 
 Scenario — Routing and viewer verification
 
-Input: Unchanged dcabf06 routing tree in a disposable checkout, frozen graphs/truth/goldens, current viewer tests
+Input: Disposable dcabf06 feature checkout with committed R2 reconciliation, frozen graphs/truth/goldens, current viewer tests. Gate overlay and hashes are recorded in r2_gate_provenance.json.
 
-Output: Unchanged routing gate, captured from final_routing_gate.txt
+Output: Routing gate output from final_routing_gate.txt
 All checks passed!
 Success: no issues found in 16 source files
 Required test coverage of 92% reached. Total coverage: 92.96%
-138 passed, 1 deselected, 47409 warnings in 64.69s (0:01:04)
-2 passed, 137 deselected in 24.03s
+140 passed, 1 deselected, 47409 warnings in 72.16s (0:01:12)
+2 passed, 139 deselected in 24.31s
 search.py: 97.0588% (required >=95%)
 costs.py: 97.5000% (required >=95%)
 verify.py: 95.9459% (required >=95%)
-Strict gate overall FAIL — inherited historical scope blocker. See BLOCKERS.md.
+Actual run scope outside allowed paths: []
+PASS; elapsed_s=187.45
 
 Viewer tests executed now
 ..................................                                       [100%]
-34 passed in 4.58s
+34 passed in 4.69s
 
 
 Command
 ```text
-python benchmarks/routing/quality_gate.py --label lab04_final
+python benchmarks/routing/quality_gate.py --label lab04_final_r2
 $ .cache/lab04/venv/bin/python -m pytest lab04/25125051_Lab04/01_source_code/route_demo_viewer/tests -q
 ```
 
-Commit `3428b4ae23f01fa281e6810c6ff222292606d14e`. Timestamp `2026-11-06T06:57:52.523345+00:00`. SHA-256 `1e8a411436bd8ab9e24c924b17c506aea634b8b25dfdfb8f213c0b0c75247d85`.
-
-The requested S08 filename is retained. Its visible output distinguishes passing tests from the inherited strict-gate scope failure.
+Commit `6cdca202cc6074b6a99d05343dd44316a40256a4`. Timestamp `2026-11-06T08:35:44.713762+00:00`. SHA-256 `21db38da0dc247360438da9ded04d789fb85983b3bde5559d3aa7ac8106abe54`.

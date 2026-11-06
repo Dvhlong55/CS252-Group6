@@ -30,5 +30,5 @@ Specification and plan precede this task breakdown. Paths are repository-relativ
 ## Dependencies and execution order
 Setup precedes red tests. Render and scenario tests can be authored independently. Shared `render.py` and `app.py` changes are sequential. The MVP is US1, followed by hazard comparison and reproducible captures. Tests include metric formatting, fixture geometry, flood exclusion, SUV comparison, closure exclusion, invalid input and warm rendering. A real HTTP smoke test and blocked-external-network browser capture verify the normal entry point. No callable subagent tool is available in this session.
 
-## Known acceptance debt
-SC-005/R2 already fails the baseline gate's inherited scope policy. T014 must preserve that result. A checked T014 records execution, while the acceptance result remains FAIL until a permitted remedy exists.
+## Verification follow-up - 6 November 2026
+SC-005/R2 passed after the authorized six-path scope reconciliation in `d686502` and full rerun recorded in `6cdca20`. T014 retains its original execution provenance above. The earlier log is preserved as `final_routing_gate_before_r2_fix.txt`, alongside the current successful `final_routing_gate.txt`.

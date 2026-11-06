@@ -22,7 +22,7 @@ LOC means physical lines for UTF-8 text, including comments and blanks. Binary d
 | `benchmarks/routing/graph_utility.py` | 184 | `4aa599b` |
 | `benchmarks/routing/kpis.py` | 157 | `34e0c40` |
 | `benchmarks/routing/patterns.py` | 66 | `21d3254` |
-| `benchmarks/routing/quality_gate.py` | 125 | `245615f` |
+| `benchmarks/routing/quality_gate.py` | 135 | `245615f` |
 | `benchmarks/routing/reporting.py` | 548 | `e791ea0` |
 | `benchmarks/routing/road_coverage.py` | 224 | `f09036e` |
 | `benchmarks/routing/run_benchmarks.py` | 760 | `d06d7f3` |
@@ -72,7 +72,7 @@ LOC means physical lines for UTF-8 text, including comments and blanks. Binary d
 | `docs/routing/DECISIONS.md` | 129 | `f28450c` |
 | `docs/routing/DEFENSE_QA_vi.md` | 148 | `5bafa43` |
 | `docs/routing/ELEVATION.md` | 132 | `08338a9` |
-| `docs/routing/FIX_LOG.md` | 183 | `2c06742` |
+| `docs/routing/FIX_LOG.md` | 215 | `2c06742` |
 | `docs/routing/INTEGRATION.md` | 102 | `438cf45` |
 | `docs/routing/INTEGRATION_NOTES.md` | 29 | `f28450c` |
 | `docs/routing/PROGRESS.md` | 76 | `f28450c` |
@@ -293,7 +293,7 @@ LOC means physical lines for UTF-8 text, including comments and blanks. Binary d
 | `lab04/25125051_Lab04/01_source_code/route_demo_viewer/assets/LEAFLET_LICENSE.txt` | 26 | `7d99447` |
 | `lab04/25125051_Lab04/01_source_code/route_demo_viewer/assets/leaflet.css` | 656 | `7d99447` |
 | `lab04/25125051_Lab04/01_source_code/route_demo_viewer/assets/leaflet.js` | 6 | `7d99447` |
-| `lab04/25125051_Lab04/01_source_code/route_demo_viewer/capture_screenshots.py` | 256 | `7d99447` |
+| `lab04/25125051_Lab04/01_source_code/route_demo_viewer/capture_screenshots.py` | 266 | `7d99447` |
 | `lab04/25125051_Lab04/01_source_code/route_demo_viewer/render.py` | 210 | `7d99447` |
 | `lab04/25125051_Lab04/01_source_code/route_demo_viewer/requirements-viewer.txt` | 5 | `dc2d263` |
 | `lab04/25125051_Lab04/01_source_code/route_demo_viewer/tests/conftest.py` | 22 | `dc2d263` |
@@ -343,6 +343,7 @@ LOC means physical lines for UTF-8 text, including comments and blanks. Binary d
 | `tests/routing/test_graph_utility.py` | 67 | `4aa599b` |
 | `tests/routing/test_kpis.py` | 52 | `34e0c40` |
 | `tests/routing/test_performance.py` | 45 | `ac48ad1` |
+| `tests/routing/test_quality_gate_scope.py` | 26 | `d686502` |
 | `tests/routing/test_regression.py` | 129 | `ac48ad1` |
 | `tests/routing/test_road_coverage.py` | 84 | `f09036e` |
 | `tests/routing/test_search.py` | 148 | `03eed1b` |

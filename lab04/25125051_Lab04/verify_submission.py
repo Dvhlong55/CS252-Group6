@@ -27,6 +27,7 @@ DECLARATION = PACKAGE / "05_ai_declaration/AI_Usage_Declaration_Lab04_25125051.m
 VIEWER = PACKAGE / "01_source_code/route_demo_viewer"
 LOGS = PACKAGE / "04_git_logs"
 DIST = ROOT / "dist/25125051_Lab04.zip"
+R2_FIX_COMMIT = "d686502"
 RESULTS = []
 
 
@@ -99,8 +100,23 @@ def runs():
     require(not re.search(r"EXIT=[1-9]", gate), "Routing gate command returned nonzero")
     require(
         re.search(r"^PASS; elapsed_s=", gate, flags=re.M),
-        "Viewer tests PASS. Unchanged strict routing gate FAIL on inherited historical scope, see BLOCKERS.md",
+        "Strict routing gate lacks a final PASS, see final_routing_gate.txt",
     )
+    provenance = json.loads((EVIDENCE / "r2_gate_provenance.json").read_text())
+    require(provenance["gate_exit"] == 0, "Routing gate process returned nonzero")
+    require(
+        hashlib.sha256(gate.encode()).hexdigest() == provenance["gate_log_sha256"],
+        "Routing gate log differs from the recorded execution",
+    )
+    for name in [
+        "benchmarks/routing/quality_gate.py",
+        "tests/routing/test_quality_gate_scope.py",
+    ]:
+        require(
+            hashlib.sha256((ROOT / name).read_bytes()).hexdigest()
+            == provenance["overlay_sha256"][name],
+            "Gate execution predates the current checked file " + name,
+        )
     return "Viewer tests rerun successfully and strict routing gate passed"
 
 
@@ -116,11 +132,18 @@ def unchanged():
             "--",
             "benchmarks/routing/truth_params.yaml",
             "tests/routing/golden",
-            "benchmarks/routing/quality_gate.py",
         ),
-        "Frozen gate/truth/goldens changed",
+        "Frozen truth/goldens changed",
     )
-    return "Routing source, strict gate, frozen truth and golden records match baseline"
+    gate_path = "benchmarks/routing/quality_gate.py"
+    authorized_gate = subprocess.check_output(
+        ["git", "show", R2_FIX_COMMIT + ":" + gate_path], cwd=ROOT
+    )
+    require(
+        (ROOT / gate_path).read_bytes() == authorized_gate,
+        "Gate differs from the exact authorized six-path R2 reconciliation",
+    )
+    return "Routing source, truth and goldens match baseline. Gate matches exact authorized R2 fix d686502"
 
 
 def screenshots():

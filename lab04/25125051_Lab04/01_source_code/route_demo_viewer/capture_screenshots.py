@@ -175,6 +175,14 @@ def run_capture(url):
             )
             page.close()
         browser.close()
+    records.append(capture_tests())
+    write_records(records)
+
+
+def capture_tests():
+    head = subprocess.check_output(
+        ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True
+    ).strip()
     tests = [
         sys.executable,
         "-m",
@@ -189,40 +197,35 @@ def run_capture(url):
         line
         for line in gate.splitlines()
         if re.search(
-            r"passed|Total coverage:|^search.py:|^costs.py:|^verify.py:|^All checks|^Success:",
+            r"passed|Total coverage:|^search.py:|^costs.py:|^verify.py:|^All checks|^Success:|^Actual run scope|^PASS;|^FAIL ",
             line,
         )
     ]
-    gate_lines += [
-        "Strict gate overall FAIL — inherited historical scope blocker. See BLOCKERS.md."
-    ]
-    output = (
-        "Unchanged routing gate, captured from final_routing_gate.txt\n"
-        + "\n".join(gate_lines)
-    )
+    output = "Routing gate output from final_routing_gate.txt\n" + "\n".join(gate_lines)
     output += "\n\nViewer tests executed now\n" + tested.stdout
     command = (
-        "python benchmarks/routing/quality_gate.py --label lab04_final\n$ "
+        "python benchmarks/routing/quality_gate.py --label lab04_final_r2\n$ "
         + shlex.join(tests).replace(str(ROOT) + "/", "")
     )
     name = "S08_tests_green.png"
     terminal_png(
-        "Routing checks + viewer tests · scope blocker disclosed",
+        "Routing quality gate + viewer tests",
         command,
         output,
         SHOTS / name,
     )
-    records.append(
-        {
-            "file": name,
-            "scenario": "Routing and viewer verification",
-            "command": command,
-            "input": "Unchanged dcabf06 routing tree in a disposable checkout, frozen graphs/truth/goldens, current viewer tests",
-            "output": output,
-            "head": head,
-            "timestamp": datetime.now(timezone.utc).isoformat(),
-        }
-    )
+    return {
+        "file": name,
+        "scenario": "Routing and viewer verification",
+        "command": command,
+        "input": "Disposable dcabf06 feature checkout with committed R2 reconciliation, frozen graphs/truth/goldens, current viewer tests. Gate overlay and hashes are recorded in r2_gate_provenance.json.",
+        "output": output,
+        "head": head,
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+    }
+
+
+def write_records(records):
     for record in records:
         record["sha256"] = hashlib.sha256(
             (SHOTS / record["file"]).read_bytes()
@@ -243,14 +246,21 @@ def run_capture(url):
             f"Command\n```text\n{record['command']}\n```\n",
             f"Commit `{record['head']}`. Timestamp `{record['timestamp']}`. SHA-256 `{record['sha256']}`.\n",
         ]
-    captions.append(
-        "The requested S08 filename is retained. Its visible output distinguishes passing tests from the inherited strict-gate scope failure.\n"
-    )
     (SHOTS / "SCREENSHOTS.md").write_text("\n".join(captions))
-    print(f"Captured {len(records)} verified screenshots at {head}")
+    print(f"Wrote provenance for {len(records)} verified screenshots")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--url", default="http://127.0.0.1:8504")
-    run_capture(parser.parse_args().url.rstrip("/"))
+    parser.add_argument("--tests-only", action="store_true")
+    args = parser.parse_args()
+    if args.tests_only:
+        records = json.loads((EVIDENCE / "screenshots.json").read_text())
+        records = [
+            record for record in records if record["file"] != "S08_tests_green.png"
+        ]
+        records.append(capture_tests())
+        write_records(records)
+    else:
+        run_capture(args.url.rstrip("/"))

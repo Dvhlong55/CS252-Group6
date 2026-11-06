@@ -19,10 +19,11 @@ Historical tool and model details are limited to the records supplied. OpenAI Co
 | FABDEM, 3 November 2026 | OpenAI Codex, version not recorded | Terrain sampling, provenance checks, explicit missing structures, enriched exports and schema validation | Module scope is attributed to Bảo. Original elevation prompt was unavailable, so the package reconstructs it from commits and docs | `elevation_checks_2026-11-03.md`, `elevation_contract_check.json`, `tests/routing/test_elevation.py` | `src/smartroute/routing/elevation.py`, `data/graphs/elevation/` |
 | Lab04 prompt, 6 November 2026 | Claude, Anthropic, version not recorded | Helped write/refine the supplied Lab04 packaging and phased-viewer request | User supplied the request to Codex. Bảo must confirm the detailed personal contribution bullets | Active and supplied prompt copies preserved with dates and outcome references | `03_development_report/prompts/CODEX_PROMPT_lab04*.md` |
 | Lab04 viewer and package, 6 November 2026 | OpenAI Codex agent | Inspected source, initialized Spec Kit templates, committed forward phases, authored viewer/tests, captured real output, wrote report/declaration and exported logs | This run follows Bảo's supplied instructions. No personal review or signature is inferred | `baseline_gate.txt`, `final_routing_gate.txt`, `viewer_tests.txt`, browser API records, screenshots and submission verifier | `lab04/25125051_Lab04/` |
+| Lab04 R2 reconciliation, 6 November 2026 | OpenAI Codex agent | Verified six path histories, updated the exact scope allow-list, added regression tests and refreshed evidence/package | User authorized the follow-up. Personal review awaits Bảo | Full gate exit 0, scope regressions, viewer suite, gate-integrity audit and submission checks | `benchmarks/routing/quality_gate.py`, `tests/routing/test_quality_gate_scope.py`, Lab04 evidence |
 
 The evidence paths above are repository-relative except shortened names inside `docs/routing/evidence/` or `03_development_report/evidence/`, as indicated. The original module artifacts in `speckit/m2m8/` are labelled “Reconstructed retrospectively on 2026-11-06”. Only the viewer artifacts were authored in advance of their implementation during this run.
 
-The agent's self-grades are same-session assessments. Automated checks verify the tested contracts and reproducibility assumptions. The unchanged strict gate retains a historical scope failure on pre-existing FABDEM and declaration paths. The full output and acceptance impact are recorded in `BLOCKERS.md` and `VERIFICATION_REPORT.md`. No human sign-off is implied by a passing test or generated report.
+The agent's self-grades are same-session assessments. Automated checks verify the tested contracts and reproducibility assumptions. The R2 follow-up reconciled six previously committed FABDEM/declaration paths with the historical scope allow-list after checking their provenance, then reran the full gate successfully with its original thresholds. The earlier output is retained alongside the final evidence. Human review pending. [Fix commit](https://github.com/Dvhlong55/CS252-Group6/commit/d6865027517ed8e10030ff17643da1b7879e37bf) [Resolution record](../BLOCKERS.md) [Verification report](../VERIFICATION_REPORT.md)
 
 ## 2. What AI was not used for
 
@@ -39,8 +40,8 @@ This section awaits the student's own attestation after review. The blank fields
 **TO BE COMPLETED BY NGUYỄN THÁI BẢO**
 
 - [ ] Read `types.py`, `costs.py`, `search.py`, `verify.py`, `api.py`, `temporal.py` and `elevation.py`.
-- [ ] Read the viewer source, its tests, report, captions and recorded blocker.
-- [ ] Re-run the documented checks and understand their passing and failing outcomes.
+- [ ] Read the viewer source, its tests, report, captions and R2 reconciliation record.
+- [ ] Re-run the documented checks and understand their outcomes and the retained historical failure evidence.
 - [ ] Explain A*, deterministic tie-breaking, infinity pruning, H_safe tiers and FIFO assumptions.
 - [ ] Confirm the report's `[TO CONFIRM BY BẢO]` bullets with accurate personal actions.
 - [ ] Check simulation labels, source licenses, datum limitations and unmet KPIs.

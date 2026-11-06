@@ -16,7 +16,7 @@ The package contains the existing M2/M8 feature and a forward-developed, separat
 
 ## Current acceptance status
 
-The viewer and executable routing checks pass. The unchanged strict gate fails its historical scope audit on pre-existing FABDEM/declaration files. R2 remains FAIL. Read [BLOCKERS.md](BLOCKERS.md) and [VERIFICATION_REPORT.md](VERIFICATION_REPORT.md) before submission. The optional bridge/tunnel extension is gated off.
+All R1–R16 PASS in the refreshed submission verification. The historical scope audit was reconciled with the six evidenced FABDEM/declaration paths in commit `d686502`, preserving the original executable gate checks and thresholds. The optional bridge/tunnel phase is OFF for this deadline-bound follow-up. [Fix history](../../docs/routing/FIX_LOG.md#lab04-r2-scope-reconciliation---6-november-2026) [Resolved record](BLOCKERS.md) [Verification results](VERIFICATION_REPORT.md)
 
 ## Run the feature
 
@@ -37,6 +37,7 @@ The resumable run record is [STATE.md](STATE.md).
 
 ```bash
 .cache/lab04/venv/bin/python -m pip install markdown pymupdf
+.cache/lab04/venv/bin/python lab04/25125051_Lab04/03_development_report/evidence/run_r2_gate.py
 .cache/lab04/venv/bin/python lab04/25125051_Lab04/verify_submission.py
 .cache/lab04/venv/bin/python lab04/25125051_Lab04/03_development_report/evidence/render_documents.py
 .cache/lab04/venv/bin/python lab04/25125051_Lab04/03_development_report/evidence/build_package.py source
@@ -51,3 +52,5 @@ The source archive preserves OSM/FABDEM provenance and licenses. An upstream ven
 ## Human completion
 
 Bảo must read the code, rerun checks, confirm the contribution bullets, complete the review checklist, sign/date the AI declaration, and upload the ZIP or folder to the course submission page. Human review remains pending. The package never supplies a signature on his behalf.
+
+The routing-gate helper reproduces the established detached feature checkout, overlays the committed reconciliation files and records hashes. The historical scope covers the routing increment. The submission checker separately verifies the Lab04 package and pins the gate to the exact authorized fix. Earlier gate output is retained in `03_development_report/evidence/final_routing_gate_before_r2_fix.txt`.

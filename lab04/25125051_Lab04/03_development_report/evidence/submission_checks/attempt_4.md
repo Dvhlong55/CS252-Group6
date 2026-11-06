@@ -1,3 +1,10 @@
+# Archived submission verification
+
+This checkpoint predates the R2 reconciliation. Current results are in `../../../VERIFICATION_REPORT.md`.
+
+### Original record
+
+```text
 # Lab04 verification report
 
 Run began `2026-11-06T13:32:23.125995+07:00`. Checked branch `docs/lab04-25125051`. Final export/delivery HEAD `dffb8680b786cde1cf40e3ff6936d8a654201083`.
@@ -22,3 +29,4 @@ Run began `2026-11-06T13:32:23.125995+07:00`. Checked branch `docs/lab04-2512505
 | R16 Branch hygiene | PASS | Required branch pushed at HEAD, local and remote main/demo refs preserved |
 
 The log-export commit is intentionally absent from its own exported log files. This report records the later checked HEAD. Viewer tests are executed on every verification run. The complete ZIP is rebuilt after generated reports change.
+```

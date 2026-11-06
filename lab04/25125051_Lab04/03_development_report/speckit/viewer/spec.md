@@ -62,7 +62,7 @@ Request inputs use documented `Vehicle` and `HazardState` values. The preset sto
 - **SC-002** scooter excludes the 0.30 m flood edge and SUV objective cost is no greater for the selected demonstration pair.
 - **SC-003** closure removes the edge from the returned path or produces NO_SAFE_ROUTE.
 - **SC-004** pure-render tests, scenarios, invalid-input cases and a real HTTP smoke test pass.
-- **SC-005** the unchanged full routing gate passes. Its inherited scope failure is an explicit unresolved prerequisite recorded in BLOCKERS.md.
+- **SC-005** the unchanged full routing gate passes. Follow-up annotation dated 6 November 2026 records that commit `d686502` reconciled six exact historical scope exceptions and the full gate subsequently passed. The original prerequisite is retained in BLOCKERS.md.
 
 ## Assumptions
 `demo_manifest.csv` contains outcomes rather than landmark coordinates. Its source `benchmarks/routing/defense_demo.py` supplies exact OSM nodes. Presets therefore use truthful street/demo labels derived from those nodes. The initial departure defaults to 2026-11-06 17:30 ICT for a clearly labelled evening simulation. Graph load is excluded from the warm rendering criterion. The package's recorded route status enum governs displayed values.

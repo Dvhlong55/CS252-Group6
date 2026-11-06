@@ -15,7 +15,7 @@ Specification, plan and numbered tasks MUST be committed before viewer implement
 Runtime MUST use committed checksum-validated graph data and local presentation assets. Acquisition and dependency installation are setup actions. External map tiles MUST be omitted.
 
 ### V. Honest verification
-The existing routing tests, golden data, frozen truth and thresholds MUST retain their original checks. Every failed acceptance condition MUST be reported. The inherited strict-gate scope failure remains a recorded blocker.
+The existing routing tests, golden data, frozen truth and thresholds MUST retain their original checks. Every failed acceptance condition MUST be reported. The inherited strict-gate scope issue was recorded at specification time. Follow-up annotation dated 6 November 2026 records its resolution in `d686502`, with the original record retained in BLOCKERS.md.
 
 ## Scope and constraints
 The Lab04 viewer has its own directory and demonstration purpose. Hoàng Long owns the team's integrated UI. Clearances and cost formulas come from the routing package. A viewer failure must expose the API's status or a concise setup error.

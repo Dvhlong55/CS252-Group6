@@ -1,6 +1,6 @@
-# Lab04 run state - updated 2026-11-06T15:38:44+07:00 ICT
+# Lab04 run state - updated 2026-11-06T15:46:24+07:00 ICT
 
-Branch `docs/lab04-25125051`. Observed HEAD `6cdca202cc6074b6a99d05343dd44316a40256a4` before this checkpoint commit. Follow-up deadline is 22:30 ICT on 6 November 2026. Course submission closes at 23:59 ICT.
+Branch `docs/lab04-25125051`. Observed HEAD `7a44f7ccb988dfa3ebd51b02f1196a50eef1e06b` before this checkpoint commit. Follow-up deadline is 22:30 ICT on 6 November 2026. Course submission closes at 23:59 ICT.
 
 ## Active request and resume instructions
 
@@ -17,30 +17,32 @@ Read `03_development_report/prompts/CODEX_PROMPT_lab04_fix-R2.md` and continue a
 
 ## R1–R16
 
-R2 and R3 were verified in this follow-up. Package-level results below will be replaced by the complete step 6 verifier output after source, PDF, log and ZIP refresh.
+All sixteen rows passed the complete verifier at `7a44f7c`. The final log export and delivery check follow.
 
-| Requirement | Status | Current check result |
+| Requirement | Status | Evidence/result |
 |---|---|---|
-| R1 | PENDING | New scope regression added to the 341-path manifest, archive refresh follows. |
-| R2 | PASS | Full gate exit 0 and 34 viewer tests pass. |
-| R3 | PASS | Protected routing paths match baseline and gate equals d686502. |
-| R4 | PASS | Eight captures retained with S08 regenerated and visually checked. |
-| R5 | PASS | Existing scenario evidence retained, viewer rerun passes. |
-| R6 | PENDING | Report Markdown refreshed, PDF rendering follows. |
-| R7 | PASS | Original phase history retained and dated reconciliation added. |
-| R8 | PASS | Existing forward phase order retained with Lab04 commit trailers. |
-| R9 | PASS | Seven previously rendered diagrams retained. |
-| R10 | PASS | Human contribution checklist and confirmation bullets retained. |
-| R11 | PENDING | Six logs and LOG_INFO will be exported after final documentation. |
-| R12 | PENDING | Declaration Markdown refreshed, PDF rendering follows. |
-| R13 | PENDING | Metric-source scan follows the report refresh. |
-| R14 | PASS | Original simulation labels and unmet KPI targets retained. |
-| R15 | PENDING | Refreshed package and recursive integrity scan follow. |
-| R16 | PENDING | Delivery branch push follows final commits. |
+| R1 Feature source | PASS | 341 listed files exist, have attributed history and match HEAD/archive bytes |
+| R2 Runnable source and full gate | PASS | A stale scope list omitted six committed FABDEM/declaration paths. The fix adds exactly those paths with original thresholds preserved. Full gate exit 0 and rerun viewer tests pass. [Fix d686502](https://github.com/Dvhlong55/CS252-Group6/commit/d6865027517ed8e10030ff17643da1b7879e37bf) |
+| R3 Feature behaviour preserved | PASS | Routing source, truth and goldens match baseline. Gate matches exact authorized R2 fix d686502 |
+| R4 Real screenshots | PASS | 8 valid, wide, perceptually distinct PNGs with complete provenance |
+| R5 Demonstrative scenarios | PASS | Same-input flood pair, closure exclusion, offline browser captures and warm timing assertions pass |
+| R6 Development report | PASS | All headings in order, 4299 prose words, 26 PDF pages and all referenced images |
+| R7 Phased method | PASS | Timeline hashes resolve, retrospective labels retained, forward spec and completed task provenance present |
+| R8 Forward phase history | PASS | Constitution/spec → plan → tasks → tests/implementation, with required commit trailers |
+| R9 Mermaid design artifacts | PASS | Seven rendered Mermaid diagrams cover architecture, use case, activity, sequence, state machine and package types |
+| R10 Own contribution | PASS | Contribution separates attributed direction, generated work and pending personal attestation |
+| R11 Git logs | PASS | All seven log files present and 47 CSV/oneline commits resolve |
+| R12 AI declaration | PASS | Per-phase Codex/Claude declaration, PDF, blank signature and append-only group entry verified |
+| R13 Sourced metrics | PASS | 33 displayed metric values match cited evidence within displayed rounding |
+| R14 Honesty labels | PASS | Simulation labels and original unmet MAPE/saving targets retained |
+| R15 Package integrity | PASS | Five-item index, complete byte-matching ZIP, size limits and recursive privacy/credential checks pass |
+| R16 Branch hygiene | PASS | Required branch pushed at HEAD, local and remote main/demo refs preserved |
 
 ## Delivery checkpoint
 
-The original 23,975,320-byte ZIP has a local safety copy at `.cache/lab04/r2/25125051_Lab04_before_r2_fix.zip`. A refreshed verified ZIP will replace `dist/25125051_Lab04.zip`. The existing draft PR is [#3](https://github.com/Dvhlong55/CS252-Group6/pull/3) into `demo`.
+The original 23,975,320-byte ZIP has a local safety copy at `.cache/lab04/r2/25125051_Lab04_before_r2_fix.zip`. The refreshed ZIP has passed the complete verifier. The final export and post-commit metadata refresh will rebuild `dist/25125051_Lab04.zip` again. The existing draft PR is [#3](https://github.com/Dvhlong55/CS252-Group6/pull/3) into `demo`.
+
+The extracted 341-path source archive passed CLI execution, both scope regressions and all 34 viewer tests. The report has 26 pages and the declaration has three pages. Visual review covered all current pages.
 
 The final metadata convention is retained. Log files describe the commit immediately before their export commit. VERIFICATION_REPORT.md records the checked final HEAD and travels in the rebuilt ZIP as generated delivery metadata.
 
@@ -57,12 +59,11 @@ Started 2026-11-06T15:28:11+07:00. The copied request is `03_development_report/
 | 1 Confirm provenance | DONE | 08338a9, dcabf06, 8193f8d | Five FABDEM files verified. Every declaration revision after 2c06742 preserves its parent bytes as a prefix. See evidence/r2_provenance.txt. |
 | 2 Reconcile allow-list | DONE | d686502 | Six exact paths added, pure predicate extracted, two regression tests pass and FIX_LOG records provenance. |
 | 3 Re-run gate | DONE | d686502 | Gate exit 0. 140 offline tests, 2 performance tests, 34 viewer tests pass. Routing/truth/goldens diff empty. AST comparison confirms all other gate statements preserved. |
-| 4 Refresh evidence | DONE | 7d5f043 | S08 recaptured with actual PASS and 34 viewer tests. Current documents, declaration and inventory refreshed. PDFs and complete-package verification follow in step 6. |
+| 4 Refresh evidence | DONE | 7d5f043 | S08 recaptured with actual PASS and 34 viewer tests. Current documents, declaration and inventory refreshed. Both PDFs rendered and visually reviewed, with all 15 referenced report images present. Complete-package verifier passed all sixteen rows. |
 | 5 Optional phase OFF | DONE | 7d5f043 | Original section 10 deliberately skipped under the follow-up deadline instruction. |
 | 6 Verify and package | IN PROGRESS | 7d5f043 | Six logs, PDFs, complete ZIP and all sixteen checks. |
 | 7 Deliver | TODO | - | Push only docs/lab04-25125051 and verify the remote. |
 
-Next action — Step 6, refresh source archive and both PDFs, run the submission verifier, synchronize its table, export logs, rebuild ZIP and verify the final delivery.
+Next action — Commit the final documentation, export the six logs and LOG_INFO, commit the step 6 checkpoint, then push and verify the delivery in step 7.
 
 This follow-up supersedes the earlier stop condition only for the explicitly authorized R2 reconciliation. The original delivery ZIP is retained until a verified refreshed replacement is ready. Step rows record the commit checked or the implementation commit, avoiding self-referential hashes.
-

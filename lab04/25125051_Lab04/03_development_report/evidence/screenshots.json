@@ -74,9 +74,9 @@
     "scenario": "Routing and viewer verification",
     "command": "python benchmarks/routing/quality_gate.py --label lab04_final_r2\n$ .cache/lab04/venv/bin/python -m pytest lab04/25125051_Lab04/01_source_code/route_demo_viewer/tests -q",
     "input": "Disposable dcabf06 feature checkout with committed R2 reconciliation, frozen graphs/truth/goldens, current viewer tests. Gate overlay and hashes are recorded in r2_gate_provenance.json.",
-    "output": "Routing gate output from final_routing_gate.txt\nAll checks passed!\nSuccess: no issues found in 16 source files\nRequired test coverage of 92% reached. Total coverage: 92.96%\n140 passed, 1 deselected, 47409 warnings in 72.16s (0:01:12)\n2 passed, 139 deselected in 24.31s\nsearch.py: 97.0588% (required >=95%)\ncosts.py: 97.5000% (required >=95%)\nverify.py: 95.9459% (required >=95%)\nActual run scope outside allowed paths: []\nPASS; elapsed_s=187.45\n\nViewer tests executed now\n..................................                                       [100%]\n34 passed in 4.69s\n",
-    "head": "6cdca202cc6074b6a99d05343dd44316a40256a4",
-    "timestamp": "2026-11-06T08:35:44.713762+00:00",
-    "sha256": "21db38da0dc247360438da9ded04d789fb85983b3bde5559d3aa7ac8106abe54"
+    "output": "Routing gate output from final_routing_gate.txt\nAll checks passed!\nSuccess: no issues found in 16 source files\nRequired test coverage of 92% reached. Total coverage: 92.96%\n140 passed, 1 deselected, 47409 warnings in 72.16s (0:01:12)\n2 passed, 139 deselected in 24.31s\nsearch.py: 97.0588% (required >=95%)\ncosts.py: 97.5000% (required >=95%)\nverify.py: 95.9459% (required >=95%)\nActual run scope outside allowed paths: []\nPASS; elapsed_s=187.45\n\nViewer tests executed now\n..................................                                       [100%]\n34 passed in 4.83s\n",
+    "head": "7a44f7ccb988dfa3ebd51b02f1196a50eef1e06b",
+    "timestamp": "2026-11-06T08:43:25.457917+00:00",
+    "sha256": "6996892b3f6db934e43bb79937f102ad51018c7b616cbcfe9fbda3981940e80e"
   }
 ]

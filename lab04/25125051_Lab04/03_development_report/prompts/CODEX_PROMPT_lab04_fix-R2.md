@@ -1,3 +1,10 @@
+# Follow-up request archive
+
+The request below was executed in the R2 reconciliation run on 6 November 2026. Fix commit `d686502` and gate evidence commit `6cdca20` record the correction. Current acceptance results are in `../../VERIFICATION_REPORT.md`.
+
+### Original record
+
+````text
 # CODEX PROMPT — Lab04 follow-up: reconcile the R2 scope audit, refresh the package (Nguyễn Thái Bảo, 25125051)
 
 > Paste everything below the line into Codex (or GPT with repo access) at the root of `CS252-Group6`, branch `docs/lab04-25125051` (HEAD `d13ccce` or later). Network access is only needed for `git push`. Hard deadline: the refreshed zip must exist and be pushed **before 22:30 ICT on 6 Nov 2026** (submission closes 23:59). If anything below cannot finish by then, stop, keep the current zip (it is already submittable), and report.
@@ -41,3 +48,4 @@
 
 ## 3. Integrity rules (unchanged)
 Never change thresholds, test counts, coverage minima, golden records or `truth_params.yaml`; never edit `src/smartroute/routing/`; never fabricate output; never sign for Bảo or claim he reviewed the code; never touch `main` or teammates' files.
+````

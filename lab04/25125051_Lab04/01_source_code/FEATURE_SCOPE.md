@@ -354,6 +354,6 @@ LOC means physical lines for UTF-8 text, including comments and blanks. Binary d
 
 ## Source archive provenance
 
-The source snapshot was produced with `git archive` at `8193f8d0e9c1b9723e5ccb45ef5ffcd3ce23ff23`. The final verifier compares every listed file with the delivery HEAD. Later package and log commits may add artifacts while source bytes remain identical.
+The source snapshot was produced with `git archive` at `7a44f7ccb988dfa3ebd51b02f1196a50eef1e06b`. The final verifier compares every listed file with the delivery HEAD. Later package and log commits may add artifacts while source bytes remain identical.
 
-Archive SHA-256 `56c3f33ca7d9d02507cd0d0ac34ef24cce768ccca9b6769b9ea7080992e64da8`. Size `17079964` bytes. The archive includes all `340` manifest paths.
+Archive SHA-256 `a7d8d9908f3aeb201683885fbf23cd06dec3c6b67c2f33c87e88073d7fce8dcb`. Size `17081434` bytes. The archive includes all `341` manifest paths.

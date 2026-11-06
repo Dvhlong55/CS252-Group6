@@ -117,7 +117,13 @@ def runs():
             == provenance["overlay_sha256"][name],
             "Gate execution predates the current checked file " + name,
         )
-    return "Viewer tests rerun successfully and strict routing gate passed"
+    return (
+        "A stale scope list omitted six committed FABDEM/declaration paths. "
+        "The fix adds exactly those paths with original thresholds preserved. "
+        "Full gate exit 0 and rerun viewer tests pass. "
+        "[Fix d686502](https://github.com/Dvhlong55/CS252-Group6/commit/"
+        "d6865027517ed8e10030ff17643da1b7879e37bf)"
+    )
 
 
 def unchanged():

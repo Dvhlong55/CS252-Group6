@@ -1,10 +1,10 @@
-# Lab04 run state - updated 2026-11-06T15:57:49+07:00 ICT
+# Lab04 run state - updated 2026-11-06T16:04:42+07:00 ICT
 
 Branch `docs/lab04-25125051`. Observed HEAD `9e0022e5f574ddb28826d5b808e4ce3ae6964fb7` before the delivery-only commit. Follow-up deadline is 22:30 ICT on 6 November 2026. Course submission closes at 23:59 ICT.
 
 ## Active request and resume instructions
 
-Read `03_development_report/prompts/CODEX_PROMPT_lab04_fix-R2.md` and continue at the first follow-up step below that is incomplete. The original prompt is retained in `03_development_report/prompts/CODEX_PROMPT_lab04.md`. The prior package checkpoint is `d13ccce`, whose original state remains in Git history. The original blocker text is retained under `### Original record` in BLOCKERS.md.
+Read `03_development_report/prompts/CODEX_PROMPT_lab04_team-task.md` and continue at the first incomplete T-node in the team task alignment section. The R2 follow-up is complete and remains archived in `03_development_report/prompts/CODEX_PROMPT_lab04_fix-R2.md`. The original prompt is retained in `03_development_report/prompts/CODEX_PROMPT_lab04.md`. The prior package checkpoint is `d13ccce`, whose original state remains in Git history. The original blocker text is retained under `### Original record` in BLOCKERS.md.
 
 ## Current evidence
 
@@ -67,3 +67,16 @@ Started 2026-11-06T15:28:11+07:00. The copied request is `03_development_report/
 Next action — Bảo reads the code, reruns the checks, completes the review checklist, confirms section 10 contribution bullets, signs/dates the declaration and uploads the ZIP or folder before 23:59 ICT.
 
 This follow-up supersedes the earlier stop condition only for the explicitly authorized R2 reconciliation. The original delivery ZIP is retained until a verified refreshed replacement is ready. Step rows record the commit checked or the implementation commit, avoiding self-referential hashes.
+
+## Follow-up run: team task alignment
+
+Started 2026-11-06T16:04:42+07:00. Complete by 21:30 ICT on 6 November 2026. The source of truth is `878a5c6:docs/logbooks/task_assignment_code_demo.md`. The copied request is `03_development_report/prompts/CODEX_PROMPT_lab04_team-task.md`. The verified R2 ZIP is retained at `.cache/lab04/team-task/25125051_Lab04_before_team_task.zip`.
+
+| Node | Status | Commit | Check result |
+|---|---|---|---|
+| T1 Evidence map | IN PROGRESS | 23be81b | Inspect assigned task, implementation, evidence and feature/main history. |
+| T2 Team PR | BLOCKED | d686502 | No feature PR exists. The gate fix also edits Lab04 STATE.md, so the requested three-file-only cherry-pick condition fails. Requested approval to transfer the exact three authorized file patches. PR #3 remains a draft. |
+| T3 Report and README | TODO | - | Cite the assigned task, add compliance evidence, record team PR status and re-render the report. |
+| T4 Verify and deliver | TODO | - | Run all sixteen checks, export logs, rebuild/push the archive and close this checkpoint. |
+
+Next action - Complete T1 while awaiting the T2 three-file transfer decision.

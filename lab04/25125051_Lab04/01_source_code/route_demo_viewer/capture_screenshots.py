@@ -148,6 +148,9 @@ def run_capture(url):
                 a, b = payload["comparison"]
                 assert abs(a["Objective"] - b["Objective"]) < 1e-8
             assert not blocked, f"External runtime requests: {blocked}"
+            page.get_by_role(
+                "heading", name="SmartRoute · Route Demo Viewer"
+            ).scroll_into_view_if_needed()
             page.wait_for_timeout(350)
             page.screenshot(path=str(SHOTS / name), full_page=False)
             payload.update(

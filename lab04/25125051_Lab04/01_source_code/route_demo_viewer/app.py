@@ -139,7 +139,10 @@ result = plan_route(
 route_map = build_map(graph, result, vehicle, overlay, departure)
 render_seconds = perf_counter() - started
 metrics = format_metrics(result, vehicle)
-summary = f"{vehicle_label} · {model} · {algorithm} · {hazard_label} · {depth:.2f} m · {departure_text} ICT"
+hazard_summary = f"{hazard_label} · {depth:.2f} m" if kind == "flood" else hazard_label
+summary = (
+    f"{vehicle_label} · {model} · {algorithm} · {hazard_summary} · {departure_text} ICT"
+)
 if result.status in ACCEPTED:
     st.success(f"{result.status.value} · Independent verifier accepted · {summary}")
 else:

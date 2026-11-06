@@ -113,10 +113,10 @@ def build_map(
     if not points:
         node = graph.nodes[next(iter(graph))]
         points = [(node["y"], node["x"])]
-    south = min(point[0] for point in points) - 0.0015
-    north = max(point[0] for point in points) + 0.0015
-    west = min(point[1] for point in points) - 0.0015
-    east = max(point[1] for point in points) + 0.0015
+    south = min(point[0] for point in points) - 0.0007
+    north = max(point[0] for point in points) + 0.0007
+    west = min(point[1] for point in points) - 0.0007
+    east = max(point[1] for point in points) + 0.0007
     route_map = folium.Map(
         location=[(south + north) / 2, (west + east) / 2],
         tiles=None,
@@ -176,7 +176,11 @@ def build_map(
                 fill=True,
                 fill_color="white",
                 fill_opacity=1,
-                tooltip=folium.Tooltip(label, permanent=True),
+                tooltip=folium.Tooltip(
+                    label,
+                    permanent=True,
+                    direction="left" if label == "Origin" else "bottom",
+                ),
             ).add_to(route_map)
     for edge, state, segment in hazards:
         street = html.escape(str(graph.get_edge_data(*edge).get("name", "OSM edge")))
@@ -191,7 +195,9 @@ def build_map(
             radius=8,
             color="#d73a49",
             fill=False,
-            tooltip=folium.Tooltip(label, permanent=True, direction="top"),
+            tooltip=folium.Tooltip(
+                label, permanent=True, direction="right", offset=(15, -15)
+            ),
         ).add_to(route_map)
     route_map.fit_bounds([[south, west], [north, east]])
     route_map.get_root().html.add_child(

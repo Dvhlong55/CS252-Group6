@@ -4,6 +4,8 @@ Student 25125051, CS252 Group 06, CSC10014 Computational Thinking, HCMUS APCS.
 
 The package contains the existing M2/M8 feature and a forward-developed, separate Route Demo Viewer. All new submission prose is English. Original source documentation and prompt copies preserve their original language and provenance.
 
+Assigned task: 878a5c6 (feat/osm-routing → demo)
+
 ## Five required submission items
 
 | Item | Start here |

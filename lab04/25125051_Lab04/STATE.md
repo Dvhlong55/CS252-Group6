@@ -1,12 +1,15 @@
-# Lab04 run state - updated 2026-11-06T16:12:36+07:00 ICT
+# Lab04 run state - updated 2026-11-06T16:16:25+07:00 ICT
 
-Branch `docs/lab04-25125051`. Observed HEAD `9e0022e5f574ddb28826d5b808e4ce3ae6964fb7` before the delivery-only commit. Follow-up deadline is 22:30 ICT on 6 November 2026. Course submission closes at 23:59 ICT.
+Branch `docs/lab04-25125051`. Observed HEAD `cd78fb0` before this checkpoint. Team task alignment deadline is 21:30 ICT on 6 November 2026. Course submission closes at 23:59 ICT.
 
 ## Active request and resume instructions
 
 Read `03_development_report/prompts/CODEX_PROMPT_lab04_team-task.md` and continue at the first incomplete T-node in the team task alignment section. The R2 follow-up is complete and remains archived in `03_development_report/prompts/CODEX_PROMPT_lab04_fix-R2.md`. The original prompt is retained in `03_development_report/prompts/CODEX_PROMPT_lab04.md`. The prior package checkpoint is `d13ccce`, whose original state remains in Git history. The original blocker text is retained under `### Original record` in BLOCKERS.md.
 
 ## Current evidence
+
+- Team task `878a5c6` is mapped to 8 MET, 2 PARTIAL and 0 NOT MET requirements. Actual teammate-module integration and complete deadline evidence retain their qualifications.
+- Approved three-file feature fix `0cc9ec8` passes the full gate directly on feat/osm-routing. Draft team PR #4 targets demo, and personal draft PR #3 carries the [DO NOT MERGE] title.
 
 - Gate fix `d686502` adds six exact filenames and a pure path predicate with two regression tests. Provenance is in `evidence/r2_provenance.txt` under the development report.
 - Full routing gate exit 0, 140 offline tests, two performance tests and 92.96% total coverage. The viewer suite passes 34 tests. Evidence commit `6cdca20` retains the earlier failed output separately.
@@ -17,7 +20,7 @@ Read `03_development_report/prompts/CODEX_PROMPT_lab04_team-task.md` and continu
 
 ## R1–R16
 
-All sixteen rows passed the complete verifier at log-export commit `9e0022e`, with the branch pushed to origin. The final delivery-only commit stores the checked report, completed state and refreshed ZIP.
+All sixteen rows passed the complete verifier at team-task checkpoint `cd78fb0`. The revised report has 4,582 prose words, 27 pages and 15 referenced images. T4 completes the refreshed logs and final pushed archive.
 
 | Requirement | Status | Evidence/result |
 |---|---|---|
@@ -26,7 +29,7 @@ All sixteen rows passed the complete verifier at log-export commit `9e0022e`, wi
 | R3 Feature behaviour preserved | PASS | Routing source, truth and goldens match baseline. Gate matches exact authorized R2 fix d686502 |
 | R4 Real screenshots | PASS | 8 valid, wide, perceptually distinct PNGs with complete provenance |
 | R5 Demonstrative scenarios | PASS | Same-input flood pair, closure exclusion, offline browser captures and warm timing assertions pass |
-| R6 Development report | PASS | All headings in order, 4299 prose words, 26 PDF pages and all referenced images |
+| R6 Development report | PASS | All headings in order, 4582 prose words, 27 PDF pages and all referenced images |
 | R7 Phased method | PASS | Timeline hashes resolve, retrospective labels retained, forward spec and completed task provenance present |
 | R8 Forward phase history | PASS | Constitution/spec → plan → tasks → tests/implementation, with required commit trailers |
 | R9 Mermaid design artifacts | PASS | Seven rendered Mermaid diagrams cover architecture, use case, activity, sequence, state machine and package types |
@@ -40,9 +43,9 @@ All sixteen rows passed the complete verifier at log-export commit `9e0022e`, wi
 
 ## Delivery checkpoint
 
-The original 23,975,320-byte ZIP has a local safety copy at `.cache/lab04/r2/25125051_Lab04_before_r2_fix.zip`. The refreshed ZIP has passed the complete verifier. The final delivery-only commit explicitly includes `dist/25125051_Lab04.zip`, so the pushed branch carries the archive despite the existing `dist/` ignore rule. The existing draft PR is [#3](https://github.com/Dvhlong55/CS252-Group6/pull/3) into `demo`.
+The original 23,975,320-byte ZIP has a local safety copy at `.cache/lab04/r2/25125051_Lab04_before_r2_fix.zip`. The refreshed ZIP has passed the complete verifier. The final delivery-only commit explicitly includes `dist/25125051_Lab04.zip`, so the pushed branch carries the archive despite the existing `dist/` ignore rule. Draft [team PR #4](https://github.com/Dvhlong55/CS252-Group6/pull/4) submits `feat/osm-routing` into `demo`. Draft [personal PR #3](https://github.com/Dvhlong55/CS252-Group6/pull/3) carries the requested [DO NOT MERGE] title and coursework notice.
 
-The extracted 341-path source archive passed CLI execution, both scope regressions and all 34 viewer tests. The report has 26 pages and the declaration has three pages. Visual review covered all current pages.
+The extracted 341-path source archive passed CLI execution, both scope regressions and all 34 viewer tests. The task-aligned report has 27 pages and the declaration has three pages. Visual review covered all current pages.
 
 Log files describe documentation checkpoint `d1e5a21`, immediately before log-export commit `9e0022e`. VERIFICATION_REPORT.md records the checked log-export commit. A later delivery-only commit stores that report, this completed state and the matching ZIP. This ordering gives the pushed archive a stable verified content revision. The final branch and archive bytes are checked after pushing the delivery-only commit.
 
@@ -76,7 +79,7 @@ Started 2026-11-06T16:04:42+07:00. Complete by 21:30 ICT on 6 November 2026. The
 |---|---|---|---|
 | T1 Evidence map | DONE | dcabf06 | Ten requirements audited. Initial totals are 7 MET, 2 PARTIAL and 1 NOT MET. Source and GitHub event evidence are retained. |
 | T2 Team PR | DONE | 0cc9ec8 | Approved three-file transfer pushed. Full gate exit 0, 140 offline tests and two performance tests pass. Draft feature PR #4 targets demo. PR #3 is an open draft titled [DO NOT MERGE] Lab04 personal package (Nguyễn Thái Bảo). Final compliance totals are 8 MET, 2 PARTIAL, 0 NOT MET. |
-| T3 Report and README | IN PROGRESS | 7d7d3de | Task citations and the short compliance table are drafted. Final PR status and report PDF rendering follow. |
-| T4 Verify and deliver | TODO | - | Run all sixteen checks, export logs, rebuild/push the archive and close this checkpoint. |
+| T3 Report and README | DONE | cd78fb0 | Assigned-task citations, short compliance table, PR status and README line added. Report rendered to 27 pages with 15 images and visually reviewed. All nine contribution/checklist lines match their originals. |
+| T4 Verify and deliver | IN PROGRESS | cd78fb0 | All sixteen checks passed the revised package. Final documentation commit, log export and pushed ZIP verification follow. |
 
-Next action - Complete the report PR status, re-render and visually review its PDF, then run T4 packaging and delivery checks.
+Next action - Export logs from the completed report revision, commit the export, rebuild the ZIP and verify the final pushed package.

@@ -1,0 +1,5 @@
+status | model | distance_m | ETA_s | drive_s | signal_s | hazard_s | latency_ms
+OK | V3[reference,snapshot] | 812.6 | 211.29 | 130.29 | 81.00 | 0.00 | 1382.82
+81.0 s expected waiting at 2 signalised junctions.
+Optimal for the departure snapshot; in-transit conditions may change.
+Excluded Bạch Đằng: estimated depth 0.32 m > SCOOTER_AUTO clearance 0.20 m.

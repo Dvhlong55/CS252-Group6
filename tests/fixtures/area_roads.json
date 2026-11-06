@@ -1,0 +1,221 @@
+{
+  "schema_version": "1.0",
+  "graph_version": "synthetic-roads-v1",
+  "crs": "EPSG:4326",
+  "area_id": "binh_thanh_demo",
+  "data_kind": "synthetic",
+  "edges": [
+    {
+      "edge_id": "demo-a",
+      "name": "Synthetic road demo-a",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            106.69999864414824,
+            10.790215827261436
+          ],
+          [
+            106.70255878746003,
+            10.790201752141959
+          ]
+        ]
+      },
+      "road_elevation_m": 1.2,
+      "elevation_source": "assumed",
+      "vertical_datum": "assumed_common_datum",
+      "road_structure_class": "ground",
+      "physical_segment_id": "physical-a"
+    },
+    {
+      "edge_id": "demo-b",
+      "name": "Synthetic road demo-b",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            106.70000118441506,
+            10.790667833457276
+          ],
+          [
+            106.70256133154791,
+            10.790653757734555
+          ]
+        ]
+      },
+      "road_elevation_m": 1.2,
+      "elevation_source": "assumed",
+      "vertical_datum": "assumed_common_datum",
+      "road_structure_class": "ground"
+    },
+    {
+      "edge_id": "demo-c",
+      "name": "Synthetic road demo-c",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            106.700004740978,
+            10.791300642108324
+          ],
+          [
+            106.70256489346063,
+            10.791286565541062
+          ]
+        ]
+      },
+      "road_elevation_m": 1.6,
+      "elevation_source": "assumed",
+      "vertical_datum": "assumed_common_datum",
+      "road_structure_class": "ground"
+    },
+    {
+      "edge_id": "demo-d",
+      "name": "Synthetic road demo-d",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            106.70000880589195,
+            10.792023851962195
+          ],
+          [
+            106.70256896448902,
+            10.792009774429742
+          ]
+        ]
+      },
+      "road_elevation_m": 1.2,
+      "elevation_source": "assumed",
+      "vertical_datum": "assumed_common_datum",
+      "road_structure_class": "ground"
+    },
+    {
+      "edge_id": "demo-e",
+      "name": "Synthetic road demo-e",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            106.70028920766285,
+            10.793107159226986
+          ],
+          [
+            106.70762336269416,
+            10.796502103409184
+          ]
+        ]
+      },
+      "road_elevation_m": 1.2,
+      "elevation_source": "assumed",
+      "vertical_datum": "assumed_common_datum",
+      "road_structure_class": "ground"
+    },
+    {
+      "edge_id": "demo-bridge",
+      "name": "Synthetic road demo-bridge",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            106.69999864414824,
+            10.790215827261436
+          ],
+          [
+            106.70255878746003,
+            10.790201752141959
+          ]
+        ]
+      },
+      "road_elevation_m": 1.6,
+      "elevation_source": "assumed",
+      "vertical_datum": "assumed_common_datum",
+      "road_structure_class": "bridge"
+    },
+    {
+      "edge_id": "demo-missing",
+      "name": "Synthetic road demo-missing",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            106.7046648163602,
+            10.790732580723853
+          ],
+          [
+            106.70759069200619,
+            10.790716448276543
+          ]
+        ]
+      },
+      "road_elevation_m": null,
+      "elevation_source": "missing",
+      "vertical_datum": "assumed_common_datum",
+      "road_structure_class": "ground"
+    },
+    {
+      "edge_id": "demo-a-reverse",
+      "name": "Synthetic road demo-a-reverse",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            106.70255878746003,
+            10.790201752141959
+          ],
+          [
+            106.69999864414824,
+            10.790215827261436
+          ]
+        ]
+      },
+      "road_elevation_m": 1.2,
+      "elevation_source": "assumed",
+      "vertical_datum": "assumed_common_datum",
+      "road_structure_class": "ground",
+      "physical_segment_id": "physical-a"
+    },
+    {
+      "edge_id": "demo-unknown-1",
+      "name": "Synthetic road demo-unknown-1",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            106.7003008990268,
+            10.79518638691144
+          ],
+          [
+            106.70258677863684,
+            10.795173812903275
+          ]
+        ]
+      },
+      "road_elevation_m": 1.2,
+      "elevation_source": "assumed",
+      "vertical_datum": "assumed_common_datum",
+      "road_structure_class": "unknown"
+    },
+    {
+      "edge_id": "demo-unknown-2",
+      "name": "Synthetic road demo-unknown-2",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            106.7003008990268,
+            10.79518638691144
+          ],
+          [
+            106.70258677863684,
+            10.795173812903275
+          ]
+        ]
+      },
+      "road_elevation_m": 1.2,
+      "elevation_source": "assumed",
+      "vertical_datum": "assumed_common_datum",
+      "road_structure_class": "unknown"
+    }
+  ]
+}

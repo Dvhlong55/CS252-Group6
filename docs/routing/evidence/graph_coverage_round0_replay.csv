@@ -1,0 +1,3 @@
+phase,track,points,within_50m_pct,within_100m_pct,mean_snap_m,pairs,reachable_pct,graph_sha256,sample_source
+round0 graph replay,G-A,600,51.16666666666667,79.83333333333333,96.28173807401134,300,90.0,bc5cbdf55727eda16c18dda6c71c540cb8d1d21135575a2c816dd344b03c503a,same independent Microsoft building centroids for historical and current graphs
+round0 graph replay,G-B,600,90.83333333333333,94.5,62.09904533508229,300,90.0,9164b3821643bf09c67271c800898b95bec9073180738a06fb27d4e21e24707f,same independent Microsoft building centroids for historical and current graphs

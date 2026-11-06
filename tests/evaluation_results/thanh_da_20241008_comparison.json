@@ -1,0 +1,394 @@
+{
+  "event_date_local": "2024-10-08",
+  "timezone": "Asia/Ho_Chi_Minh",
+  "observation": {
+    "source_url": "https://plo.vn/luong-mua-116mm-vuot-kha-nang-thiet-ke-cua-he-thong-thoat-nuoc-tai-tphcm-post814328.html",
+    "station": "Thanh Da",
+    "rainfall_mm": 116,
+    "duration_hours": 1,
+    "exact_interval": null,
+    "street_water_depth_m": null
+  },
+  "rain_request": {
+    "url": "https://archive-api.open-meteo.com/v1/archive?latitude=10.8297&longitude=106.7226&start_date=2024-10-07&end_date=2024-10-08&timezone=GMT&timeformat=iso8601&hourly=precipitation%2Crain&precipitation_unit=mm&models=ecmwf_ifs",
+    "retrieved_at_utc": "2026-11-03T14:35:10.756337+00:00",
+    "requested_latitude": 10.8297,
+    "requested_longitude": 106.7226,
+    "location_note": "Representative point from AREA_GUIDE, not verified station coordinates",
+    "returned_latitude": 10.86116,
+    "returned_longitude": 106.72567,
+    "response": {
+      "latitude": 10.86116,
+      "longitude": 106.72567,
+      "generationtime_ms": 1.3600587844848633,
+      "utc_offset_seconds": 0,
+      "timezone": "GMT",
+      "timezone_abbreviation": "GMT",
+      "elevation": 6.0,
+      "hourly_units": {
+        "time": "iso8601",
+        "precipitation": "mm",
+        "rain": "mm"
+      },
+      "hourly": {
+        "time": [
+          "2024-10-07T00:00",
+          "2024-10-07T01:00",
+          "2024-10-07T02:00",
+          "2024-10-07T03:00",
+          "2024-10-07T04:00",
+          "2024-10-07T05:00",
+          "2024-10-07T06:00",
+          "2024-10-07T07:00",
+          "2024-10-07T08:00",
+          "2024-10-07T09:00",
+          "2024-10-07T10:00",
+          "2024-10-07T11:00",
+          "2024-10-07T12:00",
+          "2024-10-07T13:00",
+          "2024-10-07T14:00",
+          "2024-10-07T15:00",
+          "2024-10-07T16:00",
+          "2024-10-07T17:00",
+          "2024-10-07T18:00",
+          "2024-10-07T19:00",
+          "2024-10-07T20:00",
+          "2024-10-07T21:00",
+          "2024-10-07T22:00",
+          "2024-10-07T23:00",
+          "2024-10-08T00:00",
+          "2024-10-08T01:00",
+          "2024-10-08T02:00",
+          "2024-10-08T03:00",
+          "2024-10-08T04:00",
+          "2024-10-08T05:00",
+          "2024-10-08T06:00",
+          "2024-10-08T07:00",
+          "2024-10-08T08:00",
+          "2024-10-08T09:00",
+          "2024-10-08T10:00",
+          "2024-10-08T11:00",
+          "2024-10-08T12:00",
+          "2024-10-08T13:00",
+          "2024-10-08T14:00",
+          "2024-10-08T15:00",
+          "2024-10-08T16:00",
+          "2024-10-08T17:00",
+          "2024-10-08T18:00",
+          "2024-10-08T19:00",
+          "2024-10-08T20:00",
+          "2024-10-08T21:00",
+          "2024-10-08T22:00",
+          "2024-10-08T23:00"
+        ],
+        "precipitation": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.1,
+          0.1,
+          0.0,
+          0.0,
+          0.2,
+          9.2,
+          11.7,
+          3.9,
+          0.7,
+          0.2,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.2,
+          0.1,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.9,
+          9.0,
+          0.3,
+          0.0,
+          0.9,
+          1.1,
+          0.0,
+          0.1,
+          0.1,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rain": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.1,
+          0.1,
+          0.0,
+          0.0,
+          0.2,
+          9.2,
+          11.7,
+          3.9,
+          0.7,
+          0.2,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.2,
+          0.1,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.9,
+          9.0,
+          0.3,
+          0.0,
+          0.9,
+          1.1,
+          0.0,
+          0.1,
+          0.1,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    }
+  },
+  "model_config": {
+    "area_id": "binh_thanh",
+    "polygon_source": "provided",
+    "polygon_version": "m2-gadm-4.1-former-district",
+    "polygon_file": "../../data/graphs/binh_thanh_boundary.geojson",
+    "polygon_feature_role": "district",
+    "projected_crs": "EPSG:32648",
+    "grid_size_m": 500,
+    "grid_origin_m": [
+      685800,
+      1193200
+    ],
+    "outside_area_policy": "no_data",
+    "rain_window_hours": 1,
+    "max_tide_gap_hours": 12,
+    "forecast_max_lead_hours": 6,
+    "max_rain_capture_age_hours": 6,
+    "max_tide_bulletin_age_hours": 36,
+    "parameter_version": "binh-thanh-b0-phu-an-offset-089-v1",
+    "allow_assumed_tide_datum": true,
+    "tide_datum_offset_reference": "https://vjs.ac.vn/index.php/jse/article/download/9702/pdf/0",
+    "defaults": {
+      "basin_connected": true,
+      "drainage_capacity_mm_h": 0,
+      "tide_to_road_offset_m": 0.89,
+      "local_tide_transfer_id": "identity"
+    }
+  },
+  "comparison": {
+    "ifs_local_day_peak": {
+      "interval_start_local": "2024-10-08T15:00:00+07:00",
+      "interval_end_local": "2024-10-08T16:00:00+07:00",
+      "rainfall_mm": 9.0,
+      "rain_ponding_m": 0.009
+    },
+    "ifs_local_day_total_mm": 12.7,
+    "reported_1h_rain_mm": 116,
+    "peak_rain_difference_mm": -107.0,
+    "peak_rain_difference_percent": -92.24137931034483,
+    "observed_rain_input_b0_ponding_m": 0.116,
+    "total_h_telemetry_m": null,
+    "observed_street_depth_m": null,
+    "depth_error_m": null
+  },
+  "assumptions": [
+    "Rain-only component evaluated with basin_connected=False and zero placeholder elevation, which does not affect this component.",
+    "Production configuration keeps basin_connected=True. Full total requires matched tide, road elevation and datum.",
+    "Calendar-day model peak compared with reported one-hour storm total because the article provides no exact clock interval.",
+    "This compares historical model rain with a press-reported station observation. It is not an as-issued forecast evaluation."
+  ],
+  "hourly": [
+    {
+      "interval_start_local": "2024-10-08T00:00:00+07:00",
+      "interval_end_local": "2024-10-08T01:00:00+07:00",
+      "rainfall_mm": 0.0,
+      "rain_ponding_m": 0.0
+    },
+    {
+      "interval_start_local": "2024-10-08T01:00:00+07:00",
+      "interval_end_local": "2024-10-08T02:00:00+07:00",
+      "rainfall_mm": 0.0,
+      "rain_ponding_m": 0.0
+    },
+    {
+      "interval_start_local": "2024-10-08T02:00:00+07:00",
+      "interval_end_local": "2024-10-08T03:00:00+07:00",
+      "rainfall_mm": 0.0,
+      "rain_ponding_m": 0.0
+    },
+    {
+      "interval_start_local": "2024-10-08T03:00:00+07:00",
+      "interval_end_local": "2024-10-08T04:00:00+07:00",
+      "rainfall_mm": 0.0,
+      "rain_ponding_m": 0.0
+    },
+    {
+      "interval_start_local": "2024-10-08T04:00:00+07:00",
+      "interval_end_local": "2024-10-08T05:00:00+07:00",
+      "rainfall_mm": 0.0,
+      "rain_ponding_m": 0.0
+    },
+    {
+      "interval_start_local": "2024-10-08T05:00:00+07:00",
+      "interval_end_local": "2024-10-08T06:00:00+07:00",
+      "rainfall_mm": 0.0,
+      "rain_ponding_m": 0.0
+    },
+    {
+      "interval_start_local": "2024-10-08T06:00:00+07:00",
+      "interval_end_local": "2024-10-08T07:00:00+07:00",
+      "rainfall_mm": 0.0,
+      "rain_ponding_m": 0.0
+    },
+    {
+      "interval_start_local": "2024-10-08T07:00:00+07:00",
+      "interval_end_local": "2024-10-08T08:00:00+07:00",
+      "rainfall_mm": 0.2,
+      "rain_ponding_m": 0.0002
+    },
+    {
+      "interval_start_local": "2024-10-08T08:00:00+07:00",
+      "interval_end_local": "2024-10-08T09:00:00+07:00",
+      "rainfall_mm": 0.1,
+      "rain_ponding_m": 0.0001
+    },
+    {
+      "interval_start_local": "2024-10-08T09:00:00+07:00",
+      "interval_end_local": "2024-10-08T10:00:00+07:00",
+      "rainfall_mm": 0.0,
+      "rain_ponding_m": 0.0
+    },
+    {
+      "interval_start_local": "2024-10-08T10:00:00+07:00",
+      "interval_end_local": "2024-10-08T11:00:00+07:00",
+      "rainfall_mm": 0.0,
+      "rain_ponding_m": 0.0
+    },
+    {
+      "interval_start_local": "2024-10-08T11:00:00+07:00",
+      "interval_end_local": "2024-10-08T12:00:00+07:00",
+      "rainfall_mm": 0.0,
+      "rain_ponding_m": 0.0
+    },
+    {
+      "interval_start_local": "2024-10-08T12:00:00+07:00",
+      "interval_end_local": "2024-10-08T13:00:00+07:00",
+      "rainfall_mm": 0.0,
+      "rain_ponding_m": 0.0
+    },
+    {
+      "interval_start_local": "2024-10-08T13:00:00+07:00",
+      "interval_end_local": "2024-10-08T14:00:00+07:00",
+      "rainfall_mm": 0.0,
+      "rain_ponding_m": 0.0
+    },
+    {
+      "interval_start_local": "2024-10-08T14:00:00+07:00",
+      "interval_end_local": "2024-10-08T15:00:00+07:00",
+      "rainfall_mm": 0.9,
+      "rain_ponding_m": 0.0009
+    },
+    {
+      "interval_start_local": "2024-10-08T15:00:00+07:00",
+      "interval_end_local": "2024-10-08T16:00:00+07:00",
+      "rainfall_mm": 9.0,
+      "rain_ponding_m": 0.009
+    },
+    {
+      "interval_start_local": "2024-10-08T16:00:00+07:00",
+      "interval_end_local": "2024-10-08T17:00:00+07:00",
+      "rainfall_mm": 0.3,
+      "rain_ponding_m": 0.0003
+    },
+    {
+      "interval_start_local": "2024-10-08T17:00:00+07:00",
+      "interval_end_local": "2024-10-08T18:00:00+07:00",
+      "rainfall_mm": 0.0,
+      "rain_ponding_m": 0.0
+    },
+    {
+      "interval_start_local": "2024-10-08T18:00:00+07:00",
+      "interval_end_local": "2024-10-08T19:00:00+07:00",
+      "rainfall_mm": 0.9,
+      "rain_ponding_m": 0.0009
+    },
+    {
+      "interval_start_local": "2024-10-08T19:00:00+07:00",
+      "interval_end_local": "2024-10-08T20:00:00+07:00",
+      "rainfall_mm": 1.1,
+      "rain_ponding_m": 0.0011
+    },
+    {
+      "interval_start_local": "2024-10-08T20:00:00+07:00",
+      "interval_end_local": "2024-10-08T21:00:00+07:00",
+      "rainfall_mm": 0.0,
+      "rain_ponding_m": 0.0
+    },
+    {
+      "interval_start_local": "2024-10-08T21:00:00+07:00",
+      "interval_end_local": "2024-10-08T22:00:00+07:00",
+      "rainfall_mm": 0.1,
+      "rain_ponding_m": 0.0001
+    },
+    {
+      "interval_start_local": "2024-10-08T22:00:00+07:00",
+      "interval_end_local": "2024-10-08T23:00:00+07:00",
+      "rainfall_mm": 0.1,
+      "rain_ponding_m": 0.0001
+    },
+    {
+      "interval_start_local": "2024-10-08T23:00:00+07:00",
+      "interval_end_local": "2024-10-09T00:00:00+07:00",
+      "rainfall_mm": 0.0,
+      "rain_ponding_m": 0.0
+    }
+  ],
+  "software_tests": {
+    "passed": 47,
+    "subtests_passed": 13,
+    "files": [
+      "test_water_depth.py",
+      "test_area_flood.py",
+      "test_area_forecast.py",
+      "test_flood_history.py",
+      "test_phu_an.py"
+    ]
+  }
+}

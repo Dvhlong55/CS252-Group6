@@ -1,6 +1,6 @@
-# Lab04 run state - updated 2026-11-06T15:54:11+07:00 ICT
+# Lab04 run state - updated 2026-11-06T15:57:49+07:00 ICT
 
-Branch `docs/lab04-25125051`. Observed HEAD `17e8da9ab9b834b54773e00c0cb80978fab455fa` before this checkpoint commit. Follow-up deadline is 22:30 ICT on 6 November 2026. Course submission closes at 23:59 ICT.
+Branch `docs/lab04-25125051`. Observed HEAD `9e0022e5f574ddb28826d5b808e4ce3ae6964fb7` before the delivery-only commit. Follow-up deadline is 22:30 ICT on 6 November 2026. Course submission closes at 23:59 ICT.
 
 ## Active request and resume instructions
 
@@ -17,7 +17,7 @@ Read `03_development_report/prompts/CODEX_PROMPT_lab04_fix-R2.md` and continue a
 
 ## R1–R16
 
-All sixteen rows passed the complete verifier at `17e8da9`. The documentation, PDFs and source snapshot are complete. The final log export and delivery check follow.
+All sixteen rows passed the complete verifier at log-export commit `9e0022e`, with the branch pushed to origin. The final delivery-only commit stores the checked report, completed state and refreshed ZIP.
 
 | Requirement | Status | Evidence/result |
 |---|---|---|
@@ -40,11 +40,11 @@ All sixteen rows passed the complete verifier at `17e8da9`. The documentation, P
 
 ## Delivery checkpoint
 
-The original 23,975,320-byte ZIP has a local safety copy at `.cache/lab04/r2/25125051_Lab04_before_r2_fix.zip`. The refreshed ZIP has passed the complete verifier. The final export and post-commit metadata refresh will rebuild `dist/25125051_Lab04.zip` again. The existing draft PR is [#3](https://github.com/Dvhlong55/CS252-Group6/pull/3) into `demo`.
+The original 23,975,320-byte ZIP has a local safety copy at `.cache/lab04/r2/25125051_Lab04_before_r2_fix.zip`. The refreshed ZIP has passed the complete verifier. The final delivery-only commit explicitly includes `dist/25125051_Lab04.zip`, so the pushed branch carries the archive despite the existing `dist/` ignore rule. The existing draft PR is [#3](https://github.com/Dvhlong55/CS252-Group6/pull/3) into `demo`.
 
 The extracted 341-path source archive passed CLI execution, both scope regressions and all 34 viewer tests. The report has 26 pages and the declaration has three pages. Visual review covered all current pages.
 
-The final metadata convention is retained. Log files describe the commit immediately before their export commit. VERIFICATION_REPORT.md records the checked final HEAD and travels in the rebuilt ZIP as generated delivery metadata.
+Log files describe documentation checkpoint `d1e5a21`, immediately before log-export commit `9e0022e`. VERIFICATION_REPORT.md records the checked log-export commit. A later delivery-only commit stores that report, this completed state and the matching ZIP. This ordering gives the pushed archive a stable verified content revision. The final branch and archive bytes are checked after pushing the delivery-only commit.
 
 ## Human completion
 
@@ -62,8 +62,8 @@ Started 2026-11-06T15:28:11+07:00. The copied request is `03_development_report/
 | 4 Refresh evidence | DONE | 7d5f043 | S08 recaptured with actual PASS and 34 viewer tests. Current documents, declaration and inventory refreshed. Both PDFs rendered and visually reviewed, with all 15 referenced report images present. Complete-package verifier passed all sixteen rows. |
 | 5 Optional phase OFF | DONE | 7d5f043 | Original section 10 deliberately skipped under the follow-up deadline instruction. |
 | 6 Verify and package | DONE | 17e8da9 | All sixteen checks pass. The complete ZIP, refreshed PDFs, extracted-source checks and recursive stale-status audit pass. Final log export follows this documentation checkpoint. |
-| 7 Deliver | IN PROGRESS | 17e8da9 | Finish the six-log export, push only docs/lab04-25125051, then verify the delivery HEAD and rebuilt ZIP. |
+| 7 Deliver | DONE | 9e0022e | Six logs exported and committed. The log-export commit is pushed to docs/lab04-25125051 and all sixteen checks pass. The delivery-only commit packages the final verification report, completed state and ZIP for the same branch. |
 
-Next action — Push this completed documentation checkpoint, re-export the six logs, commit the delivery checkpoint, and verify the pushed HEAD against the final ZIP.
+Next action — Bảo reads the code, reruns the checks, completes the review checklist, confirms section 10 contribution bullets, signs/dates the declaration and uploads the ZIP or folder before 23:59 ICT.
 
 This follow-up supersedes the earlier stop condition only for the explicitly authorized R2 reconciliation. The original delivery ZIP is retained until a verified refreshed replacement is ready. Step rows record the commit checked or the implementation commit, avoiding self-referential hashes.

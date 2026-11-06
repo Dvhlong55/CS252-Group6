@@ -1,6 +1,6 @@
-# Lab04 run state - updated 2026-11-06T15:46:24+07:00 ICT
+# Lab04 run state - updated 2026-11-06T15:49:06+07:00 ICT
 
-Branch `docs/lab04-25125051`. Observed HEAD `7a44f7ccb988dfa3ebd51b02f1196a50eef1e06b` before this checkpoint commit. Follow-up deadline is 22:30 ICT on 6 November 2026. Course submission closes at 23:59 ICT.
+Branch `docs/lab04-25125051`. Observed HEAD `24971b297af51b0825bf724ff5fca44d436789bc` before this checkpoint commit. Follow-up deadline is 22:30 ICT on 6 November 2026. Course submission closes at 23:59 ICT.
 
 ## Active request and resume instructions
 
@@ -64,6 +64,6 @@ Started 2026-11-06T15:28:11+07:00. The copied request is `03_development_report/
 | 6 Verify and package | IN PROGRESS | 7d5f043 | Six logs, PDFs, complete ZIP and all sixteen checks. |
 | 7 Deliver | TODO | - | Push only docs/lab04-25125051 and verify the remote. |
 
-Next action — Commit the final documentation, export the six logs and LOG_INFO, commit the step 6 checkpoint, then push and verify the delivery in step 7.
+Next action — Export logs from the completed documentation revision, rebuild the ZIP, verify all sixteen rows and commit the completed step 6 checkpoint.
 
 This follow-up supersedes the earlier stop condition only for the explicitly authorized R2 reconciliation. The original delivery ZIP is retained until a verified refreshed replacement is ready. Step rows record the commit checked or the implementation commit, avoiding self-referential hashes.

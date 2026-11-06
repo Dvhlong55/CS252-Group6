@@ -1,0 +1,389 @@
+# SmartRoute M2/M8: safety, access and honest evaluation
+
+Nguyễn Thái Bảo · Group 6 · CSC10014 Computational Thinking.
+All travel-time and hazard outcomes below are **simulation**. Local latency and OSM counts are measurements of this implementation.
+
+## 1. Executive summary and problem contract
+
+Three results define this delivery:
+
+- V3 safely completes 286/300 T-base trips, versus 149/300 for V1. [Simulation counts](evidence/kpi_metrics.csv).
+- Both model-input safety sweeps have zero violations across their 500 cases. [Snapshot](evidence/safety_sweep.json), [TD](evidence/safety_sweep_td.json).
+- Measured p95 is 38.680 ms for snapshot and 136.903 ms for TD. Each uses 200 pairs. [Latency](evidence/performance_summary.csv).
+
+<!-- KPI START -->
+### KPI scorecard
+
+Travel-time values below are **simulation** (T-base). Latency is a local machine measurement.
+
+Simulation: V3 safely completes 286/300 trips; V1 completes 149/300.
+
+| KPI | Original target | Measured | Status | CSV source | Revised target / explanation |
+|---|---|---|---|---|---|
+| ETA MAPE | ≤8% | 10.680 | NOT MET | [kpi_metrics.csv row 2, mape_pct](evidence/kpi_metrics.csv) | unchanged; field validation pending |
+| Critical trips | 0% | 0.000 | NOT MEASURABLE IN SIMULATION | [kpi_metrics.csv row 2, critical_trip_pct](evidence/kpi_metrics.csv) | unchanged; field validation pending |
+| Travel-time saving | 15–25% | 8.469 | NOT MET | [kpi_metrics.csv row 2, saving_pct](evidence/kpi_metrics.csv) | unchanged; field validation pending |
+| Engine p95 | ≤200 ms | 38.680 | MET | [kpi_metrics.csv row 2, p95_ms](evidence/kpi_metrics.csv) | unchanged |
+
+Savings use paired safe trips only. Unsafe V1 trips have no invented duration.
+Only 149/300 trips enter savings; the rest measure availability, not speed improvement.
+[Per-scenario analysis](evidence/kpi_analysis.csv) counts identical routes and distance increases.
+The data support censoring and longer safety detours; they do not isolate grid density or congestion amplitude as causes.
+<!-- KPI END -->
+
+Independent adversarial truth still produces substantial ETA error. Zero encounters in the final sample does not prove real-world safety.
+An earlier cohort contained one critical V3 trip; both cohorts remain visible in Section 5.
+
+**Input/output.** `plan_route(origin, destination, depart_at, vehicle, *, cost_model="V3", algorithm="astar", overlay=None, k_alternatives=2, graph=None)`.
+Endpoints are OSM IDs or latitude/longitude degrees; departure is epoch seconds.
+Output includes keyed edges, geometry, metres, seconds, breakdown, arrival epochs, alternatives and status.
+Statuses are `OK`, `DEGRADED_DATA`, `NO_SAFE_ROUTE`, and `INVALID_INPUT`.
+[API contract](../../src/smartroute/routing/api.py) preserves the teammate bridges in [INTEGRATION](INTEGRATION.md).
+
+**Boundary.** GADM supplies the former district polygon; the projected buffer preserves local detours and excludes adjacent east-bank districts.
+[Boundary before/after](evidence/boundary_before_after.csv) records area and graph size. [Extent](evidence/graph_extent.png) exposes incomplete Thanh Đa road coverage.
+The runtime is offline. Non-goals are live ingestion, empirical traffic calibration, legal turn-by-turn navigation, city-wide coverage, and hydrodynamic prediction.
+
+## 2. Four CT pillars: decisions and iterations
+
+### Decomposition
+
+**Hard problem.** Topology, configuration, feeds and request state change at different rates.
+**Initial candidates.** A live monolith; cached topology plus mutable overlays; cached topology plus immutable request contexts.
+**Decision.** Choose immutable contexts and a separate verifier. Reject the monolith because the runtime must work offline.
+Reject shared mutable state because updates could change a search halfway through relaxation.
+**Trade-off.** Copying or compiling a context costs time. Cached I1 wins repeated static queries; custom A* avoids full reconstruction for changing contexts.
+**Iterations.** The loader history below shows memory pressure and the move to streaming.
+
+| Loader | Load s | Peak MiB |
+| --- | --- | --- |
+| whole-XML initial | 1.871 | 715.328 |
+| streamed and settled-edge pruning | 0.807 | 255.844 |
+
+Source: [loader_before_after.csv](evidence/loader_before_after.csv).
+
+
+The historical graph was larger. [Round0 loader evidence](evidence/round0/loader_before_after.csv) isolates the earlier implementation comparison.
+Do not attribute every final memory reduction to streaming.
+**Next.** Version feed snapshots explicitly and acquire the missing road coverage.
+
+### Pattern Recognition
+
+**Hard problem.** OSM attributes are heterogeneous; nominal road classes hide important access and cost differences.
+**Initial candidates.** Use drive-only topology and uniform speeds; retain motorbike alleys with class defaults and explicit quality flags.
+**Decision.** Choose the latter. Reject uniform speeds because missing tags cannot justify invented observations.
+Reject drive-only coverage when it increases endpoint snapping distances in the declared sample.
+**Trade-off.** G-B uses more memory and search time for better local access; the sample remains a corridor proxy.
+**Iterations.** Compare G-A and G-B on identical sampled points, rather than only mean ETA.
+
+| Graph | Within 50 m % | Within 100 m % | Mean snap m | Reachable % | Peak MiB | Query p95 ms |
+| --- | --- | --- | --- | --- | --- | --- |
+| G-A | 76.667 | 94.333 | 37.872 | 100 | 222.594 | 8.005 |
+| G-B | 94 | 99.333 | 23.833 | 100 | 251.875 | 32.053 |
+
+Source: [graph_coverage.csv](evidence/graph_coverage.csv).
+
+
+| Actual pattern | Design consequence | Evidence |
+|---|---|---|
+| 20178/20939 missing maxspeed | Configurable defaults; calibration remains necessary | graph_patterns.csv row 2 |
+| 10689 service and 6960 residential edges | Compare alley-aware topology | highway_distribution.csv |
+| 127 signals; 90 inside polygon, density 4.348/km² | Preserve signal nodes and charge incoming edges | graph_patterns.csv row 2 |
+| 152 parallel directed pairs | Keep `(u,v,key)` throughout search and verification | graph_patterns.csv row 2 |
+| Directed degree distribution is concentrated at small degrees | Use sparse adjacency and a heap | degree_distribution.csv |
+| 690 car-forbidden edges | Apply per-vehicle pruning | graph_patterns.csv row 2 |
+
+Sources: [counts](evidence/graph_patterns.csv), [highway distribution](evidence/highway_distribution.csv), [degrees](evidence/degree_distribution.csv).
+![Actual cached OSM patterns](evidence/graph_patterns.png)
+**Next.** Replace corridor proxies with independent building or residential-land-use origins.
+
+### Abstraction
+
+**Hard problem.** Travel time is uncertain, while clearance is a non-negotiable feasibility constraint.
+**Initial candidates.** A very large finite hazard penalty; hard infinity; detailed lane/turn states instead of junction states.
+**Decision.** Choose keyed junction edges and infinity. Reject finite penalties because sufficiently long detours make unsafe shortcuts cheaper.
+Defer lane/turn expansion because the current inputs lack complete restrictions.
+**Trade-off.** Simpler states preserve explainability but cannot certify legal turn navigation.
+**Iterations.** Simulation progresses from distance-only V1 to static-time V2 and hazard-aware V3.
+
+| Model | Safe completion fraction | MAPE % |
+| --- | --- | --- |
+| V3 | 0.953 | 10.680 |
+| V2 | 0.610 | 26.633 |
+| V1 | 0.497 | 37.706 |
+
+Source: [rank_stability.csv](evidence/rank_stability.csv).
+
+
+Simulation counterexample: [infinity versus penalty](evidence/infinity_vs_penalty.csv) records the unsafe finite choice and safe infinity choice.
+**Next.** Calibrate uncertainty before claiming field ETA or clearance reliability.
+
+Use `G=(V,E,W(t))`: edges are directed OSM keys; length is metres, speed is m/s, depth is metres, and weights are seconds.
+V1 minimizes metres while still reporting ETA in seconds.
+
+```text
+W_eff = Length/(Speed_base × CF(t)) + d_signal + ΔW_hazard
+CF_speed ∈ (0,1]; d_signal = R²/(2C) × CF_signal; C = R + G
+R=90, G=30, CF_signal=1.2 -> 40.5 seconds
+H < 0.05: W_base
+0.05 <= H <= H_safe: W_base × [1 + 2.0(H-0.05)/(H_safe-0.05)]
+H > H_safe or H > 0.50 or CLOSED: infinity
+H_safe: scooter .20, sedan .25, manual motorbike .30, SUV .50 metres
+W_base=96, H=.30, H_safe=.50 -> 202.67 seconds
+```
+
+Speed congestion and signal queue multipliers are distinct quantities.
+[Worked formula rows](evidence/reference_examples.csv) and [cost tests](../../tests/routing/test_costs.py) check the exact policy.
+
+| Dropped detail | Consequence |
+|---|---|
+| Lane and turn state | Some legal restrictions cannot be represented |
+| Signal coordination | Expected delay misses correlated arrival phases |
+| Calibrated elevation | Water estimates cannot inherit DEM certainty |
+| Within-edge water evolution | Entry-time safety is not a whole-traversal guarantee |
+| Parking and access walks | Road ETA excludes last-metre access time |
+| Unknown future feed changes | Verification cannot certify unseen events |
+
+### Algorithm Design
+
+**Hard problem.** Find reproducible safe routes while costs can change before arrival.
+**Initial candidates.** Cached NetworkX; callable Dijkstra; geometric A*; compiled snapshots; FIFO forecast envelopes.
+**Decision.** Keep A* as the public core. Dijkstra remains the oracle; cached NetworkX remains useful for static batches.
+A* expands fewer nodes in the measured workload; Dijkstra avoids reliance on geometric heuristics.
+Reject unconditional compilation because each changed context repays its setup cost.
+Reject raw non-FIFO decay because one settled label can miss a better later arrival.
+**Trade-off.** TD improves forecast completion but costs more time and keeps forbidden edges closed within a request.
+**Iterations.** Simulation workload, measured local query latency; static setup is listed separately.
+
+| Iteration | p50 ms | p95 ms | Setup ms |
+| --- | --- | --- | --- |
+| I1 NetworkX static | 2.538 | 4.800 | 58.026 |
+| I2 Dijkstra | 19.219 | 33.241 | 0 |
+| I3 A* | 15.417 | 39.243 | 0 |
+| I4 A* compiled | 11.437 | 23.670 | 84.303 |
+
+Source: [algorithm_summary.csv](evidence/algorithm_summary.csv).
+
+
+Simulation workload with a changed overlay, vehicle and departure each query; setup is included.
+
+| Method | Pairs | p50 ms | p95 ms |
+| --- | --- | --- | --- |
+| I1-dynamic | 50 | 56.176 | 103.272 |
+| I2 Dijkstra | 50 | 21.152 | 41.695 |
+| I3 A* | 50 | 14.896 | 38.564 |
+| I4 compiled per query | 50 | 82.321 | 107.420 |
+
+Source: [dynamic_i1_summary.csv](evidence/dynamic_i1_summary.csv).
+
+
+Simulation alternative search: choose bounded penalties over Yen because they yield more accepted diverse routes in this workload.
+
+| Alternative method | Mean ms | Mean diverse routes |
+| --- | --- | --- |
+| penalty | 47.579 | 1.800 |
+| Yen | 182.190 | 0.200 |
+
+Source: [alternative_summary.csv](evidence/alternative_summary.csv).
+
+
+**Next.** Add an explicit waiting-state algorithm if reopening roads during a request becomes necessary.
+
+## 3. Contracts, flowchart and sequence
+
+The diagram maps each sub-module to its source file, contract and update layer.
+
+```mermaid
+flowchart TD
+    subgraph Static["Static rebuild: M2"]
+        BND["boundary.py: polygon + provenance"] --> GB["graph_builder.py: keyed MultiDiGraph, metres, m/s"]
+        GB --> CACHE["Offline GraphML + checksum"]
+    end
+    subgraph Slow["Slow configuration"]
+        CFG["config.py + types.py: YAML, Vehicle, EdgeId, seconds"]
+    end
+    subgraph Fast["Fast versioned feeds"]
+        AD["adapters.py + stubs.py: get EdgeId, epoch -> HazardState"]
+    end
+    subgraph Request["Per request: M8"]
+        API["api.py + cli.py: endpoints, departure, vehicle"] --> VALID{"Valid input and mode?"}
+        VALID -->|No| INVALID["INVALID_INPUT"]
+        VALID -->|Yes| MODE{"V3-TD?"}
+        MODE -->|Yes| TD["temporal.py: immutable steps + FIFO envelope"]
+        MODE -->|No| COST["costs.py: frozen W_eff in seconds"]
+        TD --> SEARCH["search.py: deterministic keyed A* or Dijkstra"]
+        COST --> SEARCH
+        COST -.-> OPT["optimized.py: optional fixed-context compilation"]
+        OPT -.-> SEARCH
+        SEARCH --> FOUND{"Candidate exists?"}
+        FOUND -->|No| NONE["NO_SAFE_ROUTE"]
+        FOUND -->|Yes| VERIFY["verify.py: independent arrival-time rewalk"]
+        VERIFY --> SAFE{"Safe and consistent?"}
+        SAFE -->|No| NONE
+        SAFE -->|Yes| SNAP{"Snapshot mode?"}
+        SNAP -->|Yes| ALT["alternatives.py: bounded diversity"]
+        SNAP -->|No| RESULT
+        ALT --> RESULT["RouteResult: OK or DEGRADED_DATA, coords, seconds, metres"]
+    end
+    CACHE --> API
+    CFG --> COST
+    CFG --> TD
+    AD --> COST
+    AD --> TD
+    AD --> VERIFY
+```
+
+```mermaid
+sequenceDiagram
+    participant UI as Long / M1
+    participant Cache as graph_builder.py / M2
+    participant API as api.py / M8
+    participant Feed as adapters.py / forecast overlay
+    participant Cost as costs.py or temporal.py
+    participant Core as search.py / verify.py
+    UI->>API: origin, destination, epoch_s, Vehicle
+    API->>Cache: load checksum-validated graph once
+    API->>API: validate and snap
+    alt V3-TD
+        API->>Feed: require immutable exact step forecast
+        API->>Cost: FIFO envelope plus hourly breakpoints
+    else snapshot default
+        API->>Feed: freeze get(edge, departure) and staleness
+        API->>Cost: bind snapshot W_eff
+    end
+    loop deterministic heap relaxation
+        Core->>Cost: cost(edge, estimated arrival, vehicle)
+        Cost-->>Core: seconds, CostBreakdown or infinity
+    end
+    Core->>Feed: independent live check at edge arrivals
+    Core->>Core: reject inconsistent or unsafe candidate
+    opt verified snapshot route
+        Core->>Core: search and verify diverse alternatives
+    end
+    Core-->>API: status, keyed path, geometry, costs
+    API-->>UI: RouteResult, GeoJSON and explanation
+```
+
+[Rendered flowchart](evidence/flowchart.svg) and [sequence](evidence/sequence.svg) pass offline Mermaid parsing and rendering.
+
+## 4. Search, verification, alternatives and FIFO proof
+
+```text
+search(source, target, departure):
+  label[source] = 0; push (h(source), 0, source)
+  while heap is not empty:
+    pop smallest (f, g, node); discard stale or settled entries
+    if target: reconstruct keyed predecessor path
+    for keyed successor in sorted order:
+      w, parts = cost(edge, departure + elapsed[node], vehicle)
+      skip infinity before queue insertion
+      relax length for V1; seconds otherwise
+  reconstruct exact keyed predecessor path or NO_SAFE_ROUTE
+verify(candidate):
+  independently walk keys; recompute seconds, metres and arrival epochs
+  reject missing edges, inconsistent sums, CLOSED or excessive entry depth
+alternatives(best):
+  at most six penalty searches; keep true elapsed costs unchanged
+  verify; accept <70% overlap and ETA <=1.5× best; return at most two
+V3-TD(edge, t):
+  require immutable step forecast; include exact hourly congestion breakpoints
+  on interval i: A(t) = max(t+w_i, max over j<i of (b_(j+1)+w_j))
+  return A(t)-t; after the two-hour horizon return infinity
+```
+
+The heuristic is great-circle distance divided by maximum graph speed.
+Edge lengths dominate endpoint distances; nonnegative delays preserve `h(u) <= w(u,v,t)+h(v)`.
+The TD envelope dominates raw duration, so the same lower bound and consistency proof hold.
+Within an interval, envelope arrival is the maximum of a constant and a slope-one line.
+At each breakpoint, the previous interval's supremum is retained; arrival cannot decrease.
+An infinite interval therefore stays infinite until a fresh request.
+The guarantee covers the declared step forecast, not arbitrary continuous feeds or hidden bridge changes.
+
+Heap order and successor keys are deterministic. General multigraph complexity is `O(E log E)`, with `O(V+E)` search storage.
+Bounded parallel edges give the familiar `O((V+E) log V)` road-graph bound.
+With B forecast breakpoints, lazy envelope storage is `O(EB)` and lookup is `O(log B)`.
+TD penalty alternatives are deferred because objective penalties and arrival labels need a richer state model.
+
+## 5. Evaluation and hostile interpretation
+
+All travel-time tables in this section are **simulation**.
+[Per-trip results](evidence/scenario_trips.csv) cover three scenario families, fifty OD pairs, two vehicles and three truth regimes for each model.
+[Scenario summaries](evidence/scenario_summary.csv) separate critical trips, edge encounters, completion and safe completion.
+[Worst ten per model](evidence/worst_cases.csv) have coded causes and [category counts](evidence/error_categories.csv).
+
+Truth uses its own frozen YAML, committed before results in `5d0651d`.
+Perturbed factors are independently seeded; adversarial speeds are lognormal and depth noise has standard deviation 0.05 m.
+T-base copies historical assumptions; independence of code does not make those assumptions calibrated.
+
+| Truth | V3 safe completion | Critical trips | MAPE % | Safety-first rank |
+| --- | --- | --- | --- | --- |
+| T-base | 0.953 | 0 | 10.680 | 1 |
+| T-perturbed | 0.953 | 0 | 12.036 | 1 |
+| T-adversarial | 0.953 | 0 | 26.924 | 1 |
+
+Source: [rank_stability.csv](evidence/rank_stability.csv).
+
+
+Rank orders safe completion first, then critical trips, then MAPE. It is not a universal ranking of travel-time quality.
+[Earlier adversarial results](evidence/before_access_fix/rank_stability.csv) contain one critical V3 trip; final sampling contains none.
+Restoring car restrictions changed the eligible OD pool. These cohorts cannot establish a causal safety improvement.
+The [5 cm margin experiment](evidence/monte_carlo_summary.csv) reduces one corridor's simulated risk while increasing ETA; it is not a universal guarantee.
+
+Simulation with the same forecast on each mode; snapshot verification rejects unsafe candidates instead of returning them.
+
+| Mode | Trips | Completed | Unsafe returned | p95 ms |
+| --- | --- | --- | --- | --- |
+| V3 | 100 | 50 | 0 | 48.497 |
+| V3-TD | 100 | 100 | 0 | 118.485 |
+
+Source: [td_summary.csv](evidence/td_summary.csv).
+
+
+The completion difference supports forecast-aware routing for this constructed S2 workload.
+[Dynamic-query rows](evidence/dynamic_i1_queries.csv) establish equal costs; [alternative comparison](evidence/alternative_summary.csv) measures penalty search versus Yen.
+
+Original savings and MAPE targets remain unchanged. [Paired-trip analysis](evidence/kpi_analysis.csv) identifies censored cases, unchanged routes and distance increases.
+Only safe paired trips receive a savings percentage. Longer safety detours and omitted unsafe baseline trips limit the comparison.
+Grid density and congestion amplitude are plausible causes requiring controlled experiments; this data does not isolate them.
+
+[Fix lineage](evidence/fix_before_after.csv) records every requested numeric change, including missing baseline measurements.
+[Round0 tables](evidence/round0/scenario_summary.csv), [F2 tables](evidence/F2/scenario_summary.csv), and [pre-access tables](evidence/before_access_fix/scenario_summary.csv) remain unchanged.
+
+## 6. Verification and reproducibility
+
+[Quality metrics](evidence/quality_metrics.csv) and [coverage details](evidence/coverage.json) record the current fresh-environment run.
+The overall coverage requirement is 92%; search, costs and verifier each require 95%.
+Oracle properties retain 300 examples; TD adds another 300 lower-bound examples.
+All 60 golden records remain unchanged. Both safety sweeps retain 500 cases; both performance modes use 200 OD pairs.
+[Gate runner](../../benchmarks/routing/quality_gate.py) runs lint, format, typing, offline tests, performance, CLI, benchmarks and scope audit.
+
+Historical `main...HEAD` includes teammate commits that predate this correction run.
+The original diff remains in every gate log; the additional baseline audit shows no new out-of-scope changes.
+This historical scope discrepancy remains a delivery caveat, not permission to edit teammates' work.
+
+## 7. Limitations, impact and next action
+
+| Limitation | Impact | Concrete next action |
+|---|---|---|
+| Incomplete Thanh Đa OSM footprint | Missing origins and detours | Refresh both graph tracks after Overpass recovers |
+| GADM neighbour mask; no independent river-water extract | River-side validation is administrative | Download OSM main-channel geometry and recheck containment |
+| Corridor proxy instead of buildings/land use | Snap coverage is conditional and optimistic | Replace sample with an independent committed residential extract |
+| Different historical OD pools | Before/after is not causal | Replay a frozen endpoint/forecast cohort across graph versions |
+| Uncalibrated truth and clearance | Simulation cannot establish field safety or MAPE | Collect timestamped trips and depth measurements |
+| Sticky infinity and finite TD horizon | Receded roads may remain unavailable | Add explicit waiting states and forecast expiry handling |
+| Missing turn, lane and parking states | ETA and legality are incomplete | Import restrictions and expand states before navigation use |
+| Entry-only hazard verification | Conditions can change while traversing an edge | Introduce traversal-interval exposure checks |
+
+## 8. Reasoning and delivery
+
+| Reasoning | Concrete use |
+|---|---|
+| Deductive | Consistency and FIFO proof in Section 4 and temporal.py |
+| Inductive | Missing-speed and road-class distributions drive defaults in Section 2 |
+| Abductive | Error categories suggest speed/signal mismatch; controlled calibration is the next test |
+| Deontic | costs.py assigns infinity to forbidden water or CLOSED, regardless of detour length |
+| Probabilistic | truth.py regimes and the seeded margin experiment quantify conditional simulation outcomes |
+| Temporal | Arrival-indexed forecast, horizon and verifier checks in temporal.py and verify.py |
+
+[Slides](SLIDES_outline.md), [Vietnamese defense](DEFENSE_QA_vi.md), [integration](INTEGRATION.md), and [correction log](FIX_LOG.md) support handoff.
+AI assisted implementation and writing. **Human review pending:** Bảo must personally review the code and rehearse the defense.

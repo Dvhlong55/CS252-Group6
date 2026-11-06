@@ -1,0 +1,142 @@
+"""Exact FIFO upper envelope for declared piecewise-constant forecasts.
+
+Domain: [request departure, departure + horizon). For raw duration w_i on
+[b_i,b_{i+1}), A(t)=max(t+w_i, max_{j<i}(b_{j+1}+w_j)). A is nondecreasing,
+including jumps; A(t)-t >= w_i >= free-flow. An infinite interval remains
+infinite for this request even after recession. A fresh request can reopen it.
+This conservative model adds queue padding, not an implicit unsafe waiting move.
+Arbitrary decaying/TTL overlays and time-varying W_eff bridges are rejected.
+"""
+
+from __future__ import annotations
+
+import math
+from bisect import bisect_right
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from types import MappingProxyType
+from typing import Any
+
+from .adapters import Integrations
+from .costs import ReferenceCost
+from .types import CostBreakdown, EdgeId, HazardState, Vehicle
+
+
+@dataclass(frozen=True, init=False)
+class ForecastOverlay:
+    """Immutable exact step forecasts; metres and epoch seconds, no hidden TTL."""
+
+    events: Mapping[EdgeId, tuple[tuple[float, HazardState | None], ...]]
+    times: Mapping[EdgeId, tuple[float, ...]]
+    stale: bool
+
+    def __init__(
+        self,
+        events: Mapping[EdgeId, Sequence[tuple[float, HazardState | None]]],
+        *,
+        stale: bool = False,
+    ) -> None:
+        copied = {
+            edge: tuple(sorted(values, key=lambda p: p[0]))
+            for edge, values in events.items()
+        }
+        times = {edge: tuple(t for t, _ in values) for edge, values in copied.items()}
+        if any(
+            not all(math.isfinite(t) for t in values) or len(set(values)) != len(values)
+            for values in times.values()
+        ):
+            raise ValueError("Forecast change times must be finite and unique")
+        object.__setattr__(self, "events", MappingProxyType(copied))
+        object.__setattr__(self, "times", MappingProxyType(times))
+        object.__setattr__(self, "stale", stale)
+
+    def get(self, edge: EdgeId, t: float) -> HazardState | None:
+        """Return the exact right-continuous forecast at edge entry."""
+        index = bisect_right(self.times.get(edge, ()), t) - 1
+        return None if index < 0 else self.events[edge][index][1]
+
+    def is_stale(self, now: float) -> bool:
+        """Staleness is a versioned request attribute, independent of event times."""
+        return self.stale
+
+
+class FIFOEnvelopeCost:
+    """Lazy per-edge envelope; exact breakpoints, immutable request context."""
+
+    objective_unit = "s"
+    label = "V3-TD[reference,FIFO-upper-envelope]"
+
+    def __init__(
+        self,
+        depart_at: float,
+        *,
+        overlay: ForecastOverlay | None = None,
+        horizon_s: float = 7200,
+        congestion_factor: float | None = None,
+        integrations: Integrations | None = None,
+    ) -> None:
+        if (
+            not math.isfinite(depart_at)
+            or not math.isfinite(horizon_s)
+            or horizon_s <= 0
+        ):
+            raise ValueError("Finite departure and positive forecast horizon required")
+        if integrations is not None and integrations.weff is not None:
+            raise ValueError(
+                "TD requires a declared piecewise model; arbitrary W_eff has no FIFO proof"
+            )
+        self.depart_at, self.end = depart_at, depart_at + horizon_s
+        self.overlay = overlay
+        self.raw = ReferenceCost(
+            "V3",
+            overlay=overlay,
+            congestion_factor=congestion_factor,
+            integrations=integrations,
+        )
+        self.hours = (
+            tuple(
+                float(t)
+                for t in range(
+                    (math.floor(depart_at / 3600) + 1) * 3600, math.ceil(self.end), 3600
+                )
+            )
+            if congestion_factor is None
+            else ()
+        )
+        self.cache: dict[
+            tuple[EdgeId, Vehicle],
+            tuple[list[float], list[tuple[float, CostBreakdown]], list[float]],
+        ] = {}
+
+    def __call__(
+        self, edge: EdgeId, data: Mapping[str, Any], t_arrival: float, vehicle: Vehicle
+    ) -> tuple[float, CostBreakdown]:
+        """Arrival-dependent seconds; infinity beyond the forecast horizon."""
+        if not math.isfinite(t_arrival) or t_arrival < self.depart_at:
+            raise ValueError("Arrival outside forecast departure domain")
+        if t_arrival >= self.end:
+            return math.inf, CostBreakdown(hazard_s=math.inf)
+        key = edge, vehicle
+        if key not in self.cache:
+            changes = () if self.overlay is None else self.overlay.times.get(edge, ())
+            times = sorted(
+                {
+                    self.depart_at,
+                    *self.hours,
+                    *(t for t in changes if self.depart_at < t < self.end),
+                }
+            )
+            values = [self.raw(edge, data, t, vehicle) for t in times]
+            prefix = [-math.inf]
+            for i in range(1, len(times)):
+                prefix.append(max(prefix[-1], times[i] + values[i - 1][0]))
+            self.cache[key] = times, values, prefix
+        times, values, prefix = self.cache[key]
+        i = bisect_right(times, t_arrival) - 1
+        raw, part = values[i]
+        duration = max(raw, prefix[i] - t_arrival)
+        if not math.isfinite(duration):
+            return math.inf, CostBreakdown(hazard_s=math.inf)
+        return duration, CostBreakdown(
+            part.drive_s, part.signal_s, part.hazard_s + duration - raw
+        )

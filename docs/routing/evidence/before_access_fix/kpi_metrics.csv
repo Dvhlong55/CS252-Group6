@@ -1,0 +1,2 @@
+simulation,trips,completed,safe_completion_rate,v1_safe_completion_rate,mape_pct,critical_trips,critical_edge_encounters,critical_trip_pct,saving_pct,paired_safe_n,p95_ms
+True,300,280,0.9333333333333333,0.49333333333333335,10.919005416124415,0,0,0.0,11.49918561625822,148,37.91460590005045

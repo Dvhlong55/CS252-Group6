@@ -1,0 +1,17 @@
+metric,value,source
+offline_tests_passed,117,final_buildings_gate.txt
+coverage_pct,93.42523860021208,coverage.json
+search_coverage_pct,97.05882352941177,coverage.json
+costs_coverage_pct,97.5,coverage.json
+verify_coverage_pct,95.94594594594595,coverage.json
+pairs,200,performance.json
+p50_ms,16.064312999333197,performance.json
+p95_ms,38.898283649996294,performance.json
+load_s,0.7977076250008395,performance.json
+peak_rss_mb,255.265625,performance.json
+safety_sweep_cases,500,safety_sweep.json
+safety_sweep_returned_routes,325,safety_sweep.json
+safety_sweep_violations,0,safety_sweep.json
+safety_sweep_td_cases,500,safety_sweep_td.json
+safety_sweep_td_returned_routes,348,safety_sweep_td.json
+safety_sweep_td_violations,0,safety_sweep_td.json

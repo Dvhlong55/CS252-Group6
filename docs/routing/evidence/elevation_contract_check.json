@@ -1,0 +1,16 @@
+{
+  "validator_commit": "931e8ac2fba347e288d3bce2f10dbb6e1ca16f50",
+  "validator_path": "src/flood_predictor/road_input.py",
+  "results": [
+    {
+      "file": "data/graphs/elevation/binh_thanh.road_input.json.gz",
+      "edges": 21928,
+      "result": "PASS"
+    },
+    {
+      "file": "data/graphs/elevation/binh_thanh_drive.road_input.json.gz",
+      "edges": 6979,
+      "result": "PASS"
+    }
+  ]
+}

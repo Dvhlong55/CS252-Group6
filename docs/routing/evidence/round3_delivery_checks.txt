@@ -1,0 +1,8 @@
+..........                                                               [100%]
+10 passed in 4.09s
+
+Post-gate CSV serialization check: PASS
+Three coverage CSVs normalized CRLF to LF; 7,354 parsed data rows unchanged.
+write_csv reproduces all three LF files byte-for-byte; temporary outputs only.
+Ruff check and format check on road_coverage.py: PASS.
+No acquisition, graph rebuild or benchmark rerun.

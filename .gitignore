@@ -48,6 +48,11 @@ coverage.xml
 *.cover
 *.py.cover
 *.lcov
+
+# Runtime user profiles and outbox queues
+unlisted_vehicles_queue.json
+user_vehicle_profile.json
+
 .hypothesis/
 .pytest_cache/
 cover/
@@ -229,3 +234,10 @@ __marimo__/
 *.fls
 *.fdb_latexmk
 *.synctex.gz
+
+# Downloaded hydrometeorological data (raw responses and derived exports)
+/data/flood/
+/data/geocoding/
+
+# Local Earth Engine project selection (credentials are managed by Earth Engine)
+/configs/earth_engine.local.json

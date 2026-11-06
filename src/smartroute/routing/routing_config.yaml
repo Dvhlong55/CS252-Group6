@@ -1,0 +1,24 @@
+# All values are design assumptions from the group report, not calibrated telemetry.
+vehicles:
+  SCOOTER_AUTO: {h_safe_m: 0.20, car_like: false, speed_factor: 1.0}
+  SEDAN: {h_safe_m: 0.25, car_like: true, speed_factor: 1.0}
+  MOTORBIKE_MANUAL: {h_safe_m: 0.30, car_like: false, speed_factor: 1.0}
+  SUV: {h_safe_m: 0.50, car_like: true, speed_factor: 1.0}
+# km/h; conservative urban defaults, legal maxspeed caps these where available.
+speed_kph: {motorway: 60, trunk: 50, primary: 40, secondary: 35, tertiary: 30, residential: 25, living_street: 15, service: 15, unclassified: 25, default: 20}
+# seconds; incoming signal-node cost, expected uniform arrival.
+signal: {red_s: 90, green_s: 30, congestion_multiplier: 1.2}
+signal_by_highway:
+  primary: {red_s: 90, green_s: 30}
+  secondary: {red_s: 60, green_s: 40}
+# Multiplicative speed factor (0,1], indexed by local ICT hour; snapshot per request.
+congestion_by_hour: [1, 1, 1, 1, 1, 0.9, 0.8, 0.65, 0.7, 0.85, 0.9, 0.85, 0.85, 0.9, 0.9, 0.85, 0.75, 0.6, 0.65, 0.8, 0.9, 1, 1, 1]
+# Flood depths in metres; report's policy boundaries and dimensionless multiplier.
+flood: {threshold_m: 0.05, universal_limit_m: 0.50, tier_multiplier: 2.0}
+overlay: {decay_per_min: 0.018, ttl_s: 7200, stale_after_s: 900}
+alternatives: {penalty: 1.4, max_overlap: 0.7, max_eta_ratio: 1.5, attempts: 6}
+# metres; approximate Earth radius (IUGG mean), buffer and input tolerances.
+earth_radius_m: 6371009.0
+area_buffer_m: 400
+snap_limit_m: 300
+bbox_tolerance_m: 1000

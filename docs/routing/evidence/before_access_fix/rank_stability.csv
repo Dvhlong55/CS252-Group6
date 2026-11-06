@@ -1,0 +1,10 @@
+simulation,truth_regime,model,safe_completion_rate,critical_trips,mape_pct,rank,rank_rule
+True,T-base,V3,0.9333333333333333,0,10.919005416124415,1,safe completion descending; critical trips ascending; MAPE ascending
+True,T-base,V2,0.5933333333333334,116,26.21061540787608,2,safe completion descending; critical trips ascending; MAPE ascending
+True,T-base,V1,0.49333333333333335,142,37.57538084984754,3,safe completion descending; critical trips ascending; MAPE ascending
+True,T-perturbed,V3,0.9333333333333333,0,12.126491992922427,1,safe completion descending; critical trips ascending; MAPE ascending
+True,T-perturbed,V2,0.6033333333333334,108,27.554454759699805,2,safe completion descending; critical trips ascending; MAPE ascending
+True,T-perturbed,V1,0.51,133,39.19958571257436,3,safe completion descending; critical trips ascending; MAPE ascending
+True,T-adversarial,V3,0.93,1,26.513039415385144,1,safe completion descending; critical trips ascending; MAPE ascending
+True,T-adversarial,V2,0.6,111,38.7657705628417,2,safe completion descending; critical trips ascending; MAPE ascending
+True,T-adversarial,V1,0.5033333333333333,137,42.11781909649463,3,safe completion descending; critical trips ascending; MAPE ascending

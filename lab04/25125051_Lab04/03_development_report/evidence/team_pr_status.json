@@ -1,0 +1,36 @@
+{
+  "observed_at": "2026-11-06T16:12:36+07:00",
+  "team_pr": {
+    "number": 4,
+    "title": "feat(routing): M2 Bình Thạnh OSM graph + M8 A*/Dijkstra router with dynamic edge weights",
+    "state": "OPEN",
+    "isDraft": true,
+    "headRefName": "feat/osm-routing",
+    "baseRefName": "demo",
+    "url": "https://github.com/Dvhlong55/CS252-Group6/pull/4",
+    "createdAt": "2026-11-06T09:11:19Z"
+  },
+  "personal_pr": {
+    "number": 3,
+    "title": "[DO NOT MERGE] Lab04 personal package (Nguyễn Thái Bảo)",
+    "state": "OPEN",
+    "isDraft": true,
+    "headRefName": "docs/lab04-25125051",
+    "baseRefName": "demo",
+    "url": "https://github.com/Dvhlong55/CS252-Group6/pull/3"
+  },
+  "personal_pr_notice": "Personal coursework package; the team deliverable is the feat/osm-routing PR.",
+  "feature_head": "0cc9ec8c67f91960e0fa6845048e0ec2df2dcb17",
+  "post_transfer_conventional_commits": {
+    "accepted": 40,
+    "total": 40,
+    "percent": 100.0
+  },
+  "current_branch": "docs/lab04-25125051",
+  "transferred_files": [
+    "benchmarks/routing/quality_gate.py",
+    "tests/routing/test_quality_gate_scope.py",
+    "docs/routing/FIX_LOG.md"
+  ],
+  "user_approved_three_file_transfer": true
+}

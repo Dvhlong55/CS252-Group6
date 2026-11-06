@@ -1,0 +1,21 @@
+{
+  "started_at": "2026-11-06T16:07:03+07:00",
+  "finished_at": "2026-11-06T16:10:24+07:00",
+  "branch": "feat/osm-routing",
+  "head": "0cc9ec8c67f91960e0fa6845048e0ec2df2dcb17",
+  "command": [
+    "python",
+    "benchmarks/routing/quality_gate.py",
+    "--label",
+    "team_task_alignment"
+  ],
+  "gate_exit": 0,
+  "gate_sha256": "40a9212a898289f2342400b024d42eef50b6ad30084c0cf9ad629aaf9d6ff711",
+  "authorized_source_commit": "d6865027517ed8e10030ff17643da1b7879e37bf",
+  "transfer_approved_by_user": true,
+  "changed_files": [
+    "benchmarks/routing/quality_gate.py",
+    "docs/routing/FIX_LOG.md",
+    "tests/routing/test_quality_gate_scope.py"
+  ]
+}

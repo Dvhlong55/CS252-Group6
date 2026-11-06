@@ -1,4 +1,4 @@
-# Lab04 run state - updated 2026-11-06T16:04:42+07:00 ICT
+# Lab04 run state - updated 2026-11-06T16:12:36+07:00 ICT
 
 Branch `docs/lab04-25125051`. Observed HEAD `9e0022e5f574ddb28826d5b808e4ce3ae6964fb7` before the delivery-only commit. Follow-up deadline is 22:30 ICT on 6 November 2026. Course submission closes at 23:59 ICT.
 
@@ -75,8 +75,8 @@ Started 2026-11-06T16:04:42+07:00. Complete by 21:30 ICT on 6 November 2026. The
 | Node | Status | Commit | Check result |
 |---|---|---|---|
 | T1 Evidence map | DONE | dcabf06 | Ten requirements audited. Initial totals are 7 MET, 2 PARTIAL and 1 NOT MET. Source and GitHub event evidence are retained. |
-| T2 Team PR | IN PROGRESS | 0cc9ec8 | User approved transferring only the three routing files. The exact gate/test bytes and FIX_LOG addition are committed on feat/osm-routing. The full gate is running before push and draft PR creation. |
-| T3 Report and README | TODO | - | Cite the assigned task, add compliance evidence, record team PR status and re-render the report. |
+| T2 Team PR | DONE | 0cc9ec8 | Approved three-file transfer pushed. Full gate exit 0, 140 offline tests and two performance tests pass. Draft feature PR #4 targets demo. PR #3 is an open draft titled [DO NOT MERGE] Lab04 personal package (Nguyễn Thái Bảo). Final compliance totals are 8 MET, 2 PARTIAL, 0 NOT MET. |
+| T3 Report and README | IN PROGRESS | 7d7d3de | Task citations and the short compliance table are drafted. Final PR status and report PDF rendering follow. |
 | T4 Verify and deliver | TODO | - | Run all sixteen checks, export logs, rebuild/push the archive and close this checkpoint. |
 
-Next action - Complete the feature-branch gate, push the three-file fix, open its draft PR into demo and label PR #3 as personal coursework.
+Next action - Complete the report PR status, re-render and visually review its PDF, then run T4 packaging and delivery checks.

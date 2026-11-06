@@ -25,14 +25,20 @@ def test_metric_formatting():
     assert metrics["Verifier"] == "Accepted"
 
 
-@pytest.mark.parametrize("status", [RouteStatus.NO_SAFE_ROUTE, RouteStatus.INVALID_INPUT])
+@pytest.mark.parametrize(
+    "status", [RouteStatus.NO_SAFE_ROUTE, RouteStatus.INVALID_INPUT]
+)
 def test_failure_metrics_do_not_imply_zero_eta(status):
-    metrics = format_metrics(RouteResult(status, total_time_s=math.inf), Vehicle.SCOOTER_AUTO)
+    metrics = format_metrics(
+        RouteResult(status, total_time_s=math.inf), Vehicle.SCOOTER_AUTO
+    )
     assert metrics["ETA"] == "—"
     assert metrics["Verifier"] == "No accepted route"
 
 
-@pytest.mark.parametrize("vehicle,dashed", [(Vehicle.SCOOTER_AUTO, True), (Vehicle.SUV, False)])
+@pytest.mark.parametrize(
+    "vehicle,dashed", [(Vehicle.SCOOTER_AUTO, True), (Vehicle.SUV, False)]
+)
 def test_hazard_colour_and_clearance(vehicle, dashed):
     style = hazard_style(HazardState(0.30), vehicle)
     assert style["color"] == "#d73a49"
@@ -40,7 +46,9 @@ def test_hazard_colour_and_clearance(vehicle, dashed):
 
 
 def test_closure_always_dashed():
-    assert hazard_style(HazardState(0, frozenset({"CLOSED"})), Vehicle.SUV)["dash_array"]
+    assert hazard_style(HazardState(0, frozenset({"CLOSED"})), Vehicle.SUV)[
+        "dash_array"
+    ]
 
 
 def test_status_colours():
@@ -64,5 +72,7 @@ def test_fixture_map_and_hazard_highlight(fixture_graph):
 
 
 def test_unavailable_route_has_no_route_line(fixture_graph):
-    rendered = build_map(fixture_graph, RouteResult(RouteStatus.NO_SAFE_ROUTE), Vehicle.SUV, None, 0)
+    rendered = build_map(
+        fixture_graph, RouteResult(RouteStatus.NO_SAFE_ROUTE), Vehicle.SUV, None, 0
+    )
     assert "Verified route" not in rendered.get_root().render()

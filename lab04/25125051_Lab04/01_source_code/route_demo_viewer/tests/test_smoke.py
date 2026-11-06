@@ -13,9 +13,15 @@ def test_streamlit_serves_http_within_sixty_seconds(tmp_path):
         probe.bind(("127.0.0.1", 0))
         port = probe.getsockname()[1]
     command = [
-        sys.executable, "-m", "streamlit", "run", str(viewer / "app.py"),
-        "--server.address=127.0.0.1", f"--server.port={port}",
-        "--server.headless=true", "--browser.gatherUsageStats=false",
+        sys.executable,
+        "-m",
+        "streamlit",
+        "run",
+        str(viewer / "app.py"),
+        "--server.address=127.0.0.1",
+        f"--server.port={port}",
+        "--server.headless=true",
+        "--browser.gatherUsageStats=false",
     ]
     with (tmp_path / "streamlit.txt").open("w") as log:
         process = subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT)
@@ -24,9 +30,13 @@ def test_streamlit_serves_http_within_sixty_seconds(tmp_path):
             while time.monotonic() < deadline:
                 assert process.poll() is None, (tmp_path / "streamlit.txt").read_text()
                 try:
-                    with urllib.request.urlopen(f"http://127.0.0.1:{port}/_stcore/health", timeout=2) as response:
+                    with urllib.request.urlopen(
+                        f"http://127.0.0.1:{port}/_stcore/health", timeout=2
+                    ) as response:
                         assert response.status == 200
-                    with urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=2) as response:
+                    with urllib.request.urlopen(
+                        f"http://127.0.0.1:{port}/", timeout=2
+                    ) as response:
                         assert response.status == 200
                     return
                 except (urllib.error.URLError, TimeoutError):

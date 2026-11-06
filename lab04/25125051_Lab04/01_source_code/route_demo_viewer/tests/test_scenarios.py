@@ -12,9 +12,15 @@ DEPARTURE = 1793961000.0  # 2026-11-06 17:30 ICT
 
 def request(graph, vehicle, kind, algorithm="astar", model="V3"):
     return plan_route(
-        ORIGIN, DESTINATION, DEPARTURE, vehicle,
-        graph=graph, overlay=make_overlay(kind, 0.30, DEPARTURE),
-        k_alternatives=2, algorithm=algorithm, cost_model=model,
+        ORIGIN,
+        DESTINATION,
+        DEPARTURE,
+        vehicle,
+        graph=graph,
+        overlay=make_overlay(kind, 0.30, DEPARTURE),
+        k_alternatives=2,
+        algorithm=algorithm,
+        cost_model=model,
     )
 
 
@@ -62,7 +68,13 @@ def test_offline_api_and_render(graph, monkeypatch):
     monkeypatch.setattr(socket, "getaddrinfo", blocked)
     result = request(graph, Vehicle.SCOOTER_AUTO, "flood")
     assert result.status == RouteStatus.OK
-    build_map(graph, result, Vehicle.SCOOTER_AUTO, make_overlay("flood", 0.3, DEPARTURE), DEPARTURE)
+    build_map(
+        graph,
+        result,
+        Vehicle.SCOOTER_AUTO,
+        make_overlay("flood", 0.3, DEPARTURE),
+        DEPARTURE,
+    )
 
 
 @pytest.mark.parametrize("model", ["V1", "V2"])

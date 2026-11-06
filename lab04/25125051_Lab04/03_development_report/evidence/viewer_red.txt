@@ -1,0 +1,27 @@
+
+==================================== ERRORS ====================================
+_ ERROR collecting lab04/25125051_Lab04/01_source_code/route_demo_viewer/tests/test_render.py _
+ImportError while importing test module '/Users/bao/Documents/ChatGPT/CS252/CS252-Group6/lab04/25125051_Lab04/01_source_code/route_demo_viewer/tests/test_render.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/opt/homebrew/Cellar/python@3.11/3.11.17/Frameworks/Python.framework/Versions/3.11/lib/python3.11/importlib/__init__.py:126: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+lab04/25125051_Lab04/01_source_code/route_demo_viewer/tests/test_render.py:5: in <module>
+    from render import build_map, format_metrics, hazard_style, status_color
+E   ModuleNotFoundError: No module named 'render'
+_ ERROR collecting lab04/25125051_Lab04/01_source_code/route_demo_viewer/tests/test_scenarios.py _
+ImportError while importing test module '/Users/bao/Documents/ChatGPT/CS252/CS252-Group6/lab04/25125051_Lab04/01_source_code/route_demo_viewer/tests/test_scenarios.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/opt/homebrew/Cellar/python@3.11/3.11.17/Frameworks/Python.framework/Versions/3.11/lib/python3.11/importlib/__init__.py:126: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+lab04/25125051_Lab04/01_source_code/route_demo_viewer/tests/test_scenarios.py:5: in <module>
+    from render import DEMO_EDGE, DESTINATION, ORIGIN, build_map, make_overlay
+E   ModuleNotFoundError: No module named 'render'
+=========================== short test summary info ============================
+ERROR lab04/25125051_Lab04/01_source_code/route_demo_viewer/tests/test_render.py
+ERROR lab04/25125051_Lab04/01_source_code/route_demo_viewer/tests/test_scenarios.py
+!!!!!!!!!!!!!!!!!!! Interrupted: 2 errors during collection !!!!!!!!!!!!!!!!!!!!
+2 errors in 1.24s

@@ -82,7 +82,7 @@ Started 2026-11-06T15:28:11+07:00. The copied request is `03_development_report/
 
 | Step | Status | Commit | Check result |
 |---|---|---|---|
-| 1 Confirm provenance | IN PROGRESS | d13ccce | Inspect FABDEM and append-only declaration history. |
+| 1 Confirm provenance | DONE | 08338a9, dcabf06, 8193f8d | Five FABDEM files verified. Every declaration revision after 2c06742 preserves its parent bytes as a prefix. See evidence/r2_provenance.txt. |
 | 2 Reconcile allow-list | TODO | - | Exactly six paths, regression test and FIX_LOG entry. |
 | 3 Re-run gate | TODO | - | Full gate, viewer tests and routing-source diff. |
 | 4 Refresh evidence | TODO | - | Screenshot S08, captions, acceptance documents and declaration. |
@@ -90,6 +90,6 @@ Started 2026-11-06T15:28:11+07:00. The copied request is `03_development_report/
 | 6 Verify and package | TODO | - | Six logs, PDFs, complete ZIP and all sixteen checks. |
 | 7 Deliver | TODO | - | Push only docs/lab04-25125051 and verify the remote. |
 
-Next action — Complete Step 1 provenance checks before changing the allow-list.
+Next action — Step 2, add the six exact scope exceptions, extract the pure predicate and add regression coverage.
 
 This follow-up supersedes the earlier stop condition only for the explicitly authorized R2 reconciliation. The original delivery ZIP is retained until a verified refreshed replacement is ready. Step rows record the commit checked or the implementation commit, avoiding self-referential hashes.

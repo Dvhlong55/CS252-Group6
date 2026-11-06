@@ -1,0 +1,116 @@
+$ git show --stat 08338a9 dcabf06
+commit 08338a925d47e4a102b8a94691489bbf8de714e6
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   Tue Nov 3 15:53:08 2026 +0700
+
+    feat(routing): derive edge terrain elevations from FABDEM
+
+ benchmarks/routing/acquire_elevation.py            | 127 ++++++
+ data/elevation/FABDEM_license.txt                  | 437 ++++++++++++++++++++
+ data/elevation/FABDEM_readme.txt                   | 441 +++++++++++++++++++++
+ data/elevation/binh_thanh_fabdem.meta.json         |  37 ++
+ data/elevation/binh_thanh_fabdem.tif               | Bin 0 -> 82160 bytes
+ data/graphs/elevation/README.md                    |  19 +
+ data/graphs/elevation/binh_thanh.elevation.csv.gz  | Bin 0 -> 179985 bytes
+ data/graphs/elevation/binh_thanh.graphml.gz        | Bin 0 -> 1847265 bytes
+ data/graphs/elevation/binh_thanh.meta.json         |  82 ++++
+ .../graphs/elevation/binh_thanh.road_input.json.gz | Bin 0 -> 1017845 bytes
+ .../elevation/binh_thanh_drive.elevation.csv.gz    | Bin 0 -> 61424 bytes
+ data/graphs/elevation/binh_thanh_drive.graphml.gz  | Bin 0 -> 663665 bytes
+ data/graphs/elevation/binh_thanh_drive.meta.json   |  82 ++++
+ .../elevation/binh_thanh_drive.road_input.json.gz  | Bin 0 -> 375928 bytes
+ data/graphs/elevation/summary.json                 |  64 +++
+ docs/reports/AI_Declaration.md                     |  11 +
+ docs/routing/ELEVATION.md                          | 130 ++++++
+ docs/routing/INTEGRATION.md                        |   6 +-
+ docs/routing/PROGRESS.md                           |  15 +
+ docs/routing/README.md                             |   6 +-
+ .../evidence/elevation_checks_2026-11-03.md        |  26 ++
+ .../routing/evidence/elevation_contract_check.json |  16 +
+ pyproject.toml                                     |   2 +-
+ requirements-elevation-download.txt                |   3 +
+ requirements.txt                                   |   1 +
+ src/smartroute/routing/elevation.py                | 299 ++++++++++++++
+ tests/routing/test_elevation.py                    | 237 +++++++++++
+ 27 files changed, 2038 insertions(+), 3 deletions(-)
+
+commit dcabf06dcc19a66d95650dc2504ddc45643343b6
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   Tue Nov 3 15:54:11 2026 +0700
+
+    chore: normalize vendored FABDEM text formatting
+
+ benchmarks/routing/acquire_elevation.py | 6 +++++-
+ data/elevation/FABDEM_readme.txt        | 2 +-
+ docs/routing/ELEVATION.md               | 2 ++
+ 3 files changed, 8 insertions(+), 2 deletions(-)
+
+$ git log -p 2c06742..HEAD -- docs/reports/AI_Declaration.md
+commit 8193f8d0e9c1b9723e5ccb45ef5ffcd3ce23ff23
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   Fri Nov 6 14:11:12 2026 +0700
+
+    docs(lab04): screenshots, report, logs and AI declaration
+    
+    Preserve the inherited strict-gate scope failure, blank human attestation, real captures and retrospective provenance. Git logs are exported in the delivery phase.
+    
+    Lab04: 25125051
+
+diff --git a/docs/reports/AI_Declaration.md b/docs/reports/AI_Declaration.md
+index ec40403..bdc93a6 100644
+--- a/docs/reports/AI_Declaration.md
++++ b/docs/reports/AI_Declaration.md
+@@ -70,3 +70,21 @@ licenses, limitations and reproduction instructions are in
+ [ELEVATION.md](../routing/ELEVATION.md). Automated checks do not establish
+ local vertical accuracy, a gauge-datum transformation or field safety.
+ **Human review pending** remains applicable to this extension.
++
++### Lab04 package — 2026-11-06
++
++OpenAI Codex prepared Nguyễn Thái Bảo's individual M2/M8 Lab04 package and a
++separate read-only Route Demo Viewer. The viewer's specification, plan and tasks
++were committed before implementation. Earlier M2/M8 artifacts were reconstructed
++retrospectively and labelled accordingly. The supplied request declares Claude
++(Anthropic) assistance in drafting/refining the phased prompts and this Lab04
++request. Exact historical model versions were not recorded.
++
++The agent ran the existing routing checks and viewer tests, captured actual CLI
++and browser output, rendered Mermaid diagrams and PDFs, and exported history.
++The unchanged strict gate passed its executable checks but retained an inherited
++historical-scope failure, documented in the package's BLOCKERS.md. Simulation
++labels and unmet KPI targets remain explicit. No LLM is used in route computation
++or cost evaluation. **Human review pending**. Bảo's review checklist, signature
++and date remain blank in
++`lab04/25125051_Lab04/05_ai_declaration/AI_Usage_Declaration_Lab04_25125051.md`.
+
+commit 08338a925d47e4a102b8a94691489bbf8de714e6
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   Tue Nov 3 15:53:08 2026 +0700
+
+    feat(routing): derive edge terrain elevations from FABDEM
+
+diff --git a/docs/reports/AI_Declaration.md b/docs/reports/AI_Declaration.md
+index b799c10..ec40403 100644
+--- a/docs/reports/AI_Declaration.md
++++ b/docs/reports/AI_Declaration.md
+@@ -59,3 +59,14 @@ human comprehension or peer approval.
+ its checks, and confirm that he can explain it before presenting it as reviewed
+ coursework. The agent cannot truthfully sign this attestation on his behalf.
+ The Vietnamese defense notes are preparation material, not a completed review.
++
++### FABDEM elevation extension — 3 November 2026
++
++Codex located the official Bristol FABDEM V1-2 source, acquired the N10E106
++tile, implemented and tested along-edge raster minima, and exported enriched
++graphs and the M5 RoadInput contract. The elevations are derived from the
++downloaded raster, not generated by a language model. Source checksums,
++licenses, limitations and reproduction instructions are in
++[ELEVATION.md](../routing/ELEVATION.md). Automated checks do not establish
++local vertical accuracy, a gauge-datum transformation or field safety.
++**Human review pending** remains applicable to this extension.
+
+Append-only prefix check PASS for 08338a925d47e4a102b8a94691489bbf8de714e6: 620 bytes added.
+
+Append-only prefix check PASS for 8193f8d0e9c1b9723e5ccb45ef5ffcd3ce23ff23: 1084 bytes added.
+
+PASS: all five FABDEM files were introduced by 08338a9. The readme was normalized by dcabf06. Every declaration change after 2c06742 is append-only.

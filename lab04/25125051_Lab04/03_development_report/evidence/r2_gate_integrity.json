@@ -1,0 +1,23 @@
+{
+  "baseline": "dcabf06",
+  "fix_commit": "d6865027517ed8e10030ff17643da1b7879e37bf",
+  "gate_baseline_sha256": "adfa24c3ae5289b877aca8d72e94777488eeabdde4fc921d6e3bfd3ab1c823b6",
+  "gate_reconciled_sha256": "50714e564b8617f7a8548114b8380ec712a8e27c6c04b98e2b1752a4018ce34a",
+  "exact_added_paths": [
+    "data/elevation/FABDEM_license.txt",
+    "data/elevation/FABDEM_readme.txt",
+    "data/elevation/binh_thanh_fabdem.meta.json",
+    "data/elevation/binh_thanh_fabdem.tif",
+    "docs/reports/AI_Declaration.md",
+    "requirements-elevation-download.txt"
+  ],
+  "existing_scope_prefixes_equal": true,
+  "pure_predicate_equal_except_six_exact_paths": true,
+  "all_other_gate_statements_ast_equal": true,
+  "protected_paths_equal_feat_osm_routing": [
+    "src/smartroute/routing",
+    "benchmarks/routing/truth_params.yaml",
+    "tests/routing/golden"
+  ],
+  "test_scope_regressions": "2 passed in 0.10s"
+}

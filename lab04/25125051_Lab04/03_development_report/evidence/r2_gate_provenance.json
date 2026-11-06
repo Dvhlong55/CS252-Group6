@@ -1,0 +1,28 @@
+{
+  "started_at": "2026-11-06T15:31:53+07:00",
+  "completed_at": "2026-11-06T15:35:00+07:00",
+  "feature_base": "dcabf06dcc19a66d95650dc2504ddc45643343b6",
+  "overlay_commit": "d6865027517ed8e10030ff17643da1b7879e37bf",
+  "overlay_sha256": {
+    "benchmarks/routing/quality_gate.py": "50714e564b8617f7a8548114b8380ec712a8e27c6c04b98e2b1752a4018ce34a",
+    "tests/routing/test_quality_gate_scope.py": "ca1652ecce224fc51b78bbfa541dedbd0c881297e1c150a47594920b800dfb75",
+    "docs/routing/FIX_LOG.md": "469385e626ad4c16f927abc023f8b7b3ebd1c84f86c70dd8001e46460360086e",
+    "docs/reports/AI_Declaration.md": "367d5bd4b47c70a2d84d0ca521cf52e92e7ffd10d70bebc4ff08295dfb93c92d"
+  },
+  "command": [
+    "/Users/bao/Documents/ChatGPT/CS252/CS252-Group6/.cache/lab04/venv/bin/python",
+    "benchmarks/routing/quality_gate.py",
+    "--label",
+    "lab04_final_r2"
+  ],
+  "pythonpath": "isolated checkout/src",
+  "routing_tree": "76a4b9412e5ae4652268dc268fef2d5a5c0323e8",
+  "protected_paths_match_base": [
+    "src/smartroute/routing",
+    "benchmarks/routing/truth_params.yaml",
+    "tests/routing/golden"
+  ],
+  "gate_exit": 0,
+  "gate_log_sha256": "e0361e7781f34a3403159f824c999287b2dfc402808585befaed7a8b6ce6e2ff",
+  "coverage_sha256": "58abadc9ec1b44d6803bd89e26c3b45122ace2536784291f499c8781d75d0118"
+}

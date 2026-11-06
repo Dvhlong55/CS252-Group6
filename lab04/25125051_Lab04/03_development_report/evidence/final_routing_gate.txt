@@ -3,7 +3,7 @@ All checks passed!
 EXIT=0
 
 $ ruff format --check src/smartroute/routing tests/routing benchmarks/routing
-60 files already formatted
+61 files already formatted
 EXIT=0
 
 $ mypy src/smartroute/routing
@@ -11,8 +11,8 @@ Success: no issues found in 16 source files
 EXIT=0
 
 $ pytest -m not network --cov=smartroute.routing --cov-report=term-missing --cov-report=json:docs/routing/evidence/coverage.json --cov-fail-under=92 -q
-........................................................................ [ 52%]
-..................................................................       [100%]
+........................................................................ [ 51%]
+....................................................................     [100%]
 =============================== warnings summary ===============================
 tests/routing/test_elevation.py: 18 warnings
   /Users/bao/Documents/ChatGPT/CS252/CS252-Group6/.cache/lab04/venv/lib/python3.11/site-packages/rasterio/transform.py:178: PendingDeprecationWarning: Use `@` matmul instead of `*` mul operator for matrix multiplication
@@ -35,15 +35,15 @@ tests/routing/test_road_coverage.py::test_fresh_district_road_coverage[G-A]
 tests/routing/test_road_coverage.py::test_physical_length_counts_missing_roads_and_not_reverse_edges
 tests/routing/test_road_coverage.py::test_physical_length_counts_missing_roads_and_not_reverse_edges
 tests/routing/test_road_coverage.py::test_physical_length_counts_missing_roads_and_not_reverse_edges
-  /Users/bao/Documents/ChatGPT/CS252/CS252-Group6/.cache/lab04/gate-worktree/benchmarks/routing/road_coverage.py:29: DeprecationWarning: The 'shapely.ops.transform()' function is deprecated. Use 'shapely.transform()' or 'shapely.transform_coordseq()' instead. See https://shapely.readthedocs.io/en/latest/manual.html#shapely.ops.transform for more details.
+  /Users/bao/Documents/ChatGPT/CS252/CS252-Group6/.cache/lab04/r2-gate-6d7xx34z/checkout/benchmarks/routing/road_coverage.py:29: DeprecationWarning: The 'shapely.ops.transform()' function is deprecated. Use 'shapely.transform()' or 'shapely.transform_coordseq()' instead. See https://shapely.readthedocs.io/en/latest/manual.html#shapely.ops.transform for more details.
     district = transform(PROJECT, polygon)
 
 tests/routing/test_road_coverage.py: 28910 warnings
-  /Users/bao/Documents/ChatGPT/CS252/CS252-Group6/.cache/lab04/gate-worktree/benchmarks/routing/road_coverage.py:33: DeprecationWarning: The 'shapely.ops.transform()' function is deprecated. Use 'shapely.transform()' or 'shapely.transform_coordseq()' instead. See https://shapely.readthedocs.io/en/latest/manual.html#shapely.ops.transform for more details.
+  /Users/bao/Documents/ChatGPT/CS252/CS252-Group6/.cache/lab04/r2-gate-6d7xx34z/checkout/benchmarks/routing/road_coverage.py:33: DeprecationWarning: The 'shapely.ops.transform()' function is deprecated. Use 'shapely.transform()' or 'shapely.transform_coordseq()' instead. See https://shapely.readthedocs.io/en/latest/manual.html#shapely.ops.transform for more details.
     geometry = transform(PROJECT, data["geometry"])
 
 tests/routing/test_road_coverage.py: 18414 warnings
-  /Users/bao/Documents/ChatGPT/CS252/CS252-Group6/.cache/lab04/gate-worktree/benchmarks/routing/road_coverage.py:41: DeprecationWarning: The 'shapely.ops.transform()' function is deprecated. Use 'shapely.transform()' or 'shapely.transform_coordseq()' instead. See https://shapely.readthedocs.io/en/latest/manual.html#shapely.ops.transform for more details.
+  /Users/bao/Documents/ChatGPT/CS252/CS252-Group6/.cache/lab04/r2-gate-6d7xx34z/checkout/benchmarks/routing/road_coverage.py:41: DeprecationWarning: The 'shapely.ops.transform()' function is deprecated. Use 'shapely.transform()' or 'shapely.transform_coordseq()' instead. See https://shapely.readthedocs.io/en/latest/manual.html#shapely.ops.transform for more details.
     clipped = transform(PROJECT, line).intersection(district)
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
@@ -72,17 +72,17 @@ src/smartroute/routing/verify.py             74      3    96%   52, 55, 68
 TOTAL                                      1066     75    93%
 Coverage JSON written to file docs/routing/evidence/coverage.json
 Required test coverage of 92% reached. Total coverage: 92.96%
-138 passed, 1 deselected, 47409 warnings in 64.69s (0:01:04)
+140 passed, 1 deselected, 47409 warnings in 72.16s (0:01:12)
 EXIT=0
 
 $ pytest -m perf -q
 ..                                                                       [100%]
-2 passed, 137 deselected in 24.03s
+2 passed, 139 deselected in 24.31s
 EXIT=0
 
 $ /Users/bao/Documents/ChatGPT/CS252/CS252-Group6/.cache/lab04/venv/bin/python -m smartroute.routing.cli --from 10.8016,106.7110 --to 10.7950,106.7218 --vehicle SCOOTER_AUTO --model V3
 status | model | distance_m | ETA_s | drive_s | signal_s | hazard_s | latency_ms
-OK | V3[reference,snapshot] | 2109.3 | 506.97 | 385.47 | 121.50 | 0.00 | 953.98
+OK | V3[reference,snapshot] | 2109.3 | 506.97 | 385.47 | 121.50 | 0.00 | 1002.92
 121.5 s expected waiting at 3 signalised junctions.
 Optimal for the departure snapshot; in-transit conditions may change.
 Alternative 1: ETA 600.9s, ΔETA +93.9s, Δdistance +641.9m
@@ -203,7 +203,7 @@ Route verification failed: Live arrival-time hazard forbids edge
 {'simulation': True, 'case': 'suv', 'status': 'OK', 'eta_s': 95.48381628146186, 'distance_m': 389.70873360852704, 'max_depth_m': 0.32, 'crosses_demo_edge': True, 'graph': 'committed real OSM'}
 {'simulation': True, 'case': 'snapshot_midtrip', 'status': 'NO_SAFE_ROUTE', 'eta_s': '', 'distance_m': 0.0, 'max_depth_m': 0.0, 'crosses_demo_edge': False, 'graph': 'committed real OSM'}
 {'simulation': True, 'case': 'td_midtrip', 'status': 'OK', 'eta_s': 213.8346909614569, 'distance_m': 831.0228124887929, 'max_depth_m': 0.0, 'crosses_demo_edge': False, 'graph': 'committed real OSM'}
-Complete in 75.99 seconds. See /Users/bao/Documents/ChatGPT/CS252/CS252-Group6/.cache/lab04/gate-worktree/docs/routing/evidence/BENCHMARKS.md
+Complete in 79.08 seconds. See /Users/bao/Documents/ChatGPT/CS252/CS252-Group6/.cache/lab04/r2-gate-6d7xx34z/checkout/docs/routing/evidence/BENCHMARKS.md
 EXIT=0
 
 $ git diff --stat main...HEAD -- . :!src/smartroute/routing :!tests/routing :!benchmarks/routing :!docs/routing :!data/graphs
@@ -253,5 +253,5 @@ EXIT=0
 search.py: 97.0588% (required >=95%)
 costs.py: 97.5000% (required >=95%)
 verify.py: 95.9459% (required >=95%)
-Actual run scope outside allowed paths: ['data/elevation/FABDEM_license.txt', 'data/elevation/FABDEM_readme.txt', 'data/elevation/binh_thanh_fabdem.meta.json', 'data/elevation/binh_thanh_fabdem.tif', 'docs/reports/AI_Declaration.md', 'requirements-elevation-download.txt']
-FAIL ["scope: ['data/elevation/FABDEM_license.txt', 'data/elevation/FABDEM_readme.txt', 'data/elevation/binh_thanh_fabdem.meta.json', 'data/elevation/binh_thanh_fabdem.tif', 'docs/reports/AI_Declaration.md', 'requirements-elevation-download.txt']"]; elapsed_s=174.22
+Actual run scope outside allowed paths: []
+PASS; elapsed_s=187.45

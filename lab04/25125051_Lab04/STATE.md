@@ -83,13 +83,13 @@ Started 2026-11-06T15:28:11+07:00. The copied request is `03_development_report/
 | Step | Status | Commit | Check result |
 |---|---|---|---|
 | 1 Confirm provenance | DONE | 08338a9, dcabf06, 8193f8d | Five FABDEM files verified. Every declaration revision after 2c06742 preserves its parent bytes as a prefix. See evidence/r2_provenance.txt. |
-| 2 Reconcile allow-list | DONE | this checkpoint, based on 8802493 | Six exact paths added, pure predicate extracted, two regression tests pass and FIX_LOG records provenance. |
-| 3 Re-run gate | TODO | - | Full gate, viewer tests and routing-source diff. |
+| 2 Reconcile allow-list | DONE | d686502 | Six exact paths added, pure predicate extracted, two regression tests pass and FIX_LOG records provenance. |
+| 3 Re-run gate | DONE | d686502 | Gate exit 0. 140 offline tests, 2 performance tests, 34 viewer tests pass. Routing/truth/goldens diff empty. AST comparison confirms all other gate statements preserved. |
 | 4 Refresh evidence | TODO | - | Screenshot S08, captions, acceptance documents and declaration. |
 | 5 Optional phase OFF | TODO | - | Skip original section 10 throughout this follow-up. |
 | 6 Verify and package | TODO | - | Six logs, PDFs, complete ZIP and all sixteen checks. |
 | 7 Deliver | TODO | - | Push only docs/lab04-25125051 and verify the remote. |
 
-Next action — Step 3, run the full routing gate in the existing disposable feature checkout with this committed patch, then rerun viewer tests and confirm R3.
+Next action — Step 4, regenerate S08 and refresh current acceptance documentation with the verified R2 result.
 
 This follow-up supersedes the earlier stop condition only for the explicitly authorized R2 reconciliation. The original delivery ZIP is retained until a verified refreshed replacement is ready. Step rows record the commit checked or the implementation commit, avoiding self-referential hashes.

@@ -128,9 +128,14 @@ def run_capture(url):
             page.locator('[data-testid="stCode"] pre').wait_for(
                 state="attached", timeout=10000
             )
+            page.get_by_text("Route evidence and API explanation", exact=True).click()
+            page.wait_for_function(
+                "document.querySelector('[data-testid=stCode] pre')?.textContent.trim().startsWith('{')"
+            )
             payload = json.loads(
                 page.locator('[data-testid="stCode"] pre').inner_text()
             )
+            page.get_by_text("Route evidence and API explanation", exact=True).click()
             readiness = perf_counter() - started
             assert payload["result"]["status"] == "OK"
             assert payload["warm_render_s"] < 5

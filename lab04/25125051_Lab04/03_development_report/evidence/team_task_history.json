@@ -1,0 +1,339 @@
+{
+  "observed_at": "2026-11-06T16:06:23+07:00",
+  "task_commit": "878a5c6deac16275b5e193a322a35d1037e2122d",
+  "feature_head_before_addendum": "dcabf06dcc19a66d95650dc2504ddc45643343b6",
+  "main_head": "878a5c6deac16275b5e193a322a35d1037e2122d",
+  "remote_refs_before": [
+    "878a5c6deac16275b5e193a322a35d1037e2122d\trefs/heads/demo",
+    "23be81b03869419443eb71bf07c4ec3d229db8a2\trefs/heads/docs/lab04-25125051",
+    "dcabf06dcc19a66d95650dc2504ddc45643343b6\trefs/heads/feat/osm-routing",
+    "878a5c6deac16275b5e193a322a35d1037e2122d\trefs/heads/main"
+  ],
+  "feature_history_range": "origin/main..origin/feat/osm-routing at pre-addendum dcabf06",
+  "feature_commits": [
+    {
+      "hash": "f28450ca2499ba169c1fffa1b3d452278c177193",
+      "author": "ntbaoheyhey",
+      "author_time": "2026-11-01T12:51:06+07:00",
+      "commit_time": "2026-11-01T12:51:06+07:00",
+      "subject": "chore: routing workspace and integration notes"
+    },
+    {
+      "hash": "32bce7c6bbdd65841698e71d1d81b0fa996bd0d4",
+      "author": "ntbaoheyhey",
+      "author_time": "2026-11-01T12:53:13+07:00",
+      "commit_time": "2026-11-01T12:53:13+07:00",
+      "subject": "feat: routing contracts, config and test stubs"
+    },
+    {
+      "hash": "954d0ed6e72c4af045c905a1e372575623aa4553",
+      "author": "ntbaoheyhey",
+      "author_time": "2026-11-01T12:53:26+07:00",
+      "commit_time": "2026-11-01T12:53:26+07:00",
+      "subject": "test: deterministic routing fixtures"
+    },
+    {
+      "hash": "03eed1b169ca93ce9da405c90f906bcbc02ceb3c",
+      "author": "ntbaoheyhey",
+      "author_time": "2026-11-01T12:54:43+07:00",
+      "commit_time": "2026-11-01T12:54:43+07:00",
+      "subject": "feat: time-dependent A*/Dijkstra with inf pruning"
+    },
+    {
+      "hash": "af9a13204b87b028b69f3a5e51e0530f827b13c9",
+      "author": "ntbaoheyhey",
+      "author_time": "2026-11-01T12:55:54+07:00",
+      "commit_time": "2026-11-01T12:55:54+07:00",
+      "subject": "feat: V1/V2/V3 cost models and teammate adapters"
+    },
+    {
+      "hash": "76336ade80460a1b68dbbc6863005c4c062a7a9e",
+      "author": "ntbaoheyhey",
+      "author_time": "2026-11-01T13:01:09+07:00",
+      "commit_time": "2026-11-01T13:01:09+07:00",
+      "subject": "feat: osmnx graph builder and cache for Binh Thanh"
+    },
+    {
+      "hash": "5c8784e88bed69bb7921357cfde5e9931d2a743f",
+      "author": "ntbaoheyhey",
+      "author_time": "2026-11-01T13:02:34+07:00",
+      "commit_time": "2026-11-01T13:02:34+07:00",
+      "subject": "feat: route verifier, alternatives and statuses"
+    },
+    {
+      "hash": "438cf456ffd7c672757787a3a1d4800eac47d6f5",
+      "author": "ntbaoheyhey",
+      "author_time": "2026-11-01T13:04:50+07:00",
+      "commit_time": "2026-11-01T13:04:50+07:00",
+      "subject": "feat: plan_route facade, CLI and integration docs"
+    },
+    {
+      "hash": "ac48ad1af9268d464dfc6dd8cd56d011333f4420",
+      "author": "ntbaoheyhey",
+      "author_time": "2026-11-01T13:12:20+07:00",
+      "commit_time": "2026-11-01T13:12:20+07:00",
+      "subject": "test: golden regression, perf and safety sweep"
+    },
+    {
+      "hash": "d06d7f313d44a7d585e939255a8ef5278885902a",
+      "author": "ntbaoheyhey",
+      "author_time": "2026-11-01T13:22:07+07:00",
+      "commit_time": "2026-11-01T13:22:07+07:00",
+      "subject": "perf: benchmark harness and iteration evidence"
+    },
+    {
+      "hash": "5bafa43eb7cc46117062c6eb1a3fc64dd072ef27",
+      "author": "ntbaoheyhey",
+      "author_time": "2026-11-01T13:27:44+07:00",
+      "commit_time": "2026-11-01T13:27:44+07:00",
+      "subject": "docs: routing report, defense Q&A, AI declaration"
+    },
+    {
+      "hash": "df0b29f6e89703ba439f8d866033213d7a1c49dd",
+      "author": "ntbaoheyhey",
+      "author_time": "2026-11-01T13:33:20+07:00",
+      "commit_time": "2026-11-01T13:33:20+07:00",
+      "subject": "fix: reject malformed routing data and aggregate OSM access safely"
+    },
+    {
+      "hash": "1b939f65f925c401c253b3deef0a95f05a899c84",
+      "author": "ntbaoheyhey",
+      "author_time": "2026-11-01T13:37:31+07:00",
+      "commit_time": "2026-11-01T13:37:31+07:00",
+      "subject": "test: complete closure coverage and normalize benchmark evidence"
+    },
+    {
+      "hash": "2b63fafde17058bf938e8e3d13f2fe632c5cc9eb",
+      "author": "ntbaoheyhey",
+      "author_time": "2026-11-01T13:37:32+07:00",
+      "commit_time": "2026-11-01T13:37:32+07:00",
+      "subject": "docs: rubric audit"
+    },
+    {
+      "hash": "0bc5a7855cff282bcaaacd0c2f8feabf552ebe53",
+      "author": "ntbaoheyhey",
+      "author_time": "2026-11-01T13:38:25+07:00",
+      "commit_time": "2026-11-01T13:38:25+07:00",
+      "subject": "docs: prepare routing pull request and release handoff"
+    },
+    {
+      "hash": "e95282da97461ce83064c48d33ad2e9c461ab420",
+      "author": "ntbaoheyhey",
+      "author_time": "2026-11-01T13:39:32+07:00",
+      "commit_time": "2026-11-01T13:39:32+07:00",
+      "subject": "docs: record verified push and missing demo PR fallback"
+    },
+    {
+      "hash": "505fdf743d0870e0af2ff40fbae167106262831e",
+      "author": "ntbaoheyhey",
+      "author_time": "2026-11-01T13:42:01+07:00",
+      "commit_time": "2026-11-01T13:42:01+07:00",
+      "subject": "docs: tidy pull request metadata formatting"
+    },
+    {
+      "hash": "2c06742d5ae23dae853fed4b8aafd1ca5106a3eb",
+      "author": "ntbaoheyhey",
+      "author_time": "2026-11-01T14:09:02+07:00",
+      "commit_time": "2026-11-01T14:09:02+07:00",
+      "subject": "docs: establish strict correction baseline and examiner score"
+    },
+    {
+      "hash": "245615fbc610228c257409b60d652aa49418d5bd",
+      "author": "ntbaoheyhey",
+      "author_time": "2026-11-01T22:15:28+07:00",
+      "commit_time": "2026-11-01T22:15:28+07:00",
+      "subject": "fix: validate GADM pilot boundary and clip both cached graph tracks"
+    },
+    {
+      "hash": "34e0c4017eaf051d9fd0ff3ce778ecbc443d620d",
+      "author": "ntbaoheyhey",
+      "author_time": "2026-11-01T22:18:28+07:00",
+      "commit_time": "2026-11-01T22:18:28+07:00",
+      "subject": "fix: make KPI claims traceable and distinguish trips from edge encounters"
+    },
+    {
+      "hash": "5d0651d0b2380c1db9c5d28c2287948b5b3fb902",
+      "author": "ntbaoheyhey",
+      "author_time": "2026-11-01T22:18:28+07:00",
+      "commit_time": "2026-11-01T22:18:28+07:00",
+      "subject": "test: freeze independent truth regimes before generating results"
+    },
+    {
+      "hash": "2bddae8c3383a678c09f8c37dfed0f88aa6cc8e5",
+      "author": "ntbaoheyhey",
+      "author_time": "2026-11-01T22:21:44+07:00",
+      "commit_time": "2026-11-01T22:21:44+07:00",
+      "subject": "test: evaluate three frozen independent truth regimes and report adverse safety error"
+    },
+    {
+      "hash": "4aa599b9f9718905bc106b306dbe9c2c16ce8f5a",
+      "author": "ntbaoheyhey",
+      "author_time": "2026-11-01T22:27:36+07:00",
+      "commit_time": "2026-11-01T22:27:36+07:00",
+      "subject": "test: quantify graph snapping and routing trade-offs with declared proxy sample"
+    },
+    {
+      "hash": "64e1f984b43b24b34a789caec586db9a8c29e491",
+      "author": "ntbaoheyhey",
+      "author_time": "2026-11-01T22:32:13+07:00",
+      "commit_time": "2026-11-01T22:32:13+07:00",
+      "subject": "perf: include dynamic NetworkX weight rebuilding in changing-overlay comparison"
+    },
+    {
+      "hash": "1d55b36b2a7b19ce707bfd33ea2b4edda21bd9f9",
+      "author": "ntbaoheyhey",
+      "author_time": "2026-11-01T22:41:49+07:00",
+      "commit_time": "2026-11-01T22:41:49+07:00",
+      "subject": "feat: add conservative FIFO arrival-time routing with temporal safety evidence"
+    },
+    {
+      "hash": "d26e4e364082289bdc4820d903cafdf56314e527",
+      "author": "ntbaoheyhey",
+      "author_time": "2026-11-01T22:46:13+07:00",
+      "commit_time": "2026-11-01T22:46:13+07:00",
+      "subject": "fix: preserve motorcar restrictions when rebuilding cached OSM responses"
+    },
+    {
+      "hash": "21d325430f794fe2ee515e9ca193db73847343aa",
+      "author": "ntbaoheyhey",
+      "author_time": "2026-11-01T22:49:56+07:00",
+      "commit_time": "2026-11-01T22:49:56+07:00",
+      "subject": "docs: ground graph patterns and module decomposition in measured evidence"
+    },
+    {
+      "hash": "e791ea072ca1386f779b52b3141c2413ebc4a62f",
+      "author": "ntbaoheyhey",
+      "author_time": "2026-11-01T22:59:27+07:00",
+      "commit_time": "2026-11-01T22:59:27+07:00",
+      "subject": "docs: rewrite lecturer report and slides from current measured evidence"
+    },
+    {
+      "hash": "ce2acedf1ee6995e3e2f496c3f53765377be26f7",
+      "author": "ntbaoheyhey",
+      "author_time": "2026-11-01T23:03:14+07:00",
+      "commit_time": "2026-11-01T23:03:14+07:00",
+      "subject": "docs: compact routing PR body and clarify measured algorithm trade-offs"
+    },
+    {
+      "hash": "ed8d6d655cb936b0411ddd7d2aace9a2db7bab99",
+      "author": "ntbaoheyhey",
+      "author_time": "2026-11-01T23:29:32+07:00",
+      "commit_time": "2026-11-01T23:29:32+07:00",
+      "subject": "docs: prepare Vietnamese defense and reproducible offline routing demos"
+    },
+    {
+      "hash": "d3206869f8f661203bcaf10900a0483bdac519ef",
+      "author": "ntbaoheyhey",
+      "author_time": "2026-11-01T23:34:15+07:00",
+      "commit_time": "2026-11-01T23:34:15+07:00",
+      "subject": "docs: record strict round-one grade and remaining evaluation defects"
+    },
+    {
+      "hash": "5b8daf57af385c7a3d8b2d599721b1a98d501c91",
+      "author": "ntbaoheyhey",
+      "author_time": "2026-11-02T00:27:24+07:00",
+      "commit_time": "2026-11-02T00:27:24+07:00",
+      "subject": "test: freeze independent building origins before access evaluation"
+    },
+    {
+      "hash": "304e71ab8db5c355c8c999763c7f943198f52fc8",
+      "author": "ntbaoheyhey",
+      "author_time": "2026-11-02T00:40:17+07:00",
+      "commit_time": "2026-11-02T00:40:17+07:00",
+      "subject": "test: explain KPI shortfalls and validate independent graph-access evidence"
+    },
+    {
+      "hash": "a274328a7c4a092d84f0197c2ee3e4aae8e597fc",
+      "author": "ntbaoheyhey",
+      "author_time": "2026-11-02T01:16:01+07:00",
+      "commit_time": "2026-11-02T01:16:01+07:00",
+      "subject": "docs: record final strict routing grade and remaining gaps"
+    },
+    {
+      "hash": "31035f1c632f27cb502a8cd509ee6a29fde915df",
+      "author": "ntbaoheyhey",
+      "author_time": "2026-11-02T01:33:18+07:00",
+      "commit_time": "2026-11-02T01:33:18+07:00",
+      "subject": "docs: record verified routing push and missing demo fallback"
+    },
+    {
+      "hash": "f09036e81303471d9f80eb0c4b0d9dd9652dc8e0",
+      "author": "ntbaoheyhey",
+      "author_time": "2026-11-02T14:45:42+07:00",
+      "commit_time": "2026-11-02T14:45:42+07:00",
+      "subject": "fix(routing): refresh Thanh Da roads with retained OSM evidence"
+    },
+    {
+      "hash": "3f9ea12440db89f246ca28ea07499f45e49a84d4",
+      "author": "ntbaoheyhey",
+      "author_time": "2026-11-02T14:50:19+07:00",
+      "commit_time": "2026-11-02T14:50:19+07:00",
+      "subject": "docs(routing): record round3 delivery and missing demo fallback"
+    },
+    {
+      "hash": "08338a925d47e4a102b8a94691489bbf8de714e6",
+      "author": "ntbaoheyhey",
+      "author_time": "2026-11-03T15:53:08+07:00",
+      "commit_time": "2026-11-03T15:53:08+07:00",
+      "subject": "feat(routing): derive edge terrain elevations from FABDEM"
+    },
+    {
+      "hash": "dcabf06dcc19a66d95650dc2504ddc45643343b6",
+      "author": "ntbaoheyhey",
+      "author_time": "2026-11-03T15:54:11+07:00",
+      "commit_time": "2026-11-03T15:54:11+07:00",
+      "subject": "chore: normalize vendored FABDEM text formatting"
+    }
+  ],
+  "conventional_commits": {
+    "accepted": 39,
+    "total": 39,
+    "percent": 100.0
+  },
+  "main_history_after_2026_10_21": [
+    "878a5c6deac16275b5e193a322a35d1037e2122d\tDvhlong55\t2026-11-03T09:13:58+07:00\t2026-11-03T09:13:58+07:00\tdocs: add sprint task assignment for code and demo week"
+  ],
+  "feature_push_events": [
+    {
+      "id": "26060329393",
+      "created_at": "2026-11-02T07:50:21Z",
+      "actor": "ntbaoheyhey",
+      "ref": "refs/heads/feat/osm-routing",
+      "before": "f09036e81303471d9f80eb0c4b0d9dd9652dc8e0",
+      "head": "3f9ea12440db89f246ca28ea07499f45e49a84d4"
+    },
+    {
+      "id": "26060030259",
+      "created_at": "2026-11-02T07:46:48Z",
+      "actor": "ntbaoheyhey",
+      "ref": "refs/heads/feat/osm-routing",
+      "before": "31035f1c632f27cb502a8cd509ee6a29fde915df",
+      "head": "f09036e81303471d9f80eb0c4b0d9dd9652dc8e0"
+    },
+    {
+      "id": "26036975919",
+      "created_at": "2026-11-03T08:53:13Z",
+      "actor": "ntbaoheyhey",
+      "ref": "refs/heads/feat/osm-routing",
+      "before": "3f9ea12440db89f246ca28ea07499f45e49a84d4",
+      "head": "08338a925d47e4a102b8a94691489bbf8de714e6"
+    },
+    {
+      "id": "26031877568",
+      "created_at": "2026-11-01T18:33:31Z",
+      "actor": "ntbaoheyhey",
+      "ref": "refs/heads/feat/osm-routing",
+      "before": "a274328a7c4a092d84f0197c2ee3e4aae8e597fc",
+      "head": "31035f1c632f27cb502a8cd509ee6a29fde915df"
+    },
+    {
+      "id": "26015783853",
+      "created_at": "2026-11-01T18:16:39Z",
+      "actor": "ntbaoheyhey",
+      "ref": "refs/heads/feat/osm-routing",
+      "before": "505fdf743d0870e0af2ff40fbae167106262831e",
+      "head": "a274328a7c4a092d84f0197c2ee3e4aae8e597fc"
+    }
+  ],
+  "feature_prs_before": []
+}

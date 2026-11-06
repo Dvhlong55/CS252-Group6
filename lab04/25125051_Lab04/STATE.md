@@ -74,9 +74,9 @@ Started 2026-11-06T16:04:42+07:00. Complete by 21:30 ICT on 6 November 2026. The
 
 | Node | Status | Commit | Check result |
 |---|---|---|---|
-| T1 Evidence map | IN PROGRESS | 23be81b | Inspect assigned task, implementation, evidence and feature/main history. |
-| T2 Team PR | BLOCKED | d686502 | No feature PR exists. The gate fix also edits Lab04 STATE.md, so the requested three-file-only cherry-pick condition fails. Requested approval to transfer the exact three authorized file patches. PR #3 remains a draft. |
+| T1 Evidence map | DONE | dcabf06 | Ten requirements audited. Initial totals are 7 MET, 2 PARTIAL and 1 NOT MET. Source and GitHub event evidence are retained. |
+| T2 Team PR | IN PROGRESS | 0cc9ec8 | User approved transferring only the three routing files. The exact gate/test bytes and FIX_LOG addition are committed on feat/osm-routing. The full gate is running before push and draft PR creation. |
 | T3 Report and README | TODO | - | Cite the assigned task, add compliance evidence, record team PR status and re-render the report. |
 | T4 Verify and deliver | TODO | - | Run all sixteen checks, export logs, rebuild/push the archive and close this checkpoint. |
 
-Next action - Complete T1 while awaiting the T2 three-file transfer decision.
+Next action - Complete the feature-branch gate, push the three-file fix, open its draft PR into demo and label PR #3 as personal coursework.

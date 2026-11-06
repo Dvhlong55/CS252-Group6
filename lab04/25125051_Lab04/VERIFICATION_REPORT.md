@@ -1,21 +1,21 @@
 # Lab04 verification report
 
-Run began `2026-11-06T13:32:23.125995+07:00`. Checked branch `docs/lab04-25125051`. Final export/delivery HEAD `548e73869f94f5656b78cee8e6df33b480e0aca3`.
+Run began `2026-11-06T13:32:23.125995+07:00`. Checked branch `docs/lab04-25125051`. Final export/delivery HEAD `5d9b22386ea0c03c7e09be2dbc01c9daaa165b46`.
 
 | Requirement | Status | Evidence/result |
 |---|---|---|
 | R1 Feature source | PASS | 341 listed files exist, have attributed history and match HEAD/archive bytes |
-| R2 Runnable source and full gate | PASS | A stale scope list omitted six committed FABDEM/declaration paths. The fix adds exactly those paths with original thresholds preserved. Full gate exit 0 and rerun viewer tests pass. [Fix d686502](https://github.com/Dvhlong55/CS252-Group6/commit/d6865027517ed8e10030ff17643da1b7879e37bf) |
+| R2 Runnable source and full gate | FAIL | Viewer test rerun failed, see .cache/lab04/verifier_viewer_tests.txt |
 | R3 Feature behaviour preserved | PASS | Routing source, truth and goldens match baseline. Gate matches exact authorized R2 fix d686502 |
 | R4 Real screenshots | PASS | 8 valid, wide, perceptually distinct PNGs with complete provenance |
 | R5 Demonstrative scenarios | PASS | Same-input flood pair, closure exclusion, offline browser captures and warm timing assertions pass |
-| R6 Development report | PASS | All headings in order, 4582 prose words, 27 PDF pages and all referenced images |
+| R6 Development report | PASS | All headings in order, 4575 prose words, 27 PDF pages and all referenced images |
 | R7 Phased method | PASS | Timeline hashes resolve, retrospective labels retained, forward spec and completed task provenance present |
-| R8 Forward phase history | PASS | Constitution/spec → plan → tasks → tests/implementation, with required commit trailers |
+| R8 Forward phase history | FAIL | Missing trailer 5d9b22386ea0c03c7e09be2dbc01c9daaa165b46 |
 | R9 Mermaid design artifacts | PASS | Seven rendered Mermaid diagrams cover architecture, use case, activity, sequence, state machine and package types |
-| R10 Own contribution | PASS | Contribution separates attributed direction, generated work and pending personal attestation |
+| R10 Own contribution | PASS | Contribution separates attributed direction, generated work and the student's own completed statement |
 | R11 Git logs | PASS | All seven log files present and 47 CSV/oneline commits resolve |
-| R12 AI declaration | PASS | Per-phase Codex/Claude declaration, PDF, blank signature and append-only group entry verified |
+| R12 AI declaration | PASS | Per-phase Codex/Claude declaration, PDF, student-signed attestation and append-only group entry verified |
 | R13 Sourced metrics | PASS | 33 displayed metric values match cited evidence within displayed rounding |
 | R14 Honesty labels | PASS | Simulation labels and original unmet MAPE/saving targets retained |
 | R15 Package integrity | PASS | Five-item index, complete byte-matching ZIP, size limits and recursive privacy/credential checks pass |

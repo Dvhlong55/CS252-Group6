@@ -95,4 +95,38 @@ Started 2026-11-06T20:53+07:00 (Claude Code, at the student's request via the co
 | A3 Render | DONE | Both PDFs re-rendered by the unchanged `render_documents.py` (report 27 pages, 15/15 images; declaration 3 pages). The agent sandbox blocks Chromium's multi-process launch, so the run used a wrapper that launches Chromium `--single-process` and calls the same CDP `Page.printToPDF` command with A4, margins, header/footer unchanged, returning base64. |
 | A4 Verify, commit, logs, ZIP, push | see commit history | The viewer smoke test needs a local TCP port, which the agent sandbox forbids, so R2 must be re-confirmed in a normal terminal (see newest section). |
 
-Next action — see the newest follow-up section.
+Next action — see the newest follow-up section (Policies format).
+
+## Follow-up run: Policies format
+
+Started 2026-11-06T21:01+07:00 (Claude Code). Request copied to `03_development_report/prompts/CODEX_PROMPT_lab04_policy-format.md`. WEEK = W05 (default; `.lab04_inputs/WEEK.txt` absent): Friday 6 Nov 2026 is the W05 deadline under the policy's Friday-23:59 weekly numbering. EXERCISES = 1, so the archive is `dist/25125051_W05_01.zip`.
+
+| Node | Status | Check result |
+|---|---|---|
+| P1 Build script | DONE | `build_submission.py` (stdlib only) exports `dist/25125051_W05/{README.md, Git Commit Log.md, Exercise01/}` without moving anything in the repo; excludes `__pycache__`, `*.pyc`, `.pytest_cache`, `.cache`, `.venv`, `venv`, `node_modules`, `.DS_Store`, `dist`. |
+| P2 README | DONE | Generated with the six sections in order; the signed AI declaration is embedded byte-for-byte between `DECLARATION_START/END` markers; environment captured live (`sw_vers`, `uname -a`, venv Python, filtered `pip freeze`, Node). |
+| P3 Git Commit Log | DONE | Exact command `git log --graph --all --stat --since="2026-10-31 00:00:00" --until="2026-11-06 23:59:59"` in the group repo, regenerated on every build (last step before zipping). |
+| P4 Screenshots | DONE | `S00_run_viewer_command.png` added (live `sw_vers`/`uname -a`/`python --version` + the Streamlit start command with the startup log recorded 13:57 ICT in `.cache/lab04/viewer_server.txt`; the agent sandbox forbids opening a local port, so the server was not restarted). Captioned in SCREENSHOTS.md, recorded in screenshots.json, embedded in report §8; report PDF re-rendered (28 pages, 16/16 images). `.lab04_inputs/manual_screenshots/` absent, so the manual-screenshot part was skipped. |
+| P5 Personal repo | MANUAL | `ntbaoheyhey/CS252-Personal` found at `../CS252-Personal` (not writable from the agent sandbox) and cloned; anonymous API returns 404, so the repo is private. The agent's push was blocked by its safety policy, so nothing was pushed. See "Personal repo manual commands" below. |
+| P6 Size | DONE | Exported `source_snapshot.zip` slimmed by removing 112 historical evidence copies/figures (listed with SHA-256 in the exported FEATURE_SCOPE.md); repo archive unchanged. Zip under 19.5 MB, single file, no split needed. |
+| P7 Verifier | DONE | `verify_submission.py` gains P-a..P-i; R1–R16 unchanged. |
+| P8 Deliver | DONE | Committed and pushed on `docs/lab04-25125051`. |
+
+### Personal repo manual commands
+
+Run in your own Terminal (the folder `dist/25125051_W05/` is already built):
+
+```bash
+cd ~/Documents/ChatGPT/CS252/CS252-Personal
+git pull origin main
+rm -rf 25125051_W05 && cp -R ../CS252-Group6/dist/25125051_W05 . && find 25125051_W05 -name .DS_Store -delete
+git add 25125051_W05
+git commit -m "feat(W05): add Lab04 spec-to-code submission (SmartRoute M2/M8 + route demo viewer)"
+git push origin main
+cd ../CS252-Group6
+python3 lab04/25125051_Lab04/build_submission.py --personal-repo ../CS252-Personal
+```
+
+The last command regenerates `Git Commit Log.md` with the personal-repo section and rebuilds `dist/25125051_W05_01.zip`. Optionally record the result here as ``Personal repo commit `<40-hex>` at `<ISO time>` `` so P-i verifies it against the remote.
+
+Next action — Bảo: (1) run `.cache/lab04/venv/bin/python lab04/25125051_Lab04/verify_submission.py` in a normal Terminal (the viewer smoke test needs a local port), (2) run the personal repo commands above, (3) confirm the week number on Moodle, (4) upload `dist/25125051_W05_01.zip` before 23:59 ICT.

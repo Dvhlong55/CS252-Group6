@@ -1,5 +1,15 @@
 [
   {
+    "file": "S00_run_viewer_command.png",
+    "scenario": "Environment and Streamlit viewer start command",
+    "command": "sw_vers ; uname -a ; .cache/lab04/venv/bin/python --version ; .cache/lab04/venv/bin/python -m streamlit run lab04/25125051_Lab04/01_source_code/route_demo_viewer/app.py --server.headless=true --server.port=8504 --browser.gatherUsageStats=false",
+    "input": "macOS terminal on the student's own Mac; environment commands run live, Streamlit startup log recorded at 2026-11-06 13:57 ICT by the server used for S03-S07",
+    "output": "ProductName:\t\tmacOS\nProductVersion:\t\t27.2\nBuildVersion:\t\t26B123\n\n$ uname -a\nDarwin baoheyhey.local 27.2.0 Darwin Kernel Version 27.2.0: Wed Oct 14 23:47:21 PDT 2026; root:xnu-13432.41.4~25/RELEASE_ARM64_T6030 arm64\n\n$ .cache/lab04/venv/bin/python --version\nPython 3.11.17\n\n$ .cache/lab04/venv/bin/python -m streamlit run lab04/25125051_Lab04/01_source_code/route_demo_viewer/app.py --server.headless=true --server.port=8504 --browser.gatherUsageStats=false\n2026-11-06 13:57:30.168 Uvicorn server started on 127.0.0.1:8504\n\n  You can now view your Streamlit app in your browser.\n\n  URL: http://127.0.0.1:8504\n\n  For better performance, install the Watchdog module:\n\n  $ xcode-select --install\n  $ pip install watchdog\n\n# Streamlit startup output above was recorded on this machine at 2026-11-06 13:57 ICT\n# (.cache/lab04/viewer_server.txt) by the server that served the S03-S07 browser captures.\n# Environment lines were captured live at render time.",
+    "head": "5d9b22386ea0c03c7e09be2dbc01c9daaa165b46",
+    "timestamp": "2026-11-06T14:01:53.109800+00:00",
+    "sha256": "df8a3c674ce2a4a4722ce90940c5ff6d4f5f112c3fa29f3d039b8ce1bff77a55"
+  },
+  {
     "file": "S01_cli_scooter_flood.png",
     "scenario": "CLI scooter flood",
     "command": ".cache/lab04/venv/bin/python -m smartroute.routing.cli --from 366419346 --to 14086099584 --vehicle SCOOTER_AUTO --depart 2026-11-06T17:30:00+07:00 --model V3 --algorithm astar --flood-edge 366419346:12437015526:0 --depth 0.30",

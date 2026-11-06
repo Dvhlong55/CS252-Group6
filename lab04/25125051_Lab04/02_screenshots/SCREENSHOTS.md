@@ -2,6 +2,47 @@
 
 Browser captures use headless Chromium, 1440 × 900 CSS pixels and deviceScaleFactor 2. External browser requests are blocked. CLI images render freshly captured stdout with the actual command. Every hazard/travel-time case is simulation on committed real OSM roads.
 
+## S00_run_viewer_command.png
+
+Scenario — Environment and Streamlit viewer start command
+
+Input: macOS terminal on the student's own Mac; environment commands run live, Streamlit startup log recorded at 2026-11-06 13:57 ICT by the server used for S03-S07
+
+Output: ProductName:		macOS
+ProductVersion:		27.2
+BuildVersion:		26B123
+
+$ uname -a
+Darwin baoheyhey.local 27.2.0 Darwin Kernel Version 27.2.0: Wed Oct 14 23:47:21 PDT 2026; root:xnu-13432.41.4~25/RELEASE_ARM64_T6030 arm64
+
+$ .cache/lab04/venv/bin/python --version
+Python 3.11.17
+
+$ .cache/lab04/venv/bin/python -m streamlit run lab04/25125051_Lab04/01_source_code/route_demo_viewer/app.py --server.headless=true --server.port=8504 --browser.gatherUsageStats=false
+2026-11-06 13:57:30.168 Uvicorn server started on 127.0.0.1:8504
+
+  You can now view your Streamlit app in your browser.
+
+  URL: http://127.0.0.1:8504
+
+  For better performance, install the Watchdog module:
+
+  $ xcode-select --install
+  $ pip install watchdog
+
+# Streamlit startup output above was recorded on this machine at 2026-11-06 13:57 ICT
+# (.cache/lab04/viewer_server.txt) by the server that served the S03-S07 browser captures.
+# Environment lines were captured live at render time.
+
+Command
+```text
+sw_vers ; uname -a ; .cache/lab04/venv/bin/python --version ; .cache/lab04/venv/bin/python -m streamlit run lab04/25125051_Lab04/01_source_code/route_demo_viewer/app.py --server.headless=true --server.port=8504 --browser.gatherUsageStats=false
+```
+
+Commit `5d9b22386ea0c03c7e09be2dbc01c9daaa165b46`. Timestamp `2026-11-06T14:01:53.109800+00:00`. SHA-256 `df8a3c674ce2a4a4722ce90940c5ff6d4f5f112c3fa29f3d039b8ce1bff77a55`.
+
+Caption: terminal image of commands run on the student's own Mac (macOS 27.2, arm64). The environment lines were captured live; the Streamlit startup output is the log recorded at 2026-11-06 13:57 ICT in `.cache/lab04/viewer_server.txt` by the server that served S03–S07 (the agent sandbox used for this refresh cannot open a local port, so the server was not restarted). Rendered with the same terminal renderer as S01, S02 and S08.
+
 ## S01_cli_scooter_flood.png
 
 Scenario — CLI scooter flood

@@ -7,6 +7,7 @@ The checker preserves failing gates and never changes tests or acceptance limits
 from __future__ import annotations
 
 import csv
+import datetime as dt
 import hashlib
 import json
 import re
@@ -600,6 +601,122 @@ def branch():
     return "Required branch pushed at HEAD, local and remote main/demo refs preserved"
 
 
+# ---- Course Policies-25A01 export checks (P-a .. P-i) ----------------------
+import build_submission as policy  # noqa: E402  (stdlib-only sibling module)
+
+POLICY_WEEK = policy.week()[0]
+POLICY_DIR = ROOT / "dist" / f"{policy.STUDENT_ID}_{POLICY_WEEK}"
+POLICY_ZIP_RE = r"^\d{8}_W\d{2}_\d{2}\.zip$"
+PERSONAL_DEADLINE = "2026-11-06T23:59:00+07:00"
+
+
+def policy_uploads():
+    dist = ROOT / "dist"
+    base = f"{policy.STUDENT_ID}_{POLICY_WEEK}_{policy.EXERCISES:02}"
+    return sorted(p for p in dist.glob(base + ".*") if re.fullmatch(r"\.(zip|z\d\d)", p.suffix))
+
+
+def p_layout():
+    names = sorted(p.name for p in POLICY_DIR.iterdir())
+    require(names == ["Exercise01", "Git Commit Log.md", "README.md"], f"Export root is {names}")
+    require((POLICY_DIR / "Exercise01").is_dir(), "Exercise01 is not a folder")
+    return f"{POLICY_DIR.name}/ holds exactly README.md, Git Commit Log.md, Exercise01/"
+
+
+def p_readme():
+    text = (POLICY_DIR / "README.md").read_text()
+    headings = ["## Submission contents", "## AI Usage Declaration", "## Environment", "## Install and run", "## Repositories", "## Other information"]
+    positions = [text.find(h) for h in headings]
+    require(all(i >= 0 for i in positions) and positions == sorted(positions), "README headings missing or out of order")
+    require(text.startswith(f"# {policy.STUDENT_ID} — Nguyễn Thái Bảo — Lab04 ({POLICY_WEEK})"), "README title")
+    embedded = text.split("<!-- DECLARATION_START -->\n", 1)[1].split("<!-- DECLARATION_END -->", 1)[0]
+    require(embedded.encode() == DECLARATION.read_bytes(), "Embedded declaration differs from source")
+    return "README headings in order; embedded AI declaration byte-equal to the source file"
+
+
+def p_gitlog():
+    text = (POLICY_DIR / "Git Commit Log.md").read_text()
+    require(policy.LOG_COMMAND in text, "Exact git log command missing")
+    commits = re.findall(r"commit [0-9a-f]{40}", text)
+    require(len(commits) >= 1, "No commit in the week window")
+    return f"Exact command present, {len(commits)} commits in the week window"
+
+
+def p_report():
+    ex = POLICY_DIR / "Exercise01"
+    md = ex / "03_development_report/Lab04_Report_25125051.md"
+    pdf_path = md.with_suffix(".pdf")
+    require(md.is_file() and pdf_path.is_file(), "Report .md/.pdf missing in export")
+    expected = len(re.findall(r"!\[[^\]]*\]\(", md.read_text()))
+    with pymupdf.open(pdf_path) as pdf:
+        images = sum(len(page.get_images()) for page in pdf)
+    require(images >= expected, f"PDF embeds {images} of {expected} images")
+    return f"Report .md and .pdf present; PDF embeds {images}/{expected} referenced images"
+
+
+def p_artefacts():
+    bad = [
+        str(p.relative_to(POLICY_DIR))
+        for p in POLICY_DIR.rglob("*")
+        if policy.excluded(p.relative_to(POLICY_DIR))
+    ]
+    with zipfile.ZipFile(POLICY_DIR / "Exercise01/01_source_code/source_snapshot.zip") as nested:
+        bad += [n for n in nested.namelist() if policy.excluded(Path(n))]
+    require(not bad, "Excluded artefacts: " + ", ".join(bad[:5]))
+    return "No __pycache__/.cache/venv/node_modules/.DS_Store/*.pyc in the export or nested snapshot"
+
+
+def p_environment():
+    text = (POLICY_DIR / "README.md").read_text()
+    env = text.split("## Environment", 1)[1].split("## Install and run", 1)[0]
+    run_cmds = text.split("## Install and run", 1)[1].split("## Repositories", 1)[0]
+    require(re.search(r"Python 3\.\d+\.\d+", env) and re.search(r"ProductVersion:\s+\d+", env), "No real OS/Python version")
+    require(re.search(r"streamlit==\d", env, re.I) and re.search(r"networkx==\d", env, re.I), "No package versions")
+    require("streamlit run" in run_cmds and "pip install" in run_cmds and "pytest" in run_cmds, "Install/run commands incomplete")
+    return "Environment has real OS/Python/package versions; install, run and test commands present"
+
+
+def p_screens():
+    captions = (PACKAGE / "02_screenshots/SCREENSHOTS.md").read_text()
+    records = {r["file"]: r for r in json.loads((EVIDENCE / "screenshots.json").read_text())}
+    found = [n for n in ["S00_run_viewer_command.png", "S01_cli_scooter_flood.png", "S02_cli_suv_flood.png", "S08_tests_green.png"]
+             if (PACKAGE / "02_screenshots" / n).is_file() and f"## {n}" in captions and records.get(n, {}).get("command")]
+    require("S00_run_viewer_command.png" in found and len(found) >= 2, "Command+output screenshots missing")
+    return f"{len(found)} command+output screenshots captioned ({', '.join(f[:3] for f in found)})"
+
+
+def p_zip():
+    uploads = policy_uploads()
+    require(uploads, "Submission zip missing")
+    main_zip = [p for p in uploads if p.suffix == ".zip"]
+    require(len(main_zip) == 1 and re.fullmatch(POLICY_ZIP_RE, main_zip[0].name), "Zip name pattern")
+    require(len(uploads) <= 20, "More than 20 upload files")
+    require(all(p.stat().st_size <= policy.UPLOAD_FILE_LIMIT for p in uploads), "Upload file over 20 MB")
+    if len(uploads) == 1:
+        with zipfile.ZipFile(main_zip[0]) as archive:
+            require(archive.testzip() is None, "Corrupt zip")
+            roots = {n.split("/", 1)[0] for n in archive.namelist()}
+            require(roots == {POLICY_DIR.name}, f"Zip root is {roots}")
+            for name in archive.namelist():
+                if not name.endswith("/"):
+                    require(archive.read(name) == (ROOT / "dist" / name).read_bytes(), "Stale zip entry " + name)
+    sizes = ", ".join(f"{p.name} {p.stat().st_size / 1048576:.2f} MB" for p in uploads)
+    return f"{len(uploads)} upload file(s): {sizes}; folder at zip root matches export"
+
+
+def p_personal():
+    state = (PACKAGE / "STATE.md").read_text()
+    match = re.search(r"Personal repo commit `([0-9a-f]{40})` at `([^`]+)`", state)
+    if match:
+        commit, stamp = match[1], match[2]
+        require(dt.datetime.fromisoformat(stamp) < dt.datetime.fromisoformat(PERSONAL_DEADLINE), "Personal commit after deadline")
+        remote = subprocess.run(["git", "ls-remote", "https://github.com/ntbaoheyhey/CS252-Personal.git"], capture_output=True, text=True)
+        require(remote.returncode == 0 and commit in remote.stdout, "Personal commit not at a remote ref")
+        return f"Personal repo commit {commit[:7]} at {stamp} is on the remote"
+    require("Personal repo manual commands" in state, "No personal commit or manual commands recorded")
+    return "Personal repo unreachable; manual commands recorded in STATE.md"
+
+
 def main():
     actions = [
         ("R1", "Feature source", source),
@@ -618,6 +735,15 @@ def main():
         ("R14", "Honesty labels", honesty),
         ("R15", "Package integrity", integrity),
         ("R16", "Branch hygiene", branch),
+        ("P-a", "Policy folder layout", p_layout),
+        ("P-b", "Policy README and declaration", p_readme),
+        ("P-c", "Policy git commit log", p_gitlog),
+        ("P-d", "Policy report md+pdf", p_report),
+        ("P-e", "Policy no artefacts", p_artefacts),
+        ("P-f", "Policy environment and run", p_environment),
+        ("P-g", "Policy command screenshots", p_screens),
+        ("P-h", "Policy zip and upload limits", p_zip),
+        ("P-i", "Policy personal repository", p_personal),
     ]
     for number, title, action in actions:
         check(number, title, action)

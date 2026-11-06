@@ -36,7 +36,7 @@ WEEK = "W05"  # Fridays 23:59 deadlines; Fri 6 Nov 2026 = W05. .lab04_inputs/WEE
 EXERCISES = 1  # Lab04 has one task ("vibe code one feature") -> YY = 01
 LOG_SINCE = "2026-10-31 00:00:00"
 LOG_UNTIL = "2026-11-06 23:59:59"
-ZIP_TARGET_BYTES = int(19.5 * 1024 * 1024)
+ZIP_TARGET_BYTES = 19_500_000  # decimal bytes, conservative reading of Moodle "20 MB"
 UPLOAD_FILE_LIMIT = 20 * 1024 * 1024
 # ---------------------------------------------------------------------------
 
@@ -60,6 +60,10 @@ SNAPSHOT_SLIM = [
     "docs/routing/evidence/F2/*",
     "docs/routing/evidence/*.png",
     "docs/routing/evidence/*.svg",
+    # Raw OSM API responses (2026-11-02) used only to regenerate graphs and by the
+    # offline replay test tests/routing/test_road_coverage.py::test_fresh_district_road_coverage.
+    # The routing engine, CLI and viewer load the cached graphs, not these tiles.
+    "data/graphs/osm_20261102/*.osm.gz",
 ]
 
 
@@ -114,9 +118,12 @@ def slim_snapshot(exercise: Path, head: str):
         "## Export note: files omitted from this exported snapshot",
         "",
         f"To keep the Moodle upload under 20 MB, `build_submission.py` removed {len(removed)} historical",
-        "evidence copies and figures (not needed to build, run or test the feature) from this exported",
+        "evidence copies, figures and raw OSM API tiles (not needed to build or run the feature) from this exported",
         "`source_snapshot.zip`. The repository copy of the archive is complete, and every file below is",
         f"available in the group repo https://github.com/Dvhlong55/CS252-Group6 at commit `{head}`.",
+        "Without the raw `data/graphs/osm_20261102/*.osm.gz` tiles, the offline replay test",
+        "`tests/routing/test_road_coverage.py::test_fresh_district_road_coverage` must be run from the group repo;",
+        "every other test, the CLI and the viewer run from this snapshot.",
         "",
         "| Path | Bytes | SHA-256 |",
         "|---|---|---|",

@@ -691,7 +691,7 @@ def p_zip():
     main_zip = [p for p in uploads if p.suffix == ".zip"]
     require(len(main_zip) == 1 and re.fullmatch(POLICY_ZIP_RE, main_zip[0].name), "Zip name pattern")
     require(len(uploads) <= 20, "More than 20 upload files")
-    require(all(p.stat().st_size <= policy.UPLOAD_FILE_LIMIT for p in uploads), "Upload file over 20 MB")
+    require(all(p.stat().st_size <= policy.ZIP_TARGET_BYTES for p in uploads), "Upload file over 19,500,000 bytes")
     if len(uploads) == 1:
         with zipfile.ZipFile(main_zip[0]) as archive:
             require(archive.testzip() is None, "Corrupt zip")
@@ -700,7 +700,7 @@ def p_zip():
             for name in archive.namelist():
                 if not name.endswith("/"):
                     require(archive.read(name) == (ROOT / "dist" / name).read_bytes(), "Stale zip entry " + name)
-    sizes = ", ".join(f"{p.name} {p.stat().st_size / 1048576:.2f} MB" for p in uploads)
+    sizes = ", ".join(f"{p.name} {p.stat().st_size:,} bytes" for p in uploads)
     return f"{len(uploads)} upload file(s): {sizes}; folder at zip root matches export"
 
 

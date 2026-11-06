@@ -1,0 +1,220 @@
+commit dcaffa0ff3394d30d0daeed6d3756fbef3e5cebb
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   2026-11-06 13:36:45 +0700
+
+    docs(lab04): constitution and spec for route demo viewer
+    
+    Lab04: 25125051
+
+ .../speckit/viewer/constitution.md                 | 27 +++++++++
+ .../03_development_report/speckit/viewer/spec.md   | 68 ++++++++++++++++++++++
+ 2 files changed, 95 insertions(+)
+
+commit 3e2cd175f9825f61311aedb239e28228e0b2585c
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   2026-11-06 13:38:04 +0700
+
+    docs(lab04): implementation plan for route demo viewer
+    
+    Lab04: 25125051
+
+ .../03_development_report/speckit/viewer/plan.md   | 56 ++++++++++++++++++++++
+ 1 file changed, 56 insertions(+)
+
+commit cdb33a8c93472cddf2d3018e096059da4d2f5f13
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   2026-11-06 13:38:04 +0700
+
+    docs(lab04): task breakdown for route demo viewer
+    
+    Lab04: 25125051
+
+ .../03_development_report/speckit/viewer/tasks.md  | 34 ++++++++++++++++++++++
+ 1 file changed, 34 insertions(+)
+
+commit dc2d263d9f9882ee89a0cef2070f72219177604c
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   2026-11-06 13:39:23 +0700
+
+    test(lab04): define viewer acceptance tests before implementation
+    
+    Lab04: 25125051
+
+ .../route_demo_viewer/requirements-viewer.txt      |  5 ++
+ .../route_demo_viewer/tests/conftest.py            | 22 +++++++
+ .../route_demo_viewer/tests/test_render.py         | 68 +++++++++++++++++++
+ .../route_demo_viewer/tests/test_scenarios.py      | 77 ++++++++++++++++++++++
+ .../route_demo_viewer/tests/test_smoke.py          | 41 ++++++++++++
+ .../03_development_report/evidence/viewer_red.txt  | 27 ++++++++
+ 6 files changed, 240 insertions(+)
+
+commit 7d9944753ce25ef4a3e6126044258dbc49194fe5
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   2026-11-06 13:45:26 +0700
+
+    feat(lab04): add offline route viewer and reproducible captures
+    
+    Lab04: 25125051
+
+ .../01_source_code/route_demo_viewer/README.md     |  34 ++
+ .../01_source_code/route_demo_viewer/app.py        | 225 +++++++
+ .../route_demo_viewer/assets/LEAFLET_LICENSE.txt   |  26 +
+ .../route_demo_viewer/assets/leaflet.css           | 656 +++++++++++++++++++++
+ .../route_demo_viewer/assets/leaflet.js            |   6 +
+ .../route_demo_viewer/capture_screenshots.py       | 248 ++++++++
+ .../01_source_code/route_demo_viewer/render.py     | 204 +++++++
+ .../route_demo_viewer/tests/test_render.py         |  20 +-
+ .../route_demo_viewer/tests/test_scenarios.py      |  20 +-
+ .../route_demo_viewer/tests/test_smoke.py          |  20 +-
+ 10 files changed, 1445 insertions(+), 14 deletions(-)
+
+commit dcf4daef4cc80cd6db4ca2df1ac4ddb66b9ec00e
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   2026-11-06 13:47:11 +0700
+
+    fix(lab04): read expanded API evidence before browser capture
+    
+    Lab04: 25125051
+
+ .../01_source_code/route_demo_viewer/capture_screenshots.py          | 5 +++++
+ 1 file changed, 5 insertions(+)
+
+commit 3428b4ae23f01fa281e6810c6ff222292606d14e
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   2026-11-06 13:55:18 +0700
+
+    fix(lab04): improve map labels and screenshot framing
+    
+    Lab04: 25125051
+
+ .../01_source_code/route_demo_viewer/app.py            |  5 ++++-
+ .../route_demo_viewer/capture_screenshots.py           |  3 +++
+ .../01_source_code/route_demo_viewer/render.py         | 18 ++++++++++++------
+ 3 files changed, 19 insertions(+), 7 deletions(-)
+
+commit 11be2b01f0a60bc8bb8fca2fda513275977cc845
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   2026-11-06 14:05:00 +0700
+
+    docs(lab04): preserve resumable package state
+    
+    Lab04: 25125051
+
+ lab04/25125051_Lab04/STATE.md | 69 +++++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 69 insertions(+)
+
+commit 8193f8d0e9c1b9723e5ccb45ef5ffcd3ce23ff23
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   2026-11-06 14:11:12 +0700
+
+    docs(lab04): screenshots, report, logs and AI declaration
+    
+    Preserve the inherited strict-gate scope failure, blank human attestation, real captures and retrospective provenance. Git logs are exported in the delivery phase.
+    
+    Lab04: 25125051
+
+ docs/reports/AI_Declaration.md                     |  18 +
+ docs/routing/FIX_LOG.md                            |  11 +
+ .../25125051_Lab04/01_source_code/FEATURE_SCOPE.md | 352 ++++++++
+ .../01_source_code/feature_files.txt               | 340 ++++++++
+ .../02_screenshots/S01_cli_scooter_flood.png       | Bin 0 -> 83533 bytes
+ .../02_screenshots/S02_cli_suv_flood.png           | Bin 0 -> 59690 bytes
+ .../02_screenshots/S03_viewer_normal.png           | Bin 0 -> 336525 bytes
+ .../02_screenshots/S04_viewer_flood_scooter.png    | Bin 0 -> 395491 bytes
+ .../02_screenshots/S05_viewer_flood_suv.png        | Bin 0 -> 350086 bytes
+ .../02_screenshots/S06_viewer_closure.png          | Bin 0 -> 394859 bytes
+ .../S07_viewer_dijkstra_vs_astar.png               | Bin 0 -> 348657 bytes
+ .../02_screenshots/S08_tests_green.png             | Bin 0 -> 98348 bytes
+ lab04/25125051_Lab04/02_screenshots/SCREENSHOTS.md | 149 ++++
+ .../03_development_report/Lab04_Report_25125051.md | 261 ++++++
+ .../Lab04_Report_25125051.pdf                      | Bin 0 -> 3355677 bytes
+ .../diagrams/activity_plan_route.mmd               |  19 +
+ .../diagrams/activity_plan_route.png               | Bin 0 -> 232873 bytes
+ .../diagrams/activity_plan_route.svg               |   1 +
+ .../diagrams/c4_container.mmd                      |  18 +
+ .../diagrams/c4_container.png                      | Bin 0 -> 150701 bytes
+ .../diagrams/c4_container.svg                      |   1 +
+ .../03_development_report/diagrams/c4_context.mmd  |  21 +
+ .../03_development_report/diagrams/c4_context.png  | Bin 0 -> 188206 bytes
+ .../03_development_report/diagrams/c4_context.svg  |   1 +
+ .../03_development_report/diagrams/package.mmd     |  61 ++
+ .../03_development_report/diagrams/package.png     | Bin 0 -> 410017 bytes
+ .../03_development_report/diagrams/package.svg     |   1 +
+ .../diagrams/sequence_viewer.mmd                   |  21 +
+ .../diagrams/sequence_viewer.png                   | Bin 0 -> 184500 bytes
+ .../diagrams/sequence_viewer.svg                   |   1 +
+ .../diagrams/state_route_status.mmd                |  21 +
+ .../diagrams/state_route_status.png                | Bin 0 -> 216718 bytes
+ .../diagrams/state_route_status.svg                |   1 +
+ .../03_development_report/diagrams/use_case.mmd    |  11 +
+ .../03_development_report/diagrams/use_case.png    | Bin 0 -> 98025 bytes
+ .../03_development_report/diagrams/use_case.svg    |   1 +
+ .../evidence/baseline_coverage.json                |   1 +
+ .../evidence/baseline_gate.txt                     | 257 ++++++
+ .../evidence/build_diagrams.py                     | 186 +++++
+ .../evidence/build_package.py                      | 202 +++++
+ .../03_development_report/evidence/cli_scooter.txt |   8 +
+ .../03_development_report/evidence/cli_suv.txt     |   5 +
+ .../03_development_report/evidence/environment.txt |  88 ++
+ .../evidence/final_coverage.json                   |   1 +
+ .../evidence/final_routing_gate.txt                | 257 ++++++
+ .../evidence/module_imports.json                   | 178 ++++
+ .../evidence/pandoc_attempt.txt                    |   2 +
+ .../evidence/pdf_validation.json                   |  14 +
+ .../03_development_report/evidence/refs_before.txt |   9 +
+ .../evidence/remote_refs_before.txt                |   2 +
+ .../evidence/render_documents.py                   | 120 +++
+ .../evidence/run_metadata.json                     |  11 +
+ .../evidence/screenshots.json                      |  82 ++
+ .../evidence/spec_kit_first_attempt.txt            |  15 +
+ .../evidence/spec_kit_init.txt                     |  71 ++
+ .../evidence/submission_checks/attempt_1.md        |  24 +
+ .../evidence/viewer_closure.json                   | 897 +++++++++++++++++++++
+ .../evidence/viewer_compare.json                   | 263 ++++++
+ .../evidence/viewer_flood_scooter.json             | 897 +++++++++++++++++++++
+ .../evidence/viewer_flood_suv.json                 | 244 ++++++
+ .../evidence/viewer_normal.json                    | 244 ++++++
+ .../evidence/viewer_tests.txt                      |   2 +
+ .../prompts/BUILD_PROMPT_osm-routing.md            | 348 ++++++++
+ .../prompts/BUILD_PROMPT_osm-routing_CODEX.md      | 355 ++++++++
+ .../prompts/CODEX_PROMPT_fix-and-selfgrade.md      | 209 +++++
+ .../prompts/CODEX_PROMPT_lab04.md                  | 259 ++++++
+ .../prompts/CODEX_PROMPT_thanhda-refresh.md        |  16 +
+ .../prompts/FABDEM_reconstruction.md               |   7 +
+ .../speckit/m2m8/constitution.md                   |  17 +
+ .../03_development_report/speckit/m2m8/plan.md     |  22 +
+ .../03_development_report/speckit/m2m8/spec.md     |  42 +
+ .../03_development_report/speckit/m2m8/tasks.md    |  20 +
+ .../03_development_report/speckit/viewer/tasks.md  |  30 +-
+ .../AI_Usage_Declaration_Lab04_25125051.md         |  59 ++
+ .../AI_Usage_Declaration_Lab04_25125051.pdf        | Bin 0 -> 166784 bytes
+ lab04/25125051_Lab04/BLOCKERS.md                   |  14 +
+ lab04/25125051_Lab04/README.md                     |  53 ++
+ lab04/25125051_Lab04/STATE.md                      |  52 +-
+ lab04/25125051_Lab04/VERIFICATION_REPORT.md        |  24 +
+ lab04/25125051_Lab04/verify_submission.py          | 600 ++++++++++++++
+ 80 files changed, 7477 insertions(+), 40 deletions(-)
+
+commit dffb8680b786cde1cf40e3ff6936d8a654201083
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   2026-11-06 14:15:49 +0700
+
+    docs(lab04): package verified source and synchronize submission checklist
+    
+    Include the complete source snapshot, preserve the inherited R2 blocker, and record three verifier passes with 15 requirements passing.
+    
+    Lab04: 25125051
+
+ .../25125051_Lab04/01_source_code/FEATURE_SCOPE.md |   6 ++++
+ .../01_source_code/source_snapshot.zip             | Bin 0 -> 17079964 bytes
+ .../03_development_report/Lab04_Report_25125051.md |  12 ++++----
+ .../Lab04_Report_25125051.pdf                      | Bin 3355677 -> 3355246 bytes
+ .../evidence/build_package.py                      |   8 ++++-
+ .../evidence/source_snapshot_smoke.txt             |  21 +++++++++++++
+ .../evidence/submission_checks/attempt_2.md        |  24 +++++++++++++++
+ .../evidence/submission_checks/attempt_3.md        |  24 +++++++++++++++
+ .../AI_Usage_Declaration_Lab04_25125051.pdf        | Bin 166784 -> 166784 bytes
+ lab04/25125051_Lab04/BLOCKERS.md                   |   6 +++-
+ lab04/25125051_Lab04/STATE.md                      |  34 ++++++++++-----------
+ lab04/25125051_Lab04/VERIFICATION_REPORT.md        |  14 ++++-----
+ 12 files changed, 117 insertions(+), 32 deletions(-)

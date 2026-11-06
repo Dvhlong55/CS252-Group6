@@ -1,0 +1,46 @@
+hash,author,date,subject,files_changed,insertions,deletions
+8193f8d0e9c1b9723e5ccb45ef5ffcd3ce23ff23,ntbaoheyhey,2026-11-06T14:11:12+07:00,"docs(lab04): screenshots, report, logs and AI declaration",1,11,0
+3428b4ae23f01fa281e6810c6ff222292606d14e,ntbaoheyhey,2026-11-06T13:55:18+07:00,fix(lab04): improve map labels and screenshot framing,3,19,7
+dcf4daef4cc80cd6db4ca2df1ac4ddb66b9ec00e,ntbaoheyhey,2026-11-06T13:47:11+07:00,fix(lab04): read expanded API evidence before browser capture,1,5,0
+7d9944753ce25ef4a3e6126044258dbc49194fe5,ntbaoheyhey,2026-11-06T13:45:26+07:00,feat(lab04): add offline route viewer and reproducible captures,10,1445,14
+dc2d263d9f9882ee89a0cef2070f72219177604c,ntbaoheyhey,2026-11-06T13:39:23+07:00,test(lab04): define viewer acceptance tests before implementation,5,213,0
+dcabf06dcc19a66d95650dc2504ddc45643343b6,ntbaoheyhey,2026-11-03T15:54:11+07:00,chore: normalize vendored FABDEM text formatting,2,7,1
+08338a925d47e4a102b8a94691489bbf8de714e6,ntbaoheyhey,2026-11-03T15:53:08+07:00,feat(routing): derive edge terrain elevations from FABDEM,25,1586,3
+3f9ea12440db89f246ca28ea07499f45e49a84d4,ntbaoheyhey,2026-11-02T14:50:19+07:00,docs(routing): record round3 delivery and missing demo fallback,2,64,0
+f09036e81303471d9f80eb0c4b0d9dd9652dc8e0,ntbaoheyhey,2026-11-02T14:45:42+07:00,fix(routing): refresh Thanh Da roads with retained OSM evidence,96,13903,4708
+31035f1c632f27cb502a8cd509ee6a29fde915df,ntbaoheyhey,2026-11-02T01:33:18+07:00,docs: record verified routing push and missing demo fallback,3,48,2
+a274328a7c4a092d84f0197c2ee3e4aae8e597fc,ntbaoheyhey,2026-11-02T01:16:01+07:00,docs: record final strict routing grade and remaining gaps,6,215,1
+304e71ab8db5c355c8c999763c7f943198f52fc8,ntbaoheyhey,2026-11-02T00:40:17+07:00,test: explain KPI shortfalls and validate independent graph-access evidence,57,6554,5140
+5b8daf57af385c7a3d8b2d599721b1a98d501c91,ntbaoheyhey,2026-11-02T00:27:24+07:00,test: freeze independent building origins before access evaluation,4,187,0
+d3206869f8f661203bcaf10900a0483bdac519ef,ntbaoheyhey,2026-11-01T23:34:15+07:00,docs: record strict round-one grade and remaining evaluation defects,38,7230,0
+ed8d6d655cb936b0411ddd7d2aace9a2db7bab99,ntbaoheyhey,2026-11-01T23:29:32+07:00,docs: prepare Vietnamese defense and reproducible offline routing demos,32,2897,1812
+ce2acedf1ee6995e3e2f496c3f53765377be26f7,ntbaoheyhey,2026-11-01T23:03:14+07:00,docs: compact routing PR body and clarify measured algorithm trade-offs,29,1962,1887
+e791ea072ca1386f779b52b3141c2413ebc4a62f,ntbaoheyhey,2026-11-01T22:59:27+07:00,docs: rewrite lecturer report and slides from current measured evidence,33,2663,2026
+21d325430f794fe2ee515e9ca193db73847343aa,ntbaoheyhey,2026-11-01T22:49:56+07:00,docs: ground graph patterns and module decomposition in measured evidence,33,2183,1735
+d26e4e364082289bdc4820d903cafdf56314e527,ntbaoheyhey,2026-11-01T22:46:13+07:00,fix: preserve motorcar restrictions when rebuilding cached OSM responses,66,12091,4478
+1d55b36b2a7b19ce707bfd33ea2b4edda21bd9f9,ntbaoheyhey,2026-11-01T22:41:49+07:00,feat: add conservative FIFO arrival-time routing with temporal safety evidence,32,2558,1288
+64e1f984b43b24b34a789caec586db9a8c29e491,ntbaoheyhey,2026-11-01T22:32:13+07:00,perf: include dynamic NetworkX weight rebuilding in changing-overlay comparison,21,1547,1064
+4aa599b9f9718905bc106b306dbe9c2c16ce8f5a,ntbaoheyhey,2026-11-01T22:27:36+07:00,test: quantify graph snapping and routing trade-offs with declared proxy sample,20,2009,462
+2bddae8c3383a678c09f8c37dfed0f88aa6cc8e5,ntbaoheyhey,2026-11-01T22:21:44+07:00,test: evaluate three frozen independent truth regimes and report adverse safety error,30,6391,3291
+5d0651d0b2380c1db9c5d28c2287948b5b3fb902,ntbaoheyhey,2026-11-01T22:18:28+07:00,test: freeze independent truth regimes before generating results,1,40,0
+34e0c4017eaf051d9fd0ff3ce778ecbc443d620d,ntbaoheyhey,2026-11-01T22:18:28+07:00,fix: make KPI claims traceable and distinguish trips from edge encounters,21,1779,1413
+245615fbc610228c257409b60d652aa49418d5bd,ntbaoheyhey,2026-11-01T22:15:28+07:00,fix: validate GADM pilot boundary and clip both cached graph tracks,32,2041,1581
+2c06742d5ae23dae853fed4b8aafd1ca5106a3eb,ntbaoheyhey,2026-11-01T14:09:02+07:00,docs: establish strict correction baseline and examiner score,31,4523,458
+505fdf743d0870e0af2ff40fbae167106262831e,ntbaoheyhey,2026-11-01T13:42:01+07:00,docs: tidy pull request metadata formatting,1,6,3
+e95282da97461ce83064c48d33ad2e9c461ab420,ntbaoheyhey,2026-11-01T13:39:32+07:00,docs: record verified push and missing demo PR fallback,4,41,8
+0bc5a7855cff282bcaaacd0c2f8feabf552ebe53,ntbaoheyhey,2026-11-01T13:38:25+07:00,docs: prepare routing pull request and release handoff,2,182,2
+2b63fafde17058bf938e8e3d13f2fe632c5cc9eb,ntbaoheyhey,2026-11-01T13:37:32+07:00,docs: rubric audit,3,22,9
+1b939f65f925c401c253b3deef0a95f05a899c84,ntbaoheyhey,2026-11-01T13:37:31+07:00,test: complete closure coverage and normalize benchmark evidence,24,3576,3482
+df0b29f6e89703ba439f8d866033213d7a1c49dd,ntbaoheyhey,2026-11-01T13:33:20+07:00,fix: reject malformed routing data and aggregate OSM access safely,31,1608,1346
+5bafa43eb7cc46117062c6eb1a3fc64dd072ef27,ntbaoheyhey,2026-11-01T13:27:44+07:00,"docs: routing report, defense Q&A, AI declaration",13,992,208
+d06d7f313d44a7d585e939255a8ef5278885902a,ntbaoheyhey,2026-11-01T13:22:07+07:00,perf: benchmark harness and iteration evidence,26,4290,210
+ac48ad1af9268d464dfc6dd8cd56d011333f4420,ntbaoheyhey,2026-11-01T13:12:20+07:00,"test: golden regression, perf and safety sweep",16,1341,9
+438cf456ffd7c672757787a3a1d4800eac47d6f5,ntbaoheyhey,2026-11-01T13:04:50+07:00,"feat: plan_route facade, CLI and integration docs",6,525,2
+5c8784e88bed69bb7921357cfde5e9931d2a743f,ntbaoheyhey,2026-11-01T13:02:34+07:00,"feat: route verifier, alternatives and statuses",7,384,2
+76336ade80460a1b68dbbc6863005c4c062a7a9e,ntbaoheyhey,2026-11-01T13:01:09+07:00,feat: osmnx graph builder and cache for Binh Thanh,13,10583,2
+af9a13204b87b028b69f3a5e51e0530f827b13c9,ntbaoheyhey,2026-11-01T12:55:54+07:00,feat: V1/V2/V3 cost models and teammate adapters,5,351,2
+03eed1b169ca93ce9da405c90f906bcbc02ceb3c,ntbaoheyhey,2026-11-01T12:54:43+07:00,feat: time-dependent A*/Dijkstra with inf pruning,4,373,2
+954d0ed6e72c4af045c905a1e372575623aa4553,ntbaoheyhey,2026-11-01T12:53:26+07:00,test: deterministic routing fixtures,3,145,2
+32bce7c6bbdd65841698e71d1d81b0fa996bd0d4,ntbaoheyhey,2026-11-01T12:53:13+07:00,"feat: routing contracts, config and test stubs",10,406,2
+f28450ca2499ba169c1fffa1b3d452278c177193,ntbaoheyhey,2026-11-01T12:51:06+07:00,chore: routing workspace and integration notes,3,66,0
+23826b5e53dc7d6aea82d890588e3b9100e9961a,Dvhlong55,2026-10-15T23:50:31+07:00,feat: initialize project structure and folders according to course layout,1,0,0

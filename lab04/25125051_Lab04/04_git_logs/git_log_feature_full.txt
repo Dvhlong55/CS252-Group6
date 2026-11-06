@@ -1,0 +1,1203 @@
+commit 8193f8d0e9c1b9723e5ccb45ef5ffcd3ce23ff23
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   2026-11-06 14:11:12 +0700
+
+    docs(lab04): screenshots, report, logs and AI declaration
+    
+    Preserve the inherited strict-gate scope failure, blank human attestation, real captures and retrospective provenance. Git logs are exported in the delivery phase.
+    
+    Lab04: 25125051
+
+ docs/routing/FIX_LOG.md | 11 +++++++++++
+ 1 file changed, 11 insertions(+)
+
+commit 3428b4ae23f01fa281e6810c6ff222292606d14e
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   2026-11-06 13:55:18 +0700
+
+    fix(lab04): improve map labels and screenshot framing
+    
+    Lab04: 25125051
+
+ .../01_source_code/route_demo_viewer/app.py            |  5 ++++-
+ .../route_demo_viewer/capture_screenshots.py           |  3 +++
+ .../01_source_code/route_demo_viewer/render.py         | 18 ++++++++++++------
+ 3 files changed, 19 insertions(+), 7 deletions(-)
+
+commit dcf4daef4cc80cd6db4ca2df1ac4ddb66b9ec00e
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   2026-11-06 13:47:11 +0700
+
+    fix(lab04): read expanded API evidence before browser capture
+    
+    Lab04: 25125051
+
+ .../01_source_code/route_demo_viewer/capture_screenshots.py          | 5 +++++
+ 1 file changed, 5 insertions(+)
+
+commit 7d9944753ce25ef4a3e6126044258dbc49194fe5
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   2026-11-06 13:45:26 +0700
+
+    feat(lab04): add offline route viewer and reproducible captures
+    
+    Lab04: 25125051
+
+ .../01_source_code/route_demo_viewer/README.md     |  34 ++
+ .../01_source_code/route_demo_viewer/app.py        | 225 +++++++
+ .../route_demo_viewer/assets/LEAFLET_LICENSE.txt   |  26 +
+ .../route_demo_viewer/assets/leaflet.css           | 656 +++++++++++++++++++++
+ .../route_demo_viewer/assets/leaflet.js            |   6 +
+ .../route_demo_viewer/capture_screenshots.py       | 248 ++++++++
+ .../01_source_code/route_demo_viewer/render.py     | 204 +++++++
+ .../route_demo_viewer/tests/test_render.py         |  20 +-
+ .../route_demo_viewer/tests/test_scenarios.py      |  20 +-
+ .../route_demo_viewer/tests/test_smoke.py          |  20 +-
+ 10 files changed, 1445 insertions(+), 14 deletions(-)
+
+commit dc2d263d9f9882ee89a0cef2070f72219177604c
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   2026-11-06 13:39:23 +0700
+
+    test(lab04): define viewer acceptance tests before implementation
+    
+    Lab04: 25125051
+
+ .../route_demo_viewer/requirements-viewer.txt      |  5 ++
+ .../route_demo_viewer/tests/conftest.py            | 22 +++++++
+ .../route_demo_viewer/tests/test_render.py         | 68 +++++++++++++++++++
+ .../route_demo_viewer/tests/test_scenarios.py      | 77 ++++++++++++++++++++++
+ .../route_demo_viewer/tests/test_smoke.py          | 41 ++++++++++++
+ 5 files changed, 213 insertions(+)
+
+commit dcabf06dcc19a66d95650dc2504ddc45643343b6
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   2026-11-03 15:54:11 +0700
+
+    chore: normalize vendored FABDEM text formatting
+
+ benchmarks/routing/acquire_elevation.py | 6 +++++-
+ docs/routing/ELEVATION.md               | 2 ++
+ 2 files changed, 7 insertions(+), 1 deletion(-)
+
+commit 08338a925d47e4a102b8a94691489bbf8de714e6
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   2026-11-03 15:53:08 +0700
+
+    feat(routing): derive edge terrain elevations from FABDEM
+
+ benchmarks/routing/acquire_elevation.py            | 127 ++++++
+ data/elevation/FABDEM_license.txt                  | 437 +++++++++++++++++++++
+ data/elevation/binh_thanh_fabdem.meta.json         |  37 ++
+ data/elevation/binh_thanh_fabdem.tif               | Bin 0 -> 82160 bytes
+ data/graphs/elevation/README.md                    |  19 +
+ data/graphs/elevation/binh_thanh.elevation.csv.gz  | Bin 0 -> 179985 bytes
+ data/graphs/elevation/binh_thanh.graphml.gz        | Bin 0 -> 1847265 bytes
+ data/graphs/elevation/binh_thanh.meta.json         |  82 ++++
+ .../graphs/elevation/binh_thanh.road_input.json.gz | Bin 0 -> 1017845 bytes
+ .../elevation/binh_thanh_drive.elevation.csv.gz    | Bin 0 -> 61424 bytes
+ data/graphs/elevation/binh_thanh_drive.graphml.gz  | Bin 0 -> 663665 bytes
+ data/graphs/elevation/binh_thanh_drive.meta.json   |  82 ++++
+ .../elevation/binh_thanh_drive.road_input.json.gz  | Bin 0 -> 375928 bytes
+ data/graphs/elevation/summary.json                 |  64 +++
+ docs/routing/ELEVATION.md                          | 130 ++++++
+ docs/routing/INTEGRATION.md                        |   6 +-
+ docs/routing/PROGRESS.md                           |  15 +
+ docs/routing/README.md                             |   6 +-
+ .../evidence/elevation_checks_2026-11-03.md        |  26 ++
+ .../routing/evidence/elevation_contract_check.json |  16 +
+ pyproject.toml                                     |   2 +-
+ requirements-elevation-download.txt                |   3 +
+ requirements.txt                                   |   1 +
+ src/smartroute/routing/elevation.py                | 299 ++++++++++++++
+ tests/routing/test_elevation.py                    | 237 +++++++++++
+ 25 files changed, 1586 insertions(+), 3 deletions(-)
+
+commit 3f9ea12440db89f246ca28ea07499f45e49a84d4
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   2026-11-02 14:50:19 +0700
+
+    docs(routing): record round3 delivery and missing demo fallback
+
+ docs/routing/PROGRESS.md                           | 18 +++++++++
+ docs/routing/evidence/round3_release_2026-11-02.md | 46 ++++++++++++++++++++++
+ 2 files changed, 64 insertions(+)
+
+commit f09036e81303471d9f80eb0c4b0d9dd9652dc8e0
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   2026-11-02 14:45:42 +0700
+
+    fix(routing): refresh Thanh Da roads with retained OSM evidence
+    
+    Replay 19 fresh official OSM map API responses through the unchanged builder.
+    Retain raw checksums, separate G-A/G-B outputs and the 31035f1 baseline.
+    Physical road coverage inside unchanged GADM improves to 95.697% / 97.370%;
+    far-east presence improves from zero to 71 / 191 nodes. Preserve residual
+    missing roads and independent river-water validation as remaining gaps.
+    
+    Add coverage acceptance/control tests and record the completed seed42 gate:
+    121 offline tests, 93.425% coverage, 60 unchanged goldens and two zero-
+    violation 500-case safety sweeps. Final documentation/demo/KPI checks: 10 pass.
+    Audit raw provenance, graph hashes, 2700 trip rows, CSV tables and local links.
+    Normalize coverage CSV line endings to LF; all 7354 data rows unchanged;
+    corrected writer reproduces bytes and passes lint/format checks.
+    
+    Keep truth SHA-256 321fbdeae776adb7ac6fa93bf14e1b0a28a0d8012c4b568b0e1b4fd3dee67044.
+    Boundary, filters, runtime routing semantics and thresholds are unchanged.
+    Golden changes: none; no records regenerated.
+    MAPE 11.303% and savings 8.078% remain NOT MET. Historical KPI differences
+    are not causal effects because the node-derived OD/cohorts changed.
+    
+    Add Duan et al. as literature only, with no implementation or benchmark.
+    Re-grade only 1.2/3.5/4.2/4.7: unchanged. Human review pending.
+
+ benchmarks/routing/fresh_graphs.py                 |  222 +
+ benchmarks/routing/reporting.py                    |   44 +-
+ benchmarks/routing/road_coverage.py                |  224 +
+ data/graphs/binh_thanh.graphml.gz                  |  Bin 1457425 -> 1524884 bytes
+ data/graphs/binh_thanh.meta.json                   |   41 +-
+ data/graphs/binh_thanh_drive.graphml.gz            |  Bin 514230 -> 545616 bytes
+ data/graphs/binh_thanh_drive.meta.json             |   41 +-
+ data/graphs/osm_20261102/manifest.json             |  339 ++
+ data/graphs/osm_20261102/tile_0_0.osm.gz           |  Bin 0 -> 414977 bytes
+ data/graphs/osm_20261102/tile_0_1.osm.gz           |  Bin 0 -> 290339 bytes
+ data/graphs/osm_20261102/tile_0_2.osm.gz           |  Bin 0 -> 326037 bytes
+ data/graphs/osm_20261102/tile_0_3.osm.gz           |  Bin 0 -> 163611 bytes
+ data/graphs/osm_20261102/tile_1_0.osm.gz           |  Bin 0 -> 443883 bytes
+ data/graphs/osm_20261102/tile_1_1.osm.gz           |  Bin 0 -> 251693 bytes
+ data/graphs/osm_20261102/tile_1_2.osm.gz           |  Bin 0 -> 280798 bytes
+ data/graphs/osm_20261102/tile_1_3.osm.gz           |  Bin 0 -> 142310 bytes
+ data/graphs/osm_20261102/tile_2_0.osm.gz           |  Bin 0 -> 359945 bytes
+ data/graphs/osm_20261102/tile_2_1.osm.gz           |  Bin 0 -> 361670 bytes
+ data/graphs/osm_20261102/tile_2_2.osm.gz           |  Bin 0 -> 450488 bytes
+ data/graphs/osm_20261102/tile_2_3.osm.gz           |  Bin 0 -> 626979 bytes
+ data/graphs/osm_20261102/tile_3_0.osm.gz           |  Bin 0 -> 279064 bytes
+ data/graphs/osm_20261102/tile_3_1.osm.gz           |  Bin 0 -> 292574 bytes
+ data/graphs/osm_20261102/tile_3_2.osm.gz           |  Bin 0 -> 208094 bytes
+ data/graphs/osm_20261102/tile_3_3.osm.gz           |  Bin 0 -> 765378 bytes
+ data/graphs/osm_20261102/tile_4_1.osm.gz           |  Bin 0 -> 246943 bytes
+ data/graphs/osm_20261102/tile_4_2.osm.gz           |  Bin 0 -> 53899 bytes
+ data/graphs/osm_20261102/tile_4_3.osm.gz           |  Bin 0 -> 143573 bytes
+ docs/routing/DEFENSE_QA_vi.md                      |    9 +-
+ docs/routing/PR_BODY.md                            |   76 +-
+ docs/routing/REPORT_graph_routing.md               |  108 +-
+ docs/routing/evidence/BENCHMARKS.md                |   70 +-
+ docs/routing/evidence/REMAINING_GAPS.md            |   54 +-
+ docs/routing/evidence/ROAD_COVERAGE.md             |  108 +
+ docs/routing/evidence/SELF_GRADE_round3.md         |   49 +
+ docs/routing/evidence/algorithm_memory.csv         |    8 +-
+ docs/routing/evidence/algorithm_queries.csv        |  400 +-
+ docs/routing/evidence/algorithm_summary.csv        |    8 +-
+ docs/routing/evidence/alternative_summary.csv      |    4 +-
+ docs/routing/evidence/alternative_tracks.csv       |   80 +-
+ docs/routing/evidence/benchmark_manifest.json      |    4 +-
+ docs/routing/evidence/component_equivalence.json   |    6 +-
+ docs/routing/evidence/coverage.json                |    2 +-
+ docs/routing/evidence/degree_distribution.csv      |   12 +-
+ docs/routing/evidence/dynamic_i1_queries.csv       |  400 +-
+ docs/routing/evidence/dynamic_i1_summary.csv       |    8 +-
+ docs/routing/evidence/error_categories.csv         |    3 +-
+ docs/routing/evidence/error_components_summary.csv |   18 +-
+ docs/routing/evidence/fix_before_after.csv         |   16 +-
+ docs/routing/evidence/graph_coverage.csv           |    4 +-
+ docs/routing/evidence/graph_coverage_trips.csv     | 1200 ++---
+ docs/routing/evidence/graph_extent.png             |  Bin 271872 -> 944475 bytes
+ docs/routing/evidence/graph_patterns.csv           |    2 +-
+ docs/routing/evidence/graph_patterns.png           |  Bin 50872 -> 55087 bytes
+ docs/routing/evidence/graph_summary.csv            |    4 +-
+ docs/routing/evidence/graph_tracks.csv             |   80 +-
+ docs/routing/evidence/highway_distribution.csv     |   31 +-
+ docs/routing/evidence/iterations.png               |  Bin 91542 -> 95099 bytes
+ docs/routing/evidence/kpi_analysis.csv             |    6 +-
+ docs/routing/evidence/kpi_metrics.csv              |    2 +-
+ docs/routing/evidence/kpi_scorecard.csv            |    6 +-
+ docs/routing/evidence/loader_before_after.csv      |    2 +-
+ docs/routing/evidence/loader_same_graph.csv        |    4 +-
+ docs/routing/evidence/performance.json             |  410 +-
+ docs/routing/evidence/performance_summary.csv      |    4 +-
+ docs/routing/evidence/performance_td.json          |  410 +-
+ docs/routing/evidence/prose_metrics.json           |    4 +-
+ docs/routing/evidence/quality_metrics.csv          |   10 +-
+ docs/routing/evidence/rank_stability.csv           |   18 +-
+ docs/routing/evidence/road_length_G-A.csv          | 2190 ++++++++
+ docs/routing/evidence/road_length_G-B.csv          | 5162 +++++++++++++++++++
+ docs/routing/evidence/road_length_coverage.csv     |    5 +
+ .../round2_before_refresh/binh_thanh.graphml.gz    |  Bin 0 -> 1457425 bytes
+ .../round2_before_refresh/binh_thanh.meta.json     |   42 +
+ .../binh_thanh_drive.graphml.gz                    |  Bin 0 -> 514230 bytes
+ .../binh_thanh_drive.meta.json                     |   42 +
+ .../round2_before_refresh/fix_before_after.csv     |    8 +
+ .../round2_before_refresh/graph_coverage.csv       |    3 +
+ .../evidence/round2_before_refresh/kpi_metrics.csv |    2 +
+ .../round2_before_refresh/kpi_scorecard.csv        |    5 +
+ .../evidence/round2_before_refresh/manifest.json   |    7 +
+ .../round2_before_refresh/performance_summary.csv  |    3 +
+ .../round2_before_refresh/quality_metrics.csv      |   17 +
+ .../round2_before_refresh/rank_stability.csv       |   10 +
+ docs/routing/evidence/round3_audit.json            |  227 +
+ docs/routing/evidence/round3_delivery_checks.txt   |    8 +
+ docs/routing/evidence/round3_fresh_gate.txt        |  235 +
+ docs/routing/evidence/round3_preupdate_golden.txt  |    2 +
+ docs/routing/evidence/round3_road_coverage.txt     |   78 +
+ docs/routing/evidence/saving_components.csv        |    8 +-
+ docs/routing/evidence/scenario_summary.csv         |   54 +-
+ docs/routing/evidence/scenario_trips.csv           | 5400 ++++++++++----------
+ docs/routing/evidence/td_summary.csv               |    4 +-
+ docs/routing/evidence/td_trips.csv                 |  400 +-
+ docs/routing/evidence/truth_independence.json      |    4 +-
+ docs/routing/evidence/worst_cases.csv              |   60 +-
+ tests/routing/test_road_coverage.py                |   84 +
+ 96 files changed, 13903 insertions(+), 4708 deletions(-)
+
+commit 31035f1c632f27cb502a8cd509ee6a29fde915df
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   2026-11-02 01:33:18 +0700
+
+    docs: record verified routing push and missing demo fallback
+
+ docs/routing/FIX_LOG.md                            |  9 ++++-
+ docs/routing/PROGRESS.md                           |  2 +-
+ docs/routing/evidence/strict_release_2026-11-02.md | 39 ++++++++++++++++++++++
+ 3 files changed, 48 insertions(+), 2 deletions(-)
+
+commit a274328a7c4a092d84f0197c2ee3e4aae8e597fc
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   2026-11-02 01:16:01 +0700
+
+    docs: record final strict routing grade and remaining gaps
+
+ docs/routing/FIX_LOG.md                          | 22 ++++++-
+ docs/routing/PROGRESS.md                         | 22 +++++++
+ docs/routing/evidence/REMAINING_GAPS.md          | 67 +++++++++++++++++++
+ docs/routing/evidence/SELF_GRADE_round2.md       | 82 ++++++++++++++++++++++++
+ docs/routing/evidence/round2_audit.json          | 21 ++++++
+ docs/routing/evidence/round2_delivery_checks.txt |  2 +
+ 6 files changed, 215 insertions(+), 1 deletion(-)
+
+commit 304e71ab8db5c355c8c999763c7f943198f52fc8
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   2026-11-02 00:40:17 +0700
+
+    test: explain KPI shortfalls and validate independent graph-access evidence
+
+ benchmarks/routing/controlled_evaluation.py        |  127 +
+ benchmarks/routing/error_analysis.py               |  108 +
+ benchmarks/routing/graph_utility.py                |   21 +-
+ benchmarks/routing/reporting.py                    |  170 +-
+ benchmarks/routing/run_benchmarks.py               |   68 +-
+ benchmarks/routing/td_benchmark.py                 |   23 +
+ benchmarks/routing/truth.py                        |   52 +-
+ docs/routing/DEFENSE_QA_vi.md                      |   12 +-
+ docs/routing/FIX_LOG.md                            |   33 +-
+ docs/routing/PR_BODY.md                            |    4 +-
+ docs/routing/README.md                             |   13 +
+ docs/routing/REPORT_graph_routing.md               |   97 +-
+ docs/routing/SLIDES_outline.md                     |    4 +-
+ docs/routing/diagrams/sequence.mmd                 |    1 +
+ docs/routing/evidence/BENCHMARKS.md                |   12 +-
+ docs/routing/evidence/algorithm_queries.csv        |  400 +-
+ docs/routing/evidence/algorithm_summary.csv        |    8 +-
+ docs/routing/evidence/alternative_summary.csv      |    4 +-
+ docs/routing/evidence/alternative_tracks.csv       |   80 +-
+ docs/routing/evidence/benchmark_manifest.json      |    2 +-
+ docs/routing/evidence/component_equivalence.json   |   10 +
+ docs/routing/evidence/coverage.json                |    2 +-
+ docs/routing/evidence/coverage_points.csv          | 1200 ++---
+ docs/routing/evidence/dynamic_i1_queries.csv       |  400 +-
+ docs/routing/evidence/dynamic_i1_summary.csv       |    8 +-
+ docs/routing/evidence/error_categories.csv         |    8 +-
+ docs/routing/evidence/error_components_summary.csv |   10 +
+ docs/routing/evidence/final_buildings_gate.txt     |  217 +
+ docs/routing/evidence/final_gate.txt               |  217 +
+ docs/routing/evidence/fix_before_after.csv         |   14 +-
+ docs/routing/evidence/graph_coverage.csv           |    4 +-
+ .../evidence/graph_coverage_round0_replay.csv      |    3 +
+ docs/routing/evidence/graph_coverage_trips.csv     | 1200 ++---
+ docs/routing/evidence/iterations.png               |  Bin 91167 -> 91542 bytes
+ docs/routing/evidence/kpi_metrics.csv              |    2 +-
+ docs/routing/evidence/kpi_scorecard.csv            |    2 +-
+ docs/routing/evidence/legacy_snapshot_replay.csv   |  101 +
+ docs/routing/evidence/loader_before_after.csv      |    2 +-
+ docs/routing/evidence/loader_same_graph.csv        |    3 +
+ docs/routing/evidence/performance.json             |  408 +-
+ docs/routing/evidence/performance_summary.csv      |    4 +-
+ docs/routing/evidence/performance_td.json          |  408 +-
+ docs/routing/evidence/prose_metrics.json           |    4 +-
+ docs/routing/evidence/quality_metrics.csv          |   12 +-
+ docs/routing/evidence/round2_gate.txt              |  217 +
+ docs/routing/evidence/saving_components.csv        |    5 +
+ docs/routing/evidence/scenario_trips.csv           | 5402 ++++++++++----------
+ docs/routing/evidence/sequence.svg                 |    4 +-
+ docs/routing/evidence/td_summary.csv               |    4 +-
+ docs/routing/evidence/td_trips.csv                 |  400 +-
+ docs/routing/evidence/truth_independence.json      |    6 +
+ docs/routing/evidence/worst_cases.csv              |   62 +-
+ src/smartroute/routing/graph_builder.py            |    7 +
+ tests/routing/test_controlled_evaluation.py        |   12 +
+ tests/routing/test_graph_utility.py                |   24 +
+ tests/routing/test_temporal.py                     |   12 +
+ tests/routing/test_truth.py                        |   61 +
+ 57 files changed, 6554 insertions(+), 5140 deletions(-)
+
+commit 5b8daf57af385c7a3d8b2d599721b1a98d501c91
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   2026-11-02 00:27:24 +0700
+
+    test: freeze independent building origins before access evaluation
+
+ benchmarks/routing/acquire_origins.py           | 138 ++++++++++++++++++++++++
+ data/graphs/BUILDING_ORIGINS_LICENSE.txt        |  35 ++++++
+ data/graphs/binh_thanh_building_origins.geojson |   1 +
+ docs/routing/DECISIONS.md                       |  13 +++
+ 4 files changed, 187 insertions(+)
+
+commit d3206869f8f661203bcaf10900a0483bdac519ef
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   2026-11-01 23:34:15 +0700
+
+    docs: record strict round-one grade and remaining evaluation defects
+
+ docs/routing/FIX_LOG.md                            |    5 +
+ docs/routing/evidence/SELF_GRADE_round1.md         |   60 +
+ .../evidence/round1/REPORT_graph_routing.md        |  389 +++
+ docs/routing/evidence/round1/algorithm_memory.csv  |    5 +
+ docs/routing/evidence/round1/algorithm_queries.csv |  201 ++
+ docs/routing/evidence/round1/algorithm_summary.csv |    5 +
+ .../evidence/round1/alternative_summary.csv        |    3 +
+ .../routing/evidence/round1/alternative_tracks.csv |   41 +
+ .../evidence/round1/boundary_before_after.csv      |    5 +
+ docs/routing/evidence/round1/coverage_points.csv   |  601 +++++
+ .../evidence/round1/degree_distribution.csv        |   10 +
+ docs/routing/evidence/round1/demo_manifest.csv     |    5 +
+ .../routing/evidence/round1/dynamic_i1_queries.csv |  201 ++
+ .../routing/evidence/round1/dynamic_i1_summary.csv |    5 +
+ docs/routing/evidence/round1/error_categories.csv  |    4 +
+ docs/routing/evidence/round1/fix_before_after.csv  |    6 +
+ docs/routing/evidence/round1/graph_coverage.csv    |    3 +
+ .../evidence/round1/graph_coverage_trips.csv       |  601 +++++
+ docs/routing/evidence/round1/graph_patterns.csv    |    2 +
+ docs/routing/evidence/round1/graph_summary.csv     |    3 +
+ docs/routing/evidence/round1/graph_tracks.csv      |   41 +
+ .../evidence/round1/highway_distribution.csv       |   17 +
+ .../evidence/round1/infinity_vs_penalty.csv        |    2 +
+ docs/routing/evidence/round1/kpi_analysis.csv      |    4 +
+ docs/routing/evidence/round1/kpi_metrics.csv       |    2 +
+ docs/routing/evidence/round1/kpi_scorecard.csv     |    5 +
+ .../evidence/round1/loader_before_after.csv        |    3 +
+ docs/routing/evidence/round1/monte_carlo.csv       | 2001 +++++++++++++++
+ .../evidence/round1/monte_carlo_summary.csv        |    3 +
+ .../evidence/round1/performance_summary.csv        |    3 +
+ docs/routing/evidence/round1/quality_metrics.csv   |   17 +
+ docs/routing/evidence/round1/rank_stability.csv    |   10 +
+ .../routing/evidence/round1/reference_examples.csv |    3 +
+ docs/routing/evidence/round1/scenario_summary.csv  |   28 +
+ docs/routing/evidence/round1/scenario_trips.csv    | 2701 ++++++++++++++++++++
+ docs/routing/evidence/round1/td_summary.csv        |    3 +
+ docs/routing/evidence/round1/td_trips.csv          |  201 ++
+ docs/routing/evidence/round1/worst_cases.csv       |   31 +
+ 38 files changed, 7230 insertions(+)
+
+commit ed8d6d655cb936b0411ddd7d2aace9a2db7bab99
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   2026-11-01 23:29:32 +0700
+
+    docs: prepare Vietnamese defense and reproducible offline routing demos
+
+ benchmarks/routing/defense_demo.py               |   98 ++
+ benchmarks/routing/run_benchmarks.py             |    3 +
+ docs/routing/DEFENSE_QA_vi.md                    |  209 ++--
+ docs/routing/FIX_LOG.md                          |    9 +-
+ docs/routing/REPORT_graph_routing.md             |   34 +-
+ docs/routing/evidence/BENCHMARKS.md              |   12 +-
+ docs/routing/evidence/F10_gate.txt               |  167 +++
+ docs/routing/evidence/algorithm_queries.csv      |  400 ++++----
+ docs/routing/evidence/algorithm_summary.csv      |    8 +-
+ docs/routing/evidence/alternative_summary.csv    |    4 +-
+ docs/routing/evidence/alternative_tracks.csv     |   80 +-
+ docs/routing/evidence/benchmark_manifest.json    |    2 +-
+ docs/routing/evidence/coverage.json              |    2 +-
+ docs/routing/evidence/demo_manifest.csv          |    5 +
+ docs/routing/evidence/demo_midtrip.txt           |  302 ++++++
+ docs/routing/evidence/demo_vehicle_clearance.txt |  492 +++++++++
+ docs/routing/evidence/dynamic_i1_queries.csv     |  400 ++++----
+ docs/routing/evidence/dynamic_i1_summary.csv     |    8 +-
+ docs/routing/evidence/fix_before_after.csv       |    2 +-
+ docs/routing/evidence/graph_coverage.csv         |    4 +-
+ docs/routing/evidence/graph_coverage_trips.csv   | 1200 +++++++++++-----------
+ docs/routing/evidence/iterations.png             |  Bin 90399 -> 91167 bytes
+ docs/routing/evidence/kpi_metrics.csv            |    2 +-
+ docs/routing/evidence/kpi_scorecard.csv          |    2 +-
+ docs/routing/evidence/loader_before_after.csv    |    2 +-
+ docs/routing/evidence/performance.json           |  408 ++++----
+ docs/routing/evidence/performance_summary.csv    |    4 +-
+ docs/routing/evidence/performance_td.json        |  408 ++++----
+ docs/routing/evidence/quality_metrics.csv        |   10 +-
+ docs/routing/evidence/td_summary.csv             |    4 +-
+ docs/routing/evidence/td_trips.csv               |  400 ++++----
+ tests/routing/test_defense_demo.py               |   28 +
+ 32 files changed, 2897 insertions(+), 1812 deletions(-)
+
+commit ce2acedf1ee6995e3e2f496c3f53765377be26f7
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   2026-11-01 23:03:14 +0700
+
+    docs: compact routing PR body and clarify measured algorithm trade-offs
+
+ benchmarks/routing/reporting.py                |   16 +-
+ docs/routing/FIX_LOG.md                        |    7 +-
+ docs/routing/PR_BODY.md                        |  230 +----
+ docs/routing/REPORT_graph_routing.md           |   52 +-
+ docs/routing/evidence/BENCHMARKS.md            |   12 +-
+ docs/routing/evidence/F9_gate.txt              |  162 ++++
+ docs/routing/evidence/algorithm_queries.csv    |  400 ++++----
+ docs/routing/evidence/algorithm_summary.csv    |    8 +-
+ docs/routing/evidence/alternative_summary.csv  |    4 +-
+ docs/routing/evidence/alternative_tracks.csv   |   80 +-
+ docs/routing/evidence/benchmark_manifest.json  |    2 +-
+ docs/routing/evidence/coverage.json            |    2 +-
+ docs/routing/evidence/dynamic_i1_queries.csv   |  400 ++++----
+ docs/routing/evidence/dynamic_i1_summary.csv   |    8 +-
+ docs/routing/evidence/fix_before_after.csv     |    2 +-
+ docs/routing/evidence/graph_coverage.csv       |    4 +-
+ docs/routing/evidence/graph_coverage_trips.csv | 1200 ++++++++++++------------
+ docs/routing/evidence/iterations.png           |  Bin 88906 -> 90399 bytes
+ docs/routing/evidence/kpi_metrics.csv          |    2 +-
+ docs/routing/evidence/kpi_scorecard.csv        |    2 +-
+ docs/routing/evidence/loader_before_after.csv  |    2 +-
+ docs/routing/evidence/performance.json         |  408 ++++----
+ docs/routing/evidence/performance_summary.csv  |    4 +-
+ docs/routing/evidence/performance_td.json      |  408 ++++----
+ docs/routing/evidence/prose_metrics.json       |    4 +-
+ docs/routing/evidence/quality_metrics.csv      |   10 +-
+ docs/routing/evidence/td_summary.csv           |    4 +-
+ docs/routing/evidence/td_trips.csv             |  400 ++++----
+ tests/routing/test_documentation.py            |   16 +
+ 29 files changed, 1962 insertions(+), 1887 deletions(-)
+
+commit e791ea072ca1386f779b52b3141c2413ebc4a62f
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   2026-11-01 22:59:27 +0700
+
+    docs: rewrite lecturer report and slides from current measured evidence
+
+ benchmarks/routing/quality_gate.py             |    4 +-
+ benchmarks/routing/reporting.py                |  428 +++++++++
+ benchmarks/routing/run_benchmarks.py           |    3 +
+ docs/routing/FIX_LOG.md                        |    9 +-
+ docs/routing/README.md                         |   17 +-
+ docs/routing/REPORT_graph_routing.md           |  600 ++++++------
+ docs/routing/SLIDES_outline.md                 |   41 +
+ docs/routing/evidence/BENCHMARKS.md            |   12 +-
+ docs/routing/evidence/F8_gate.txt              |  162 ++++
+ docs/routing/evidence/algorithm_queries.csv    |  400 ++++----
+ docs/routing/evidence/algorithm_summary.csv    |    8 +-
+ docs/routing/evidence/alternative_summary.csv  |    4 +-
+ docs/routing/evidence/alternative_tracks.csv   |   80 +-
+ docs/routing/evidence/benchmark_manifest.json  |    5 +-
+ docs/routing/evidence/coverage.json            |    1 +
+ docs/routing/evidence/dynamic_i1_queries.csv   |  400 ++++----
+ docs/routing/evidence/dynamic_i1_summary.csv   |    8 +-
+ docs/routing/evidence/fix_before_after.csv     |    6 +
+ docs/routing/evidence/graph_coverage.csv       |    4 +-
+ docs/routing/evidence/graph_coverage_trips.csv | 1200 ++++++++++++------------
+ docs/routing/evidence/iterations.png           |  Bin 90562 -> 88906 bytes
+ docs/routing/evidence/kpi_metrics.csv          |    2 +-
+ docs/routing/evidence/kpi_scorecard.csv        |    2 +-
+ docs/routing/evidence/loader_before_after.csv  |    2 +-
+ docs/routing/evidence/performance.json         |  408 ++++----
+ docs/routing/evidence/performance_summary.csv  |    3 +
+ docs/routing/evidence/performance_td.json      |  408 ++++----
+ docs/routing/evidence/prose_metrics.json       |    7 +
+ docs/routing/evidence/quality_metrics.csv      |   28 +-
+ docs/routing/evidence/reference_examples.csv   |    3 +
+ docs/routing/evidence/td_summary.csv           |    4 +-
+ docs/routing/evidence/td_trips.csv             |  400 ++++----
+ tests/routing/test_documentation.py            |   30 +
+ 33 files changed, 2663 insertions(+), 2026 deletions(-)
+
+commit 21d325430f794fe2ee515e9ca193db73847343aa
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   2026-11-01 22:49:56 +0700
+
+    docs: ground graph patterns and module decomposition in measured evidence
+
+ benchmarks/routing/doc_checks.py               |   92 ++
+ benchmarks/routing/patterns.py                 |   66 ++
+ benchmarks/routing/run_benchmarks.py           |    3 +
+ docs/routing/FIX_LOG.md                        |    8 +-
+ docs/routing/REPORT_graph_routing.md           |  100 +-
+ docs/routing/diagrams/flowchart.mmd            |   50 +-
+ docs/routing/diagrams/sequence.mmd             |   39 +-
+ docs/routing/evidence/BENCHMARKS.md            |   12 +-
+ docs/routing/evidence/F7_gate.txt              |  161 ++++
+ docs/routing/evidence/algorithm_queries.csv    |  400 ++++----
+ docs/routing/evidence/algorithm_summary.csv    |    8 +-
+ docs/routing/evidence/alternative_summary.csv  |    4 +-
+ docs/routing/evidence/alternative_tracks.csv   |   80 +-
+ docs/routing/evidence/benchmark_manifest.json  |    2 +-
+ docs/routing/evidence/degree_distribution.csv  |   10 +
+ docs/routing/evidence/dynamic_i1_queries.csv   |  400 ++++----
+ docs/routing/evidence/dynamic_i1_summary.csv   |    8 +-
+ docs/routing/evidence/flowchart.svg            |    4 +-
+ docs/routing/evidence/graph_coverage.csv       |    4 +-
+ docs/routing/evidence/graph_coverage_trips.csv | 1200 ++++++++++++------------
+ docs/routing/evidence/graph_patterns.csv       |    2 +
+ docs/routing/evidence/graph_patterns.png       |  Bin 0 -> 50872 bytes
+ docs/routing/evidence/highway_distribution.csv |   17 +
+ docs/routing/evidence/iterations.png           |  Bin 90637 -> 90562 bytes
+ docs/routing/evidence/kpi_metrics.csv          |    2 +-
+ docs/routing/evidence/kpi_scorecard.csv        |    2 +-
+ docs/routing/evidence/loader_before_after.csv  |    2 +-
+ docs/routing/evidence/performance.json         |  406 ++++----
+ docs/routing/evidence/performance_td.json      |  408 ++++----
+ docs/routing/evidence/sequence.svg             |    4 +-
+ docs/routing/evidence/td_summary.csv           |    4 +-
+ docs/routing/evidence/td_trips.csv             |  400 ++++----
+ tests/routing/test_documentation.py            |   20 +
+ 33 files changed, 2183 insertions(+), 1735 deletions(-)
+
+commit d26e4e364082289bdc4820d903cafdf56314e527
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   2026-11-01 22:46:13 +0700
+
+    fix: preserve motorcar restrictions when rebuilding cached OSM responses
+
+ data/graphs/binh_thanh.graphml.gz                  |  Bin 1446421 -> 1457425 bytes
+ data/graphs/binh_thanh.meta.json                   |    9 +-
+ data/graphs/binh_thanh_drive.graphml.gz            |  Bin 512313 -> 514230 bytes
+ data/graphs/binh_thanh_drive.meta.json             |    9 +-
+ docs/routing/DECISIONS.md                          |    7 +
+ docs/routing/FIX_LOG.md                            |    8 +
+ docs/routing/REPORT_graph_routing.md               |   10 +-
+ docs/routing/evidence/BENCHMARKS.md                |   66 +-
+ docs/routing/evidence/F1_access_gate.txt           |  161 +
+ docs/routing/evidence/algorithm_memory.csv         |    8 +-
+ docs/routing/evidence/algorithm_queries.csv        |  400 +-
+ docs/routing/evidence/algorithm_summary.csv        |    8 +-
+ docs/routing/evidence/alternative_summary.csv      |    4 +-
+ docs/routing/evidence/alternative_tracks.csv       |   80 +-
+ .../before_access_fix/algorithm_memory.csv         |    5 +
+ .../before_access_fix/algorithm_queries.csv        |  201 +
+ .../before_access_fix/algorithm_summary.csv        |    5 +
+ .../before_access_fix/alternative_summary.csv      |    3 +
+ .../before_access_fix/alternative_tracks.csv       |   41 +
+ .../before_access_fix/boundary_before_after.csv    |    5 +
+ .../evidence/before_access_fix/coverage_points.csv |  601 +++
+ .../before_access_fix/dynamic_i1_queries.csv       |  201 +
+ .../before_access_fix/dynamic_i1_summary.csv       |    5 +
+ .../before_access_fix/error_categories.csv         |    5 +
+ .../evidence/before_access_fix/graph_coverage.csv  |    3 +
+ .../before_access_fix/graph_coverage_trips.csv     |  601 +++
+ .../evidence/before_access_fix/graph_summary.csv   |    3 +
+ .../evidence/before_access_fix/graph_tracks.csv    |   41 +
+ .../before_access_fix/infinity_vs_penalty.csv      |    2 +
+ .../evidence/before_access_fix/kpi_analysis.csv    |    4 +
+ .../evidence/before_access_fix/kpi_metrics.csv     |    2 +
+ .../evidence/before_access_fix/kpi_scorecard.csv   |    5 +
+ .../before_access_fix/loader_before_after.csv      |    3 +
+ .../evidence/before_access_fix/monte_carlo.csv     | 2001 ++++++++
+ .../before_access_fix/monte_carlo_summary.csv      |    3 +
+ .../evidence/before_access_fix/performance.json    |  217 +
+ .../before_access_fix/performance_initial.json     |  217 +
+ .../evidence/before_access_fix/performance_td.json |  217 +
+ .../evidence/before_access_fix/quality_metrics.csv |   13 +
+ .../evidence/before_access_fix/rank_stability.csv  |   10 +
+ .../before_access_fix/scenario_summary.csv         |   28 +
+ .../evidence/before_access_fix/scenario_trips.csv  | 2701 ++++++++++
+ .../evidence/before_access_fix/td_summary.csv      |    3 +
+ .../evidence/before_access_fix/td_trips.csv        |  201 +
+ .../evidence/before_access_fix/worst_cases.csv     |   31 +
+ docs/routing/evidence/benchmark_manifest.json      |    4 +-
+ docs/routing/evidence/dynamic_i1_queries.csv       |  400 +-
+ docs/routing/evidence/dynamic_i1_summary.csv       |    8 +-
+ docs/routing/evidence/error_categories.csv         |    3 +-
+ docs/routing/evidence/graph_coverage.csv           |    4 +-
+ docs/routing/evidence/graph_coverage_trips.csv     | 1198 ++---
+ docs/routing/evidence/iterations.png               |  Bin 88396 -> 90637 bytes
+ docs/routing/evidence/kpi_analysis.csv             |    6 +-
+ docs/routing/evidence/kpi_metrics.csv              |    2 +-
+ docs/routing/evidence/kpi_scorecard.csv            |    6 +-
+ docs/routing/evidence/loader_before_after.csv      |    2 +-
+ docs/routing/evidence/performance.json             |  408 +-
+ docs/routing/evidence/performance_td.json          |  408 +-
+ docs/routing/evidence/rank_stability.csv           |   18 +-
+ docs/routing/evidence/scenario_summary.csv         |   54 +-
+ docs/routing/evidence/scenario_trips.csv           | 5370 ++++++++++----------
+ docs/routing/evidence/td_summary.csv               |    4 +-
+ docs/routing/evidence/td_trips.csv                 |  400 +-
+ docs/routing/evidence/worst_cases.csv              |   58 +-
+ src/smartroute/routing/graph_builder.py            |   25 +-
+ tests/routing/test_graph_builder.py                |   43 +
+ 66 files changed, 12091 insertions(+), 4478 deletions(-)
+
+commit 1d55b36b2a7b19ce707bfd33ea2b4edda21bd9f9
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   2026-11-01 22:41:49 +0700
+
+    feat: add conservative FIFO arrival-time routing with temporal safety evidence
+
+ benchmarks/routing/run_benchmarks.py           |    3 +
+ benchmarks/routing/td_benchmark.py             |   86 ++
+ docs/routing/FIX_LOG.md                        |   10 +-
+ docs/routing/INTEGRATION.md                    |   12 +
+ docs/routing/REPORT_graph_routing.md           |    2 +-
+ docs/routing/evidence/BENCHMARKS.md            |   12 +-
+ docs/routing/evidence/F6_gate.txt              |  161 ++++
+ docs/routing/evidence/F6_gate_attempt1.txt     |  121 +++
+ docs/routing/evidence/algorithm_queries.csv    |  400 ++++----
+ docs/routing/evidence/algorithm_summary.csv    |    8 +-
+ docs/routing/evidence/alternative_summary.csv  |    4 +-
+ docs/routing/evidence/alternative_tracks.csv   |   80 +-
+ docs/routing/evidence/benchmark_manifest.json  |    2 +-
+ docs/routing/evidence/dynamic_i1_queries.csv   |  400 ++++----
+ docs/routing/evidence/dynamic_i1_summary.csv   |    8 +-
+ docs/routing/evidence/graph_coverage.csv       |    4 +-
+ docs/routing/evidence/graph_coverage_trips.csv | 1200 ++++++++++++------------
+ docs/routing/evidence/iterations.png           |  Bin 89275 -> 88396 bytes
+ docs/routing/evidence/kpi_metrics.csv          |    2 +-
+ docs/routing/evidence/kpi_scorecard.csv        |    2 +-
+ docs/routing/evidence/loader_before_after.csv  |    2 +-
+ docs/routing/evidence/performance.json         |  408 ++++----
+ docs/routing/evidence/performance_td.json      |  217 +++++
+ docs/routing/evidence/safety_sweep_td.json     |    6 +
+ docs/routing/evidence/td_summary.csv           |    3 +
+ docs/routing/evidence/td_trips.csv             |  201 ++++
+ src/smartroute/routing/api.py                  |   53 +-
+ src/smartroute/routing/cli.py                  |   27 +-
+ src/smartroute/routing/temporal.py             |  142 +++
+ tests/routing/td_perf_worker.py                |   65 ++
+ tests/routing/test_performance.py              |   19 +
+ tests/routing/test_temporal.py                 |  186 ++++
+ 32 files changed, 2558 insertions(+), 1288 deletions(-)
+
+commit 64e1f984b43b24b34a789caec586db9a8c29e491
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   2026-11-01 22:32:13 +0700
+
+    perf: include dynamic NetworkX weight rebuilding in changing-overlay comparison
+
+ benchmarks/routing/dynamic_i1.py               |  115 +++
+ benchmarks/routing/run_benchmarks.py           |    3 +
+ docs/routing/FIX_LOG.md                        |    7 +-
+ docs/routing/REPORT_graph_routing.md           |   10 +-
+ docs/routing/evidence/BENCHMARKS.md            |   12 +-
+ docs/routing/evidence/F5_gate.txt              |  110 +++
+ docs/routing/evidence/algorithm_queries.csv    |  400 ++++----
+ docs/routing/evidence/algorithm_summary.csv    |    8 +-
+ docs/routing/evidence/alternative_summary.csv  |    4 +-
+ docs/routing/evidence/alternative_tracks.csv   |   80 +-
+ docs/routing/evidence/benchmark_manifest.json  |    2 +-
+ docs/routing/evidence/dynamic_i1_queries.csv   |  201 ++++
+ docs/routing/evidence/dynamic_i1_summary.csv   |    5 +
+ docs/routing/evidence/graph_coverage.csv       |    4 +-
+ docs/routing/evidence/graph_coverage_trips.csv | 1200 ++++++++++++------------
+ docs/routing/evidence/iterations.png           |  Bin 89180 -> 89275 bytes
+ docs/routing/evidence/kpi_metrics.csv          |    2 +-
+ docs/routing/evidence/kpi_scorecard.csv        |    2 +-
+ docs/routing/evidence/loader_before_after.csv  |    2 +-
+ docs/routing/evidence/performance.json         |  408 ++++----
+ tests/routing/test_dynamic_i1.py               |   36 +
+ 21 files changed, 1547 insertions(+), 1064 deletions(-)
+
+commit 4aa599b9f9718905bc106b306dbe9c2c16ce8f5a
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   2026-11-01 22:27:36 +0700
+
+    test: quantify graph snapping and routing trade-offs with declared proxy sample
+
+ benchmarks/routing/graph_utility.py            | 171 +++++++
+ benchmarks/routing/run_benchmarks.py           |   3 +
+ docs/routing/FIX_LOG.md                        |   9 +-
+ docs/routing/REPORT_graph_routing.md           |  10 +-
+ docs/routing/evidence/BENCHMARKS.md            |  12 +-
+ docs/routing/evidence/F4_gate.txt              | 110 +++++
+ docs/routing/evidence/algorithm_queries.csv    | 400 ++++++++--------
+ docs/routing/evidence/algorithm_summary.csv    |   8 +-
+ docs/routing/evidence/alternative_summary.csv  |   4 +-
+ docs/routing/evidence/alternative_tracks.csv   |  80 ++--
+ docs/routing/evidence/benchmark_manifest.json  |   2 +-
+ docs/routing/evidence/coverage_points.csv      | 601 +++++++++++++++++++++++++
+ docs/routing/evidence/graph_coverage.csv       |   3 +
+ docs/routing/evidence/graph_coverage_trips.csv | 601 +++++++++++++++++++++++++
+ docs/routing/evidence/iterations.png           | Bin 90881 -> 89180 bytes
+ docs/routing/evidence/kpi_metrics.csv          |   2 +-
+ docs/routing/evidence/kpi_scorecard.csv        |   2 +-
+ docs/routing/evidence/loader_before_after.csv  |   2 +-
+ docs/routing/evidence/performance.json         | 408 ++++++++---------
+ tests/routing/test_graph_utility.py            |  43 ++
+ 20 files changed, 2009 insertions(+), 462 deletions(-)
+
+commit 2bddae8c3383a678c09f8c37dfed0f88aa6cc8e5
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   2026-11-01 22:21:44 +0700
+
+    test: evaluate three frozen independent truth regimes and report adverse safety error
+
+ benchmarks/routing/run_benchmarks.py          |  271 +-
+ benchmarks/routing/truth.py                   |  105 +
+ docs/routing/FIX_LOG.md                       |    8 +-
+ docs/routing/REPORT_graph_routing.md          |   18 +-
+ docs/routing/evidence/BENCHMARKS.md           |   58 +-
+ docs/routing/evidence/F2/kpi_scorecard.csv    |    5 +
+ docs/routing/evidence/F2/scenario_summary.csv |   10 +
+ docs/routing/evidence/F2/scenario_trips.csv   |  901 +++++++
+ docs/routing/evidence/F3_gate.txt             |  110 +
+ docs/routing/evidence/algorithm_queries.csv   |  400 +--
+ docs/routing/evidence/algorithm_summary.csv   |    8 +-
+ docs/routing/evidence/alternative_summary.csv |    4 +-
+ docs/routing/evidence/alternative_tracks.csv  |   80 +-
+ docs/routing/evidence/benchmark_manifest.json |    2 +-
+ docs/routing/evidence/error_categories.csv    |    5 +
+ docs/routing/evidence/iterations.png          |  Bin 88469 -> 90881 bytes
+ docs/routing/evidence/kpi_analysis.csv        |    6 +-
+ docs/routing/evidence/kpi_metrics.csv         |    2 +-
+ docs/routing/evidence/kpi_scorecard.csv       |    6 +-
+ docs/routing/evidence/loader_before_after.csv |    2 +-
+ docs/routing/evidence/monte_carlo.csv         | 3516 ++++++++++++------------
+ docs/routing/evidence/monte_carlo.png         |  Bin 33049 -> 33312 bytes
+ docs/routing/evidence/monte_carlo_summary.csv |    4 +-
+ docs/routing/evidence/performance.json        |  408 +--
+ docs/routing/evidence/rank_stability.csv      |   10 +
+ docs/routing/evidence/scenario_summary.csv    |   38 +-
+ docs/routing/evidence/scenario_trips.csv      | 3602 ++++++++++++++++++-------
+ docs/routing/evidence/worst_cases.csv         |   62 +-
+ tests/routing/conftest.py                     |    4 +
+ tests/routing/test_truth.py                   |   37 +
+ 30 files changed, 6391 insertions(+), 3291 deletions(-)
+
+commit 5d0651d0b2380c1db9c5d28c2287948b5b3fb902
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   2026-11-01 22:18:28 +0700
+
+    test: freeze independent truth regimes before generating results
+
+ benchmarks/routing/truth_params.yaml | 40 ++++++++++++++++++++++++++++++++++++
+ 1 file changed, 40 insertions(+)
+
+commit 34e0c4017eaf051d9fd0ff3ce778ecbc443d620d
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   2026-11-01 22:18:28 +0700
+
+    fix: make KPI claims traceable and distinguish trips from edge encounters
+
+ benchmarks/routing/kpis.py                    |  157 +++
+ benchmarks/routing/run_benchmarks.py          |   13 +-
+ docs/routing/FIX_LOG.md                       |    7 +-
+ docs/routing/REPORT_graph_routing.md          |   20 +
+ docs/routing/evidence/BENCHMARKS.md           |   34 +-
+ docs/routing/evidence/F2_gate.txt             |  110 ++
+ docs/routing/evidence/algorithm_queries.csv   |  400 +++---
+ docs/routing/evidence/algorithm_summary.csv   |    8 +-
+ docs/routing/evidence/alternative_summary.csv |    4 +-
+ docs/routing/evidence/alternative_tracks.csv  |   80 +-
+ docs/routing/evidence/benchmark_manifest.json |    2 +-
+ docs/routing/evidence/iterations.png          |  Bin 89340 -> 88469 bytes
+ docs/routing/evidence/kpi_analysis.csv        |    4 +
+ docs/routing/evidence/kpi_metrics.csv         |    2 +
+ docs/routing/evidence/kpi_scorecard.csv       |    5 +
+ docs/routing/evidence/loader_before_after.csv |    2 +-
+ docs/routing/evidence/performance.json        |  408 +++---
+ docs/routing/evidence/scenario_summary.csv    |   20 +-
+ docs/routing/evidence/scenario_trips.csv      | 1802 ++++++++++++-------------
+ docs/routing/evidence/worst_cases.csv         |   62 +-
+ tests/routing/test_kpis.py                    |   52 +
+ 21 files changed, 1779 insertions(+), 1413 deletions(-)
+
+commit 245615fbc610228c257409b60d652aa49418d5bd
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   2026-11-01 22:15:28 +0700
+
+    fix: validate GADM pilot boundary and clip both cached graph tracks
+
+ benchmarks/routing/acquire_boundary.py          |  126 ++
+ benchmarks/routing/quality_gate.py              |  125 ++
+ data/graphs/binh_thanh.graphml.gz               |  Bin 2503261 -> 1446421 bytes
+ data/graphs/binh_thanh.meta.json                |   50 +-
+ data/graphs/binh_thanh_boundary.geojson         |    1 +
+ data/graphs/binh_thanh_drive.graphml.gz         |  Bin 1068923 -> 512313 bytes
+ data/graphs/binh_thanh_drive.meta.json          |   47 +-
+ docs/routing/DECISIONS.md                       |    8 +
+ docs/routing/FIX_LOG.md                         |   18 +-
+ docs/routing/REPORT_graph_routing.md            |   13 +-
+ docs/routing/evidence/BENCHMARKS.md             |   34 +-
+ docs/routing/evidence/F1_gate.txt               |  110 ++
+ docs/routing/evidence/algorithm_memory.csv      |    8 +-
+ docs/routing/evidence/algorithm_queries.csv     |  400 ++---
+ docs/routing/evidence/algorithm_summary.csv     |    8 +-
+ docs/routing/evidence/alternative_summary.csv   |    4 +-
+ docs/routing/evidence/alternative_tracks.csv    |   80 +-
+ docs/routing/evidence/benchmark_manifest.json   |    4 +-
+ docs/routing/evidence/boundary_before_after.csv |    5 +
+ docs/routing/evidence/graph_extent.png          |  Bin 627016 -> 271872 bytes
+ docs/routing/evidence/graph_summary.csv         |    4 +-
+ docs/routing/evidence/graph_tracks.csv          |   80 +-
+ docs/routing/evidence/iterations.png            |  Bin 87309 -> 89340 bytes
+ docs/routing/evidence/loader_before_after.csv   |    2 +-
+ docs/routing/evidence/performance.json          |  410 +++---
+ docs/routing/evidence/scenario_summary.csv      |   18 +-
+ docs/routing/evidence/scenario_trips.csv        | 1800 +++++++++++------------
+ docs/routing/evidence/worst_cases.csv           |   60 +-
+ src/smartroute/routing/boundary.py              |   46 +
+ src/smartroute/routing/graph_builder.py         |   57 +-
+ tests/routing/test_boundary.py                  |   53 +
+ tests/routing/test_graph_builder.py             |   51 +-
+ 32 files changed, 2041 insertions(+), 1581 deletions(-)
+
+commit 2c06742d5ae23dae853fed4b8aafd1ca5106a3eb
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   2026-11-01 14:09:02 +0700
+
+    docs: establish strict correction baseline and examiner score
+
+ docs/routing/FIX_LOG.md                            |   29 +
+ docs/routing/evidence/BENCHMARKS.md                |   12 +-
+ docs/routing/evidence/SELF_GRADE_round0.md         |   55 +
+ docs/routing/evidence/algorithm_queries.csv        |  400 ++--
+ docs/routing/evidence/algorithm_summary.csv        |    8 +-
+ docs/routing/evidence/alternative_summary.csv      |    4 +-
+ docs/routing/evidence/alternative_tracks.csv       |   80 +-
+ docs/routing/evidence/baseline_gate.txt            |  108 ++
+ docs/routing/evidence/benchmark_manifest.json      |    2 +-
+ docs/routing/evidence/iterations.png               |  Bin 88127 -> 87309 bytes
+ docs/routing/evidence/loader_before_after.csv      |    2 +-
+ docs/routing/evidence/performance.json             |  408 ++--
+ .../evidence/round0/REPORT_graph_routing.md        |  354 ++++
+ docs/routing/evidence/round0/algorithm_memory.csv  |    5 +
+ docs/routing/evidence/round0/algorithm_queries.csv |  201 ++
+ docs/routing/evidence/round0/algorithm_summary.csv |    5 +
+ .../evidence/round0/alternative_summary.csv        |    3 +
+ .../routing/evidence/round0/alternative_tracks.csv |   41 +
+ docs/routing/evidence/round0/graph.meta.json       |   31 +
+ docs/routing/evidence/round0/graph_summary.csv     |    3 +
+ docs/routing/evidence/round0/graph_tracks.csv      |   41 +
+ .../evidence/round0/infinity_vs_penalty.csv        |    2 +
+ .../evidence/round0/loader_before_after.csv        |    3 +
+ docs/routing/evidence/round0/monte_carlo.csv       | 2001 ++++++++++++++++++++
+ .../evidence/round0/monte_carlo_summary.csv        |    3 +
+ docs/routing/evidence/round0/performance.json      |  217 +++
+ docs/routing/evidence/round0/prose_metrics.json    |    8 +
+ docs/routing/evidence/round0/quality_metrics.csv   |   13 +
+ docs/routing/evidence/round0/scenario_summary.csv  |   10 +
+ docs/routing/evidence/round0/scenario_trips.csv    |  901 +++++++++
+ docs/routing/evidence/round0/worst_cases.csv       |   31 +
+ 31 files changed, 4523 insertions(+), 458 deletions(-)
+
+commit 505fdf743d0870e0af2ff40fbae167106262831e
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   2026-11-01 13:42:01 +0700
+
+    docs: tidy pull request metadata formatting
+
+ docs/routing/PR_BODY.md | 9 ++++++---
+ 1 file changed, 6 insertions(+), 3 deletions(-)
+
+commit e95282da97461ce83064c48d33ad2e9c461ab420
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   2026-11-01 13:39:32 +0700
+
+    docs: record verified push and missing demo PR fallback
+
+ docs/routing/DECISIONS.md             |  5 +++++
+ docs/routing/PROGRESS.md              |  2 +-
+ docs/routing/evidence/RELEASE.md      | 26 ++++++++++++++++++++++++++
+ docs/routing/evidence/RUBRIC_AUDIT.md | 16 +++++++++-------
+ 4 files changed, 41 insertions(+), 8 deletions(-)
+
+commit 0bc5a7855cff282bcaaacd0c2f8feabf552ebe53
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   2026-11-01 13:38:25 +0700
+
+    docs: prepare routing pull request and release handoff
+
+ docs/routing/PROGRESS.md |   4 +-
+ docs/routing/PR_BODY.md  | 180 +++++++++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 182 insertions(+), 2 deletions(-)
+
+commit 2b63fafde17058bf938e8e3d13f2fe632c5cc9eb
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   2026-11-01 13:37:32 +0700
+
+    docs: rubric audit
+
+ docs/routing/DECISIONS.md            |  9 +++++++++
+ docs/routing/PROGRESS.md             |  4 ++--
+ docs/routing/REPORT_graph_routing.md | 18 +++++++++++-------
+ 3 files changed, 22 insertions(+), 9 deletions(-)
+
+commit 1b939f65f925c401c253b3deef0a95f05a899c84
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   2026-11-01 13:37:31 +0700
+
+    test: complete closure coverage and normalize benchmark evidence
+
+ benchmarks/routing/run_benchmarks.py          |    4 +-
+ docs/routing/evidence/AUDIT_FINDINGS.md       |    2 +-
+ docs/routing/evidence/BENCHMARKS.md           |   14 +-
+ docs/routing/evidence/RUBRIC_AUDIT.md         |   86 +
+ docs/routing/evidence/algorithm_memory.csv    |   10 +-
+ docs/routing/evidence/algorithm_queries.csv   |  402 +--
+ docs/routing/evidence/algorithm_summary.csv   |   10 +-
+ docs/routing/evidence/alternative_summary.csv |    6 +-
+ docs/routing/evidence/alternative_tracks.csv  |   82 +-
+ docs/routing/evidence/benchmark_manifest.json |    2 +-
+ docs/routing/evidence/coverage.txt            |    7 +-
+ docs/routing/evidence/graph_summary.csv       |    6 +-
+ docs/routing/evidence/graph_tracks.csv        |   82 +-
+ docs/routing/evidence/infinity_vs_penalty.csv |    4 +-
+ docs/routing/evidence/iterations.png          |  Bin 89009 -> 88127 bytes
+ docs/routing/evidence/loader_before_after.csv |    6 +-
+ docs/routing/evidence/monte_carlo.csv         | 4002 ++++++++++++-------------
+ docs/routing/evidence/monte_carlo_summary.csv |    6 +-
+ docs/routing/evidence/performance.json        |  408 +--
+ docs/routing/evidence/quality_metrics.csv     |   26 +-
+ docs/routing/evidence/scenario_summary.csv    |   20 +-
+ docs/routing/evidence/scenario_trips.csv      | 1802 +++++------
+ docs/routing/evidence/worst_cases.csv         |   62 +-
+ tests/routing/test_adversarial.py             |    9 +
+ 24 files changed, 3576 insertions(+), 3482 deletions(-)
+
+commit df0b29f6e89703ba439f8d866033213d7a1c49dd
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   2026-11-01 13:33:20 +0700
+
+    fix: reject malformed routing data and aggregate OSM access safely
+    
+    T11 adversarial tests first reproduced nine failures. Validate finite arrivals, geometry, signal outputs, bridge exports and every vehicle speed; preserve invalid hazard reports for fail-closed handling. Reprocess 45 full-graph and two fixture car flags from mixed access/width tags. All 60 golden records remain unchanged. Fresh-environment full gate: 84 tests, 94.52% coverage; benchmark and report tables regenerated.
+
+ data/graphs/binh_thanh.graphml.gz                 |  Bin 2503144 -> 2503261 bytes
+ data/graphs/binh_thanh.meta.json                  |    7 +-
+ docs/routing/DECISIONS.md                         |   13 +
+ docs/routing/REPORT_graph_routing.md              |   32 +-
+ docs/routing/evidence/AUDIT_FINDINGS.md           |   26 +
+ docs/routing/evidence/BENCHMARKS.md               |   30 +-
+ docs/routing/evidence/algorithm_queries.csv       |  400 +++---
+ docs/routing/evidence/algorithm_summary.csv       |    8 +-
+ docs/routing/evidence/alternative_summary.csv     |    4 +-
+ docs/routing/evidence/alternative_tracks.csv      |   80 +-
+ docs/routing/evidence/audit_dependencies.txt      |   49 +
+ docs/routing/evidence/benchmark_manifest.json     |    4 +-
+ docs/routing/evidence/cli.txt                     |    2 +-
+ docs/routing/evidence/coverage.txt                |   23 +-
+ docs/routing/evidence/iterations.png              |  Bin 92282 -> 89009 bytes
+ docs/routing/evidence/loader_before_after.csv     |    2 +-
+ docs/routing/evidence/perf_gate.txt               |    2 +
+ docs/routing/evidence/performance.json            |  408 +++---
+ docs/routing/evidence/quality_metrics.csv         |   13 +
+ docs/routing/evidence/safety_sweep.json           |    2 +-
+ docs/routing/evidence/scenario_summary.csv        |   18 +-
+ docs/routing/evidence/scenario_trips.csv          | 1590 ++++++++++-----------
+ docs/routing/evidence/worst_cases.csv             |   58 +-
+ src/smartroute/routing/adapters.py                |    9 +
+ src/smartroute/routing/costs.py                   |   22 +-
+ src/smartroute/routing/graph_builder.py           |   22 +-
+ src/smartroute/routing/stubs.py                   |    4 +
+ src/smartroute/routing/verify.py                  |   14 +-
+ tests/routing/fixtures/binh_thanh_small.graphml   |    4 +-
+ tests/routing/fixtures/binh_thanh_small.meta.json |    6 +-
+ tests/routing/test_adversarial.py                 |  102 ++
+ 31 files changed, 1608 insertions(+), 1346 deletions(-)
+
+commit 5bafa43eb7cc46117062c6eb1a3fc64dd072ef27
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   2026-11-01 13:27:44 +0700
+
+    docs: routing report, defense Q&A, AI declaration
+
+ docs/routing/DECISIONS.md              |   5 +
+ docs/routing/DEFENSE_QA_vi.md          | 162 +++++++++++++
+ docs/routing/PROGRESS.md               |   4 +-
+ docs/routing/REPORT_graph_routing.md   | 350 ++++++++++++++++++++++++++++
+ docs/routing/diagrams/flowchart.mmd    |  15 ++
+ docs/routing/diagrams/sequence.mmd     |  19 ++
+ docs/routing/evidence/coverage.txt     |   5 +-
+ docs/routing/evidence/demo_scooter.txt |   5 +
+ docs/routing/evidence/demo_suv.txt     |   4 +
+ docs/routing/evidence/flowchart.svg    |  99 ++++++++
+ docs/routing/evidence/performance.json | 408 ++++++++++++++++-----------------
+ docs/routing/evidence/sequence.svg     |  99 ++++++++
+ tests/routing/test_documentation.py    |  25 ++
+ 13 files changed, 992 insertions(+), 208 deletions(-)
+
+commit d06d7f313d44a7d585e939255a8ef5278885902a
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   2026-11-01 13:22:07 +0700
+
+    perf: benchmark harness and iteration evidence
+
+ benchmarks/routing/run_benchmarks.py          |  632 ++++++++
+ docs/routing/DECISIONS.md                     |   12 +
+ docs/routing/PROGRESS.md                      |    4 +-
+ docs/routing/README.md                        |   30 +
+ docs/routing/evidence/BENCHMARKS.md           |   50 +
+ docs/routing/evidence/algorithm_memory.csv    |    5 +
+ docs/routing/evidence/algorithm_queries.csv   |  201 +++
+ docs/routing/evidence/algorithm_summary.csv   |    5 +
+ docs/routing/evidence/alternative_summary.csv |    3 +
+ docs/routing/evidence/alternative_tracks.csv  |   41 +
+ docs/routing/evidence/benchmark_manifest.json |    7 +
+ docs/routing/evidence/coverage.txt            |    9 +-
+ docs/routing/evidence/graph_summary.csv       |    3 +
+ docs/routing/evidence/graph_tracks.csv        |   41 +
+ docs/routing/evidence/infinity_vs_penalty.csv |    2 +
+ docs/routing/evidence/iterations.png          |  Bin 0 -> 92282 bytes
+ docs/routing/evidence/loader_before_after.csv |    3 +
+ docs/routing/evidence/monte_carlo.csv         | 2001 +++++++++++++++++++++++++
+ docs/routing/evidence/monte_carlo.png         |  Bin 0 -> 33049 bytes
+ docs/routing/evidence/monte_carlo_summary.csv |    3 +
+ docs/routing/evidence/performance.json        |  408 ++---
+ docs/routing/evidence/scenario_summary.csv    |   10 +
+ docs/routing/evidence/scenario_trips.csv      |  901 +++++++++++
+ docs/routing/evidence/worst_cases.csv         |   31 +
+ src/smartroute/routing/optimized.py           |   44 +
+ tests/routing/test_benchmarks.py              |   54 +
+ 26 files changed, 4290 insertions(+), 210 deletions(-)
+
+commit ac48ad1af9268d464dfc6dd8cd56d011333f4420
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   2026-11-01 13:12:20 +0700
+
+    test: golden regression, perf and safety sweep
+    
+    Select shared golden OD pairs from the car-accessible SCC: the initial test incorrectly assumed every motorbike-connected pair was SUV-reachable. Retain unreachable/access tests. Stream GraphML to meet RSS gate; avoid settled-edge cost calls without changing paths. Seed initial 60 golden records.
+
+ docs/routing/DECISIONS.md                      |  19 +
+ docs/routing/PROGRESS.md                       |   4 +-
+ docs/routing/README.md                         |  18 +
+ docs/routing/evidence/cli.txt                  |   6 +
+ docs/routing/evidence/coverage.txt             |  22 +
+ docs/routing/evidence/performance.json         | 217 ++++++++++
+ docs/routing/evidence/performance_initial.json | 217 ++++++++++
+ docs/routing/evidence/safety_sweep.json        |   6 +
+ src/smartroute/routing/costs.py                |   8 +-
+ src/smartroute/routing/graph_builder.py        |  62 ++-
+ src/smartroute/routing/search.py               |   2 +
+ tests/routing/conftest.py                      |   8 +
+ tests/routing/golden/routes.json               | 542 +++++++++++++++++++++++++
+ tests/routing/perf_worker.py                   |  64 +++
+ tests/routing/test_performance.py              |  26 ++
+ tests/routing/test_regression.py               | 129 ++++++
+ 16 files changed, 1341 insertions(+), 9 deletions(-)
+
+commit 438cf456ffd7c672757787a3a1d4800eac47d6f5
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   2026-11-01 13:04:50 +0700
+
+    feat: plan_route facade, CLI and integration docs
+
+ docs/routing/INTEGRATION.md        |  86 ++++++++++++++++++
+ docs/routing/PROGRESS.md           |   4 +-
+ src/smartroute/routing/__init__.py |   5 +
+ src/smartroute/routing/api.py      | 181 +++++++++++++++++++++++++++++++++++++
+ src/smartroute/routing/cli.py      |  90 ++++++++++++++++++
+ tests/routing/test_api.py          | 161 +++++++++++++++++++++++++++++++++
+ 6 files changed, 525 insertions(+), 2 deletions(-)
+
+commit 5c8784e88bed69bb7921357cfde5e9931d2a743f
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   2026-11-01 13:02:34 +0700
+
+    feat: route verifier, alternatives and statuses
+
+ docs/routing/DECISIONS.md              |   4 +
+ docs/routing/PROGRESS.md               |   4 +-
+ src/smartroute/routing/alternatives.py | 117 +++++++++++++++++++++++++++
+ src/smartroute/routing/search.py       |   3 +
+ src/smartroute/routing/verify.py       | 142 +++++++++++++++++++++++++++++++++
+ tests/routing/test_alternatives.py     |  43 ++++++++++
+ tests/routing/test_verify.py           |  73 +++++++++++++++++
+ 7 files changed, 384 insertions(+), 2 deletions(-)
+
+commit 76336ade80460a1b68dbbc6863005c4c062a7a9e
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   2026-11-01 13:01:09 +0700
+
+    feat: osmnx graph builder and cache for Binh Thanh
+
+ data/graphs/binh_thanh.graphml.gz                 |  Bin 0 -> 2503144 bytes
+ data/graphs/binh_thanh.meta.json                  |   30 +
+ data/graphs/binh_thanh_drive.graphml.gz           |  Bin 0 -> 1068923 bytes
+ data/graphs/binh_thanh_drive.meta.json            |   30 +
+ docs/routing/DECISIONS.md                         |    7 +
+ docs/routing/PROGRESS.md                          |    4 +-
+ docs/routing/README.md                            |   39 +
+ docs/routing/evidence/graph_extent.png            |  Bin 0 -> 627016 bytes
+ docs/routing/evidence/graph_load_initial.json     |    5 +
+ src/smartroute/routing/graph_builder.py           |  303 +
+ tests/routing/fixtures/binh_thanh_small.graphml   | 9969 +++++++++++++++++++++
+ tests/routing/fixtures/binh_thanh_small.meta.json |   17 +
+ tests/routing/test_graph_builder.py               |  181 +
+ 13 files changed, 10583 insertions(+), 2 deletions(-)
+
+commit af9a13204b87b028b69f3a5e51e0530f827b13c9
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   2026-11-01 12:55:54 +0700
+
+    feat: V1/V2/V3 cost models and teammate adapters
+
+ docs/routing/INTEGRATION_NOTES.md  |   6 ++
+ docs/routing/PROGRESS.md           |   4 +-
+ src/smartroute/routing/adapters.py |  62 ++++++++++++++++
+ src/smartroute/routing/costs.py    | 146 +++++++++++++++++++++++++++++++++++++
+ tests/routing/test_costs.py        | 135 ++++++++++++++++++++++++++++++++++
+ 5 files changed, 351 insertions(+), 2 deletions(-)
+
+commit 03eed1b169ca93ce9da405c90f906bcbc02ceb3c
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   2026-11-01 12:54:43 +0700
+
+    feat: time-dependent A*/Dijkstra with inf pruning
+
+ docs/routing/DECISIONS.md        |   5 +
+ docs/routing/PROGRESS.md         |   4 +-
+ src/smartroute/routing/search.py | 218 +++++++++++++++++++++++++++++++++++++++
+ tests/routing/test_search.py     | 148 ++++++++++++++++++++++++++
+ 4 files changed, 373 insertions(+), 2 deletions(-)
+
+commit 954d0ed6e72c4af045c905a1e372575623aa4553
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   2026-11-01 12:53:26 +0700
+
+    test: deterministic routing fixtures
+
+ docs/routing/PROGRESS.md       |   4 +-
+ tests/routing/conftest.py      | 112 +++++++++++++++++++++++++++++++++++++++++
+ tests/routing/test_fixtures.py |  31 ++++++++++++
+ 3 files changed, 145 insertions(+), 2 deletions(-)
+
+commit 32bce7c6bbdd65841698e71d1d81b0fa996bd0d4
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   2026-11-01 12:53:13 +0700
+
+    feat: routing contracts, config and test stubs
+
+ docs/routing/PROGRESS.md                   |   4 +-
+ pyproject.toml                             |  36 ++++++
+ requirements.txt                           |  14 +++
+ src/smartroute/__init__.py                 |   1 +
+ src/smartroute/routing/__init__.py         |   1 +
+ src/smartroute/routing/config.py           |  19 ++++
+ src/smartroute/routing/routing_config.yaml |  24 ++++
+ src/smartroute/routing/stubs.py            |  64 +++++++++++
+ src/smartroute/routing/types.py            | 176 +++++++++++++++++++++++++++++
+ tests/routing/test_types.py                |  69 +++++++++++
+ 10 files changed, 406 insertions(+), 2 deletions(-)
+
+commit f28450ca2499ba169c1fffa1b3d452278c177193
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   2026-11-01 12:51:06 +0700
+
+    chore: routing workspace and integration notes
+
+ docs/routing/DECISIONS.md         | 22 ++++++++++++++++++++++
+ docs/routing/INTEGRATION_NOTES.md | 23 +++++++++++++++++++++++
+ docs/routing/PROGRESS.md          | 21 +++++++++++++++++++++
+ 3 files changed, 66 insertions(+)
+
+commit 23826b5e53dc7d6aea82d890588e3b9100e9961a
+Author: Dvhlong55 <[email redacted]>
+Date:   2026-10-15 23:50:31 +0700
+
+    feat: initialize project structure and folders according to course layout
+
+ requirements.txt | 0
+ 1 file changed, 0 insertions(+), 0 deletions(-)

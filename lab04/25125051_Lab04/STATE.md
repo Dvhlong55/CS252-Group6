@@ -1,6 +1,6 @@
-# Lab04 run state — last updated 2026-11-06T14:15:40+07:00 ICT
+# Lab04 run state — last updated 2026-11-06T14:22:10+07:00 ICT
 
-Branch `docs/lab04-25125051`. HEAD at state update `8193f8d0e9c1b9723e5ccb45ef5ffcd3ce23ff23`. This hash identifies the observed commit before the state update is committed.
+Branch `docs/lab04-25125051`. HEAD at state update `dffb8680b786cde1cf40e3ff6936d8a654201083`. This hash identifies the observed commit before the state update is committed.
 
 ## Full prompt
 
@@ -21,9 +21,9 @@ The copied prompt is present. The active request includes the STATE.md addendum 
 | G | DONE | 03_development_report/diagrams/ | 8193f8d | Seven Mermaid sources rendered successfully. R9 passes and rendered diagrams were visually inspected. |
 | H | DONE | 03_development_report/Lab04_Report_25125051.md and .pdf | 8193f8d | Report has 4193 prose words, all headings, 26 PDF pages and 15 embedded images. Checklist synchronized with the latest executed verifier result. |
 | I | DONE | 05_ai_declaration/; docs/reports/AI_Declaration.md | 8193f8d | R12 passes, earlier group declaration bytes preserved, signature/date blank. PDF visually inspected. |
-| J | IN PROGRESS | 04_git_logs/ | pending | Six logs and LOG_INFO.md pass R11 with 45 feature-history rows. Final export follows the last documentation commit. |
-| K | IN PROGRESS | verify_submission.py, VERIFICATION_REPORT.md | 8193f8d | Loop 3 complete. Fifteen rows pass. R2 retains the inherited scope blocker. Final metadata and ZIP synchronization pending. |
-| L | IN PROGRESS | dist/25125051_Lab04.zip; origin branch | pending | ZIP exists and branch push succeeded. R15 and R16 pass. Final ZIP synchronization and draft PR remain pending. |
+| J | DONE | 04_git_logs/ | dffb868 exported HEAD | Six logs and LOG_INFO.md pass R11 with 45 feature-history rows and include the final documentation commit in the increment log. Commit the export next. |
+| K | IN PROGRESS | verify_submission.py, VERIFICATION_REPORT.md | dffb868 | Loop 4 complete. Fifteen rows pass. R2 retains the inherited scope blocker. Final metadata and ZIP synchronization pending. |
+| L | IN PROGRESS | dist/25125051_Lab04.zip; origin branch | pending | ZIP exists and branch push succeeded. Draft PR 3 targets demo. Final log-export push and post-export metadata/ZIP synchronization remain pending. |
 | optional §10 | BLOCKED | separate feat/bridge-elevation only if all gates pass | none | R2 prevents optional gate from opening. |
 
 ## R1–R16
@@ -49,7 +49,7 @@ The copied prompt is present. The active request includes the STATE.md addendum 
 
 ## Next action
 
-Smoke-test the extracted source archive through its CLI and viewer tests, commit the completed document/archive checkpoint, then export final logs, push and run verifier loop 4. Preserve R2 and open the draft PR into demo after the final export.
+Run `git commit -m "docs(lab04): export git commit logs" -m "Lab04: 25125051"`, then `git push origin docs/lab04-25125051`. Rebuild with `.cache/lab04/venv/bin/python lab04/25125051_Lab04/03_development_report/evidence/build_package.py zip`, then execute verifier loop 5. Record the outcome and commit the final state checkpoint with refreshed logs. R2 remains the sole acceptance blocker.
 
 ## Decisions & facts to remember
 
@@ -62,10 +62,12 @@ Smoke-test the extracted source archive through its CLI and viewer tests, commit
 - The unmodified strict gate passes its test/coverage/performance commands and fails the historical scope audit. Keep this visible in BLOCKERS.md, report, screenshot S08 and verifier R2.
 - No callable subagent tools are exposed in this session. Independent reads/checks use parallel shell calls.
 - M2/M8 spec/plan/tasks are reconstructed retrospectively. Human review, contribution confirmation and signature remain pending.
-- Git log self-reference is handled by exporting before the final log-export commit and identifying that commit in the verification report.
+- Git log self-reference is handled by exporting before the final log-export commit and identifying that commit in the verification report. STATE.md is committed with each completed node. Its header records the observed HEAD immediately before that state commit. VERIFICATION_REPORT.md receives the final checked export hash after the last commit and travels in the delivery ZIP as generated metadata.
 
 The requested hourly continuation reminder was blocked by this session's automation rule for one-off task completion. Continue within the active chat and retain committed checkpoints.
 
+Draft PR is [#3](https://github.com/Dvhlong55/CS252-Group6/pull/3), verified as draft with base `demo`. The connector returned 404, so the authorized GitHub CLI created it successfully.
+
 ## Zip checkpoint
 
-`dist/25125051_Lab04.zip` exists. Latest observed checkpoint is 23,966,256 bytes, checked at 2026-11-06T14:15:40+07:00. It contains the five-item package. Rebuild after this state update and every later artifact change. R2 remains FAIL.
+`dist/25125051_Lab04.zip` exists. Latest observed checkpoint is 23,969,006 bytes, checked at 2026-11-06T14:17:20+07:00. It contains the five-item package. Rebuild after this state update and every later artifact change. R2 remains FAIL.

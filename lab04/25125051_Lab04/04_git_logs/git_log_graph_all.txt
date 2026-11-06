@@ -1,0 +1,80 @@
+* dffb868 (HEAD -> docs/lab04-25125051) docs(lab04): package verified source and synchronize submission checklist
+* 8193f8d (origin/docs/lab04-25125051) docs(lab04): screenshots, report, logs and AI declaration
+* 11be2b0 docs(lab04): preserve resumable package state
+* 3428b4a fix(lab04): improve map labels and screenshot framing
+* dcf4dae fix(lab04): read expanded API evidence before browser capture
+* 7d99447 feat(lab04): add offline route viewer and reproducible captures
+* dc2d263 test(lab04): define viewer acceptance tests before implementation
+* cdb33a8 docs(lab04): task breakdown for route demo viewer
+* 3e2cd17 docs(lab04): implementation plan for route demo viewer
+* dcaffa0 docs(lab04): constitution and spec for route demo viewer
+* dcabf06 (origin/feat/osm-routing, feat/osm-routing) chore: normalize vendored FABDEM text formatting
+* 08338a9 feat(routing): derive edge terrain elevations from FABDEM
+| *   931e8ac (origin/feat/flood-predictor) Merge branch 'feat/osm-routing' of https://github.com/Dvhlong55/CS252-Group6 into feat/flood-predictor
+| |\  
+| |/  
+|/|   
+* | 3f9ea12 docs(routing): record round3 delivery and missing demo fallback
+* | f09036e fix(routing): refresh Thanh Da roads with retained OSM evidence
+* | 31035f1 docs: record verified routing push and missing demo fallback
+* | a274328 docs: record final strict routing grade and remaining gaps
+* | 304e71a test: explain KPI shortfalls and validate independent graph-access evidence
+* | 5b8daf5 test: freeze independent building origins before access evaluation
+* | d320686 docs: record strict round-one grade and remaining evaluation defects
+* | ed8d6d6 docs: prepare Vietnamese defense and reproducible offline routing demos
+* | ce2aced docs: compact routing PR body and clarify measured algorithm trade-offs
+* | e791ea0 docs: rewrite lecturer report and slides from current measured evidence
+* | 21d3254 docs: ground graph patterns and module decomposition in measured evidence
+* | d26e4e3 fix: preserve motorcar restrictions when rebuilding cached OSM responses
+* | 1d55b36 feat: add conservative FIFO arrival-time routing with temporal safety evidence
+* | 64e1f98 perf: include dynamic NetworkX weight rebuilding in changing-overlay comparison
+* | 4aa599b test: quantify graph snapping and routing trade-offs with declared proxy sample
+* | 2bddae8 test: evaluate three frozen independent truth regimes and report adverse safety error
+* | 5d0651d test: freeze independent truth regimes before generating results
+* | 34e0c40 fix: make KPI claims traceable and distinguish trips from edge encounters
+* | 245615f fix: validate GADM pilot boundary and clip both cached graph tracks
+* | 2c06742 docs: establish strict correction baseline and examiner score
+* | 505fdf7 docs: tidy pull request metadata formatting
+* | e95282d docs: record verified push and missing demo PR fallback
+* | 0bc5a78 docs: prepare routing pull request and release handoff
+* | 2b63faf docs: rubric audit
+* | 1b939f6 test: complete closure coverage and normalize benchmark evidence
+* | df0b29f fix: reject malformed routing data and aggregate OSM access safely
+* | 5bafa43 docs: routing report, defense Q&A, AI declaration
+* | d06d7f3 perf: benchmark harness and iteration evidence
+* | ac48ad1 test: golden regression, perf and safety sweep
+* | 438cf45 feat: plan_route facade, CLI and integration docs
+* | 5c8784e feat: route verifier, alternatives and statuses
+* | 76336ad feat: osmnx graph builder and cache for Binh Thanh
+* | af9a132 feat: V1/V2/V3 cost models and teammate adapters
+* | 03eed1b feat: time-dependent A*/Dijkstra with inf pruning
+* | 954d0ed test: deterministic routing fixtures
+* | 32bce7c feat: routing contracts, config and test stubs
+* | f28450c chore: routing workspace and integration notes
+| * 263eb0b feat: implement historical area-wide H_water pipeline
+|/  
+| * 878a5c6 (origin/main, origin/demo, origin/HEAD) docs: add sprint task assignment for code and demo week
+|/  
+* e7f3aa6 docs: add W4 logbook
+*   6bb43d8 Merge pull request #2 from Dvhlong55/docs/bao-week4-presentation
+|\  
+| * dba980a (origin/docs/bao-week4-presentation) docs: add Bao's week 4 routing presentation
+* | e2ad89b    docs: update report PDF, add slides and AI declaration, clean up stale files
+|/  
+* 60ace11 Report W4: consistency, rubric and citation fixes
+*   daa0403 Merge pull request #1 from Dvhlong55/docs/project-report-w4
+|\  
+| * 813d9dc (origin/docs/project-report-w4) fix: correct member name, anchor tables with [H], and refine depth model and metrics
+| * ba7aa53 docs: unify system architecture, vehicle clearance tiers, and cost equations across all sections
+| * f99ff91 docs: clean internal notes and formalize module references
+| * ac8e094 docs: restructure CT formulation as Section 3 to match group outline
+| * a2e6491 docs: complete 4 CT pillars, reconcile routing models, and update report PDF
+| * 5a7b6b6 docs: integrate complete input output metrics and computational thinking formulation
+| * 497543d docs: integrate multi-source telemetry ingestion and dynamic override section
+| * 4bcad41 docs: integrate traffic signal delay modeling section into planning solution
+| * 8dd490d docs: initialize W4 project report template and integrate routing engine section
+|/  
+* fdcb8f7 (main) docs: update project title, team contract, and member roster
+* f129108 docs: standardize README and complete team contract
+* 23826b5 feat: initialize project structure and folders according to course layout
+* 6ad5991 Initial commit

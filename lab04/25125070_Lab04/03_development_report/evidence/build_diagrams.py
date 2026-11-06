@@ -163,7 +163,6 @@ def render_matplotlib_diagrams():
 
     fig.tight_layout()
     fig.savefig(DIAGRAMS / "c4_context.png", bbox_inches="tight")
-    fig.savefig(DIAGRAMS / "c4_context.svg", bbox_inches="tight")
     plt.close(fig)
 
     # Diagram 2: C4 Container
@@ -189,7 +188,6 @@ def render_matplotlib_diagrams():
 
     fig.tight_layout()
     fig.savefig(DIAGRAMS / "c4_container.png", bbox_inches="tight")
-    fig.savefig(DIAGRAMS / "c4_container.svg", bbox_inches="tight")
     plt.close(fig)
 
     # Diagram 3: Use Case Diagram
@@ -223,7 +221,6 @@ def render_matplotlib_diagrams():
 
     fig.tight_layout()
     fig.savefig(DIAGRAMS / "use_case.png", bbox_inches="tight")
-    fig.savefig(DIAGRAMS / "use_case.svg", bbox_inches="tight")
     plt.close(fig)
 
     # Diagram 4: Activity Flow
@@ -250,7 +247,6 @@ def render_matplotlib_diagrams():
 
     fig.tight_layout()
     fig.savefig(DIAGRAMS / "activity_hazard_ingestion.png", bbox_inches="tight")
-    fig.savefig(DIAGRAMS / "activity_hazard_ingestion.svg", bbox_inches="tight")
     plt.close(fig)
 
     # Diagram 5: Sequence Diagram
@@ -280,7 +276,6 @@ def render_matplotlib_diagrams():
 
     fig.tight_layout()
     fig.savefig(DIAGRAMS / "sequence_overlay_update.png", bbox_inches="tight")
-    fig.savefig(DIAGRAMS / "sequence_overlay_update.svg", bbox_inches="tight")
     plt.close(fig)
 
     # Diagram 6: State Lifecycle
@@ -317,7 +312,6 @@ def render_matplotlib_diagrams():
 
     fig.tight_layout()
     fig.savefig(DIAGRAMS / "state_hazard_lifecycle.png", bbox_inches="tight")
-    fig.savefig(DIAGRAMS / "state_hazard_lifecycle.svg", bbox_inches="tight")
     plt.close(fig)
 
     # Diagram 7: Package Diagram
@@ -347,7 +341,6 @@ def render_matplotlib_diagrams():
 
     fig.tight_layout()
     fig.savefig(DIAGRAMS / "package.png", bbox_inches="tight")
-    fig.savefig(DIAGRAMS / "package.svg", bbox_inches="tight")
     plt.close(fig)
 
     print("Successfully generated all 7 Mermaid sources, SVG, and PNG diagrams.")

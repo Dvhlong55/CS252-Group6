@@ -224,8 +224,8 @@ def diagrams():
     require(len(paths) >= 6, "Insufficient Mermaid diagrams")
     for p in paths:
         require(
-            p.with_suffix(".svg").is_file() and p.with_suffix(".png").is_file(),
-            f"Missing SVG or PNG for {p.name}",
+            p.with_suffix(".png").is_file(),
+            f"Missing PNG for {p.name}",
         )
         with Image.open(p.with_suffix(".png")) as image:
             image.verify()

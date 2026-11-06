@@ -1,10 +1,10 @@
-# Lab04 run state - updated 2026-11-06T16:16:25+07:00 ICT
+# Lab04 run state - updated 2026-11-06T16:22:26+07:00 ICT
 
-Branch `docs/lab04-25125051`. Observed HEAD `cd78fb0` before this checkpoint. Team task alignment deadline is 21:30 ICT on 6 November 2026. Course submission closes at 23:59 ICT.
+Branch `docs/lab04-25125051`. Observed HEAD `548e738` before this delivery checkpoint. Team task alignment deadline is 21:30 ICT on 6 November 2026. Course submission closes at 23:59 ICT.
 
 ## Active request and resume instructions
 
-Read `03_development_report/prompts/CODEX_PROMPT_lab04_team-task.md` and continue at the first incomplete T-node in the team task alignment section. The R2 follow-up is complete and remains archived in `03_development_report/prompts/CODEX_PROMPT_lab04_fix-R2.md`. The original prompt is retained in `03_development_report/prompts/CODEX_PROMPT_lab04.md`. The prior package checkpoint is `d13ccce`, whose original state remains in Git history. The original blocker text is retained under `### Original record` in BLOCKERS.md.
+The R2 reconciliation and team task alignment are complete. Their requests are archived in `03_development_report/prompts/CODEX_PROMPT_lab04_fix-R2.md` and `03_development_report/prompts/CODEX_PROMPT_lab04_team-task.md`. The original prompt is retained in `03_development_report/prompts/CODEX_PROMPT_lab04.md`. The prior package checkpoint is `d13ccce`, whose original state remains in Git history. The original blocker text is retained under `### Original record` in BLOCKERS.md. Final delivery checks compare the pushed branch and ZIP bytes with this checkpoint, then human completion follows.
 
 ## Current evidence
 
@@ -20,7 +20,7 @@ Read `03_development_report/prompts/CODEX_PROMPT_lab04_team-task.md` and continu
 
 ## R1–R16
 
-All sixteen rows passed the complete verifier at team-task checkpoint `cd78fb0`. The revised report has 4,582 prose words, 27 pages and 15 referenced images. T4 completes the refreshed logs and final pushed archive.
+All sixteen rows passed the complete verifier at pushed log-export checkpoint `548e738`. The revised report has 4,582 prose words, 27 pages and 15 referenced images. T4 includes the refreshed logs, verified package and final delivery archive.
 
 | Requirement | Status | Evidence/result |
 |---|---|---|
@@ -47,7 +47,7 @@ The original 23,975,320-byte ZIP has a local safety copy at `.cache/lab04/r2/251
 
 The extracted 341-path source archive passed CLI execution, both scope regressions and all 34 viewer tests. The task-aligned report has 27 pages and the declaration has three pages. Visual review covered all current pages.
 
-Log files describe documentation checkpoint `d1e5a21`, immediately before log-export commit `9e0022e`. VERIFICATION_REPORT.md records the checked log-export commit. A later delivery-only commit stores that report, this completed state and the matching ZIP. This ordering gives the pushed archive a stable verified content revision. The final branch and archive bytes are checked after pushing the delivery-only commit.
+Log files describe documentation checkpoint `15b7bbc`, immediately before log-export commit `548e738`. VERIFICATION_REPORT.md records that checked log-export commit. This delivery-only commit stores the report, completed state and matching ZIP. This ordering gives the pushed archive a stable verified content revision. The final branch and archive bytes are checked after pushing the delivery-only commit.
 
 ## Human completion
 
@@ -80,6 +80,6 @@ Started 2026-11-06T16:04:42+07:00. Complete by 21:30 ICT on 6 November 2026. The
 | T1 Evidence map | DONE | dcabf06 | Ten requirements audited. Initial totals are 7 MET, 2 PARTIAL and 1 NOT MET. Source and GitHub event evidence are retained. |
 | T2 Team PR | DONE | 0cc9ec8 | Approved three-file transfer pushed. Full gate exit 0, 140 offline tests and two performance tests pass. Draft feature PR #4 targets demo. PR #3 is an open draft titled [DO NOT MERGE] Lab04 personal package (Nguyễn Thái Bảo). Final compliance totals are 8 MET, 2 PARTIAL, 0 NOT MET. |
 | T3 Report and README | DONE | cd78fb0 | Assigned-task citations, short compliance table, PR status and README line added. Report rendered to 27 pages with 15 images and visually reviewed. All nine contribution/checklist lines match their originals. |
-| T4 Verify and deliver | IN PROGRESS | cd78fb0 | All sixteen checks passed the revised package. Final documentation commit, log export and pushed ZIP verification follow. |
+| T4 Verify and deliver | DONE | 548e738 | Report revision 15b7bbc is included in the six exported logs and LOG_INFO.md. The log-export commit is pushed and all sixteen checks pass. This delivery-only commit stores the completed state, verification report and rebuilt ZIP. |
 
-Next action - Export logs from the completed report revision, commit the export, rebuild the ZIP and verify the final pushed package.
+Next action - Bảo reads the code, reruns the checks, completes the review checklist, confirms section 10 contribution bullets, signs/dates the declaration and uploads the ZIP or folder before 23:59 ICT.

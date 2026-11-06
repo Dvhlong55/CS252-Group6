@@ -1,6 +1,6 @@
 # Lab04 verification report
 
-Run began `2026-11-06T13:32:23.125995+07:00`. Checked branch `docs/lab04-25125051`. Final export/delivery HEAD `15b7bbceea516fa39d44f690d7a54f64b158e0d0`.
+Run began `2026-11-06T13:32:23.125995+07:00`. Checked branch `docs/lab04-25125051`. Final export/delivery HEAD `548e73869f94f5656b78cee8e6df33b480e0aca3`.
 
 | Requirement | Status | Evidence/result |
 |---|---|---|

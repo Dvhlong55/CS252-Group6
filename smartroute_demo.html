@@ -228,7 +228,168 @@
     }
 
     /* Grab-style Vehicle Tabs */
-    .vehicle-selector {
+    
+    /* --- Trung Duy: Vehicle Search & Clearance Spec Badge --- */
+    .vehicle-search-wrapper {
+      position: relative;
+      margin-bottom: 8px;
+    }
+    .vehicle-search-bar {
+      display: flex;
+      align-items: center;
+      background: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 0 10px;
+      transition: all 0.2s;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .vehicle-search-bar:focus-within {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+    .vehicle-search-bar .search-icon {
+      width: 16px;
+      height: 16px;
+      color: #64748b;
+      margin-right: 8px;
+      flex-shrink: 0;
+    }
+    .vehicle-search-input {
+      flex: 1;
+      border: none;
+      background: transparent;
+      padding: 9px 0;
+      font-size: 0.86rem;
+      font-weight: 500;
+      color: #0f172a;
+      outline: none;
+    }
+    .vehicle-search-input::placeholder {
+      color: #94a3b8;
+      font-weight: 400;
+    }
+    .btn-clear-search {
+      background: transparent;
+      border: none;
+      color: #94a3b8;
+      font-size: 1.1rem;
+      cursor: pointer;
+      padding: 0 4px;
+      display: none;
+    }
+    .btn-clear-search:hover {
+      color: #ef4444;
+    }
+    .suggestions-dropdown {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      max-height: 240px;
+      overflow-y: auto;
+      box-shadow: 0 10px 25px -5px rgba(0,0,0,0.15);
+      z-index: 1000;
+      margin-top: 4px;
+      display: none;
+    }
+    .suggestion-item {
+      padding: 9px 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid #f1f5f9;
+      font-size: 0.82rem;
+      transition: background 0.15s;
+    }
+    .suggestion-item:last-child {
+      border-bottom: none;
+    }
+    .suggestion-item:hover {
+      background: #eff6ff;
+    }
+    .suggestion-name {
+      font-weight: 600;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .suggestion-brand {
+      font-size: 0.72rem;
+      background: #f1f5f9;
+      color: #475569;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: 500;
+    }
+    .suggestion-hsafe {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #2563eb;
+      background: #dbeafe;
+      padding: 2px 8px;
+      border-radius: 12px;
+      white-space: nowrap;
+    }
+    .suggestion-add-custom {
+      padding: 10px 12px;
+      background: #f8fafc;
+      color: #2563eb;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.82rem;
+      border-top: 1.5px dashed #cbd5e1;
+    }
+    .suggestion-add-custom:hover {
+      background: #eff6ff;
+    }
+    .vehicle-active-card {
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      border-left: 4px solid #16a34a;
+      border-radius: 8px;
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      font-size: 0.78rem;
+    }
+    .vehicle-active-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .vehicle-active-title {
+      font-weight: 700;
+      color: #15803d;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .vehicle-active-metrics {
+      color: #4b5563;
+      font-size: 0.73rem;
+    }
+    .vehicle-active-badge {
+      background: #dcfce7;
+      color: #15803d;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 12px;
+      font-size: 0.8rem;
+      white-space: nowrap;
+    }
+
+.vehicle-selector {
       background: #f8fafc;
       padding: 4px;
       border-radius: 12px;
@@ -499,7 +660,32 @@
         </div>
       </div>
 
-      <!-- Vehicle Selector (Grab style Tabs) -->
+      
+      <!-- Trung Duy: Smart Vehicle Input Box with 138-model autocomplete -->
+      <div class="vehicle-search-wrapper">
+        <div class="vehicle-search-bar">
+          <svg class="search-icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="text" id="vehicleSearchInput" class="vehicle-search-input" placeholder="Nhập dòng xe của bạn (vd: Vision, SH 150, Vios, CX-5, Ranger, VF 3...)" autocomplete="off" oninput="onVehicleSearchInput(this.value)">
+          <button type="button" id="clearSearchBtn" class="btn-clear-search" onclick="clearVehicleInput()">&times;</button>
+        </div>
+        <div id="vehicleSuggestions" class="suggestions-dropdown"></div>
+      </div>
+
+      <div id="activeVehicleCard" class="vehicle-active-card">
+        <div class="vehicle-active-info">
+          <div class="vehicle-active-title">
+            <span>🛵</span>
+            <span id="activeVehicleName">Honda Vision</span>
+            <span style="font-weight:400; font-size:0.72rem; color:#6b7280;">(Đã lưu mặc định)</span>
+          </div>
+          <div class="vehicle-active-metrics" id="activeVehicleMetrics">
+            Khoảng sáng gầm: 120 mm • Cổ hút gió: 280 mm
+          </div>
+        </div>
+        <div class="vehicle-active-badge" id="activeVehicleBadge">H_safe: 20 cm</div>
+      </div>
+
+<!-- Vehicle Selector (Grab style Tabs) -->
       <div class="vehicle-selector">
         <div class="vehicle-tabs">
           <button type="button" class="vehicle-tab active" onclick="selectVehicle('SCOOTER_AUTO', this)">
@@ -570,7 +756,41 @@
     </div>
   </div>
 
-  <!-- User Setup Modal -->
+  
+  <!-- Custom Vehicle Modal -->
+  <div id="customVehicleModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-title">Thêm Dòng Xe Mới / Xe Tự Chế</div>
+      <div class="modal-desc">Dòng xe này chưa có trong cơ sở dữ liệu 138 xe mẫu. Hãy chọn phân hạng hoặc nhập cm thủ công; hệ thống sẽ lưu lại và gửi lên server để cập nhật dataset!</div>
+
+      <div style="display:flex; flex-direction:column; gap:12px;">
+        <div>
+          <label style="font-size:0.75rem; font-weight:600; color:#64748b; text-transform:uppercase; display:block; margin-bottom:4px;">Tên dòng xe:</label>
+          <input type="text" id="customVehNameInput" class="input-box" placeholder="Ví dụ: Xe ba gác, Thaco Towner...">
+        </div>
+        <div>
+          <label style="font-size:0.75rem; font-weight:600; color:#64748b; text-transform:uppercase; display:block; margin-bottom:4px;">Phân hạng tương đương:</label>
+          <select id="customVehTierSelect" class="input-box" onchange="onCustomTierChange(this.value)">
+            <option value="SCOOTER_AUTO">Xe máy tay ga (Mặc định: 20 cm)</option>
+            <option value="MOTORBIKE_MANUAL">Xe máy số / Côn tay (Mặc định: 30 cm)</option>
+            <option value="SEDAN">Ô tô con / Sedan (Mặc định: 25 cm)</option>
+            <option value="SUV">Ô tô SUV / Gầm cao (Mặc định: 50 cm)</option>
+          </select>
+        </div>
+        <div>
+          <label style="font-size:0.75rem; font-weight:600; color:#64748b; text-transform:uppercase; display:block; margin-bottom:4px;">Ngưỡng an toàn ngập nước (cm):</label>
+          <input type="number" id="customVehDepthInput" class="input-box" value="20" min="5" max="150" step="1">
+          <span style="font-size:0.72rem; color:#64748b; margin-top:2px; display:block;">Gợi ý: Dưới cổ hút gió/ống xả ít nhất 5-10 cm để tránh thủy kích.</span>
+        </div>
+        <div style="display:flex; gap:10px; margin-top:8px;">
+          <button type="button" onclick="closeCustomVehicleModal()" style="flex:1; background:#f1f5f9; border:none; border-radius:8px; padding:10px; font-size:0.88rem; font-weight:600; color:#475569; cursor:pointer;">Hủy</button>
+          <button type="button" onclick="submitCustomVehicle()" style="flex:1; background:#2563eb; border:none; border-radius:8px; padding:10px; font-size:0.88rem; font-weight:600; color:#fff; cursor:pointer;">Áp Dụng & Ghi Nhớ</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<!-- User Setup Modal -->
   <div id="loginModal" class="modal-backdrop">
     <div class="modal-card">
       <div class="modal-title">Hồ Sơ Điều Hướng</div>
@@ -648,7 +868,173 @@
     }
 
     /* Toggle Top Search Panel */
-    function toggleTopPanel() {
+    
+    // --- Trung Duy: 138-Vehicle Catalog ---
+    const VEHICLE_CATALOG = [{"brand": "Honda", "model": "Vision", "tier": "SCOOTER_AUTO", "h_safe_m": 0.2, "ground_clearance_mm": 120, "air_intake_mm": 280}, {"brand": "Honda", "model": "Lead 125", "tier": "SCOOTER_AUTO", "h_safe_m": 0.2, "ground_clearance_mm": 138, "air_intake_mm": 290}, {"brand": "Honda", "model": "Air Blade 125", "tier": "SCOOTER_AUTO", "h_safe_m": 0.2, "ground_clearance_mm": 125, "air_intake_mm": 310}, {"brand": "Honda", "model": "Air Blade 160", "tier": "SCOOTER_AUTO", "h_safe_m": 0.2, "ground_clearance_mm": 125, "air_intake_mm": 310}, {"brand": "Honda", "model": "SH 125i", "tier": "SCOOTER_AUTO", "h_safe_m": 0.22, "ground_clearance_mm": 146, "air_intake_mm": 330}, {"brand": "Honda", "model": "SH 150i", "tier": "SCOOTER_AUTO", "h_safe_m": 0.22, "ground_clearance_mm": 146, "air_intake_mm": 330}, {"brand": "Honda", "model": "SH 160i", "tier": "SCOOTER_AUTO", "h_safe_m": 0.22, "ground_clearance_mm": 146, "air_intake_mm": 330}, {"brand": "Honda", "model": "SH 350i", "tier": "SCOOTER_AUTO", "h_safe_m": 0.22, "ground_clearance_mm": 146, "air_intake_mm": 340}, {"brand": "Honda", "model": "SH Mode", "tier": "SCOOTER_AUTO", "h_safe_m": 0.2, "ground_clearance_mm": 130, "air_intake_mm": 300}, {"brand": "Honda", "model": "Vario 125", "tier": "SCOOTER_AUTO", "h_safe_m": 0.2, "ground_clearance_mm": 132, "air_intake_mm": 310}, {"brand": "Honda", "model": "Vario 160", "tier": "SCOOTER_AUTO", "h_safe_m": 0.2, "ground_clearance_mm": 140, "air_intake_mm": 315}, {"brand": "Honda", "model": "PCX 160", "tier": "SCOOTER_AUTO", "h_safe_m": 0.2, "ground_clearance_mm": 137, "air_intake_mm": 320}, {"brand": "Honda", "model": "ADV 160", "tier": "SCOOTER_AUTO", "h_safe_m": 0.25, "ground_clearance_mm": 165, "air_intake_mm": 380}, {"brand": "Yamaha", "model": "Grande", "tier": "SCOOTER_AUTO", "h_safe_m": 0.2, "ground_clearance_mm": 125, "air_intake_mm": 285}, {"brand": "Yamaha", "model": "Janus", "tier": "SCOOTER_AUTO", "h_safe_m": 0.2, "ground_clearance_mm": 135, "air_intake_mm": 290}, {"brand": "Yamaha", "model": "Latte", "tier": "SCOOTER_AUTO", "h_safe_m": 0.2, "ground_clearance_mm": 125, "air_intake_mm": 285}, {"brand": "Yamaha", "model": "NVX 155", "tier": "SCOOTER_AUTO", "h_safe_m": 0.22, "ground_clearance_mm": 145, "air_intake_mm": 330}, {"brand": "Yamaha", "model": "FreeGo", "tier": "SCOOTER_AUTO", "h_safe_m": 0.2, "ground_clearance_mm": 135, "air_intake_mm": 300}, {"brand": "Vespa", "model": "Sprint 125", "tier": "SCOOTER_AUTO", "h_safe_m": 0.2, "ground_clearance_mm": 140, "air_intake_mm": 310}, {"brand": "Vespa", "model": "Sprint 150", "tier": "SCOOTER_AUTO", "h_safe_m": 0.2, "ground_clearance_mm": 140, "air_intake_mm": 310}, {"brand": "Vespa", "model": "Primavera", "tier": "SCOOTER_AUTO", "h_safe_m": 0.2, "ground_clearance_mm": 140, "air_intake_mm": 300}, {"brand": "Vespa", "model": "GTS 150", "tier": "SCOOTER_AUTO", "h_safe_m": 0.22, "ground_clearance_mm": 155, "air_intake_mm": 330}, {"brand": "Vespa", "model": "GTS 300", "tier": "SCOOTER_AUTO", "h_safe_m": 0.22, "ground_clearance_mm": 155, "air_intake_mm": 330}, {"brand": "Piaggio", "model": "Liberty 125", "tier": "SCOOTER_AUTO", "h_safe_m": 0.2, "ground_clearance_mm": 140, "air_intake_mm": 320}, {"brand": "Piaggio", "model": "Medley 125", "tier": "SCOOTER_AUTO", "h_safe_m": 0.22, "ground_clearance_mm": 155, "air_intake_mm": 340}, {"brand": "Piaggio", "model": "Medley 150", "tier": "SCOOTER_AUTO", "h_safe_m": 0.22, "ground_clearance_mm": 155, "air_intake_mm": 340}, {"brand": "Suzuki", "model": "Burgman Street", "tier": "SCOOTER_AUTO", "h_safe_m": 0.22, "ground_clearance_mm": 160, "air_intake_mm": 330}, {"brand": "SYM", "model": "Attila", "tier": "SCOOTER_AUTO", "h_safe_m": 0.2, "ground_clearance_mm": 130, "air_intake_mm": 290}, {"brand": "Honda", "model": "Wave Alpha", "tier": "MOTORBIKE_MANUAL", "h_safe_m": 0.3, "ground_clearance_mm": 138, "air_intake_mm": 420}, {"brand": "Honda", "model": "Wave RSX", "tier": "MOTORBIKE_MANUAL", "h_safe_m": 0.3, "ground_clearance_mm": 135, "air_intake_mm": 420}, {"brand": "Honda", "model": "Future 125", "tier": "MOTORBIKE_MANUAL", "h_safe_m": 0.3, "ground_clearance_mm": 133, "air_intake_mm": 430}, {"brand": "Honda", "model": "Blade 110", "tier": "MOTORBIKE_MANUAL", "h_safe_m": 0.3, "ground_clearance_mm": 141, "air_intake_mm": 415}, {"brand": "Honda", "model": "Winner X", "tier": "MOTORBIKE_MANUAL", "h_safe_m": 0.3, "ground_clearance_mm": 150, "air_intake_mm": 450}, {"brand": "Honda", "model": "Super Cub C125", "tier": "MOTORBIKE_MANUAL", "h_safe_m": 0.3, "ground_clearance_mm": 136, "air_intake_mm": 420}, {"brand": "Honda", "model": "Monkey 125", "tier": "MOTORBIKE_MANUAL", "h_safe_m": 0.3, "ground_clearance_mm": 160, "air_intake_mm": 440}, {"brand": "Honda", "model": "CB150R", "tier": "MOTORBIKE_MANUAL", "h_safe_m": 0.3, "ground_clearance_mm": 151, "air_intake_mm": 460}, {"brand": "Honda", "model": "CRF150L", "tier": "MOTORBIKE_MANUAL", "h_safe_m": 0.45, "ground_clearance_mm": 285, "air_intake_mm": 600}, {"brand": "Yamaha", "model": "Sirius", "tier": "MOTORBIKE_MANUAL", "h_safe_m": 0.3, "ground_clearance_mm": 130, "air_intake_mm": 410}, {"brand": "Yamaha", "model": "Sirius FI", "tier": "MOTORBIKE_MANUAL", "h_safe_m": 0.3, "ground_clearance_mm": 155, "air_intake_mm": 420}, {"brand": "Yamaha", "model": "Jupiter Finn", "tier": "MOTORBIKE_MANUAL", "h_safe_m": 0.3, "ground_clearance_mm": 152, "air_intake_mm": 425}, {"brand": "Yamaha", "model": "Exciter 150", "tier": "MOTORBIKE_MANUAL", "h_safe_m": 0.3, "ground_clearance_mm": 155, "air_intake_mm": 450}, {"brand": "Yamaha", "model": "Exciter 155 VVA", "tier": "MOTORBIKE_MANUAL", "h_safe_m": 0.3, "ground_clearance_mm": 150, "air_intake_mm": 450}, {"brand": "Yamaha", "model": "PG-1", "tier": "MOTORBIKE_MANUAL", "h_safe_m": 0.35, "ground_clearance_mm": 190, "air_intake_mm": 490}, {"brand": "Yamaha", "model": "XS155R", "tier": "MOTORBIKE_MANUAL", "h_safe_m": 0.3, "ground_clearance_mm": 170, "air_intake_mm": 470}, {"brand": "Suzuki", "model": "Raider R150", "tier": "MOTORBIKE_MANUAL", "h_safe_m": 0.3, "ground_clearance_mm": 150, "air_intake_mm": 440}, {"brand": "Suzuki", "model": "Satria F150", "tier": "MOTORBIKE_MANUAL", "h_safe_m": 0.3, "ground_clearance_mm": 150, "air_intake_mm": 440}, {"brand": "Suzuki", "model": "GSX-R150", "tier": "MOTORBIKE_MANUAL", "h_safe_m": 0.3, "ground_clearance_mm": 160, "air_intake_mm": 460}, {"brand": "SYM", "model": "Elegant 50", "tier": "MOTORBIKE_MANUAL", "h_safe_m": 0.3, "ground_clearance_mm": 130, "air_intake_mm": 400}, {"brand": "SYM", "model": "Elegant 110", "tier": "MOTORBIKE_MANUAL", "h_safe_m": 0.3, "ground_clearance_mm": 130, "air_intake_mm": 410}, {"brand": "SYM", "model": "Galaxy 115", "tier": "MOTORBIKE_MANUAL", "h_safe_m": 0.3, "ground_clearance_mm": 130, "air_intake_mm": 410}, {"brand": "SYM", "model": "Star SR 170", "tier": "MOTORBIKE_MANUAL", "h_safe_m": 0.3, "ground_clearance_mm": 140, "air_intake_mm": 440}, {"brand": "VinFast", "model": "Evo 200", "tier": "MOTORBIKE_MANUAL", "h_safe_m": 0.3, "ground_clearance_mm": 150, "air_intake_mm": 500, "ip_rating": "IP67"}, {"brand": "VinFast", "model": "Evo 200 Lite", "tier": "MOTORBIKE_MANUAL", "h_safe_m": 0.3, "ground_clearance_mm": 150, "air_intake_mm": 500, "ip_rating": "IP67"}, {"brand": "VinFast", "model": "Feliz S", "tier": "MOTORBIKE_MANUAL", "h_safe_m": 0.3, "ground_clearance_mm": 135, "air_intake_mm": 500, "ip_rating": "IP67"}, {"brand": "VinFast", "model": "Klara S", "tier": "MOTORBIKE_MANUAL", "h_safe_m": 0.3, "ground_clearance_mm": 145, "air_intake_mm": 500, "ip_rating": "IP67"}, {"brand": "VinFast", "model": "Vento S", "tier": "MOTORBIKE_MANUAL", "h_safe_m": 0.3, "ground_clearance_mm": 145, "air_intake_mm": 500, "ip_rating": "IP67"}, {"brand": "VinFast", "model": "Theon S", "tier": "MOTORBIKE_MANUAL", "h_safe_m": 0.35, "ground_clearance_mm": 160, "air_intake_mm": 520, "ip_rating": "IP67"}, {"brand": "Dat Bike", "model": "Weaver++", "tier": "MOTORBIKE_MANUAL", "h_safe_m": 0.3, "ground_clearance_mm": 165, "air_intake_mm": 500, "ip_rating": "IP67"}, {"brand": "Dat Bike", "model": "Quantum", "tier": "MOTORBIKE_MANUAL", "h_safe_m": 0.35, "ground_clearance_mm": 160, "air_intake_mm": 530, "ip_rating": "IP67"}, {"brand": "Yadea", "model": "G5", "tier": "SCOOTER_AUTO", "h_safe_m": 0.3, "ground_clearance_mm": 160, "air_intake_mm": 480, "ip_rating": "IP67"}, {"brand": "Yadea", "model": "BuyE", "tier": "SCOOTER_AUTO", "h_safe_m": 0.25, "ground_clearance_mm": 155, "air_intake_mm": 470, "ip_rating": "IP67"}, {"brand": "Yadea", "model": "Voltguard", "tier": "SCOOTER_AUTO", "h_safe_m": 0.3, "ground_clearance_mm": 150, "air_intake_mm": 480, "ip_rating": "IP67"}, {"brand": "Yadea", "model": "Odora", "tier": "SCOOTER_AUTO", "h_safe_m": 0.25, "ground_clearance_mm": 150, "air_intake_mm": 450, "ip_rating": "IP67"}, {"brand": "Pega", "model": "Aura", "tier": "SCOOTER_AUTO", "h_safe_m": 0.25, "ground_clearance_mm": 140, "air_intake_mm": 450, "ip_rating": "IP67"}, {"brand": "Pega", "model": "NewTech", "tier": "SCOOTER_AUTO", "h_safe_m": 0.3, "ground_clearance_mm": 160, "air_intake_mm": 480, "ip_rating": "IP67"}, {"brand": "Pega", "model": "Cap A", "tier": "SCOOTER_AUTO", "h_safe_m": 0.25, "ground_clearance_mm": 150, "air_intake_mm": 440, "ip_rating": "IP67"}, {"brand": "Toyota", "model": "Vios", "tier": "SEDAN", "h_safe_m": 0.25, "ground_clearance_mm": 133, "air_intake_mm": 380}, {"brand": "Toyota", "model": "Camry", "tier": "SEDAN", "h_safe_m": 0.25, "ground_clearance_mm": 140, "air_intake_mm": 400}, {"brand": "Toyota", "model": "Corolla Altis", "tier": "SEDAN", "h_safe_m": 0.25, "ground_clearance_mm": 147, "air_intake_mm": 390}, {"brand": "Toyota", "model": "Yaris", "tier": "SEDAN", "h_safe_m": 0.25, "ground_clearance_mm": 135, "air_intake_mm": 380}, {"brand": "Toyota", "model": "Wigo", "tier": "SEDAN", "h_safe_m": 0.25, "ground_clearance_mm": 160, "air_intake_mm": 390}, {"brand": "Hyundai", "model": "Accent", "tier": "SEDAN", "h_safe_m": 0.25, "ground_clearance_mm": 160, "air_intake_mm": 400}, {"brand": "Hyundai", "model": "Grand i10", "tier": "SEDAN", "h_safe_m": 0.25, "ground_clearance_mm": 157, "air_intake_mm": 380}, {"brand": "Hyundai", "model": "Elantra", "tier": "SEDAN", "h_safe_m": 0.25, "ground_clearance_mm": 150, "air_intake_mm": 400}, {"brand": "Hyundai", "model": "Sonata", "tier": "SEDAN", "h_safe_m": 0.25, "ground_clearance_mm": 135, "air_intake_mm": 390}, {"brand": "Kia", "model": "Morning", "tier": "SEDAN", "h_safe_m": 0.25, "ground_clearance_mm": 152, "air_intake_mm": 370}, {"brand": "Kia", "model": "Soluto", "tier": "SEDAN", "h_safe_m": 0.25, "ground_clearance_mm": 150, "air_intake_mm": 380}, {"brand": "Kia", "model": "K3", "tier": "SEDAN", "h_safe_m": 0.25, "ground_clearance_mm": 150, "air_intake_mm": 390}, {"brand": "Kia", "model": "K5", "tier": "SEDAN", "h_safe_m": 0.25, "ground_clearance_mm": 135, "air_intake_mm": 390}, {"brand": "Honda", "model": "City", "tier": "SEDAN", "h_safe_m": 0.25, "ground_clearance_mm": 134, "air_intake_mm": 380}, {"brand": "Honda", "model": "Civic", "tier": "SEDAN", "h_safe_m": 0.25, "ground_clearance_mm": 134, "air_intake_mm": 390}, {"brand": "Honda", "model": "Accord", "tier": "SEDAN", "h_safe_m": 0.25, "ground_clearance_mm": 131, "air_intake_mm": 390}, {"brand": "Honda", "model": "Brio", "tier": "SEDAN", "h_safe_m": 0.25, "ground_clearance_mm": 154, "air_intake_mm": 370}, {"brand": "Mazda", "model": "Mazda 2", "tier": "SEDAN", "h_safe_m": 0.25, "ground_clearance_mm": 140, "air_intake_mm": 380}, {"brand": "Mazda", "model": "Mazda 3", "tier": "SEDAN", "h_safe_m": 0.25, "ground_clearance_mm": 145, "air_intake_mm": 390}, {"brand": "Mazda", "model": "Mazda 6", "tier": "SEDAN", "h_safe_m": 0.25, "ground_clearance_mm": 165, "air_intake_mm": 410}, {"brand": "VinFast", "model": "Fadil", "tier": "SEDAN", "h_safe_m": 0.25, "ground_clearance_mm": 150, "air_intake_mm": 380}, {"brand": "VinFast", "model": "Lux A2.0", "tier": "SEDAN", "h_safe_m": 0.25, "ground_clearance_mm": 150, "air_intake_mm": 420}, {"brand": "Nissan", "model": "Almera", "tier": "SEDAN", "h_safe_m": 0.25, "ground_clearance_mm": 155, "air_intake_mm": 390}, {"brand": "MG", "model": "MG 5", "tier": "SEDAN", "h_safe_m": 0.25, "ground_clearance_mm": 138, "air_intake_mm": 380}, {"brand": "Toyota", "model": "Fortuner", "tier": "SUV", "h_safe_m": 0.5, "ground_clearance_mm": 279, "air_intake_mm": 700}, {"brand": "Toyota", "model": "Hilux", "tier": "SUV", "h_safe_m": 0.5, "ground_clearance_mm": 286, "air_intake_mm": 700}, {"brand": "Toyota", "model": "Land Cruiser", "tier": "SUV", "h_safe_m": 0.5, "ground_clearance_mm": 235, "air_intake_mm": 750}, {"brand": "Toyota", "model": "Land Cruiser Prado", "tier": "SUV", "h_safe_m": 0.5, "ground_clearance_mm": 220, "air_intake_mm": 700}, {"brand": "Toyota", "model": "Corolla Cross", "tier": "SUV", "h_safe_m": 0.35, "ground_clearance_mm": 161, "air_intake_mm": 500}, {"brand": "Toyota", "model": "Veloz Cross", "tier": "SUV", "h_safe_m": 0.4, "ground_clearance_mm": 205, "air_intake_mm": 520}, {"brand": "Toyota", "model": "Raize", "tier": "SUV", "h_safe_m": 0.4, "ground_clearance_mm": 200, "air_intake_mm": 510}, {"brand": "Toyota", "model": "Avanza Premio", "tier": "SUV", "h_safe_m": 0.4, "ground_clearance_mm": 205, "air_intake_mm": 520}, {"brand": "Toyota", "model": "Innova Cross", "tier": "SUV", "h_safe_m": 0.35, "ground_clearance_mm": 170, "air_intake_mm": 520}, {"brand": "Ford", "model": "Ranger", "tier": "SUV", "h_safe_m": 0.5, "ground_clearance_mm": 235, "air_intake_mm": 800}, {"brand": "Ford", "model": "Ranger Raptor", "tier": "SUV", "h_safe_m": 0.5, "ground_clearance_mm": 272, "air_intake_mm": 850}, {"brand": "Ford", "model": "Everest", "tier": "SUV", "h_safe_m": 0.5, "ground_clearance_mm": 227, "air_intake_mm": 800}, {"brand": "Ford", "model": "Territory", "tier": "SUV", "h_safe_m": 0.4, "ground_clearance_mm": 190, "air_intake_mm": 550}, {"brand": "Hyundai", "model": "Santa Fe", "tier": "SUV", "h_safe_m": 0.45, "ground_clearance_mm": 185, "air_intake_mm": 580}, {"brand": "Hyundai", "model": "Tucson", "tier": "SUV", "h_safe_m": 0.4, "ground_clearance_mm": 181, "air_intake_mm": 550}, {"brand": "Hyundai", "model": "Creta", "tier": "SUV", "h_safe_m": 0.4, "ground_clearance_mm": 200, "air_intake_mm": 530}, {"brand": "Hyundai", "model": "Custin", "tier": "SUV", "h_safe_m": 0.35, "ground_clearance_mm": 170, "air_intake_mm": 500}, {"brand": "Hyundai", "model": "Stargazer", "tier": "SUV", "h_safe_m": 0.4, "ground_clearance_mm": 195, "air_intake_mm": 520}, {"brand": "Hyundai", "model": "Palisade", "tier": "SUV", "h_safe_m": 0.45, "ground_clearance_mm": 203, "air_intake_mm": 600}, {"brand": "Kia", "model": "Seltos", "tier": "SUV", "h_safe_m": 0.4, "ground_clearance_mm": 190, "air_intake_mm": 540}, {"brand": "Kia", "model": "Sonet", "tier": "SUV", "h_safe_m": 0.4, "ground_clearance_mm": 205, "air_intake_mm": 530}, {"brand": "Kia", "model": "Sportage", "tier": "SUV", "h_safe_m": 0.4, "ground_clearance_mm": 190, "air_intake_mm": 550}, {"brand": "Kia", "model": "Sorento", "tier": "SUV", "h_safe_m": 0.4, "ground_clearance_mm": 176, "air_intake_mm": 560}, {"brand": "Kia", "model": "Carnival", "tier": "SUV", "h_safe_m": 0.35, "ground_clearance_mm": 172, "air_intake_mm": 520}, {"brand": "Mazda", "model": "CX-5", "tier": "SUV", "h_safe_m": 0.45, "ground_clearance_mm": 200, "air_intake_mm": 580}, {"brand": "Mazda", "model": "CX-8", "tier": "SUV", "h_safe_m": 0.45, "ground_clearance_mm": 200, "air_intake_mm": 580}, {"brand": "Mazda", "model": "CX-3", "tier": "SUV", "h_safe_m": 0.35, "ground_clearance_mm": 160, "air_intake_mm": 500}, {"brand": "Mazda", "model": "CX-30", "tier": "SUV", "h_safe_m": 0.35, "ground_clearance_mm": 175, "air_intake_mm": 510}, {"brand": "Mazda", "model": "BT-50", "tier": "SUV", "h_safe_m": 0.5, "ground_clearance_mm": 240, "air_intake_mm": 700}, {"brand": "Mitsubishi", "model": "Xpander", "tier": "SUV", "h_safe_m": 0.4, "ground_clearance_mm": 225, "air_intake_mm": 550}, {"brand": "Mitsubishi", "model": "Xpander Cross", "tier": "SUV", "h_safe_m": 0.4, "ground_clearance_mm": 225, "air_intake_mm": 560}, {"brand": "Mitsubishi", "model": "Xforce", "tier": "SUV", "h_safe_m": 0.45, "ground_clearance_mm": 222, "air_intake_mm": 570}, {"brand": "Mitsubishi", "model": "Triton", "tier": "SUV", "h_safe_m": 0.5, "ground_clearance_mm": 220, "air_intake_mm": 700}, {"brand": "Mitsubishi", "model": "Pajero Sport", "tier": "SUV", "h_safe_m": 0.5, "ground_clearance_mm": 218, "air_intake_mm": 700}, {"brand": "Mitsubishi", "model": "Outlander", "tier": "SUV", "h_safe_m": 0.4, "ground_clearance_mm": 190, "air_intake_mm": 550}, {"brand": "Honda", "model": "CR-V", "tier": "SUV", "h_safe_m": 0.4, "ground_clearance_mm": 198, "air_intake_mm": 550}, {"brand": "Honda", "model": "HR-V", "tier": "SUV", "h_safe_m": 0.4, "ground_clearance_mm": 181, "air_intake_mm": 530}, {"brand": "Honda", "model": "BR-V", "tier": "SUV", "h_safe_m": 0.4, "ground_clearance_mm": 207, "air_intake_mm": 540}, {"brand": "VinFast", "model": "VF 3", "tier": "SUV", "h_safe_m": 0.4, "ground_clearance_mm": 191, "air_intake_mm": 600, "ip_rating": "IP67"}, {"brand": "VinFast", "model": "VF 5 Plus", "tier": "SUV", "h_safe_m": 0.4, "ground_clearance_mm": 182, "air_intake_mm": 600, "ip_rating": "IP67"}, {"brand": "VinFast", "model": "VF e34", "tier": "SUV", "h_safe_m": 0.35, "ground_clearance_mm": 165, "air_intake_mm": 550, "ip_rating": "IP67"}, {"brand": "VinFast", "model": "VF 6", "tier": "SUV", "h_safe_m": 0.35, "ground_clearance_mm": 170, "air_intake_mm": 550, "ip_rating": "IP67"}, {"brand": "VinFast", "model": "VF 7", "tier": "SUV", "h_safe_m": 0.4, "ground_clearance_mm": 190, "air_intake_mm": 600, "ip_rating": "IP67"}, {"brand": "VinFast", "model": "VF 8", "tier": "SUV", "h_safe_m": 0.4, "ground_clearance_mm": 179, "air_intake_mm": 600, "ip_rating": "IP67"}, {"brand": "VinFast", "model": "VF 9", "tier": "SUV", "h_safe_m": 0.45, "ground_clearance_mm": 197, "air_intake_mm": 650, "ip_rating": "IP67"}, {"brand": "Subaru", "model": "Forester", "tier": "SUV", "h_safe_m": 0.5, "ground_clearance_mm": 220, "air_intake_mm": 650}, {"brand": "Isuzu", "model": "D-Max", "tier": "SUV", "h_safe_m": 0.5, "ground_clearance_mm": 240, "air_intake_mm": 700}, {"brand": "Isuzu", "model": "Mu-X", "tier": "SUV", "h_safe_m": 0.5, "ground_clearance_mm": 235, "air_intake_mm": 700}];
+    let activeVehicle = {
+      brand: "Honda",
+      model: "Vision",
+      tier: "SCOOTER_AUTO",
+      h_safe_m: 0.20,
+      ground_clearance_mm: 120,
+      air_intake_mm: 280,
+      is_custom: false
+    };
+
+    function getTierIcon(tier) {
+      if (tier === 'SCOOTER_AUTO') return '🛵';
+      if (tier === 'MOTORBIKE_MANUAL') return '🏍️';
+      if (tier === 'SEDAN') return '🚗';
+      return '🚙';
+    }
+
+    function onVehicleSearchInput(query) {
+      const clearBtn = document.getElementById('clearSearchBtn');
+      const dropdown = document.getElementById('vehicleSuggestions');
+      if (!query || !query.trim()) {
+        clearBtn.style.display = 'none';
+        dropdown.style.display = 'none';
+        return;
+      }
+      clearBtn.style.display = 'block';
+
+      const q = query.toLowerCase().trim();
+      const matches = VEHICLE_CATALOG.filter(v => {
+        const full = (v.brand + ' ' + v.model).toLowerCase();
+        return full.includes(q) || v.model.toLowerCase().includes(q) || v.brand.toLowerCase().includes(q);
+      }).slice(0, 8);
+
+      let html = '';
+      matches.forEach(v => {
+        const icon = getTierIcon(v.tier);
+        const cm = Math.round(v.h_safe_m * 100);
+        html += `<div class="suggestion-item" onclick="selectCatalogVehicle('${v.brand}', '${v.model}')">
+          <div class="suggestion-name">
+            <span>${icon}</span>
+            <span class="suggestion-brand">${v.brand}</span>
+            <span>${v.model}</span>
+          </div>
+          <span class="suggestion-hsafe">${cm} cm</span>
+        </div>`;
+      });
+
+      html += `<div class="suggestion-add-custom" onclick="openCustomVehicleModal('${query.replace(/'/g, "\\'")}')">
+        <span>➕</span>
+        <span>Xe lạ: "<b>${query}</b>" chưa có? Bấm để tự nhập cm an toàn...</span>
+      </div>`;
+
+      dropdown.innerHTML = html;
+      dropdown.style.display = 'block';
+    }
+
+    function clearVehicleInput() {
+      const inp = document.getElementById('vehicleSearchInput');
+      inp.value = '';
+      document.getElementById('clearSearchBtn').style.display = 'none';
+      document.getElementById('vehicleSuggestions').style.display = 'none';
+    }
+
+    function selectCatalogVehicle(brand, model) {
+      const item = VEHICLE_CATALOG.find(v => v.brand === brand && v.model === model);
+      if (!item) return;
+
+      activeVehicle = { ...item, is_custom: false };
+      applyActiveVehicle();
+      document.getElementById('vehicleSuggestions').style.display = 'none';
+      document.getElementById('vehicleSearchInput').value = `${brand} ${model}`;
+      document.getElementById('clearSearchBtn').style.display = 'block';
+
+      // Save user choice to localStorage for persistent default
+      localStorage.setItem('smartroute_user_vehicle', JSON.stringify(activeVehicle));
+      executeRouting();
+    }
+
+    function applyActiveVehicle() {
+      selectedVehicle = activeVehicle.tier;
+      const cm = Math.round(activeVehicle.h_safe_m * 100);
+      const icon = getTierIcon(activeVehicle.tier);
+
+      document.getElementById('activeVehicleName').innerText = `${activeVehicle.brand} ${activeVehicle.model}`;
+      document.getElementById('activeVehicleMetrics').innerText = `Khoảng sáng gầm: ${activeVehicle.ground_clearance_mm} mm • Cổ hút gió: ${activeVehicle.air_intake_mm} mm`;
+      document.getElementById('activeVehicleBadge').innerText = `H_safe: ${cm} cm`;
+      document.querySelector('#activeVehicleCard .vehicle-active-title span:first-child').innerText = icon;
+
+      // Sync active tab
+      const tabs = document.querySelectorAll('.vehicle-tab');
+      tabs.forEach(t => t.classList.remove('active'));
+      const activeIdx = ['SCOOTER_AUTO', 'MOTORBIKE_MANUAL', 'SEDAN', 'SUV'].indexOf(activeVehicle.tier);
+      if (activeIdx >= 0) tabs[activeIdx].classList.add('active');
+    }
+
+    function openCustomVehicleModal(defaultName = '') {
+      document.getElementById('vehicleSuggestions').style.display = 'none';
+      document.getElementById('customVehNameInput').value = defaultName || '';
+      document.getElementById('customVehicleModal').style.display = 'flex';
+    }
+
+    function closeCustomVehicleModal() {
+      document.getElementById('customVehicleModal').style.display = 'none';
+    }
+
+    function onCustomTierChange(tier) {
+      const defaults = { SCOOTER_AUTO: 20, MOTORBIKE_MANUAL: 30, SEDAN: 25, SUV: 50 };
+      document.getElementById('customVehDepthInput').value = defaults[tier] || 25;
+    }
+
+    function submitCustomVehicle() {
+      const name = document.getElementById('customVehNameInput').value.trim() || 'Xe Tùy Chỉnh';
+      const tier = document.getElementById('customVehTierSelect').value;
+      const depthCm = parseInt(document.getElementById('customVehDepthInput').value) || 25;
+
+      activeVehicle = {
+        brand: 'Tùy chỉnh',
+        model: name,
+        tier: tier,
+        h_safe_m: depthCm / 100.0,
+        ground_clearance_mm: Math.round(depthCm * 10 * 0.7),
+        air_intake_mm: depthCm * 10,
+        is_custom: true
+      };
+
+      applyActiveVehicle();
+      document.getElementById('vehicleSearchInput').value = name;
+      document.getElementById('clearSearchBtn').style.display = 'block';
+      closeCustomVehicleModal();
+
+      // Save to localStorage
+      localStorage.setItem('smartroute_user_vehicle', JSON.stringify(activeVehicle));
+
+      // Attempt recording unlisted vehicle to backend server
+      fetch(`/api/vehicles?q=${encodeURIComponent(name)}&chosen_tier=${tier}&h_safe=${depthCm / 100.0}`).catch(() => {});
+
+      executeRouting();
+    }
+
+    // Close suggestions dropdown when clicking outside
+    document.addEventListener('click', function(e) {
+      const wrap = document.querySelector('.vehicle-search-wrapper');
+      if (wrap && !wrap.contains(e.target)) {
+        const dd = document.getElementById('vehicleSuggestions');
+        if (dd) dd.style.display = 'none';
+      }
+    });
+
+    function loadSavedUserVehicle() {
+      const saved = localStorage.getItem('smartroute_user_vehicle');
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          if (parsed && parsed.model && parsed.h_safe_m) {
+            activeVehicle = parsed;
+            document.getElementById('vehicleSearchInput').value = `${parsed.brand === 'Tùy chỉnh' ? '' : parsed.brand + ' '}${parsed.model}`.trim();
+            document.getElementById('clearSearchBtn').style.display = 'block';
+            applyActiveVehicle();
+          }
+        } catch (e) {}
+      }
+    }
+
+function toggleTopPanel() {
       const panel = document.getElementById('searchPanel');
       const icon = document.getElementById('topChevronIcon');
       panel.classList.toggle('collapsed');
@@ -714,6 +1100,21 @@
       selectedVehicle = vehKey;
       document.querySelectorAll('.vehicle-tab').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
+
+      // Update activeVehicle according to category tab
+      const tierDefaults = {
+        SCOOTER_AUTO: { brand: 'Honda', model: 'Vision (Tay ga)', tier: 'SCOOTER_AUTO', h_safe_m: 0.20, ground_clearance_mm: 120, air_intake_mm: 280 },
+        MOTORBIKE_MANUAL: { brand: 'Honda', model: 'Wave Alpha (Xe số)', tier: 'MOTORBIKE_MANUAL', h_safe_m: 0.30, ground_clearance_mm: 138, air_intake_mm: 420 },
+        SEDAN: { brand: 'Toyota', model: 'Vios (Sedan)', tier: 'SEDAN', h_safe_m: 0.25, ground_clearance_mm: 133, air_intake_mm: 380 },
+        SUV: { brand: 'Ford', model: 'Ranger (Gầm cao)', tier: 'SUV', h_safe_m: 0.50, ground_clearance_mm: 235, air_intake_mm: 800 }
+      };
+      if (tierDefaults[vehKey]) {
+        activeVehicle = tierDefaults[vehKey];
+        applyActiveVehicle();
+        document.getElementById('vehicleSearchInput').value = `${activeVehicle.brand} ${activeVehicle.model}`;
+        document.getElementById('clearSearchBtn').style.display = 'block';
+        localStorage.setItem('smartroute_user_vehicle', JSON.stringify(activeVehicle));
+      }
       executeRouting();
     }
 
@@ -756,7 +1157,7 @@
       // Try Fetching Live Server Backend
       let data = null;
       try {
-        const resp = await fetch(`/api/route?orig=${orig}&dest=${dest}&veh=${veh}&scen=${scen}`);
+        const resp = await fetch(`/api/route?orig=${orig}&dest=${dest}&veh=${encodeURIComponent(activeVehicle.model)}&tier=${veh}&custom_h=${activeVehicle.h_safe_m}&scen=${scen}`);
         if (resp.ok) {
           data = await resp.json();
         }
@@ -772,7 +1173,7 @@
         floodDepthCm = data.flood_depth_cm;
       }
 
-      const isBlocked = isFlooded && (vehCfg.h_safe < (floodDepthCm / 100));
+      const isBlocked = isFlooded && (activeVehicle.h_safe_m < (floodDepthCm / 100));
 
       if (isFlooded) {
         const fLat = 10.8065, fLon = 106.7165;
@@ -838,9 +1239,9 @@
 
       if (isFlooded) {
         if (isBlocked) {
-          alertText.innerHTML = `<b>Đã tự động chuyển hướng né ngập:</b> Trục Ung Văn Khiêm đang ngập ${floodDepthCm} cm vượt giới hạn an toàn gầm (${vehCfg.h_cm} cm). Tuyến đường đã được điều chỉnh sang đường Điện Biên Phủ thông thoáng.`;
+          alertText.innerHTML = `<b>Đã tự động chuyển hướng né ngập:</b> Trục Ung Văn Khiêm đang ngập ${floodDepthCm} cm vượt giới hạn an toàn gầm của <b>${activeVehicle.brand} ${activeVehicle.model}</b> (${Math.round(activeVehicle.h_safe_m * 100)} cm). Hệ thống đã tự động định tuyến né qua đường khác thông thoáng, an toàn.`;
         } else {
-          alertText.innerHTML = `<b>Lưu thông an toàn:</b> ${vehCfg.label} gầm cao (chịu được ${vehCfg.h_cm} cm) đủ điều kiện di chuyển qua đoạn nước ngập ${floodDepthCm} cm mà không lo chết máy.`;
+          alertText.innerHTML = `<b>Lưu thông an toàn:</b> Phương tiện <b>${activeVehicle.brand} ${activeVehicle.model}</b> (ngưỡng an toàn ${Math.round(activeVehicle.h_safe_m * 100)} cm) đủ điều kiện di chuyển an toàn qua đoạn ngập ${floodDepthCm} cm mà không lo thủy kích.`;
         }
       } else {
         alertText.innerHTML = `<b>Tuyến đường nhanh nhất:</b> Giao thông thông thoáng, không phát hiện sự cố hay điểm ngập nước trên toàn tuyến.`;
@@ -849,6 +1250,7 @@
 
     window.onload = function() {
       initMap();
+      loadSavedUserVehicle();
       executeRouting();
     };
   </script>

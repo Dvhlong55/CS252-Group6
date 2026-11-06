@@ -144,6 +144,20 @@ def get_vehicle_clearance(
     if matched is not None:
         return matched
 
+    # Check if query is directly one of the 4 agreed tier keywords
+    norm_tier = query.strip().upper()
+    if norm_tier in DEFAULT_TIER_H_SAFE:
+        h_safe = DEFAULT_TIER_H_SAFE[norm_tier]
+        return VehicleProfile(
+            brand="Standard",
+            model=norm_tier,
+            tier=norm_tier,
+            h_safe_m=h_safe,
+            ground_clearance_mm=int(h_safe * 1000 * 0.7),
+            air_intake_mm=int(h_safe * 1000),
+            is_custom=False,
+        )
+
     # Fallback to tier
     tier_key = fallback_tier.upper()
     h_safe = DEFAULT_TIER_H_SAFE.get(tier_key, 0.20)

@@ -28,6 +28,7 @@ from smartroute.crowd_consensus.clearance import (
     VehicleDatabase,
     get_vehicle_clearance,
     load_user_vehicle_profile,
+    record_unlisted_vehicle,
     save_user_vehicle_profile,
 )
 from smartroute.crowd_consensus.filter import CrowdConsensusFilter, HazardReport
@@ -97,14 +98,20 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
     def handle_vehicles_api(self, query_string: str):
         params = parse_qs(query_string)
         q = params.get("q", [""])[0]
+        chosen_tier = params.get("chosen_tier", ["SCOOTER_AUTO"])[0]
+        h_safe = params.get("h_safe", [None])[0]
+        h_safe_float = float(h_safe) if h_safe else 0.20
         db = VehicleDatabase()
         if q:
             prof, sugg = db.search(q)
+            if not prof:
+                # Log unlisted vehicle to queue for self-learning dataset sync
+                record_unlisted_vehicle(q, chosen_tier, h_safe_float)
             data = {
                 "query": q,
                 "matched": prof.display_name if prof else None,
-                "h_safe_m": prof.h_safe_m if prof else None,
-                "tier": prof.tier if prof else None,
+                "h_safe_m": prof.h_safe_m if prof else h_safe_float,
+                "tier": prof.tier if prof else chosen_tier,
                 "suggestions": sugg,
             }
         else:
@@ -145,13 +152,19 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
         dest_key = params.get("dest", ["ftu2"])[0]
         veh_str = params.get("veh", ["SCOOTER_AUTO"])[0]
         scen = params.get("scen", ["flood"])[0]
+        custom_h = params.get("custom_h", [None])[0]
+        custom_h_float = float(custom_h) if custom_h and custom_h.strip() else None
 
         # 1. Resolve coordinates
         orig_coord = LANDMARKS.get(orig_key, (10.8016, 106.7115))
         dest_coord = LANDMARKS.get(dest_key, (10.8048, 106.7176))
 
         # 2. Resolve Vehicle & Clearance using Duy's database
-        veh_prof = get_vehicle_clearance(veh_str, fallback_tier=veh_str)
+        veh_prof = get_vehicle_clearance(
+            query=veh_str,
+            fallback_tier=params.get("tier", ["SCOOTER_AUTO"])[0],
+            custom_h_safe_m=custom_h_float,
+        )
         tier_key = veh_prof.tier
 
         t_now = time.time()

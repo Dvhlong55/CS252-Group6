@@ -181,3 +181,35 @@ appended `docs/reports/AI_Declaration.md`. The gate compares against `2c06742`
 and excludes these paths. No gate, threshold or routing implementation was
 changed. Lab04 records this acceptance blocker in
 `lab04/25125051_Lab04/BLOCKERS.md` with the complete baseline log.
+
+## Lab04 R2 scope reconciliation - 6 November 2026
+
+The historical scope audit rejected six paths introduced after its `2c06742`
+baseline. Its executable checks passed, but the path policy still described the
+earlier fix-and-selfgrade round. The authorized follow-up reconciles that policy
+with the committed FABDEM increment.
+
+`git show --stat 08338a9 dcabf06` establishes that `08338a9` introduced
+`data/elevation/FABDEM_license.txt`, `data/elevation/FABDEM_readme.txt`,
+`data/elevation/binh_thanh_fabdem.meta.json`,
+`data/elevation/binh_thanh_fabdem.tif` and
+`requirements-elevation-download.txt`. Commit `dcabf06` normalized the readme.
+`git log -p 2c06742..HEAD -- docs/reports/AI_Declaration.md` and byte-prefix
+checks establish append-only declaration additions in `5bafa43`, `08338a9`
+and `8193f8d`. The complete evidence is in
+`lab04/25125051_Lab04/03_development_report/evidence/r2_provenance.txt`.
+
+Exactly these six filenames join the existing allow-list. The path predicate
+is extracted into `paths_outside_scope` for two regression tests covering the
+six exceptions, an unrelated teammate path and near-match filenames. The
+historical baseline, commands, test selection, coverage minima, per-module
+requirements, performance limits, truth parameters and golden records are
+preserved. No threshold changed. Existing tests remain intact, and the two new
+regression tests increase the collected suite naturally.
+
+The full routing gate is rerun in the same disposable feature checkout used for
+the original evidence, with the committed reconciliation files overlaid. The
+Lab04 viewer suite is run separately in the submission checkout. Gate provenance
+records the base commit, overlay commit and checked file hashes. The submission
+verifier will validate the gate's syntax against the baseline plus this exact
+allow-list extraction, alongside its routing-source, truth and golden checks.

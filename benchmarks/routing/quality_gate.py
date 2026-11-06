@@ -9,6 +9,28 @@ import time
 from pathlib import Path
 
 
+def paths_outside_scope(changed: list[str]) -> list[str]:
+    """Return paths rejected by the historical routing-increment scope policy."""
+    allowed = (
+        "src/smartroute/routing/",
+        "tests/routing/",
+        "benchmarks/routing/",
+        "docs/routing/",
+        "data/graphs/",
+    )
+    allowed_files = (
+        "requirements.txt",
+        "pyproject.toml",
+        "data/elevation/FABDEM_license.txt",  # FABDEM increment 08338a9/dcabf06 (3 Nov 2026)
+        "data/elevation/FABDEM_readme.txt",  # FABDEM increment 08338a9/dcabf06 (3 Nov 2026)
+        "data/elevation/binh_thanh_fabdem.meta.json",  # FABDEM increment 08338a9/dcabf06 (3 Nov 2026)
+        "data/elevation/binh_thanh_fabdem.tif",  # FABDEM increment 08338a9/dcabf06 (3 Nov 2026)
+        "docs/reports/AI_Declaration.md",  # append-only AI declaration
+        "requirements-elevation-download.txt",  # FABDEM increment 08338a9/dcabf06 (3 Nov 2026)
+    )
+    return [p for p in changed if not p.startswith(allowed) and p not in allowed_files]
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--label", required=True)
@@ -98,19 +120,7 @@ def main():
         changed = subprocess.check_output(
             ["git", "diff", "--name-only", "2c06742", "--"], text=True
         ).splitlines()
-        allowed = (
-            "src/smartroute/routing/",
-            "tests/routing/",
-            "benchmarks/routing/",
-            "docs/routing/",
-            "data/graphs/",
-        )
-        outside = [
-            p
-            for p in changed
-            if not p.startswith(allowed)
-            and p not in ("requirements.txt", "pyproject.toml")
-        ]
+        outside = paths_outside_scope(changed)
         if outside:
             failures.append("scope: " + str(outside))
         print(f"Actual run scope outside allowed paths: {outside}", file=log)

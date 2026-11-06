@@ -207,10 +207,15 @@ def check_route_proximity_alerts(
             break
 
         # Check hazard state
-        if hasattr(overlay, "get"):
-            state = overlay.get(edge, current_time)
-        else:
+        if isinstance(overlay, dict):
             state = overlay.get(edge)
+        elif hasattr(overlay, "get"):
+            try:
+                state = overlay.get(edge, current_time)
+            except TypeError:
+                state = overlay.get(edge)
+        else:
+            state = None
 
         if state is None:
             continue

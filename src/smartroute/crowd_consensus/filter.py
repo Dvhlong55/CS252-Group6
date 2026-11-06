@@ -1,0 +1,263 @@
+"""P7 Spatiotemporal Crowd Consensus Noise Filter (Module M1 / Data Layer 4).
+
+Filters noisy or spurious citizen hazard reports by enforcing:
+1. Spatial proximity: Haversine distance <= 50 metres.
+2. Temporal proximity: Rolling time window <= 300 seconds (5 minutes).
+3. Quorum threshold: At least K >= 2 independent corroborating reports.
+4. Official authority bypass: Official bulletins (traffic police, VOV, municipal flood boards)
+   bypass crowd quorum immediately with P = 0.99.
+5. Multi-source probability aggregation: P = 1 - PROD(1 - p_i).
+"""
+
+from __future__ import annotations
+
+import datetime
+import math
+from dataclasses import dataclass, field
+from typing import Any
+
+
+def haversine_distance_m(
+    lat1: float,
+    lon1: float,
+    lat2: float,
+    lon2: float,
+) -> float:
+    """Calculate the great-circle distance between two GPS coordinates in metres."""
+    r = 6371000.0  # Earth radius in metres
+    phi1, phi2 = math.radians(lat1), math.radians(lat2)
+    delta_phi = math.radians(lat2 - lat1)
+    delta_lambda = math.radians(lon2 - lon1)
+
+    a = (
+        math.sin(delta_phi / 2.0) ** 2
+        + math.cos(phi1) * math.cos(phi2) * math.sin(delta_lambda / 2.0) ** 2
+    )
+    c = 2.0 * math.atan2(math.sqrt(a), math.sqrt(1.0 - a))
+    return r * c
+
+
+def parse_timestamp_seconds(val: Any) -> float:
+    """Parse various timestamp representations into POSIX seconds."""
+    if isinstance(val, (int, float)):
+        return float(val)
+    if isinstance(val, str):
+        val_clean = val.replace("Z", "+00:00")
+        try:
+            dt = datetime.datetime.fromisoformat(val_clean)
+            return dt.timestamp()
+        except ValueError:
+            try:
+                return float(val)
+            except ValueError:
+                return 0.0
+    return 0.0
+
+
+@dataclass
+class HazardReport:
+    """Unified hazard report representation supporting both raw JSON and ParsedHazardReport."""
+
+    street: str
+    depth_m: float = 0.0
+    severity: str = "medium"
+    timestamp: float = 0.0
+    latitude: float | None = None
+    longitude: float | None = None
+    confidence: float = 0.80
+    is_official_bulletin: bool = False
+    verified: bool = False
+    consensus_probability: float = 0.0
+    edge_ids: list[Any] = field(default_factory=list)
+
+    @classmethod
+    def from_source(cls, obj: Any) -> HazardReport:
+        """Create a HazardReport from a dict, ParsedHazardReport, or existing HazardReport."""
+        if isinstance(obj, HazardReport):
+            return obj
+
+        if isinstance(obj, dict):
+            # Coordinates can be [lat, lon] list/tuple
+            coords = obj.get("coordinates")
+            lat, lon = None, None
+            if coords and len(coords) >= 2:
+                lat, lon = float(coords[0]), float(coords[1])
+            elif "latitude" in obj and "longitude" in obj:
+                lat = float(obj["latitude"]) if obj["latitude"] is not None else None
+                lon = float(obj["longitude"]) if obj["longitude"] is not None else None
+
+            # Depth handling: if given in cm (e.g. depth > 5), convert to metres
+            depth = float(obj.get("depth", obj.get("depth_m", 0.0)))
+            if depth > 5.0 and depth <= 200.0:
+                depth = depth / 100.0
+
+            ts = parse_timestamp_seconds(obj.get("timestamp", 0.0))
+            is_off = bool(obj.get("is_official_bulletin", obj.get("is_official", False)))
+            conf = float(obj.get("confidence", 0.95 if is_off else 0.80))
+
+            return cls(
+                street=str(obj.get("street", obj.get("street_name", ""))),
+                depth_m=depth,
+                severity=str(obj.get("severity", "medium")),
+                timestamp=ts,
+                latitude=lat,
+                longitude=lon,
+                confidence=conf,
+                is_official_bulletin=is_off,
+                verified=bool(obj.get("verified", False)),
+                edge_ids=list(obj.get("edge_ids", [])),
+            )
+
+        # Object duck-typing (e.g. Phuc's ParsedHazardReport)
+        street = getattr(obj, "street_name", getattr(obj, "street", ""))
+        depth = getattr(obj, "depth_m", getattr(obj, "depth", 0.0))
+        if depth > 5.0 and depth <= 200.0:
+            depth = depth / 100.0
+
+        ts = parse_timestamp_seconds(getattr(obj, "timestamp", 0.0))
+        lat = getattr(obj, "latitude", None)
+        lon = getattr(obj, "longitude", None)
+        is_off = getattr(obj, "is_official_bulletin", False)
+        conf = float(getattr(obj, "confidence", 0.95 if is_off else 0.80))
+        edges = getattr(obj, "edge_ids", [])
+
+        return cls(
+            street=street,
+            depth_m=float(depth),
+            severity=str(getattr(obj, "severity", "medium")),
+            timestamp=ts,
+            latitude=float(lat) if lat is not None else None,
+            longitude=float(lon) if lon is not None else None,
+            confidence=conf,
+            is_official_bulletin=bool(is_off),
+            verified=bool(getattr(obj, "verified", False)),
+            edge_ids=list(edges),
+        )
+
+
+class CrowdConsensusFilter:
+    """Spatiotemporal quorum filter for crowd-sourced flood & hazard reports."""
+
+    def __init__(
+        self,
+        quorum_count: int = 2,
+        max_distance_m: float = 50.0,
+        max_time_window_s: float = 300.0,
+    ) -> None:
+        self.quorum_count = quorum_count
+        self.max_distance_m = max_distance_m
+        self.max_time_window_s = max_time_window_s
+
+    def evaluate(
+        self,
+        candidate_obj: Any,
+        history_objs: list[Any],
+    ) -> tuple[bool, float, float]:
+        """Check if candidate report meets spatiotemporal consensus.
+
+        Returns:
+            (is_verified: bool, consensus_probability: float, aggregated_depth_m: float)
+        """
+        candidate = HazardReport.from_source(candidate_obj)
+
+        # Principle: Official authoritative broadcasts bypass citizen quorum
+        if candidate.is_official_bulletin:
+            return True, 0.99, candidate.depth_m
+
+        has_cand_geo = candidate.latitude is not None and candidate.longitude is not None
+        matches: list[HazardReport] = [candidate]
+
+        for item in history_objs:
+            prior = HazardReport.from_source(item)
+
+            # Check temporal window (Report Sec 4.3: <= 300s / 5 minutes)
+            if abs(candidate.timestamp - prior.timestamp) > self.max_time_window_s:
+                continue
+
+            has_prior_geo = prior.latitude is not None and prior.longitude is not None
+
+            # Spatial check: enforce physical distance <= 50m when GPS is available
+            if has_cand_geo and has_prior_geo:
+                dist = haversine_distance_m(
+                    candidate.latitude,  # type: ignore[arg-type]
+                    candidate.longitude,  # type: ignore[arg-type]
+                    prior.latitude,  # type: ignore[arg-type]
+                    prior.longitude,  # type: ignore[arg-type]
+                )
+                if dist <= self.max_distance_m:
+                    matches.append(prior)
+            else:
+                # Fallback to street name match only when GPS coordinates are absent
+                s1 = candidate.street.lower().strip()
+                s2 = prior.street.lower().strip()
+                if s1 and s2 and s1 == s2:
+                    matches.append(prior)
+
+            if len(matches) >= self.quorum_count:
+                # Joint independent probability: P = 1 - PROD(1 - p_i)
+                unreliable_prod = 1.0
+                depth_sum = 0.0
+                weight_sum = 0.0
+
+                for m in matches:
+                    unreliable_prod *= (1.0 - min(0.95, m.confidence))
+                    w = m.confidence
+                    depth_sum += m.depth_m * w
+                    weight_sum += w
+
+                consensus_prob = min(0.99, 1.0 - unreliable_prod)
+                # Weighted average depth with conservative floor to maximum depth reported
+                agg_depth = depth_sum / weight_sum if weight_sum > 0 else candidate.depth_m
+                agg_depth = max(agg_depth, max(m.depth_m for m in matches))
+
+                return True, consensus_prob, agg_depth
+
+        # Uncorroborated single citizen report (attenuated confidence)
+        return False, candidate.confidence * 0.5, candidate.depth_m
+
+    def ingest_report(
+        self,
+        candidate_obj: Any,
+        pending_pool: list[Any],
+        verified_pool: list[Any],
+    ) -> tuple[bool, HazardReport]:
+        """Ingest incoming report, evaluating against historical pools and mutating state."""
+        report = HazardReport.from_source(candidate_obj)
+        history = pending_pool + verified_pool
+
+        is_verified, prob, depth = self.evaluate(report, history)
+        report.verified = is_verified
+        report.consensus_probability = prob
+        report.depth_m = depth
+
+        if is_verified:
+            verified_pool.append(report)
+            return True, report
+
+        pending_pool.append(report)
+        return False, report
+
+
+# Teammate backward-compatibility alias matching MockDuyConsensusFilter
+class MockDuyConsensusFilter:
+    """Drop-in adapter matching Le Quang Nguyen Phuc's consensus_adapter.py interface."""
+
+    def __init__(
+        self,
+        quorum_count: int = 2,
+        max_distance_m: float = 50.0,
+        max_time_window_s: float = 300.0,
+    ) -> None:
+        self._filter = CrowdConsensusFilter(
+            quorum_count=quorum_count,
+            max_distance_m=max_distance_m,
+            max_time_window_s=max_time_window_s,
+        )
+
+    def evaluate(
+        self,
+        candidate: Any,
+        history: list[Any],
+    ) -> tuple[bool, float]:
+        is_verified, prob, _ = self._filter.evaluate(candidate, history)
+        return is_verified, prob

@@ -1,4 +1,10 @@
-* d1e5a21 (HEAD -> docs/lab04-25125051, origin/docs/lab04-25125051) docs(lab04): complete R2 package verification checkpoint
+* 15b7bbc (HEAD -> docs/lab04-25125051, origin/docs/lab04-25125051) docs(lab04): align report and README with assigned sprint task
+* cd78fb0 docs(lab04): record verified feature delivery and draft team PR
+* 7d7d3de docs(lab04): map assigned sprint task to verifiable evidence
+* 7a4f8c9 docs(lab04): checkpoint team task alignment addendum
+* 23be81b docs(lab04): publish refreshed verified submission archive
+* 9e0022e docs(lab04): export git commit logs
+* d1e5a21 docs(lab04): complete R2 package verification checkpoint
 * 17e8da9 docs(lab04): retain final checklist boundary marker
 * 24971b2 docs(lab04): finalize reconciled PDFs and source package
 * 7a44f7c docs(lab04): keep optional bridge phase off for follow-up
@@ -20,7 +26,9 @@
 * cdb33a8 docs(lab04): task breakdown for route demo viewer
 * 3e2cd17 docs(lab04): implementation plan for route demo viewer
 * dcaffa0 docs(lab04): constitution and spec for route demo viewer
-* dcabf06 (origin/feat/osm-routing, feat/osm-routing) chore: normalize vendored FABDEM text formatting
+| * 0cc9ec8 (origin/feat/osm-routing, feat/osm-routing) fix(gate): allow-list FABDEM increment paths in historical scope audit
+|/  
+* dcabf06 chore: normalize vendored FABDEM text formatting
 * 08338a9 feat(routing): derive edge terrain elevations from FABDEM
 | *   931e8ac (origin/feat/flood-predictor) Merge branch 'feat/osm-routing' of https://github.com/Dvhlong55/CS252-Group6 into feat/flood-predictor
 | |\  

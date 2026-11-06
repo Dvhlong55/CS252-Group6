@@ -428,3 +428,93 @@ Date:   2026-11-06 15:54:11 +0700
  lab04/25125051_Lab04/STATE.md               | 12 ++++++------
  lab04/25125051_Lab04/VERIFICATION_REPORT.md |  4 ++--
  2 files changed, 8 insertions(+), 8 deletions(-)
+
+commit 9e0022e5f574ddb28826d5b808e4ce3ae6964fb7
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   2026-11-06 15:57:05 +0700
+
+    docs(lab04): export git commit logs
+    
+    Lab04: 25125051
+
+ lab04/25125051_Lab04/04_git_logs/LOG_INFO.md       |   6 +-
+ .../25125051_Lab04/04_git_logs/git_log_feature.csv |   2 +
+ .../04_git_logs/git_log_feature_full.txt           |  27 ++++
+ .../04_git_logs/git_log_feature_oneline.txt        |   2 +
+ .../04_git_logs/git_log_graph_all.txt              |  12 +-
+ .../04_git_logs/git_log_lab04_increment.txt        | 170 +++++++++++++++++++++
+ lab04/25125051_Lab04/04_git_logs/git_shortlog.txt  |   2 +-
+ lab04/25125051_Lab04/VERIFICATION_REPORT.md        |   2 +-
+ 8 files changed, 217 insertions(+), 6 deletions(-)
+
+commit 23be81b03869419443eb71bf07c4ec3d229db8a2
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   2026-11-06 15:58:21 +0700
+
+    docs(lab04): publish refreshed verified submission archive
+    
+    Store the completed R2 checkpoint and verified archive after the log-export commit. The verification report identifies the checked log-export revision.
+    
+    Lab04: 25125051
+
+ dist/25125051_Lab04.zip                     | Bin 0 -> 23993446 bytes
+ lab04/25125051_Lab04/STATE.md               |  14 +++++++-------
+ lab04/25125051_Lab04/VERIFICATION_REPORT.md |   2 +-
+ 3 files changed, 8 insertions(+), 8 deletions(-)
+
+commit 7a4f8c96b29aac2fa1387a8c528ed822836f5539
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   2026-11-06 16:04:42 +0700
+
+    docs(lab04): checkpoint team task alignment addendum
+    
+    Lab04: 25125051
+
+ .../prompts/CODEX_PROMPT_lab04_team-task.md        | 35 ++++++++++++++++++++++
+ lab04/25125051_Lab04/STATE.md                      | 17 +++++++++--
+ 2 files changed, 50 insertions(+), 2 deletions(-)
+
+commit 7d7d3ded61e0dfd38214d34bd6889d5a9cc299ed
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   2026-11-06 16:08:28 +0700
+
+    docs(lab04): map assigned sprint task to verifiable evidence
+    
+    Lab04: 25125051
+
+ .../evidence/team_task_compliance.md               |  29 ++
+ .../evidence/team_task_history.json                | 339 +++++++++++++++++++++
+ lab04/25125051_Lab04/STATE.md                      |   6 +-
+ 3 files changed, 371 insertions(+), 3 deletions(-)
+
+commit cd78fb0ac296d1d63873e883e9c53e54fa13a1df
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   2026-11-06 16:12:36 +0700
+
+    docs(lab04): record verified feature delivery and draft team PR
+    
+    Lab04: 25125051
+
+ .../evidence/team_feature_gate.txt                 | 257 +++++++++++++++++++++
+ .../evidence/team_feature_gate_provenance.json     |  21 ++
+ .../evidence/team_pr_status.json                   |  36 +++
+ .../evidence/team_task_compliance.md               |  10 +-
+ lab04/25125051_Lab04/STATE.md                      |   8 +-
+ 5 files changed, 323 insertions(+), 9 deletions(-)
+
+commit 15b7bbceea516fa39d44f690d7a54f64b158e0d0
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   2026-11-06 16:16:25 +0700
+
+    docs(lab04): align report and README with assigned sprint task
+    
+    Lab04: 25125051
+
+ .../03_development_report/Lab04_Report_25125051.md |  25 ++++++++++++++++++---
+ .../Lab04_Report_25125051.pdf                      | Bin 3357124 -> 3368634 bytes
+ .../evidence/pdf_validation.json                   |   2 +-
+ .../evidence/r2_stale_status_audit.json            |   2 +-
+ lab04/25125051_Lab04/README.md                     |   2 ++
+ lab04/25125051_Lab04/STATE.md                      |  21 +++++++++--------
+ lab04/25125051_Lab04/VERIFICATION_REPORT.md        |   4 ++--
+ 7 files changed, 40 insertions(+), 16 deletions(-)

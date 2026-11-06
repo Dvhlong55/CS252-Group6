@@ -1,6 +1,6 @@
 # Lab04 verification report
 
-Run began `2026-11-06T13:32:23.125995+07:00`. Checked branch `docs/lab04-25125051`. Final export/delivery HEAD `973cfcd94ca152c29bc6dedb2fbe3ca10f714cff`.
+Run began `2026-11-06T13:32:23.125995+07:00`. Checked branch `docs/lab04-25125051`. Final export/delivery HEAD `3a2f6b7e9b60b0543570fe65da0d1d0d5396481b`.
 
 | Requirement | Status | Evidence/result |
 |---|---|---|
@@ -18,16 +18,16 @@ Run began `2026-11-06T13:32:23.125995+07:00`. Checked branch `docs/lab04-2512505
 | R12 AI declaration | PASS | Per-phase Codex/Claude declaration, PDF, student-signed attestation and append-only group entry verified |
 | R13 Sourced metrics | PASS | 33 displayed metric values match cited evidence within displayed rounding |
 | R14 Honesty labels | PASS | Simulation labels and original unmet MAPE/saving targets retained |
-| R15 Package integrity | PASS | Five-item index, complete byte-matching ZIP, size limits and recursive privacy/credential checks pass |
+| R15 Package integrity | FAIL | Stale delivery ZIP entry 25125051_Lab04/VERIFICATION_REPORT.md |
 | R16 Branch hygiene | PASS | Required branch pushed at HEAD, local and remote main/demo refs preserved |
 | P-a Policy folder layout | PASS | 25125051_W05/ holds exactly README.md, Git Commit Log.md, Exercise01/ |
 | P-b Policy README and declaration | PASS | README headings in order; embedded AI declaration byte-equal to the source file |
-| P-c Policy git commit log | PASS | Exact command present, 76 commits in the week window |
+| P-c Policy git commit log | PASS | Exact command present, 78 commits in the week window |
 | P-d Policy report md+pdf | PASS | Report .md and .pdf present; PDF embeds 16/16 referenced images |
 | P-e Policy no artefacts | PASS | No __pycache__/.cache/venv/node_modules/.DS_Store/*.pyc in the export or nested snapshot |
 | P-f Policy environment and run | PASS | Environment has real OS/Python/package versions; install, run and test commands present |
 | P-g Policy command screenshots | PASS | 4 command+output screenshots captioned (S00, S01, S02, S08) |
-| P-h Policy zip and upload limits | PASS | 1 upload file(s): 25125051_W05_01.zip 19.47 MB; folder at zip root matches export |
+| P-h Policy zip and upload limits | PASS | 1 upload file(s): 25125051_W05_01.zip 14,380,420 bytes; folder at zip root matches export |
 | P-i Policy personal repository | PASS | Personal repo unreachable; manual commands recorded in STATE.md |
 
 The log-export commit is intentionally absent from its own exported log files. This report records the later checked HEAD. Viewer tests are executed on every verification run. The complete ZIP is rebuilt after generated reports change.

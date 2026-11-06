@@ -1,4 +1,6 @@
 hash,author,date,subject,files_changed,insertions,deletions
+7d5f043008d23233b5233c5f151d2a29b9276003,ntbaoheyhey,2026-11-06T15:38:44+07:00,docs(lab04): refresh R2 evidence and acceptance records,2,37,27
+d6865027517ed8e10030ff17643da1b7879e37bf,ntbaoheyhey,2026-11-06T15:31:00+07:00,fix(gate): allow-list FABDEM increment paths in historical scope audit,3,81,13
 8193f8d0e9c1b9723e5ccb45ef5ffcd3ce23ff23,ntbaoheyhey,2026-11-06T14:11:12+07:00,"docs(lab04): screenshots, report, logs and AI declaration",1,11,0
 3428b4ae23f01fa281e6810c6ff222292606d14e,ntbaoheyhey,2026-11-06T13:55:18+07:00,fix(lab04): improve map labels and screenshot framing,3,19,7
 dcf4daef4cc80cd6db4ca2df1ac4ddb66b9ec00e,ntbaoheyhey,2026-11-06T13:47:11+07:00,fix(lab04): read expanded API evidence before browser capture,1,5,0

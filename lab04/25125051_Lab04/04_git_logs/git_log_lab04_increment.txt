@@ -258,3 +258,173 @@ Date:   2026-11-06 14:24:20 +0700
  lab04/25125051_Lab04/STATE.md                      | 16 ++++++++-------
  lab04/25125051_Lab04/VERIFICATION_REPORT.md        |  2 +-
  8 files changed, 65 insertions(+), 14 deletions(-)
+
+commit d13ccce63efb7e9a9637c78c3735d05cd91783bd
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   2026-11-06 14:25:13 +0700
+
+    docs(lab04): export git commit logs
+    
+    Finalize the resumable handoff and include the completed delivery history.
+    
+    Lab04: 25125051
+
+ lab04/25125051_Lab04/04_git_logs/LOG_INFO.md         |  4 ++--
+ .../25125051_Lab04/04_git_logs/git_log_graph_all.txt |  3 ++-
+ .../04_git_logs/git_log_lab04_increment.txt          | 20 ++++++++++++++++++++
+ lab04/25125051_Lab04/STATE.md                        | 14 ++++++++------
+ 4 files changed, 32 insertions(+), 9 deletions(-)
+
+commit 47bfcc17f30e5719861a99609f714fede67f322a
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   2026-11-06 15:28:11 +0700
+
+    docs(lab04): checkpoint R2 reconciliation follow-up
+    
+    Lab04: 25125051
+
+ .../prompts/CODEX_PROMPT_lab04_fix-R2.md           | 43 ++++++++++++++++++++++
+ lab04/25125051_Lab04/STATE.md                      | 18 +++++++++
+ 2 files changed, 61 insertions(+)
+
+commit 8802493f07173b2539598b229748cb3b5d6e3072
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   2026-11-06 15:30:17 +0700
+
+    docs(lab04): verify provenance of R2 scope exceptions
+    
+    Lab04: 25125051
+
+ .../evidence/r2_provenance.txt                     | 116 +++++++++++++++++++++
+ lab04/25125051_Lab04/STATE.md                      |   4 +-
+ 2 files changed, 118 insertions(+), 2 deletions(-)
+
+commit d6865027517ed8e10030ff17643da1b7879e37bf
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   2026-11-06 15:31:00 +0700
+
+    fix(gate): allow-list FABDEM increment paths in historical scope audit
+    
+    Lab04: 25125051
+
+ benchmarks/routing/quality_gate.py       | 36 ++++++++++++++++++++------------
+ docs/routing/FIX_LOG.md                  | 32 ++++++++++++++++++++++++++++
+ lab04/25125051_Lab04/STATE.md            |  4 ++--
+ tests/routing/test_quality_gate_scope.py | 26 +++++++++++++++++++++++
+ 4 files changed, 83 insertions(+), 15 deletions(-)
+
+commit 6cdca202cc6074b6a99d05343dd44316a40256a4
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   2026-11-06 15:35:39 +0700
+
+    test(lab04): record reconciled full-gate and viewer passes
+    
+    Lab04: 25125051
+
+ .../evidence/final_coverage.json                   |   2 +-
+ .../evidence/final_routing_gate.txt                |  24 +-
+ .../evidence/final_routing_gate_before_r2_fix.txt  | 257 +++++++++++++++++++++
+ .../evidence/final_routing_gate_runner.txt         |  10 +
+ .../evidence/r2_gate_integrity.json                |  23 ++
+ .../evidence/r2_gate_provenance.json               |  28 +++
+ .../03_development_report/evidence/run_r2_gate.py  | 134 +++++++++++
+ .../evidence/viewer_tests.txt                      |   2 +-
+ lab04/25125051_Lab04/STATE.md                      |   6 +-
+ 9 files changed, 469 insertions(+), 17 deletions(-)
+
+commit 7d5f043008d23233b5233c5f151d2a29b9276003
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   2026-11-06 15:38:44 +0700
+
+    docs(lab04): refresh R2 evidence and acceptance records
+    
+    Pin submission R3 to the exact authorized gate fix while preserving routing, truth and golden checks. Retain original failed evidence with historical labels.
+    
+    Lab04: 25125051
+
+ docs/reports/AI_Declaration.md                     |  12 +++
+ .../25125051_Lab04/01_source_code/FEATURE_SCOPE.md |   7 +-
+ .../01_source_code/feature_files.txt               |   1 +
+ .../01_source_code/route_demo_viewer/README.md     |   2 +-
+ .../route_demo_viewer/capture_screenshots.py       |  62 +++++++------
+ .../02_screenshots/S08_tests_green.png             | Bin 98348 -> 97446 bytes
+ lab04/25125051_Lab04/02_screenshots/SCREENSHOTS.md |  19 ++--
+ .../03_development_report/Lab04_Report_25125051.md |  25 ++---
+ .../evidence/screenshots.json                      |  12 +--
+ .../evidence/submission_checks/attempt_1.md        |   8 ++
+ .../evidence/submission_checks/attempt_2.md        |   8 ++
+ .../evidence/submission_checks/attempt_3.md        |   8 ++
+ .../evidence/submission_checks/attempt_4.md        |   8 ++
+ .../evidence/submission_checks/attempt_5.md        |   8 ++
+ .../evidence/viewer_tests.txt                      |   2 +-
+ .../speckit/viewer/constitution.md                 |   2 +-
+ .../03_development_report/speckit/viewer/spec.md   |   2 +-
+ .../03_development_report/speckit/viewer/tasks.md  |   4 +-
+ .../AI_Usage_Declaration_Lab04_25125051.md         |   7 +-
+ lab04/25125051_Lab04/BLOCKERS.md                   |  12 +++
+ lab04/25125051_Lab04/README.md                     |   5 +-
+ lab04/25125051_Lab04/STATE.md                      | 103 ++++++++-------------
+ lab04/25125051_Lab04/verify_submission.py          |  31 ++++++-
+ 23 files changed, 213 insertions(+), 135 deletions(-)
+
+commit 7a44f7ccb988dfa3ebd51b02f1196a50eef1e06b
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   2026-11-06 15:38:44 +0700
+
+    docs(lab04): keep optional bridge phase off for follow-up
+    
+    Lab04: 25125051
+
+ lab04/25125051_Lab04/STATE.md | 8 ++++----
+ 1 file changed, 4 insertions(+), 4 deletions(-)
+
+commit 24971b297af51b0825bf724ff5fca44d436789bc
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   2026-11-06 15:47:25 +0700
+
+    docs(lab04): finalize reconciled PDFs and source package
+    
+    All R1-R16 pass. Preserve human review pending, original gate output and exact six-path policy evidence. The report includes all 15 referenced images and the extracted archive passes its CLI and test smoke checks.
+    
+    Lab04: 25125051
+
+ .../25125051_Lab04/01_source_code/FEATURE_SCOPE.md |   4 +-
+ .../01_source_code/source_snapshot.zip             | Bin 17079964 -> 17081434 bytes
+ .../02_screenshots/S08_tests_green.png             | Bin 97446 -> 97052 bytes
+ lab04/25125051_Lab04/02_screenshots/SCREENSHOTS.md |   4 +-
+ .../03_development_report/Lab04_Report_25125051.md |  11 +++--
+ .../Lab04_Report_25125051.pdf                      | Bin 3355246 -> 3357124 bytes
+ .../evidence/r2_stale_status_audit.json            |  14 ++++++
+ .../evidence/screenshots.json                      |   8 ++--
+ .../evidence/source_snapshot_smoke.txt             |  14 +++---
+ .../evidence/viewer_tests.txt                      |   2 +-
+ .../prompts/CODEX_PROMPT_lab04_fix-R2.md           |   8 ++++
+ .../AI_Usage_Declaration_Lab04_25125051.pdf        | Bin 166784 -> 168133 bytes
+ lab04/25125051_Lab04/STATE.md                      |  49 +++++++++++----------
+ lab04/25125051_Lab04/VERIFICATION_REPORT.md        |  14 +++---
+ lab04/25125051_Lab04/verify_submission.py          |   8 +++-
+ 15 files changed, 83 insertions(+), 53 deletions(-)
+
+commit 17e8da9ab9b834b54773e00c0cb80978fab455fa
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   2026-11-06 15:49:06 +0700
+
+    docs(lab04): retain final checklist boundary marker
+    
+    Lab04: 25125051
+
+ lab04/25125051_Lab04/03_development_report/Lab04_Report_25125051.md | 1 +
+ lab04/25125051_Lab04/STATE.md                                       | 6 +++---
+ 2 files changed, 4 insertions(+), 3 deletions(-)
+
+commit d1e5a2128c65637df21b24aecc7f0b4a12095850
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   2026-11-06 15:54:11 +0700
+
+    docs(lab04): complete R2 package verification checkpoint
+    
+    Lab04: 25125051
+
+ lab04/25125051_Lab04/STATE.md               | 12 ++++++------
+ lab04/25125051_Lab04/VERIFICATION_REPORT.md |  4 ++--
+ 2 files changed, 8 insertions(+), 8 deletions(-)

@@ -1,4 +1,14 @@
-* 1620c05 (HEAD -> docs/lab04-25125051, origin/docs/lab04-25125051) docs(lab04): export git commit logs
+* d1e5a21 (HEAD -> docs/lab04-25125051, origin/docs/lab04-25125051) docs(lab04): complete R2 package verification checkpoint
+* 17e8da9 docs(lab04): retain final checklist boundary marker
+* 24971b2 docs(lab04): finalize reconciled PDFs and source package
+* 7a44f7c docs(lab04): keep optional bridge phase off for follow-up
+* 7d5f043 docs(lab04): refresh R2 evidence and acceptance records
+* 6cdca20 test(lab04): record reconciled full-gate and viewer passes
+* d686502 fix(gate): allow-list FABDEM increment paths in historical scope audit
+* 8802493 docs(lab04): verify provenance of R2 scope exceptions
+* 47bfcc1 docs(lab04): checkpoint R2 reconciliation follow-up
+* d13ccce docs(lab04): export git commit logs
+* 1620c05 docs(lab04): export git commit logs
 * ed8ad46 docs(lab04): export git commit logs
 * dffb868 docs(lab04): package verified source and synchronize submission checklist
 * 8193f8d docs(lab04): screenshots, report, logs and AI declaration

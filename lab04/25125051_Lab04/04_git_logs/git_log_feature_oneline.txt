@@ -1,3 +1,5 @@
+7d5f043 docs(lab04): refresh R2 evidence and acceptance records
+d686502 fix(gate): allow-list FABDEM increment paths in historical scope audit
 8193f8d docs(lab04): screenshots, report, logs and AI declaration
 3428b4a fix(lab04): improve map labels and screenshot framing
 dcf4dae fix(lab04): read expanded API evidence before browser capture

@@ -1,3 +1,30 @@
+commit 7d5f043008d23233b5233c5f151d2a29b9276003
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   2026-11-06 15:38:44 +0700
+
+    docs(lab04): refresh R2 evidence and acceptance records
+    
+    Pin submission R3 to the exact authorized gate fix while preserving routing, truth and golden checks. Retain original failed evidence with historical labels.
+    
+    Lab04: 25125051
+
+ .../01_source_code/route_demo_viewer/README.md     |  2 +-
+ .../route_demo_viewer/capture_screenshots.py       | 62 +++++++++++++---------
+ 2 files changed, 37 insertions(+), 27 deletions(-)
+
+commit d6865027517ed8e10030ff17643da1b7879e37bf
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   2026-11-06 15:31:00 +0700
+
+    fix(gate): allow-list FABDEM increment paths in historical scope audit
+    
+    Lab04: 25125051
+
+ benchmarks/routing/quality_gate.py       | 36 ++++++++++++++++++++------------
+ docs/routing/FIX_LOG.md                  | 32 ++++++++++++++++++++++++++++
+ tests/routing/test_quality_gate_scope.py | 26 +++++++++++++++++++++++
+ 3 files changed, 81 insertions(+), 13 deletions(-)
+
 commit 8193f8d0e9c1b9723e5ccb45ef5ffcd3ce23ff23
 Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
 Date:   2026-11-06 14:11:12 +0700

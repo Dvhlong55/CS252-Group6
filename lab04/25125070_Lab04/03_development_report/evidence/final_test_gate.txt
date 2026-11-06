@@ -1,0 +1,75 @@
+============================= test session starts =============================
+platform win32 -- Python 3.14.4, pytest-9.2.0, pluggy-1.7.0 -- C:\Python314\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Users\lqngu\Documents\antigravity\vibrant-hopper\CS252-Group6
+plugins: anyio-4.14.2
+collecting ... collected 57 items
+
+tests/hazard_parser/test_consensus_adapter.py::test_haversine_distance PASSED [  1%]
+tests/hazard_parser/test_consensus_adapter.py::test_consensus_single_citizen_report_pending PASSED [  3%]
+tests/hazard_parser/test_consensus_adapter.py::test_consensus_quorum_achieved_within_distance PASSED [  5%]
+tests/hazard_parser/test_consensus_adapter.py::test_consensus_rejected_if_distance_exceeds_threshold PASSED [  7%]
+tests/hazard_parser/test_consensus_adapter.py::test_official_bulletin_bypass PASSED [  8%]
+tests/hazard_parser/test_consensus_adapter.py::test_consensus_bridge_end_to_end PASSED [ 10%]
+tests/hazard_parser/test_delta_overlay.py::test_delta_overlay_registration_and_lookup PASSED [ 12%]
+tests/hazard_parser/test_delta_overlay.py::test_exponential_decay PASSED [ 14%]
+tests/hazard_parser/test_delta_overlay.py::test_dynamic_closure_unlocking_under_decay PASSED [ 15%]
+tests/hazard_parser/test_delta_overlay.py::test_construction_retains_closure PASSED [ 17%]
+tests/hazard_parser/test_delta_overlay.py::test_safety_hold_freezes_decay PASSED [ 19%]
+tests/hazard_parser/test_delta_overlay.py::test_automated_environmental_triggers PASSED [ 21%]
+tests/hazard_parser/test_delta_overlay.py::test_purge_stale_cleans_memory PASSED [ 22%]
+tests/hazard_parser/test_delta_overlay.py::test_thread_safety PASSED     [ 24%]
+tests/hazard_parser/test_delta_overlay.py::test_malformed_report_preserved_for_safety_failure PASSED [ 26%]
+tests/hazard_parser/test_delta_overlay.py::test_staleness_detection_configurable PASSED [ 28%]
+tests/hazard_parser/test_delta_overlay.py::test_suv_passable_at_exact_half_meter PASSED [ 29%]
+tests/hazard_parser/test_delta_overlay.py::test_dict_overlay_compatibility_kwargs PASSED [ 31%]
+tests/hazard_parser/test_delta_overlay.py::test_snapshot_overlay_creation_fifo PASSED [ 33%]
+tests/hazard_parser/test_delta_overlay.py::test_datum_offset_depth_calculation PASSED [ 35%]
+tests/hazard_parser/test_integration_bridges.py::test_smartroute_integrations_overlay_singleton PASSED [ 36%]
+tests/hazard_parser/test_integration_bridges.py::test_hazard_overlay_protocol_compliance PASSED [ 38%]
+tests/hazard_parser/test_integration_bridges.py::test_input_understanding_reexport PASSED [ 40%]
+tests/hazard_parser/test_integration_bridges.py::test_smartroute_integrations_bridges PASSED [ 42%]
+tests/hazard_parser/test_llm_extractor.py::test_flood_numeric_depth_cm PASSED [ 43%]
+tests/hazard_parser/test_llm_extractor.py::test_flood_numeric_depth_meter PASSED [ 45%]
+tests/hazard_parser/test_llm_extractor.py::test_idiomatic_depth_lut_banh PASSED [ 47%]
+tests/hazard_parser/test_llm_extractor.py::test_idiomatic_depth_lut_bo PASSED [ 49%]
+tests/hazard_parser/test_llm_extractor.py::test_pothole_detection PASSED [ 50%]
+tests/hazard_parser/test_llm_extractor.py::test_construction_detection PASSED [ 52%]
+tests/hazard_parser/test_llm_extractor.py::test_accident_detection PASSED [ 54%]
+tests/hazard_parser/test_llm_extractor.py::test_empty_or_whitespace_input PASSED [ 56%]
+tests/hazard_parser/test_llm_extractor.py::test_parse_batch PASSED       [ 57%]
+tests/hazard_parser/test_llm_extractor.py::test_calculate_severity_helper PASSED [ 59%]
+tests/hazard_parser/test_models.py::test_geo_point_value_object PASSED   [ 61%]
+tests/hazard_parser/test_models.py::test_hazard_type_from_string PASSED  [ 63%]
+tests/hazard_parser/test_models.py::test_severity_level_from_string PASSED [ 64%]
+tests/hazard_parser/test_models.py::test_llm_extraction_result_pydantic_validator PASSED [ 66%]
+tests/hazard_parser/test_models.py::test_parsed_hazard_report_serialization PASSED [ 68%]
+tests/hazard_parser/test_models.py::test_hazard_state_properties PASSED  [ 70%]
+tests/hazard_parser/test_physics_flood_loader.py::test_load_from_m5_snapshot_populates_overlay PASSED [ 71%]
+tests/hazard_parser/test_physics_flood_loader.py::test_m5_load_coexists_with_community_patch PASSED [ 73%]
+tests/hazard_parser/test_physics_flood_loader.py::test_missing_snapshot_file_raises_not_found PASSED [ 75%]
+tests/hazard_parser/test_physics_flood_loader.py::test_unmapped_edges_gracefully_ignored PASSED [ 77%]
+tests/hazard_parser/test_spatial_matcher.py::test_haversine_distance PASSED [ 78%]
+tests/hazard_parser/test_spatial_matcher.py::test_point_to_segment_distance PASSED [ 80%]
+tests/hazard_parser/test_spatial_matcher.py::test_find_nearest_edge_basic PASSED [ 82%]
+tests/hazard_parser/test_spatial_matcher.py::test_name_guided_disambiguation_prefers_named_street_over_closer_alley PASSED [ 84%]
+tests/hazard_parser/test_spatial_matcher.py::test_snap_report_and_inject_into_overlay PASSED [ 85%]
+tests/hazard_parser/test_street_resolver.py::test_remove_accents PASSED  [ 87%]
+tests/hazard_parser/test_street_resolver.py::test_resolver_canonical_names PASSED [ 89%]
+tests/hazard_parser/test_street_resolver.py::test_resolver_coordinates_and_edges PASSED [ 91%]
+lab04/25125070_Lab04/01_source_code/hazard_viewer/tests/test_viewer.py::test_format_report_summary PASSED [ 92%]
+lab04/25125070_Lab04/01_source_code/hazard_viewer/tests/test_viewer.py::test_format_overlay_status_empty PASSED [ 94%]
+lab04/25125070_Lab04/01_source_code/hazard_viewer/tests/test_viewer.py::test_format_overlay_status_populated PASSED [ 96%]
+lab04/25125070_Lab04/01_source_code/hazard_viewer/tests/test_viewer.py::test_pipeline_consensus_flow PASSED [ 98%]
+lab04/25125070_Lab04/01_source_code/hazard_viewer/tests/test_viewer.py::test_unrelated_reports_do_not_reach_quorum PASSED [100%]
+
+============================== warnings summary ===============================
+..\..\..\..\AppData\Roaming\Python\Python314\site-packages\anyio\pytest_plugin.py:14
+  C:\Users\lqngu\AppData\Roaming\Python\Python314\site-packages\anyio\pytest_plugin.py:14: PytestRemovedIn10Warning: _pytest.python.CallSpec2 has been renamed to CallSpec.
+  The CallSpec2 alias will be removed in pytest 10.
+  Update imports to use CallSpec instead.
+  See https://docs.pytest.org/en/stable/deprecations.html#callspec2-renamed
+    from _pytest.python import CallSpec2
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 57 passed, 1 warning in 0.57s ========================

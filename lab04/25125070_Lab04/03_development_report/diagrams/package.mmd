@@ -1,0 +1,20 @@
+flowchart LR
+  consensus_adapter["consensus_adapter.py"]
+  delta_overlay["delta_overlay.py"]
+  demo["demo.py"]
+  llm_extractor["llm_extractor.py"]
+  models["models.py"]
+  spatial_matcher["spatial_matcher.py"]
+  street_resolver["street_resolver.py"]
+  __init__["__init__.py"]
+  __init__ --> consensus_adapter
+  __init__ --> delta_overlay
+  __init__ --> llm_extractor
+  __init__ --> models
+  __init__ --> spatial_matcher
+  __init__ --> street_resolver
+  consensus_adapter --> delta_overlay
+  consensus_adapter --> models
+  delta_overlay --> models
+  llm_extractor --> models
+  llm_extractor --> street_resolver

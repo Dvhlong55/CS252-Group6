@@ -1,0 +1,13 @@
+flowchart LR
+  Commuter["Commuter"] --> Report([Submit Hazard Report])
+  Commuter --> View([Inspect Traffic Map])
+  Official["Traffic Authority"] --> Broadcast([Broadcast Official Alert])
+  Router["M8 Router"] --> Query([Query Dynamic Edge Hazard])
+  Router --> Snapshot([Request FIFO Snapshot])
+  M5System["M5 Hydrology"] --> LoadPhysics([Bootstrap Ground Truth])
+  Admin["System Operator"] --> Purge([Trigger Memory Eviction])
+  Report --> Match([Name-Guided Snapping])
+  Match --> Quorum([Quorum Consensus Verification])
+  Quorum --> Register([Commit to Delta Table])
+  Broadcast --> Register
+  LoadPhysics --> Register

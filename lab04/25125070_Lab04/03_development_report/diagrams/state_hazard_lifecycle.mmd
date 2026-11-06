@@ -1,0 +1,13 @@
+stateDiagram-v2
+  [*] --> PENDING_CONSENSUS: Single report submitted (N = 1)
+  PENDING_CONSENSUS --> PENDING_CONSENSUS: New report outside 50m / 5 min
+  PENDING_CONSENSUS --> ACTIVE_HAZARD: Quorum reached (N >= 2)
+  [*] --> ACTIVE_HAZARD: Official authority bulletin bypass
+  [*] --> ACTIVE_HAZARD: M5 PhysicsFloodLoader ground truth load
+  ACTIVE_HAZARD --> DECAYING: Natural dissipation H(t) = H_peak * exp(-lambda * dt)
+  DECAYING --> SAFETY_HOLD: Phu An tide gauge >= 1.60m or Rain >= 15mm/h
+  SAFETY_HOLD --> DECAYING: Water recedes (Safety Hold released)
+  DECAYING --> UNLOCKED: Depth drops <= 0.50m (CLOSED flag removed for SUVs)
+  UNLOCKED --> DISSIPATED: Depth drops < 0.05m (Tier 1 threshold)
+  DISSIPATED --> PURGED: Garbage collection purge_stale(now)
+  PURGED --> [*]

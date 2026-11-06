@@ -1,0 +1,11 @@
+flowchart TB
+  Input["Raw Text Report (Vietnamese)"] --> Extractor["llm_extractor.py\n(LLMHazardParser + Few-shot LUT)"]
+  Extractor --> Resolver["street_resolver.py\n(BinhThanhStreetResolver)"]
+  Resolver --> Matcher["spatial_matcher.py\n(SpatialHazardMatcher)"]
+  Matcher --> Consensus["consensus_adapter.py\n(ConsensusBridge + MockDuyFilter)"]
+  Consensus --> Overlay["delta_overlay.py\n(InMemoryDeltaOverlay)"]
+  M5Snapshot["M5 edge_depths.json"] --> PhysicsLoader["delta_overlay.py\n(PhysicsFloodLoader)"]
+  PhysicsLoader --> Overlay
+  Sensors["Phú An Gauge & Rain Telemetry"] --> SafetyHold["delta_overlay.py\n(Environmental Safety Hold)"]
+  SafetyHold --> Overlay
+  Overlay --> Facade["__init__.py\n(Public Facade)"]

@@ -1,0 +1,16 @@
+flowchart TD
+  Start([Raw Traffic Feed]) --> Parse[Extract Hazard Parameters via LLM / LUT]
+  Parse --> HasGeo{Coordinates present?}
+  HasGeo -->|No| Geocode[Lookup Canonical Street in BinhThanhStreetResolver]
+  HasGeo -->|Yes| Snap[Project Coordinates to Nearest OSM Graph Edge]
+  Geocode --> Snap
+  Snap --> AlleyCheck{Candidate is alley vs main road?}
+  AlleyCheck -->|Alley penalty| Disambiguate[Apply -25m Alley Penalty / +60m Street Bonus]
+  AlleyCheck -->|Direct match| Disambiguate
+  Disambiguate --> IsOfficial{Official Bulletin?}
+  IsOfficial -->|Yes (Bypass)| Commit[Commit HazardState into InMemoryDeltaOverlay]
+  IsOfficial -->|No| Quorum{Quorum N >= 2 within 50m & 5 min?}
+  Quorum -->|No| Pending[Save to Pending Cluster Pool]
+  Quorum -->|Yes| JointProb[Compute Joint Consensus Probability P]
+  JointProb --> Commit
+  Commit --> End([O(1) Live Query Available])

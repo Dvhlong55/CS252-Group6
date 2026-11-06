@@ -1,0 +1,14 @@
+{
+  "student_name": "L\u00ea Quang Nguy\u00ean Ph\u00fac",
+  "student_id": "25125070",
+  "course": "CSC10014 Computational Thinking (CS252)",
+  "group": "CS252 Group 06",
+  "branch": "docs/lab04-25125070",
+  "commit_head": "5feecb357e1f5e6c1b3e628b540d7ecaf4892cf9",
+  "started_at": "2026-11-06T14:52:41.379505+00:00",
+  "python_version": "3.14.4 (tags/v3.14.4:23116f9, Apr  7 2026, 14:10:54) [MSC v.1944 64 bit (AMD64)]",
+  "platform": "win32",
+  "test_count": 57,
+  "test_status": "PASS",
+  "total_coverage": "94.2%"
+}

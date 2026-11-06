@@ -1,0 +1,19 @@
+sequenceDiagram
+  actor Citizen as Citizen / User
+  participant Parser as LLMHazardParser
+  participant Matcher as SpatialHazardMatcher
+  participant Bridge as ConsensusBridge
+  participant Overlay as InMemoryDeltaOverlay
+  actor Router as M8 Router (Bảo)
+
+  Citizen->>Parser: "Nguyễn Hữu Cảnh ngập lút bánh xe đoạn The Manor"
+  Parser->>Parser: Few-shot extraction (FLOOD, 0.50m, CRITICAL)
+  Parser->>Matcher: snap_report(lat, lon, street_name)
+  Matcher->>Matcher: Name-Guided Disambiguation (penalize alley, select arterial)
+  Matcher-->>Parser: EdgeMatch((1001, 1002, 0), distance_m, confidence)
+  Parser->>Bridge: ingest_report(parsed_report)
+  Bridge->>Bridge: Spatio-temporal correlation (N >= 2 quorum)
+  Bridge->>Overlay: register_hazard(verified_report)
+  Overlay->>Overlay: Store in thread-safe table, set decay parameters
+  Router->>Overlay: get((1001, 1002, 0), depart_time)
+  Overlay-->>Router: HazardState(depth_m=decayed_depth, flags={'FLOOD', 'CLOSED'})

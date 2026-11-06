@@ -1,0 +1,13 @@
+flowchart LR
+  Citizen["Citizen Reporter / Commuter\n(Social media, crowdsourcing)"] -->|raw traffic text| Parser["M4 LLM Hazard Parser\n(NLP extraction & geocoding)"]
+  Authority["Municipal Traffic Authority\n(Official broadcast)"] -->|emergency alert| Consensus["M4 Consensus Adapter\n(Official bypass)"]
+  M5["M5 Flood Predictor\n(Phạm Tiến Dũng)"] -->|hydrology snapshot| Loader["M6 PhysicsFloodLoader\n(Ground truth bootstrap)"]
+  Parser --> Matcher["M4 Spatial Matcher\n(Alley disambiguation)"]
+  Matcher --> Consensus
+  Consensus --> Overlay["M6 In-Memory Delta Overlay\n(O(1) dynamic hash table)"]
+  Loader --> Overlay
+  Overlay -->|get(edge, t) contract| Router["M8 Routing Engine\n(Nguyễn Thái Bảo)"]
+  Overlay -->|proximity lookup| Alerts["M3 Traffic Alerts\n(Trần Đức Toàn)"]
+  Overlay --> UI["M9 Streamlit UI\n(Đỗ Viết Hoàng Long)"]
+  classDef core fill:#e7f5ef,stroke:#087f5b,stroke-width:2px
+  class Parser,Overlay,Consensus,Matcher,Loader core

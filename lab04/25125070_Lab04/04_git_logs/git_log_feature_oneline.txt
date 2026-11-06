@@ -1,0 +1,32 @@
+02e6d71 docs(lab04): add comprehensive development report, AI declaration, and verification suite
+0cfad66 docs(lab04): add design diagrams and verified terminal screenshot evidence
+43cb350 feat(lab04): add standalone Hazard Viewer CLI utility and acceptance tests
+40c1c0e docs(lab04): add Spec Kit constitution, specification, plan, and task breakdown
+beee9d6 test(hazard-parser): initialize test package structure
+5feecb3 feat(hazard-parser): implement PhysicsFloodLoader for M5 snapshot ground truth
+9563fba fix(overlay): make timestamp optional in overlay.get for seamless parameter flexibility
+f956513 feat(hazard-parser): add spatial hazard matcher and coordinate-to-edge snapping
+efe4855 fix(hazard-parser): resolve report contradictions and cross-module friction
+6e80494 fix(hazard-parser): align decay rate, causal queries and staleness with router config
+25764ba feat(hazard-parser): enhance overlay decay, spatial consensus, and multi-provider LLM
+fc2cf5b feat(hazard-parser): implement LLM parser, dynamic delta overlay and teammate bridges
+9a7cdc7 docs(hazard-parser): add specification, architectural plan and task breakdown for Lab 4
+e7f3aa6 docs: add W4 logbook
+6bb43d8 Merge pull request #2 from Dvhlong55/docs/bao-week4-presentation
+e2ad89b    docs: update report PDF, add slides and AI declaration, clean up stale files
+dba980a docs: add Bao's week 4 routing presentation
+60ace11 Report W4: consistency, rubric and citation fixes
+daa0403 Merge pull request #1 from Dvhlong55/docs/project-report-w4
+813d9dc fix: correct member name, anchor tables with [H], and refine depth model and metrics
+ba7aa53 docs: unify system architecture, vehicle clearance tiers, and cost equations across all sections
+f99ff91 docs: clean internal notes and formalize module references
+ac8e094 docs: restructure CT formulation as Section 3 to match group outline
+a2e6491 docs: complete 4 CT pillars, reconcile routing models, and update report PDF
+5a7b6b6 docs: integrate complete input output metrics and computational thinking formulation
+497543d docs: integrate multi-source telemetry ingestion and dynamic override section
+4bcad41 docs: integrate traffic signal delay modeling section into planning solution
+8dd490d docs: initialize W4 project report template and integrate routing engine section
+fdcb8f7 docs: update project title, team contract, and member roster
+f129108 docs: standardize README and complete team contract
+23826b5 feat: initialize project structure and folders according to course layout
+6ad5991 Initial commit

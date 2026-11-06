@@ -1,0 +1,5 @@
+02e6d71 docs(lab04): add comprehensive development report, AI declaration, and verification suite
+0cfad66 docs(lab04): add design diagrams and verified terminal screenshot evidence
+43cb350 feat(lab04): add standalone Hazard Viewer CLI utility and acceptance tests
+40c1c0e docs(lab04): add Spec Kit constitution, specification, plan, and task breakdown
+beee9d6 test(hazard-parser): initialize test package structure

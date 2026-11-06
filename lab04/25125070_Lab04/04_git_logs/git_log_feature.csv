@@ -1,0 +1,33 @@
+hash,short_hash,author,date,subject
+02e6d718edee1bc2d7e5a91ac3771f11dbde3bb6,02e6d71,Le Quang Nguyen Phuc,2026-11-06 23:21:44 +0700,"docs(lab04): add comprehensive development report, AI declaration, and verification suite"
+0cfad66d0ae184ffac432997a4f759ae44ba91c7,0cfad66,Le Quang Nguyen Phuc,2026-11-06 23:21:31 +0700,docs(lab04): add design diagrams and verified terminal screenshot evidence
+43cb3505f1b2a115119ea43b3274d62825936cdf,43cb350,Le Quang Nguyen Phuc,2026-11-06 23:21:17 +0700,feat(lab04): add standalone Hazard Viewer CLI utility and acceptance tests
+40c1c0e44576bbde8de2a850004e274c639409a8,40c1c0e,Le Quang Nguyen Phuc,2026-11-06 23:21:08 +0700,"docs(lab04): add Spec Kit constitution, specification, plan, and task breakdown"
+beee9d6ff894ace416c6abe8c47128c776238599,beee9d6,Le Quang Nguyen Phuc,2026-11-06 23:20:58 +0700,test(hazard-parser): initialize test package structure
+5feecb357e1f5e6c1b3e628b540d7ecaf4892cf9,5feecb3,Le Quang Nguyen Phuc,2026-11-04 10:06:11 +0700,feat(hazard-parser): implement PhysicsFloodLoader for M5 snapshot ground truth
+9563fbaaffd1b7fa8fc00c9cb0189467ca6b6ea9,9563fba,Le Quang Nguyen Phuc,2026-11-04 09:40:19 +0700,fix(overlay): make timestamp optional in overlay.get for seamless parameter flexibility
+f9565137f141d27505206f173d3332af8401011d,f956513,Le Quang Nguyen Phuc,2026-11-04 09:30:55 +0700,feat(hazard-parser): add spatial hazard matcher and coordinate-to-edge snapping
+efe4855ba5d3a6c1ef221f931776586c4119a2fc,efe4855,Le Quang Nguyen Phuc,2026-11-02 10:14:34 +0700,fix(hazard-parser): resolve report contradictions and cross-module friction
+6e80494609c246efd8837cca40edfdc6edb434d9,6e80494,Le Quang Nguyen Phuc,2026-11-01 21:06:55 +0700,"fix(hazard-parser): align decay rate, causal queries and staleness with router config"
+25764ba01a97df1c87de41e3abae235cc769db02,25764ba,Le Quang Nguyen Phuc,2026-11-01 17:35:40 +0700,"feat(hazard-parser): enhance overlay decay, spatial consensus, and multi-provider LLM"
+fc2cf5b187280ddd30e003eb593afb7e38ba875c,fc2cf5b,Le Quang Nguyen Phuc,2026-11-01 16:15:46 +0700,"feat(hazard-parser): implement LLM parser, dynamic delta overlay and teammate bridges"
+9a7cdc7d4109d1f498a938c1ec7bb7fb104820f5,9a7cdc7,Le Quang Nguyen Phuc,2026-11-01 16:03:29 +0700,"docs(hazard-parser): add specification, architectural plan and task breakdown for Lab 4"
+e7f3aa6b9e06e614a208646c4a41910ca7883163,e7f3aa6,Risa4224,2026-10-21 23:45:33 +0700,docs: add W4 logbook
+6bb43d84a346891074ea11f24b0c079ab6cf6a48,6bb43d8,ntbaoheyhey,2026-10-21 23:39:05 +0700,Merge pull request #2 from Dvhlong55/docs/bao-week4-presentation
+e2ad89b511f4e1ef8a1840d5b3f68b3292c96b04,e2ad89b,Risa4224,2026-10-21 23:36:37 +0700,"   docs: update report PDF, add slides and AI declaration, clean up stale files"
+dba980a2be895edde42da2b9e35dc6402945c1ff,dba980a,Nguyen Thai Bao,2026-10-21 23:36:19 +0700,docs: add Bao's week 4 routing presentation
+60ace11a09acf6d76c2e8dd91a0081da59c32fe1,60ace11,Risa4224,2026-10-21 23:11:53 +0700,"Report W4: consistency, rubric and citation fixes"
+daa0403fd6515e725da5511455d9d88144ff9812,daa0403,Risa4224,2026-10-21 22:03:10 +0700,Merge pull request #1 from Dvhlong55/docs/project-report-w4
+813d9dc7d00de8cd574e33d7fda2492746145a63,813d9dc,Dvhlong55,2026-10-19 23:51:36 +0700,"fix: correct member name, anchor tables with [H], and refine depth model and metrics"
+ba7aa533677c897cf2d4e55dcb51f2ac98677778,ba7aa53,Dvhlong55,2026-10-19 23:43:24 +0700,"docs: unify system architecture, vehicle clearance tiers, and cost equations across all sections"
+f99ff91f56f02c882be418514cced6ed809c50e7,f99ff91,Dvhlong55,2026-10-19 23:36:35 +0700,docs: clean internal notes and formalize module references
+ac8e094c130868d0ecb4645a69d3ba89fb5933f0,ac8e094,Dvhlong55,2026-10-19 23:33:02 +0700,docs: restructure CT formulation as Section 3 to match group outline
+a2e64917b2935e8c8d755dd38b533900d4cde91e,a2e6491,Dvhlong55,2026-10-19 23:23:07 +0700,"docs: complete 4 CT pillars, reconcile routing models, and update report PDF"
+5a7b6b69d23b86f46697130d6146054d77b7aed6,5a7b6b6,Dvhlong55,2026-10-19 23:10:50 +0700,docs: integrate complete input output metrics and computational thinking formulation
+497543d8aec9d9375da1b00b5fac40a4a40273c1,497543d,Dvhlong55,2026-10-19 23:05:05 +0700,docs: integrate multi-source telemetry ingestion and dynamic override section
+4bcad4117ab6e8d87033e60534ae5641952e6d72,4bcad41,Dvhlong55,2026-10-19 22:57:59 +0700,docs: integrate traffic signal delay modeling section into planning solution
+8dd490df7ebd15e9b14a5b0f14afe20546115982,8dd490d,Dvhlong55,2026-10-19 22:48:37 +0700,docs: initialize W4 project report template and integrate routing engine section
+fdcb8f78604e56fd879004346efca4199b405f98,fdcb8f7,Dvhlong55,2026-10-16 13:14:29 +0700,"docs: update project title, team contract, and member roster"
+f129108b347c8069c73fc840950d21cc6484a9de,f129108,Dvhlong55,2026-10-16 00:23:34 +0700,docs: standardize README and complete team contract
+23826b5e53dc7d6aea82d890588e3b9100e9961a,23826b5,Dvhlong55,2026-10-15 23:50:31 +0700,feat: initialize project structure and folders according to course layout
+6ad5991dd0efea849d3d5f45f2de94aedc19f771,6ad5991,Hoang Long Do,2026-10-15 23:42:22 +0700,Initial commit

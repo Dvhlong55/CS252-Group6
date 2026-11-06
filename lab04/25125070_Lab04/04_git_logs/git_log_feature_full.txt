@@ -1,0 +1,550 @@
+commit 02e6d718edee1bc2d7e5a91ac3771f11dbde3bb6
+Author: Le Quang Nguyen Phuc <lqnguyenphuc@gmail.com>
+Date:   Fri Nov 6 23:21:44 2026 +0700
+
+    docs(lab04): add comprehensive development report, AI declaration, and verification suite
+    
+    - Add 12-section development report covering M4/M6 architecture, math, results, and limitations
+    - Compile 20-page PDF report with ReportLab
+    - Add 9-phase AI declaration with student-signed attestation
+    - Append M4/M6 entry to group AI declaration
+    - Add verification suite and delivery documentation
+    
+    Lab04: 25125070
+
+ docs/reports/AI_Declaration.md                     |  15 +
+ .../03_development_report/Lab04_Report_25125070.md | 496 +++++++++++++++++++++
+ .../Lab04_Report_25125070.pdf                      | 442 ++++++++++++++++++
+ .../AI_Usage_Declaration_Lab04_25125070.md         |  57 +++
+ .../AI_Usage_Declaration_Lab04_25125070.pdf        | 118 +++++
+ lab04/25125070_Lab04/README.md                     |  53 +++
+ lab04/25125070_Lab04/STATE.md                      |  47 ++
+ lab04/25125070_Lab04/VERIFICATION_REPORT.md        |  24 +
+ lab04/25125070_Lab04/verify_submission.py          | 371 +++++++++++++++
+ 9 files changed, 1623 insertions(+)
+
+commit 0cfad66d0ae184ffac432997a4f759ae44ba91c7
+Author: Le Quang Nguyen Phuc <lqnguyenphuc@gmail.com>
+Date:   Fri Nov 6 23:21:31 2026 +0700
+
+    docs(lab04): add design diagrams and verified terminal screenshot evidence
+    
+    - Render 7 design diagrams in PNG, SVG, and Mermaid MMD source formats
+    - Capture 8 genuine terminal screenshots from live CLI execution with SHA256 hashes
+    - Provide KPI scorecard, AST module import analysis, and test run metadata
+    
+    Lab04: 25125070
+
+ .../02_screenshots/S01_cli_hazard_extraction.png   |  Bin 0 -> 54151 bytes
+ .../S02_cli_spatial_snapping_alley.png             |  Bin 0 -> 46423 bytes
+ .../02_screenshots/S03_cli_consensus_quorum.png    |  Bin 0 -> 150657 bytes
+ .../02_screenshots/S04_cli_exponential_decay.png   |  Bin 0 -> 62108 bytes
+ .../S05_cli_environmental_safety_hold.png          |  Bin 0 -> 66573 bytes
+ .../S06_cli_memory_purge_eviction.png              |  Bin 0 -> 42982 bytes
+ .../S07_cli_physics_flood_bootstrapping.png        |  Bin 0 -> 49969 bytes
+ .../02_screenshots/S08_cli_all_tests_green.png     |  Bin 0 -> 549427 bytes
+ lab04/25125070_Lab04/02_screenshots/SCREENSHOTS.md |  264 ++
+ .../02_screenshots/capture_screenshots.py          |  340 ++
+ .../diagrams/activity_hazard_ingestion.mmd         |   16 +
+ .../diagrams/activity_hazard_ingestion.png         |  Bin 0 -> 224506 bytes
+ .../diagrams/activity_hazard_ingestion.svg         | 2015 ++++++++++++
+ .../diagrams/c4_container.mmd                      |   11 +
+ .../diagrams/c4_container.png                      |  Bin 0 -> 365907 bytes
+ .../diagrams/c4_container.svg                      | 3180 ++++++++++++++++++
+ .../03_development_report/diagrams/c4_context.mmd  |   13 +
+ .../03_development_report/diagrams/c4_context.png  |  Bin 0 -> 340555 bytes
+ .../03_development_report/diagrams/c4_context.svg  | 3384 ++++++++++++++++++++
+ .../03_development_report/diagrams/package.mmd     |   20 +
+ .../03_development_report/diagrams/package.png     |  Bin 0 -> 256483 bytes
+ .../03_development_report/diagrams/package.svg     | 2126 ++++++++++++
+ .../diagrams/sequence_overlay_update.mmd           |   19 +
+ .../diagrams/sequence_overlay_update.png           |  Bin 0 -> 182259 bytes
+ .../diagrams/sequence_overlay_update.svg           | 2072 ++++++++++++
+ .../diagrams/state_hazard_lifecycle.mmd            |   13 +
+ .../diagrams/state_hazard_lifecycle.png            |  Bin 0 -> 234314 bytes
+ .../diagrams/state_hazard_lifecycle.svg            | 2514 +++++++++++++++
+ .../03_development_report/diagrams/use_case.mmd    |   13 +
+ .../03_development_report/diagrams/use_case.png    |  Bin 0 -> 319898 bytes
+ .../03_development_report/diagrams/use_case.svg    | 1526 +++++++++
+ .../evidence/build_diagrams.py                     |  357 +++
+ .../03_development_report/evidence/environment.txt |  147 +
+ .../evidence/final_test_gate.txt                   |   75 +
+ .../evidence/kpi_scorecard.csv                     |    6 +
+ .../evidence/module_imports.json                   |   46 +
+ .../evidence/run_metadata.json                     |   14 +
+ .../evidence/screenshots.json                      |   82 +
+ 38 files changed, 18253 insertions(+)
+
+commit 43cb3505f1b2a115119ea43b3274d62825936cdf
+Author: Le Quang Nguyen Phuc <lqnguyenphuc@gmail.com>
+Date:   Fri Nov 6 23:21:17 2026 +0700
+
+    feat(lab04): add standalone Hazard Viewer CLI utility and acceptance tests
+    
+    - Implement pure formatting helpers and interactive CLI workflow
+    - Verify end-to-end consensus aggregation and overlay status rendering
+    - Add 5 dedicated unit tests verifying summaries, empty/populated tables, and consensus
+    - Archive 17 feature and test files in source_snapshot.zip with full manifest
+    
+    Lab04: 25125070
+
+ .../25125070_Lab04/01_source_code/FEATURE_SCOPE.md |  94 +++++++++++++++++++++
+ .../01_source_code/feature_files.txt               |  17 ++++
+ .../01_source_code/hazard_viewer/README.md         |  22 +++++
+ .../01_source_code/hazard_viewer/app.py            |  93 ++++++++++++++++++++
+ .../01_source_code/hazard_viewer/render.py         |  45 ++++++++++
+ .../01_source_code/hazard_viewer/tests/conftest.py |   6 ++
+ .../hazard_viewer/tests/test_viewer.py             |  54 ++++++++++++
+ .../01_source_code/source_snapshot.zip             | Bin 0 -> 37911 bytes
+ 8 files changed, 331 insertions(+)
+
+commit 40c1c0e44576bbde8de2a850004e274c639409a8
+Author: Le Quang Nguyen Phuc <lqnguyenphuc@gmail.com>
+Date:   Fri Nov 6 23:21:08 2026 +0700
+
+    docs(lab04): add Spec Kit constitution, specification, plan, and task breakdown
+    
+    - Invariant specification covering decoupling, O(1) hash latency, FIFO monotonicity, and safety hold
+    - User stories and acceptance scenarios (SC-01 to SC-05) with 10 functional requirements
+    - 4-layer architectural plan with mathematical formulations for snapping and recession
+    - 16 granular implementation tasks across representation, NLP, spatial, and overlay layers
+    
+    Lab04: 25125070
+
+ .../03_development_report/speckit/constitution.md  | 21 ++++++
+ .../03_development_report/speckit/plan.md          | 37 ++++++++++
+ .../03_development_report/speckit/spec.md          | 84 ++++++++++++++++++++++
+ .../03_development_report/speckit/tasks.md         | 18 +++++
+ 4 files changed, 160 insertions(+)
+
+commit beee9d6ff894ace416c6abe8c47128c776238599
+Author: Le Quang Nguyen Phuc <lqnguyenphuc@gmail.com>
+Date:   Fri Nov 6 23:20:58 2026 +0700
+
+    test(hazard-parser): initialize test package structure
+    
+    Lab04: 25125070
+
+ tests/hazard_parser/__init__.py | 1 +
+ 1 file changed, 1 insertion(+)
+
+commit 5feecb357e1f5e6c1b3e628b540d7ecaf4892cf9
+Author: Le Quang Nguyen Phuc <lqnguyenphuc@gmail.com>
+Date:   Wed Nov 4 10:06:11 2026 +0700
+
+    feat(hazard-parser): implement PhysicsFloodLoader for M5 snapshot ground truth
+    
+    - Add PhysicsFloodLoader in delta_overlay.py to bulk-load M5 hydrological snapshots
+    - Invert priority stack: M5 physics serves as ground truth, resolving cold-start
+    - Community reports act as secondary micro-incident delta patches
+    - Update demo.py with Phase 0 bootstrapping physical ground truth
+    - Add test suite in test_physics_flood_loader.py (52/52 tests passing)
+
+ src/smartroute/hazard_parser/__init__.py         |   7 +-
+ src/smartroute/hazard_parser/delta_overlay.py    |  82 +++++++++++++++
+ src/smartroute/hazard_parser/demo.py             |  30 +++++-
+ tests/hazard_parser/test_physics_flood_loader.py | 128 +++++++++++++++++++++++
+ 4 files changed, 245 insertions(+), 2 deletions(-)
+
+commit 9563fbaaffd1b7fa8fc00c9cb0189467ca6b6ea9
+Author: Le Quang Nguyen Phuc <lqnguyenphuc@gmail.com>
+Date:   Wed Nov 4 09:40:19 2026 +0700
+
+    fix(overlay): make timestamp optional in overlay.get for seamless parameter flexibility
+
+ src/smartroute/hazard_parser/delta_overlay.py | 9 +++++----
+ 1 file changed, 5 insertions(+), 4 deletions(-)
+
+commit f9565137f141d27505206f173d3332af8401011d
+Author: Le Quang Nguyen Phuc <lqnguyenphuc@gmail.com>
+Date:   Wed Nov 4 09:30:55 2026 +0700
+
+    feat(hazard-parser): add spatial hazard matcher and coordinate-to-edge snapping
+    
+    - Implemented SpatialHazardMatcher with Haversine and point-to-segment projection
+    - Added Name-Guided Disambiguation to prioritize named corridors over parallel alleys
+    - Added add_hazard convenience interface to InMemoryDeltaOverlay
+    - Added comprehensive unit tests covering edge snapping, name disambiguation, and report injection (48/48 tests passing)
+
+ src/smartroute/hazard_parser/__init__.py        |  10 +
+ src/smartroute/hazard_parser/delta_overlay.py   |  47 ++++
+ src/smartroute/hazard_parser/spatial_matcher.py | 271 ++++++++++++++++++++++++
+ tests/hazard_parser/test_spatial_matcher.py     | 127 +++++++++++
+ 4 files changed, 455 insertions(+)
+
+commit efe4855ba5d3a6c1ef221f931776586c4119a2fc
+Author: Le Quang Nguyen Phuc <lqnguyenphuc@gmail.com>
+Date:   Mon Nov 2 10:14:34 2026 +0700
+
+    fix(hazard-parser): resolve report contradictions and cross-module friction
+    
+    - Add frozen snapshot creation at t0 to guarantee FIFO search compliance (Sec 3)
+    - Adjust universal flood closure threshold to strictly > 0.50m (allowing SUVs at 0.50m)
+    - Enforce non-flood barricade persistence (preventing construction closures from premature decay)
+    - Support DictOverlay keyword arguments for seamless drop-in compatibility with router
+    - Add vertical datum transformation helper for DEM elevation and Phú An tide gauge
+    - Add smartroute_integrations bridges for clearance (H_SAFE) and signal delay
+    - Expand test suite to 43/43 passing unit tests (100% pass rate)
+
+ smartroute_integrations/clearance.py            |  17 +++
+ smartroute_integrations/signal.py               |  27 +++++
+ src/smartroute/hazard_parser/delta_overlay.py   | 153 +++++++++++++++++++++---
+ tests/hazard_parser/test_delta_overlay.py       |  83 ++++++++++++-
+ tests/hazard_parser/test_integration_bridges.py |  18 +++
+ 5 files changed, 280 insertions(+), 18 deletions(-)
+
+commit 6e80494609c246efd8837cca40edfdc6edb434d9
+Author: Le Quang Nguyen Phuc <lqnguyenphuc@gmail.com>
+Date:   Sun Nov 1 21:06:55 2026 +0700
+
+    fix(hazard-parser): align decay rate, causal queries and staleness with router config
+    
+    - Align default decay lambda to 0.0003/s (0.018/min, 90-120m recession per Sec 4.3)
+    - Enforce causal lookup semantics in overlay.get(t < t_report returns None)
+    - Align default staleness bound to 900s (15 min per CONFIG['overlay']['stale_after_s'])
+    - Preserve non-finite/malformed reports for fail-closed downstream verification
+    - Export compatibility aliases for teammate module bindings
+
+ src/smartroute/hazard_parser/__init__.py          | 15 ++++++++++---
+ src/smartroute/hazard_parser/consensus_adapter.py |  3 ++-
+ src/smartroute/hazard_parser/delta_overlay.py     | 17 +++++++++++---
+ src/smartroute/hazard_parser/llm_extractor.py     |  4 ++++
+ src/smartroute/hazard_parser/models.py            |  2 +-
+ tests/hazard_parser/test_delta_overlay.py         | 27 +++++++++++++++++++++++
+ 6 files changed, 60 insertions(+), 8 deletions(-)
+
+commit 25764ba01a97df1c87de41e3abae235cc769db02
+Author: Le Quang Nguyen Phuc <lqnguyenphuc@gmail.com>
+Date:   Sun Nov 1 17:35:40 2026 +0700
+
+    feat(hazard-parser): enhance overlay decay, spatial consensus, and multi-provider LLM
+    
+    - Dynamic road re-opening: discard CLOSED flag under decay when depth drops below 0.50m
+    - Automated environmental triggers: lock lambda=0 if tide >= 1.60m or rainfall >= 15mm/h
+    - Enforce physical 50m spatial distance quorum in crowd consensus filter
+    - Add multi-provider LLM support (Gemini REST + OpenAI) with deterministic fallback
+    - Expand unit test suite to 36 passing tests covering all edge conditions
+
+ docs/hazard_parser/AI_DECLARATION.md              |   2 +
+ docs/hazard_parser/REPORT.md                      |  44 ++--
+ docs/hazard_parser/TASKS.md                       |  36 ++--
+ src/smartroute/hazard_parser/consensus_adapter.py |  64 ++++--
+ src/smartroute/hazard_parser/delta_overlay.py     | 188 ++++++++++------
+ src/smartroute/hazard_parser/demo.py              | 180 +++++++++++-----
+ src/smartroute/hazard_parser/llm_extractor.py     | 247 ++++++++++++++++------
+ src/smartroute/hazard_parser/models.py            |  54 ++++-
+ src/smartroute/hazard_parser/street_resolver.py   |  32 ++-
+ tests/hazard_parser/test_consensus_adapter.py     |  53 ++++-
+ tests/hazard_parser/test_delta_overlay.py         | 104 ++++++++-
+ tests/hazard_parser/test_llm_extractor.py         |  34 ++-
+ tests/hazard_parser/test_models.py                |  12 ++
+ 13 files changed, 783 insertions(+), 267 deletions(-)
+
+commit fc2cf5b187280ddd30e003eb593afb7e38ba875c
+Author: Le Quang Nguyen Phuc <lqnguyenphuc@gmail.com>
+Date:   Sun Nov 1 16:15:46 2026 +0700
+
+    feat(hazard-parser): implement LLM parser, dynamic delta overlay and teammate bridges
+    
+    - Implement dual-mode LLM/NLP Vietnamese hazard extractor (Module M4)
+    - Implement Binh Thanh street and landmark normalizer with OSM edge mapping
+    - Implement thread-safe In-Memory Delta Overlay with exponential decay and Safety Hold (Module M6 / Data Layer 3)
+    - Implement Duy consensus adapter (P7 spatiotemporal quorum) and Bao routing bridge
+    - Add comprehensive Pytest test suite (27/27 tests passed)
+    - Add interactive terminal demo and Lab 04 report/declaration
+
+ docs/hazard_parser/AI_DECLARATION.md              |  33 ++++
+ docs/hazard_parser/REPORT.md                      | 206 ++++++++++++++++++++
+ docs/hazard_parser/TASKS.md                       |  80 ++++----
+ smartroute_integrations/__init__.py               |  11 ++
+ smartroute_integrations/overlay.py                |  28 +++
+ src/input_understanding/hazard_parser.py          |  48 +++++
+ src/smartroute/__init__.py                        |   3 +
+ src/smartroute/hazard_parser/__init__.py          |  29 +++
+ src/smartroute/hazard_parser/consensus_adapter.py | 126 ++++++++++++
+ src/smartroute/hazard_parser/delta_overlay.py     | 224 ++++++++++++++++++++++
+ src/smartroute/hazard_parser/demo.py              | 177 +++++++++++++++++
+ src/smartroute/hazard_parser/llm_extractor.py     | 222 +++++++++++++++++++++
+ src/smartroute/hazard_parser/models.py            | 170 ++++++++++++++++
+ src/smartroute/hazard_parser/street_resolver.py   | 189 ++++++++++++++++++
+ tests/hazard_parser/test_consensus_adapter.py     |  99 ++++++++++
+ tests/hazard_parser/test_delta_overlay.py         | 114 +++++++++++
+ tests/hazard_parser/test_integration_bridges.py   |  63 ++++++
+ tests/hazard_parser/test_llm_extractor.py         |  65 +++++++
+ tests/hazard_parser/test_models.py                |  81 ++++++++
+ tests/hazard_parser/test_street_resolver.py       |  59 ++++++
+ 20 files changed, 1987 insertions(+), 40 deletions(-)
+
+commit 9a7cdc7d4109d1f498a938c1ec7bb7fb104820f5
+Author: Le Quang Nguyen Phuc <25125070@student.hcmus.edu.vn>
+Date:   Sun Nov 1 16:03:29 2026 +0700
+
+    docs(hazard-parser): add specification, architectural plan and task breakdown for Lab 4
+
+ docs/hazard_parser/PLAN.md  | 123 ++++++++++++++++++++++++++++
+ docs/hazard_parser/SPEC.md  | 191 ++++++++++++++++++++++++++++++++++++++++++++
+ docs/hazard_parser/TASKS.md |  53 ++++++++++++
+ 3 files changed, 367 insertions(+)
+
+commit e7f3aa6b9e06e614a208646c4a41910ca7883163
+Author: Risa4224 <dttoan2007@gmail.com>
+Date:   Wed Oct 21 23:45:33 2026 +0700
+
+    docs: add W4 logbook
+
+ docs/logbooks/W4_logbook.md                      |  61 +++++++++++++++++++++++
+ presentation/Bao-Graph-Routing-Week4-TOC-5b.pptx | Bin 785141 -> 0 bytes
+ 2 files changed, 61 insertions(+)
+
+commit 6bb43d84a346891074ea11f24b0c079ab6cf6a48
+Merge: e2ad89b dba980a
+Author: ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   Wed Oct 21 23:39:05 2026 +0700
+
+    Merge pull request #2 from Dvhlong55/docs/bao-week4-presentation
+    
+    docs: add Bao's week 4 routing presentation
+
+commit e2ad89b511f4e1ef8a1840d5b3f68b3292c96b04
+Author: Risa4224 <dttoan2007@gmail.com>
+Date:   Wed Oct 21 23:36:37 2026 +0700
+
+       docs: update report PDF, add slides and AI declaration, clean up stale files
+
+ docs/reports/AI_Declaration.md         |     36 +
+ docs/reports/README.md                 |    170 +-
+ docs/reports/graph-routing-section.tex |    204 -
+ docs/reports/main.pdf                  |    Bin 621742 -> 645692 bytes
+ docs/reports/routing-sources.bib       |     29 -
+ presentation/CS252_GROUP_06.pdf        | 102995 ++++++++++++++++++++++++++++++
+ 6 files changed, 103068 insertions(+), 366 deletions(-)
+
+commit dba980a2be895edde42da2b9e35dc6402945c1ff
+Author: Nguyen Thai Bao <108352255+ntbaoheyhey@users.noreply.github.com>
+Date:   Wed Oct 21 23:36:19 2026 +0700
+
+    docs: add Bao's week 4 routing presentation
+
+ presentation/Bao-Graph-Routing-Week4-TOC-5b.pptx | Bin 0 -> 785141 bytes
+ 1 file changed, 0 insertions(+), 0 deletions(-)
+
+commit 60ace11a09acf6d76c2e8dd91a0081da59c32fe1
+Author: Risa4224 <dttoan2007@gmail.com>
+Date:   Wed Oct 21 23:11:53 2026 +0700
+
+    Report W4: consistency, rubric and citation fixes
+    
+         - Unify track names (S-A/S-B, R-A/R-B, I-A/I-B, G-A/G-B)
+         - Fix elevation source, Eq.5 units/datum, scenario d_signal = 0, M7 name
+         - Sec 2: WHAT-only, 12 use cases, measurable KPI targets
+         - Sec 3: CT framing, per-request flow, role of AI (non-core)
+         - 4.1–4.3: 3-beat structure + planned validation benchmarks, [Est.] labels
+         - New 4.4: CT iterations and open questions
+         - References: corrected [1] (CIKM '21), removed duplicates, added sources
+
+ docs/reports/Contents/1. well_defined_problem.tex  |  21 ++-
+ docs/reports/Contents/2. input_output_metrics.tex  |  88 ++++++---
+ .../reports/Contents/3. initial_ct_formulation.tex | 104 ++++++-----
+ docs/reports/Contents/4. planning_solution.tex     |   6 +-
+ docs/reports/Contents/ct-iteration-section.tex     |  40 ++++
+ docs/reports/Contents/graph-routing-section.tex    | 116 ++++++++----
+ .../Contents/multi-source-override-section.tex     | 183 ++++++++++---------
+ .../Contents/traffic-signal-delay-section.tex      |  45 +++--
+ docs/reports/General/Preamble.tex                  |   1 +
+ docs/reports/ref/References.bib                    | 203 ++++++++++++++++-----
+ 10 files changed, 541 insertions(+), 266 deletions(-)
+
+commit daa0403fd6515e725da5511455d9d88144ff9812
+Merge: fdcb8f7 813d9dc
+Author: Risa4224 <dttoan2007@gmail.com>
+Date:   Wed Oct 21 22:03:10 2026 +0700
+
+    Merge pull request #1 from Dvhlong55/docs/project-report-w4
+    
+    docs: initialize W4 project report template and integrate routing eng…
+
+commit 813d9dc7d00de8cd574e33d7fda2492746145a63
+Author: Dvhlong55 <dvhlong55@gmail.com>
+Date:   Mon Oct 19 23:51:36 2026 +0700
+
+    fix: correct member name, anchor tables with [H], and refine depth model and metrics
+
+ docs/reports/Contents/2. input_output_metrics.tex  |    4 +-
+ .../reports/Contents/3. initial_ct_formulation.tex |    8 +-
+ .../Contents/multi-source-override-section.tex     |    9 +-
+ docs/reports/General/Settings.tex                  |    2 +-
+ docs/reports/main.pdf                              | 1478 ++++++++++----------
+ 5 files changed, 757 insertions(+), 744 deletions(-)
+
+commit ba7aa533677c897cf2d4e55dcb51f2ac98677778
+Author: Dvhlong55 <dvhlong55@gmail.com>
+Date:   Mon Oct 19 23:43:24 2026 +0700
+
+    docs: unify system architecture, vehicle clearance tiers, and cost equations across all sections
+
+ docs/reports/Contents/1. well_defined_problem.tex  |   10 +-
+ docs/reports/Contents/2. input_output_metrics.tex  |   52 +-
+ .../reports/Contents/3. initial_ct_formulation.tex |   93 +-
+ .../Contents/multi-source-override-section.tex     |   66 +-
+ .../Contents/traffic-signal-delay-section.tex      |   15 +-
+ docs/reports/main.pdf                              | 4715 +++++++++++---------
+ 6 files changed, 2618 insertions(+), 2333 deletions(-)
+
+commit f99ff91f56f02c882be418514cced6ed809c50e7
+Author: Dvhlong55 <dvhlong55@gmail.com>
+Date:   Mon Oct 19 23:36:35 2026 +0700
+
+    docs: clean internal notes and formalize module references
+
+ .../reports/Contents/3. initial_ct_formulation.tex |   2 +-
+ .../Contents/multi-source-override-section.tex     |   2 +-
+ docs/reports/main.pdf                              | 845 +++++++++++----------
+ 3 files changed, 434 insertions(+), 415 deletions(-)
+
+commit ac8e094c130868d0ecb4645a69d3ba89fb5933f0
+Author: Dvhlong55 <dvhlong55@gmail.com>
+Date:   Mon Oct 19 23:33:02 2026 +0700
+
+    docs: restructure CT formulation as Section 3 to match group outline
+
+ docs/reports/Contents/2. input_output_metrics.tex  |  104 -
+ .../reports/Contents/3. initial_ct_formulation.tex |  105 +
+ ...nning_solution.tex => 4. planning_solution.tex} |    1 +
+ .../Contents/multi-source-override-section.tex     |    2 +-
+ docs/reports/main.pdf                              | 2295 ++++++++++----------
+ docs/reports/main.tex                              |    5 +-
+ 6 files changed, 1262 insertions(+), 1250 deletions(-)
+
+commit a2e64917b2935e8c8d755dd38b533900d4cde91e
+Author: Dvhlong55 <dvhlong55@gmail.com>
+Date:   Mon Oct 19 23:23:07 2026 +0700
+
+    docs: complete 4 CT pillars, reconcile routing models, and update report PDF
+
+ docs/reports/Contents/1. well_defined_problem.tex  |    2 +-
+ docs/reports/Contents/2. input_output_metrics.tex  |   23 +-
+ .../Contents/multi-source-override-section.tex     |    9 +-
+ docs/reports/main.pdf                              | 3422 ++++++++++----------
+ 4 files changed, 1810 insertions(+), 1646 deletions(-)
+
+commit 5a7b6b69d23b86f46697130d6146054d77b7aed6
+Author: Dvhlong55 <dvhlong55@gmail.com>
+Date:   Mon Oct 19 23:10:50 2026 +0700
+
+    docs: integrate complete input output metrics and computational thinking formulation
+
+ docs/reports/Contents/1. well_defined_problem.tex |   2 +-
+ docs/reports/Contents/2. input_output_metrics.tex | 172 +++++++++++++++++++++-
+ docs/reports/main.pdf                             | Bin 480414 -> 582739 bytes
+ 3 files changed, 171 insertions(+), 3 deletions(-)
+
+commit 497543d8aec9d9375da1b00b5fac40a4a40273c1
+Author: Dvhlong55 <dvhlong55@gmail.com>
+Date:   Mon Oct 19 23:05:05 2026 +0700
+
+    docs: integrate multi-source telemetry ingestion and dynamic override section
+
+ docs/reports/Contents/3. planning_solution.tex     |   2 +-
+ .../Contents/multi-source-override-section.tex     | 162 +++++++++++++++++++++
+ docs/reports/main.pdf                              | Bin 419726 -> 480414 bytes
+ docs/reports/ref/References.bib                    |  30 ++++
+ 4 files changed, 193 insertions(+), 1 deletion(-)
+
+commit 4bcad4117ab6e8d87033e60534ae5641952e6d72
+Author: Dvhlong55 <dvhlong55@gmail.com>
+Date:   Mon Oct 19 22:57:59 2026 +0700
+
+    docs: integrate traffic signal delay modeling section into planning solution
+
+ docs/reports/Contents/3. planning_solution.tex     |   2 +-
+ .../Contents/traffic-signal-delay-section.tex      |  53 +++++++++++++++++++++
+ docs/reports/main.pdf                              | Bin 403990 -> 419726 bytes
+ 3 files changed, 54 insertions(+), 1 deletion(-)
+
+commit 8dd490df7ebd15e9b14a5b0f14afe20546115982
+Author: Dvhlong55 <dvhlong55@gmail.com>
+Date:   Mon Oct 19 22:48:37 2026 +0700
+
+    docs: initialize W4 project report template and integrate routing engine section
+
+ .gitignore                                        |  11 ++
+ docs/reports/Appendix/appendix.tex                |   1 +
+ docs/reports/Contents/0. Frontpage.tex            |  67 +++++++
+ docs/reports/Contents/1. well_defined_problem.tex |  21 +++
+ docs/reports/Contents/2. input_output_metrics.tex |   3 +
+ docs/reports/Contents/3. planning_solution.tex    |   7 +
+ docs/reports/Contents/graph-routing-section.tex   | 204 ++++++++++++++++++++++
+ docs/reports/Figures/0. General/VNU.png           | Bin 0 -> 622647 bytes
+ docs/reports/Figures/0. General/VNU_gray.png      | Bin 0 -> 53285 bytes
+ docs/reports/Figures/0. General/fit.png           | Bin 0 -> 121665 bytes
+ docs/reports/Figures/0. General/fit@hcmus.png     | Bin 0 -> 145100 bytes
+ docs/reports/Figures/0. General/fixed.jpeg        | Bin 0 -> 108255 bytes
+ docs/reports/Figures/0. General/folder.png        | Bin 0 -> 114603 bytes
+ docs/reports/Figures/0. General/hcmus.png         | Bin 0 -> 113442 bytes
+ docs/reports/Figures/0. General/hcmus_gray.png    | Bin 0 -> 131059 bytes
+ docs/reports/Figures/0. General/tree_folder.png   | Bin 0 -> 90519 bytes
+ docs/reports/General/Preamble.tex                 |  57 ++++++
+ docs/reports/General/Settings.tex                 | 169 ++++++++++++++++++
+ docs/reports/LICENSE                              |  21 +++
+ docs/reports/README.md                            | 139 +++++++++++++++
+ docs/reports/asset/frontpage.png                  | Bin 0 -> 1061183 bytes
+ docs/reports/graph-routing-section.tex            | 204 ++++++++++++++++++++++
+ docs/reports/main.pdf                             | Bin 0 -> 403990 bytes
+ docs/reports/main.tex                             |  30 ++++
+ docs/reports/ref/References.bib                   |  65 +++++++
+ docs/reports/ref/References.tex                   |   4 +
+ docs/reports/routing-sources.bib                  |  29 +++
+ 27 files changed, 1032 insertions(+)
+
+commit fdcb8f78604e56fd879004346efca4199b405f98
+Author: Dvhlong55 <dvhlong55@gmail.com>
+Date:   Fri Oct 16 13:14:29 2026 +0700
+
+    docs: update project title, team contract, and member roster
+
+ README.md             | 20 +++++++++-----------
+ docs/Team_Contract.md | 22 +++++++++++-----------
+ 2 files changed, 20 insertions(+), 22 deletions(-)
+
+commit f129108b347c8069c73fc840950d21cc6484a9de
+Author: Dvhlong55 <dvhlong55@gmail.com>
+Date:   Fri Oct 16 00:23:34 2026 +0700
+
+    docs: standardize README and complete team contract
+
+ README.md             |  62 +++++++++++++++++++++++++++-
+ docs/Team_Contract.md | 112 ++++++++++++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 172 insertions(+), 2 deletions(-)
+
+commit 23826b5e53dc7d6aea82d890588e3b9100e9961a
+Author: Dvhlong55 <dvhlong55@gmail.com>
+Date:   Thu Oct 15 23:50:31 2026 +0700
+
+    feat: initialize project structure and folders according to course layout
+
+ docs/Team_Contract.md             | 0
+ docs/architecture/.gitkeep        | 0
+ docs/failure_and_risk/.gitkeep    | 0
+ docs/logbooks/.gitkeep            | 0
+ docs/reports/.gitkeep             | 0
+ presentation/.gitkeep             | 0
+ requirements.txt                  | 0
+ src/capability_layer/.gitkeep     | 0
+ src/core_logic/.gitkeep           | 0
+ src/input_understanding/.gitkeep  | 0
+ src/main.py                       | 0
+ src/validation_safety/.gitkeep    | 0
+ tests/benchmark/.gitkeep          | 0
+ tests/evaluation_results/.gitkeep | 0
+ tests/test_suite/.gitkeep         | 0
+ 15 files changed, 0 insertions(+), 0 deletions(-)
+
+commit 6ad5991dd0efea849d3d5f45f2de94aedc19f771
+Author: Hoang Long Do <hoanglong251027@gmail.com>
+Date:   Thu Oct 15 23:42:22 2026 +0700
+
+    Initial commit
+
+ .gitignore | 220 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ README.md  |   2 +
+ 2 files changed, 222 insertions(+)

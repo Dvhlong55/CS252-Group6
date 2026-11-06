@@ -1,0 +1,76 @@
+* 02e6d71 docs(lab04): add comprehensive development report, AI declaration, and verification suite
+* 0cfad66 docs(lab04): add design diagrams and verified terminal screenshot evidence
+* 43cb350 feat(lab04): add standalone Hazard Viewer CLI utility and acceptance tests
+* 40c1c0e docs(lab04): add Spec Kit constitution, specification, plan, and task breakdown
+* beee9d6 test(hazard-parser): initialize test package structure
+| *   93887ff On feat/streamlit-demo: fix(app): switch to OpenStreetMap tiles to remove API key requirement
+| |\  
+| | * d792f97 index on feat/streamlit-demo: bb15dce feat(demo): integrate live routing server, interactive OSM web UI, and streamlit app
+| |/  
+| * bb15dce feat(demo): integrate live routing server, interactive OSM web UI, and streamlit app
+| *   c7a905c Merge latest OSM routing quality gate updates from Nguyen Thai Bao
+| |\  
+| | * 0cc9ec8 fix(gate): allow-list FABDEM increment paths in historical scope audit
+| * |   7764b85 Merge latest traffic alert updates from Tran Duc Toan
+| |\ \  
+| | * | 763bfa1 fix(alerts): support standard dict mapping in proximity overlay lookup
+| | * |   377320b Merge remote-tracking branch 'origin/feat/flood-predictor' into feat/traffic-alert-system
+| | |\ \  
+| * | | | cf73cab feat(hazard-parser): restore hazard parser modules for full pipeline integration
+| * | | |   0304dbc Merge origin/feat/flood-predictor into feat/streamlit-demo
+| |\ \ \ \  
+| | | |/ /  
+| | |/| |   
+| | * | |   440613e feat: add coordinate to edge_id parser and lookup_edge_depth via edge_id and timestamp
+| | |\ \ \  
+| |_|/ / /  
+|/| | | |   
+| | * | | 490331a feat: integrate Google Earth Engine and adding coefficient to the algorithm for more precision
+| | * | |   b35f79d Merge branch 'feat/osm-routing' of https://github.com/Dvhlong55/CS252-Group6 into feat/flood-predictor
+| | |\ \ \  
+| | | | |/  
+| | | |/|   
+| * | | |   283b4e3 Merge origin/feat/llm-hazard-parser into feat/streamlit-demo
+| |\ \ \ \  
+| |/ / / /  
+|/| | | |   
+* | | | | 5feecb3 feat(hazard-parser): implement PhysicsFloodLoader for M5 snapshot ground truth
+* | | | | 9563fba fix(overlay): make timestamp optional in overlay.get for seamless parameter flexibility
+* | | | | f956513 feat(hazard-parser): add spatial hazard matcher and coordinate-to-edge snapping
+* | | | | efe4855 fix(hazard-parser): resolve report contradictions and cross-module friction
+* | | | | 6e80494 fix(hazard-parser): align decay rate, causal queries and staleness with router config
+* | | | | 25764ba feat(hazard-parser): enhance overlay decay, spatial consensus, and multi-provider LLM
+* | | | | fc2cf5b feat(hazard-parser): implement LLM parser, dynamic delta overlay and teammate bridges
+* | | | | 9a7cdc7 docs(hazard-parser): add specification, architectural plan and task breakdown for Lab 4
+| * | | |   3f03f83 Merge remote-tracking branch 'origin/feat/traffic-alert-system' into feat/streamlit-demo
+| |\ \ \ \  
+| | | |_|/  
+| | |/| |   
+| | * | | bc1f29d Merge remote-tracking branch 'origin/feat/flood-predictor' into feat/traffic-alert-system
+| | |\| | 
+| | | * | aeedd08 feat: integrate M2 graph to M5
+| | | * |   931e8ac Merge branch 'feat/osm-routing' of https://github.com/Dvhlong55/CS252-Group6 into feat/flood-predictor
+| | | |\ \  
+| | | * | | 263eb0b feat: implement historical area-wide H_water pipeline
+| |_|/ / /  
+|/| | | |   
+| | * | | 3e8d588 docs(traffic-alert): add module guide, CT iterations report, and defense Q&A
+| | * | | 6c9102b feat(alerts): add proximity hazard alerts and multi-tier triggers
+| | * | | 2390512 feat(signals): implement Webster traffic light delay model with 3 CT iterations and unit tests
+| | |/ /  
+| * / / 878a5c6 docs: add sprint task assignment for code and demo week
+|/ / /  
+| | | * 5d9b223 docs(lab04): export git commit logs
+| | | * fb5259d docs(lab04): student review and signature
+| | | * c5fd45e docs(lab04): publish verified task-aligned submission archive
+| | | * 548e738 docs(lab04): export git commit logs
+| | | * 15b7bbc docs(lab04): align report and README with assigned sprint task
+| | | * cd78fb0 docs(lab04): record verified feature delivery and draft team PR
+| | | * 7d7d3de docs(lab04): map assigned sprint task to verifiable evidence
+| | | * 7a4f8c9 docs(lab04): checkpoint team task alignment addendum
+| | | * 23be81b docs(lab04): publish refreshed verified submission archive
+| | | * 9e0022e docs(lab04): export git commit logs
+| | | * d1e5a21 docs(lab04): complete R2 package verification checkpoint
+| | | * 17e8da9 docs(lab04): retain final checklist boundary marker
+| | | * 24971b2 docs(lab04): finalize reconciled PDFs and source package
+| | | * 7a44f7c docs(lab04): keep optional bridge phase off for follow-up

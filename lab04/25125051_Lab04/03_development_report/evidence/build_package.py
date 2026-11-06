@@ -188,7 +188,13 @@ def delivery_zip():
         for path in files:
             if path.stat().st_size > 50 * 1024 * 1024:
                 raise RuntimeError(f"Oversized package file {path}")
-            archive.write(path, path.relative_to(PACKAGE.parent))
+            # A stored STATE.md permits a stable byte-count checkpoint inside the ZIP.
+            compression = (
+                zipfile.ZIP_STORED if path.name == "STATE.md" else zipfile.ZIP_DEFLATED
+            )
+            archive.write(
+                path, path.relative_to(PACKAGE.parent), compress_type=compression
+            )
     with zipfile.ZipFile(target) as archive:
         if archive.testzip() is not None:
             raise RuntimeError("Delivery archive integrity failure")

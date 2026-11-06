@@ -1,0 +1,21 @@
+Extracted source archive at /Users/bao/Documents/ChatGPT/CS252/CS252-Group6/.cache/lab04/archive_smoke
+PYTHONPATH points to the extracted src directory.
+$ /Users/bao/Documents/ChatGPT/CS252/CS252-Group6/.cache/lab04/venv/bin/python -c import smartroute.routing.api; print(smartroute.routing.api.__file__)
+/Users/bao/Documents/ChatGPT/CS252/CS252-Group6/.cache/lab04/archive_smoke/src/smartroute/routing/api.py
+
+
+EXIT=0
+$ /Users/bao/Documents/ChatGPT/CS252/CS252-Group6/.cache/lab04/venv/bin/python -m smartroute.routing.cli --from 366419346 --to 14086099584 --vehicle SUV --depart 2026-11-06T17:30:00+07:00 --model V3 --algorithm astar --flood-edge 366419346:12437015526:0 --depth 0.30
+status | model | distance_m | ETA_s | drive_s | signal_s | hazard_s | latency_ms
+OK | V3[reference,snapshot] | 389.7 | 99.98 | 58.46 | 40.50 | 1.03 | 911.28
+40.5 s expected waiting at 1 signalised junctions.
+Optimal for the departure snapshot; in-transit conditions may change.
+
+
+EXIT=0
+$ /Users/bao/Documents/ChatGPT/CS252/CS252-Group6/.cache/lab04/venv/bin/python -m pytest lab04/25125051_Lab04/01_source_code/route_demo_viewer/tests -q
+..................................                                       [100%]
+34 passed in 4.32s
+
+
+EXIT=0

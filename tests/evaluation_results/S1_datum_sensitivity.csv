@@ -1,0 +1,7 @@
+offset_m,edges,flooded_edges(>0.05m),flooded_len_pct,max_depth_m,blocked_SCOOTER_AUTO,blocked_SEDAN,blocked_MOTORBIKE_MANUAL,blocked_SUV
+0.0,204,0,0.0,0.0,0,0,0,0
+-0.3,204,0,0.0,0.0,0,0,0,0
+-0.5,204,34,15.2,0.13,0,0,0,0
+-0.7,204,64,30.5,0.33,44,34,26,0
+-0.89,204,94,43.8,0.52,76,62,58,16
+-1.0,204,112,51.0,0.63,92,86,78,44

@@ -233,41 +233,47 @@ html = """<!DOCTYPE html>
       box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
     }
 
-    /* Grab-style Vehicle Tabs */
-    .vehicle-selector {
+    /* Current Vehicle Status Bar (Replaces redundant category tabs) */
+    .current-vehicle-bar {
       background: #f8fafc;
-      padding: 4px;
-      border-radius: 12px;
-      border: 1px solid #f1f5f9;
-    }
-    .vehicle-tabs {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 4px;
-    }
-    .vehicle-tab {
-      background: transparent;
-      border: none;
-      padding: 8px 4px;
-      border-radius: 8px;
-      cursor: pointer;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 9px 12px;
       display: flex;
-      flex-direction: column;
       align-items: center;
-      gap: 5px;
-      font-size: 0.76rem;
-      font-weight: 600;
-      color: #64748b;
+      justify-content: space-between;
+      cursor: pointer;
       transition: all 0.2s;
     }
-    .vehicle-tab:hover {
-      background: #ffffff;
-      color: #0f172a;
+    .current-vehicle-bar:hover {
+      background: #f1f5f9;
+      border-color: #cbd5e1;
     }
-    .vehicle-tab.active {
-      background: #ffffff;
+    .current-vehicle-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #1e293b;
+    }
+    .current-vehicle-spec {
+      font-size: 0.76rem;
+      color: #64748b;
+      font-weight: 500;
+    }
+    .btn-change-veh {
+      font-size: 0.78rem;
+      font-weight: 600;
       color: #2563eb;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+      background: #eff6ff;
+      padding: 3px 8px;
+      border-radius: 6px;
+      border: 1px solid #bfdbfe;
+      transition: all 0.15s;
+    }
+    .btn-change-veh:hover {
+      background: #dbeafe;
     }
 
     /* Departure time & condition */
@@ -505,26 +511,14 @@ html = """<!DOCTYPE html>
         </div>
       </div>
 
-      <!-- Vehicle Selector (Grab style Tabs) -->
-      <div class="vehicle-selector">
-        <div class="vehicle-tabs">
-          <button type="button" class="vehicle-tab active" onclick="selectVehicle('SCOOTER_AUTO', this)">
-            <svg class="icon" viewBox="0 0 24 24"><circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M9 17h6M12 7h3l3 6M9 7l-2 5"/></svg>
-            <span>Tay ga</span>
-          </button>
-          <button type="button" class="vehicle-tab" onclick="selectVehicle('MOTORBIKE_MANUAL', this)">
-            <svg class="icon" viewBox="0 0 24 24"><circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M9 17l3-7 4 7M15 10h4"/></svg>
-            <span>Xe số</span>
-          </button>
-          <button type="button" class="vehicle-tab" onclick="selectVehicle('SEDAN', this)">
-            <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="7" rx="2"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/><path d="M5 11l2-5h10l2 5"/></svg>
-            <span>Ô tô con</span>
-          </button>
-          <button type="button" class="vehicle-tab" onclick="selectVehicle('SUV', this)">
-            <svg class="icon" viewBox="0 0 24 24"><rect x="2" y="10" width="20" height="8" rx="2"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="18" r="2.5"/><path d="M4 10l2-6h12l2 6"/></svg>
-            <span>Gầm cao</span>
-          </button>
+      <!-- Current Vehicle Display (Configured in Profile) -->
+      <div class="current-vehicle-bar" onclick="openLogin()" title="Bấm để thiết lập / thay đổi phương tiện">
+        <div class="current-vehicle-left">
+          <span id="currentVehIcon">🛵</span>
+          <span id="currentVehName">Honda Vision / Lead</span>
+          <span class="current-vehicle-spec" id="currentVehSpec">(Gầm an toàn: 20 cm)</span>
         </div>
+        <span class="btn-change-veh">Đổi xe</span>
       </div>
 
       <!-- Meta: Realtime departure & Weather condition -->
@@ -580,7 +574,7 @@ html = """<!DOCTYPE html>
   <div id="loginModal" class="modal-backdrop">
     <div class="modal-card">
       <div class="modal-title">Hồ Sơ Điều Hướng</div>
-      <div class="modal-desc">Thiết lập tên và loại xe để tự động áp dụng khoảng sáng gầm an toàn</div>
+      <div class="modal-desc">Thiết lập phương tiện di chuyển để hệ thống tự động tính toán lộ trình né ngập theo khoảng sáng an toàn gầm.</div>
       
       <form onsubmit="handleLogin(event)" style="display:flex; flex-direction:column; gap:14px;">
         <div>
@@ -590,17 +584,12 @@ html = """<!DOCTYPE html>
 
         <div>
           <label style="font-size:0.75rem; font-weight:600; color:#64748b; text-transform:uppercase; display:block; margin-bottom:4px;">Phương tiện di chuyển:</label>
-          <select id="vehicleInputModal" class="input-box" onchange="updateModalNotice(this.value)">
-            <option value="SCOOTER_AUTO" selected>Honda Vision / Lead (Gầm 20 cm)</option>
-            <option value="MOTORBIKE_MANUAL">Honda Wave / Exciter (Gầm 30 cm)</option>
-            <option value="SEDAN">Toyota Vios / Accent (Gầm 25 cm)</option>
-            <option value="SUV">Toyota Fortuner / Ranger (Gầm 50 cm)</option>
+          <select id="vehicleInputModal" class="input-box">
+            <option value="SCOOTER_AUTO" selected>Honda Vision / Lead (Gầm an toàn: 20 cm)</option>
+            <option value="MOTORBIKE_MANUAL">Honda Wave / Exciter (Gầm an toàn: 30 cm)</option>
+            <option value="SEDAN">Toyota Vios / Accent (Gầm an toàn: 25 cm)</option>
+            <option value="SUV">Toyota Fortuner / Ranger (Gầm an toàn: 50 cm)</option>
           </select>
-        </div>
-
-        <div id="vehicleNoticeModal" style="background:#f8fafc; border:1px solid #e2e8f0; border-left:4px solid #2563eb; padding:10px 12px; border-radius:8px; font-size:0.8rem; color:#475569;">
-          <b>Khoảng sáng an toàn:</b> 20 cm (0.20 m)<br>
-          Cổ hút gió và bugi đặt thấp. Tự động chuyển hướng né các điểm ngập vượt quá 20 cm.
         </div>
 
         <div style="display:flex; gap:10px; margin-top:8px;">
@@ -628,10 +617,10 @@ html = """<!DOCTYPE html>
     };
 
     const VEHICLE_CONFIG = {
-      "SCOOTER_AUTO": { label: "Xe tay ga", h_safe: 0.20, h_cm: 20 },
-      "MOTORBIKE_MANUAL": { label: "Xe số", h_safe: 0.30, h_cm: 30 },
-      "SEDAN": { label: "Ô tô con", h_safe: 0.25, h_cm: 25 },
-      "SUV": { label: "Ô tô gầm cao", h_safe: 0.50, h_cm: 50 }
+      "SCOOTER_AUTO": { label: "Honda Vision / Lead", icon: "🛵", h_safe: 0.20, h_cm: 20 },
+      "MOTORBIKE_MANUAL": { label: "Honda Wave / Exciter", icon: "🏍️", h_safe: 0.30, h_cm: 30 },
+      "SEDAN": { label: "Toyota Vios / Accent", icon: "🚗", h_safe: 0.25, h_cm: 25 },
+      "SUV": { label: "Toyota Fortuner / Ranger", icon: "🚙", h_safe: 0.50, h_cm: 50 }
     };
 
     let map, routeLayer, floodCircle, hazardMarker, startMarker, endMarker;
@@ -651,6 +640,7 @@ html = """<!DOCTYPE html>
       }).addTo(map);
 
       updateSummaryText();
+      updateCurrentVehicleDisplay();
     }
 
     /* Toggle Top Search Panel */
@@ -685,6 +675,15 @@ html = """<!DOCTYPE html>
       document.getElementById('collapsedSummary').innerText = `${origName} ➔ ${destName}`;
     }
 
+    function updateCurrentVehicleDisplay() {
+      const cfg = VEHICLE_CONFIG[selectedVehicle];
+      if (cfg) {
+        document.getElementById('currentVehIcon').innerText = cfg.icon;
+        document.getElementById('currentVehName').innerText = cfg.label;
+        document.getElementById('currentVehSpec').innerText = `(Gầm an toàn: ${cfg.h_cm} cm)`;
+      }
+    }
+
     function handleLogin(e) {
       e.preventDefault();
       const user = document.getElementById('usernameInput').value || 'hoanglong';
@@ -693,12 +692,7 @@ html = """<!DOCTYPE html>
       document.getElementById('avatarBtn').title = `Tài khoản: ${user}`;
       document.getElementById('loginModal').style.display = 'none';
 
-      // Update tabs
-      const tabs = document.querySelectorAll('.vehicle-tab');
-      tabs.forEach(t => t.classList.remove('active'));
-      const activeIdx = ['SCOOTER_AUTO', 'MOTORBIKE_MANUAL', 'SEDAN', 'SUV'].indexOf(selectedVehicle);
-      if (activeIdx >= 0) tabs[activeIdx].classList.add('active');
-
+      updateCurrentVehicleDisplay();
       executeRouting();
     }
 
@@ -710,16 +704,10 @@ html = """<!DOCTYPE html>
       document.getElementById('loginModal').style.display = 'none';
     }
 
-    function updateModalNotice(veh) {
-      const cfg = VEHICLE_CONFIG[veh];
-      const box = document.getElementById('vehicleNoticeModal');
-      box.innerHTML = `<b>Khoảng sáng an toàn:</b> ${cfg.h_cm} cm (${cfg.h_safe.toFixed(2)} m)<br>Tự động tính toán né tránh khi mực nước ngập vượt quá giới hạn an toàn.`;
-    }
-
-    function selectVehicle(vehKey, btn) {
+    function selectVehicle(vehKey) {
       selectedVehicle = vehKey;
-      document.querySelectorAll('.vehicle-tab').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
+      document.getElementById('vehicleInputModal').value = vehKey;
+      updateCurrentVehicleDisplay();
       executeRouting();
     }
 
@@ -844,9 +832,9 @@ html = """<!DOCTYPE html>
 
       if (isFlooded) {
         if (isBlocked) {
-          alertText.innerHTML = `<b>Đã tự động chuyển hướng né ngập:</b> Trục Ung Văn Khiêm đang ngập ${floodDepthCm} cm vượt giới hạn an toàn gầm (${vehCfg.h_cm} cm). Tuyến đường đã được điều chỉnh sang đường Điện Biên Phủ thông thoáng.`;
+          alertText.innerHTML = `<b>Đã tự động chuyển hướng né ngập:</b> Trục Ung Văn Khiêm đang ngập ${floodDepthCm} cm vượt giới hạn an toàn gầm của ${vehCfg.label} (${vehCfg.h_cm} cm). Tuyến đường đã được điều chỉnh sang đường Điện Biên Phủ thông thoáng.`;
         } else {
-          alertText.innerHTML = `<b>Lưu thông an toàn:</b> ${vehCfg.label} gầm cao (chịu được ${vehCfg.h_cm} cm) đủ điều kiện di chuyển qua đoạn nước ngập ${floodDepthCm} cm mà không lo chết máy.`;
+          alertText.innerHTML = `<b>Lưu thông an toàn:</b> Phương tiện ${vehCfg.label} (chịu được ${vehCfg.h_cm} cm) đủ điều kiện di chuyển an toàn qua điểm ngập ${floodDepthCm} cm mà không lo chết máy.`;
         }
       } else {
         alertText.innerHTML = `<b>Tuyến đường nhanh nhất:</b> Giao thông thông thoáng, không phát hiện sự cố hay điểm ngập nước trên toàn tuyến.`;

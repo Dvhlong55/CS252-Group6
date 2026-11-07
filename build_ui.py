@@ -392,6 +392,65 @@ html = """<!DOCTYPE html>
       padding: 0 18px 16px 18px;
     }
 
+    /* Google Maps Route Switcher Tabs */
+    .route-tabs-container {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .route-tab {
+      flex: 1;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1.5px solid #e2e8f0;
+      background: #f8fafc;
+      cursor: pointer;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      text-align: left;
+    }
+    .route-tab:hover {
+      background: #f1f5f9;
+      border-color: #cbd5e1;
+    }
+    .route-tab.active {
+      background: #eff6ff;
+      border-color: #2563eb;
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.12);
+    }
+    .route-tab.active.tab-danger {
+      background: #fef2f2;
+      border-color: #dc2626;
+      box-shadow: 0 2px 8px rgba(220, 38, 38, 0.12);
+    }
+    .route-tab-title {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: #1e293b;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .route-tab.active .route-tab-title {
+      color: #1d4ed8;
+    }
+    .route-tab.active.tab-danger .route-tab-title {
+      color: #b91c1c;
+    }
+    .route-tab-meta {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: #64748b;
+    }
+    .route-tab.active .route-tab-meta {
+      color: #2563eb;
+    }
+    .route-tab.active.tab-danger .route-tab-meta {
+      color: #dc2626;
+    }
+
     /* Route Alert Container */
     .route-alert {
       background: #f8fafc;
@@ -619,6 +678,9 @@ html = """<!DOCTYPE html>
     </div>
 
     <div class="bottom-card-body" id="bottomCardBody">
+      <!-- Google Maps Multi-Route Selector Tabs -->
+      <div class="route-tabs-container" id="routeTabsContainer" style="display:none;"></div>
+
       <div class="route-alert" id="routeAlert">
         <svg class="icon" style="width:18px; height:18px; flex-shrink: 0; color:#2563eb;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
         <div id="routeAlertText">
@@ -858,6 +920,70 @@ html = """<!DOCTYPE html>
       document.getElementById('collapsedSummary').innerText = `${origName} ➔ ${destName}`;
     }
 
+    let activeRouteLayer = null;
+    let altRouteLayer = null;
+    let currentRouteList = [];
+    let selectedRouteIndex = 0;
+
+    function selectActiveRoute(idx) {
+      if (!currentRouteList || currentRouteList.length <= idx) return;
+      selectedRouteIndex = idx;
+      const r = currentRouteList[idx];
+
+      // Update Tabs UI
+      const tabs = document.querySelectorAll('.route-tab');
+      tabs.forEach((tab, i) => {
+        if (i === idx) {
+          tab.classList.add('active');
+        } else {
+          tab.classList.remove('active');
+        }
+      });
+
+      // Update Map Polyline styles
+      if (activeRouteLayer && altRouteLayer) {
+        if (idx === 0) {
+          activeRouteLayer.setStyle({ color: '#2563eb', weight: 6, opacity: 0.95 });
+          activeRouteLayer.bringToFront();
+          altRouteLayer.setStyle({ color: '#94a3b8', weight: 5, opacity: 0.75 });
+        } else {
+          const altColor = r.hasFlood ? '#ea580c' : '#2563eb';
+          altRouteLayer.setStyle({ color: altColor, weight: 6, opacity: 0.95 });
+          altRouteLayer.bringToFront();
+          activeRouteLayer.setStyle({ color: '#94a3b8', weight: 5, opacity: 0.75 });
+        }
+      }
+
+      // Update ETA Time & Distance
+      const etaTimeEl = document.getElementById('etaTime');
+      const etaDistEl = document.getElementById('etaDistance');
+      const statusTag = document.getElementById('statusTag');
+      const statusTagText = document.getElementById('statusTagText');
+      const alertBox = document.getElementById('routeAlert');
+      const alertText = document.getElementById('routeAlertText');
+
+      etaTimeEl.innerText = `${r.etaMinutes} phút`;
+      etaDistEl.innerText = `• ${r.distKm} km`;
+
+      if (r.hasFlood) {
+        etaTimeEl.style.color = '#dc2626';
+        statusTag.style.background = '#fef2f2';
+        statusTag.style.color = '#dc2626';
+        statusTag.style.borderColor = '#fecaca';
+        statusTagText.innerText = 'Có nguy cơ ngập';
+        alertBox.style.borderLeftColor = '#dc2626';
+        alertText.innerHTML = r.alertHtml;
+      } else {
+        etaTimeEl.style.color = '#059669';
+        statusTag.style.background = '#ecfdf5';
+        statusTag.style.color = '#059669';
+        statusTag.style.borderColor = '#a7f3d0';
+        statusTagText.innerText = 'Lộ trình an toàn';
+        alertBox.style.borderLeftColor = '#2563eb';
+        alertText.innerHTML = r.alertHtml;
+      }
+    }
+
     async function executeRouting() {
       const orig = document.getElementById('originSelect').value;
       const dest = document.getElementById('destSelect').value;
@@ -879,11 +1005,15 @@ html = """<!DOCTYPE html>
       updateSummaryText();
 
       // Clear layers
+      if (activeRouteLayer) map.removeLayer(activeRouteLayer);
+      if (altRouteLayer) map.removeLayer(altRouteLayer);
       if (routeLayer) map.removeLayer(routeLayer);
       if (floodCircle) map.removeLayer(floodCircle);
       if (hazardMarker) map.removeLayer(hazardMarker);
       if (startMarker) map.removeLayer(startMarker);
       if (endMarker) map.removeLayer(endMarker);
+      activeRouteLayer = null;
+      altRouteLayer = null;
 
       const pA = LANDMARKS[orig];
       const pB = LANDMARKS[dest];
@@ -946,70 +1076,148 @@ html = """<!DOCTYPE html>
         hazardMarker = L.marker([fLat, fLon], { icon: hazardIcon }).addTo(map);
       }
 
-      // Retrieve Coords & Metrics
-      let coords = [];
-      let etaMinutes = 4;
-      let distKm = 1.9;
+      // Retrieve both Safe and Direct Route Data from precomputed dictionary
+      const safeKey = `${orig}_${dest}_${vehTier}_flood`;
+      const directKey = `${orig}_${dest}_${vehTier}_dry`;
+      
+      const safeRoute = ROUTES[safeKey] || ROUTES[`${orig}_${dest}_SCOOTER_AUTO_flood`];
+      const directRoute = ROUTES[directKey] || ROUTES[`${orig}_${dest}_SCOOTER_AUTO_dry`];
 
-      if (data && data.coords && data.coords.length > 0) {
-        coords = data.coords;
-        etaMinutes = data.eta_minutes || Math.round(data.total_time_s / 60);
-        distKm = (data.distance_m / 1000).toFixed(1);
+      currentRouteList = [];
+      const hasDetour = safeRoute && directRoute && (safeRoute.distance_m !== directRoute.distance_m);
+
+      if (isFlooded && isBlocked && hasDetour) {
+        // Route 0: Recommended Safe Route (Bypass via Dien Bien Phu)
+        const dur0 = safeRoute.total_time_s || 320;
+        const dist0 = safeRoute.distance_m || 2900;
+        currentRouteList.push({
+          title: '🛡️ Né ngập (Đề xuất)',
+          etaMinutes: Math.max(1, Math.round(dur0 / 60)),
+          distKm: (dist0 / 1000).toFixed(1),
+          coords: safeRoute.coords,
+          hasFlood: false,
+          alertHtml: `<b>Đã tự động chuyển hướng né ngập:</b> Dự báo thời điểm <b>${timeVal}</b> trùng đỉnh triều, trục Ung Văn Khiêm ngập ${floodDepthCm} cm vượt mức chịu ngập của ${vehName} (${hSafeCm} cm). Tuyến đường đã được điều chỉnh sang đường Điện Biên Phủ thông thoáng.`
+        });
+
+        // Route 1: Alternative Direct Route (Passes Ung Van Khiem Flood)
+        const dur1 = directRoute.total_time_s || 180;
+        const dist1 = directRoute.distance_m || 1700;
+        currentRouteList.push({
+          title: '⚠️ Qua Ung Văn Khiêm',
+          etaMinutes: Math.max(1, Math.round(dur1 / 60)),
+          distKm: (dist1 / 1000).toFixed(1),
+          coords: directRoute.coords,
+          hasFlood: true,
+          alertHtml: `<b>⚠️ Cảnh báo ngập nước nghiêm trọng:</b> Tuyến đường này đi qua trục Ung Văn Khiêm đang ngập sâu ${floodDepthCm} cm. Với phương tiện ${vehName} (chịu ngập ${hSafeCm} cm), nước sẽ tràn vào cổ hút/ống xả gây chết máy hoặc thủy kích. Khuyến cáo nên đi Tuyến 1 né ngập.`
+        });
+      } else if (hasDetour) {
+        // Dry scenario or High Vehicle (SUV)
+        const dur0 = directRoute.total_time_s || 180;
+        const dist0 = directRoute.distance_m || 1700;
+        const dur1 = safeRoute.total_time_s || 320;
+        const dist1 = safeRoute.distance_m || 2900;
+
+        currentRouteList.push({
+          title: '⚡ Tuyến nhanh nhất',
+          etaMinutes: Math.max(1, Math.round(dur0 / 60)),
+          distKm: (dist0 / 1000).toFixed(1),
+          coords: directRoute.coords,
+          hasFlood: isFlooded,
+          alertHtml: isFlooded
+            ? `<b>Lưu thông an toàn:</b> Phương tiện ${vehName} (chịu ngập ${hSafeCm} cm) đủ điều kiện di chuyển an toàn qua điểm ngập ${floodDepthCm} cm tại thời điểm <b>${timeVal}</b>.`
+            : `<b>Tuyến đường nhanh nhất:</b> Dự báo tại thời điểm <b>${timeVal}</b> đường thông thoáng, không phát hiện điểm ngập nước trên toàn tuyến.`
+        });
+
+        currentRouteList.push({
+          title: '🛣️ Tuyến qua Điện Biên Phủ',
+          etaMinutes: Math.max(1, Math.round(dur1 / 60)),
+          distKm: (dist1 / 1000).toFixed(1),
+          coords: safeRoute.coords,
+          hasFlood: false,
+          alertHtml: `<b>Tuyến đường thay thế:</b> Lộ trình chạy qua hành lang Điện Biên Phủ thông thoáng, lưu thông thuận tiện.`
+        });
       } else {
-        const key = `${orig}_${dest}_${vehTier}_${scen}`;
-        const fallback = ROUTES[key];
-        if (fallback && fallback.coords && fallback.coords.length > 0) {
-          coords = fallback.coords;
-          etaMinutes = Math.round(fallback.total_time_s / 60);
-          distKm = (fallback.distance_m / 1000).toFixed(1);
+        // Fallback single route (or identical coordinates)
+        let coords = [];
+        let dur = 180;
+        let dist = 1700;
+        if (data && data.coords && data.coords.length > 0) {
+          coords = data.coords;
+          dur = data.total_time_s || 180;
+          dist = data.distance_m || 1700;
+        } else if (directRoute && directRoute.coords) {
+          coords = directRoute.coords;
+          dur = directRoute.total_time_s || 180;
+          dist = directRoute.distance_m || 1700;
         } else {
-          // Dynamic client-side real road routing fallback via OSRM
-          try {
-            const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${pA.lon},${pA.lat};${pB.lon},${pB.lat}?overview=full&geometries=geojson`;
-            const osrmResp = await fetch(osrmUrl);
-            if (osrmResp.ok) {
-              const osrmData = await osrmResp.json();
-              if (osrmData.routes && osrmData.routes[0]) {
-                coords = osrmData.routes[0].geometry.coordinates.map(pt => [pt[1], pt[0]]);
-                distKm = (osrmData.routes[0].distance / 1000).toFixed(1);
-                etaMinutes = Math.max(1, Math.round(osrmData.routes[0].duration / 60));
-              }
-            }
-          } catch (err) {
-            console.log('OSRM client routing:', err);
-          }
-          if (!coords || coords.length === 0) {
-            coords = [[pA.lat, pA.lon], [pB.lat, pB.lon]];
-          }
+          coords = [[pA.lat, pA.lon], [pB.lat, pB.lon]];
         }
+        currentRouteList.push({
+          title: '⚡ Tuyến đường tối ưu',
+          etaMinutes: Math.max(1, Math.round(dur / 60)),
+          distKm: (dist / 1000).toFixed(1),
+          coords: coords,
+          hasFlood: false,
+          alertHtml: `<b>Tuyến đường tối ưu:</b> Đường thông thoáng, không phát hiện điểm ngập nước trên toàn tuyến.`
+        });
       }
 
-      // Render Route Polyline
-      routeLayer = L.polyline(coords, {
+      // Render Alternative Polyline (Grey, underneath) if exists
+      if (currentRouteList.length > 1) {
+        altRouteLayer = L.polyline(currentRouteList[1].coords, {
+          color: '#94a3b8',
+          weight: 5,
+          opacity: 0.75,
+          lineCap: 'round',
+          lineJoin: 'round'
+        }).addTo(map);
+
+        altRouteLayer.on('mouseover', function() {
+          if (selectedRouteIndex !== 1) this.setStyle({ color: '#64748b', weight: 6, opacity: 0.95 });
+        });
+        altRouteLayer.on('mouseout', function() {
+          if (selectedRouteIndex !== 1) this.setStyle({ color: '#94a3b8', weight: 5, opacity: 0.75 });
+        });
+        altRouteLayer.on('click', function() {
+          selectActiveRoute(1);
+        });
+      }
+
+      // Render Primary Polyline (Blue, on top)
+      activeRouteLayer = L.polyline(currentRouteList[0].coords, {
         color: '#2563eb',
         weight: 6,
-        opacity: 0.9,
+        opacity: 0.95,
         lineCap: 'round',
         lineJoin: 'round'
       }).addTo(map);
 
-      map.fitBounds(routeLayer.getBounds(), { padding: [60, 60] });
+      activeRouteLayer.on('click', function() {
+        selectActiveRoute(0);
+      });
 
-      // Update Bottom Card
-      document.getElementById('etaTime').innerText = `${etaMinutes} phút`;
-      document.getElementById('etaDistance').innerText = `• ${distKm} km`;
+      // Fit map bounds to show both routes
+      const groupLayers = [activeRouteLayer];
+      if (altRouteLayer) groupLayers.push(altRouteLayer);
+      map.fitBounds(new L.featureGroup(groupLayers).getBounds(), { padding: [60, 60] });
 
-      const alertText = document.getElementById('routeAlertText');
-
-      if (isFlooded) {
-        if (isBlocked) {
-          alertText.innerHTML = `<b>Đã tự động chuyển hướng né ngập:</b> Dự báo thời điểm <b>${timeVal}</b> trùng đỉnh triều, trục Ung Văn Khiêm ngập ${floodDepthCm} cm vượt mức chịu ngập của ${vehName} (${hSafeCm} cm). Tuyến đường đã được điều chỉnh sang đường Điện Biên Phủ thông thoáng.`;
-        } else {
-          alertText.innerHTML = `<b>Lưu thông an toàn:</b> Phương tiện ${vehName} (chịu ngập ${hSafeCm} cm) đủ điều kiện di chuyển an toàn qua điểm ngập ${floodDepthCm} cm tại thời điểm <b>${timeVal}</b>.`;
-        }
+      // Render Google Maps Style Route Selector Tabs
+      const tabsContainer = document.getElementById('routeTabsContainer');
+      if (currentRouteList.length > 1) {
+        tabsContainer.style.display = 'flex';
+        tabsContainer.innerHTML = currentRouteList.map((r, i) => `
+          <div class="route-tab ${i === 0 ? 'active' : ''} ${r.hasFlood ? 'tab-danger' : ''}" id="routeTab${i}" onclick="selectActiveRoute(${i})">
+            <div class="route-tab-title">${r.title}</div>
+            <div class="route-tab-meta">${r.etaMinutes} phút • ${r.distKm} km ${r.hasFlood ? '• ⚠️ Ngập' : ''}</div>
+          </div>
+        `).join('');
       } else {
-        alertText.innerHTML = `<b>Tuyến đường nhanh nhất:</b> Dự báo tại thời điểm <b>${timeVal}</b> đường thông thoáng, không phát hiện điểm ngập nước trên toàn tuyến.`;
+        tabsContainer.style.display = 'none';
+        tabsContainer.innerHTML = '';
       }
+
+      // Set initial active route (Route 0 - Recommended)
+      selectActiveRoute(0);
     }
 
     window.onload = function() {

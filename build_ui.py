@@ -255,81 +255,60 @@ html = """<!DOCTYPE html>
       background: #dbeafe;
     }
 
-    /* Departure time & Realtime Tide Condition */
-    .panel-meta {
+    /* Departure Time Selector (Clean, Typeable & Scrollable Wheel on Mobile) */
+    .departure-time-bar {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 8px 12px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      padding: 0 2px;
     }
-    .time-picker-wrapper {
+    .departure-time-label {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #334155;
+    }
+    .departure-time-controls {
       display: flex;
       align-items: center;
       gap: 6px;
-      flex: 1;
-      background: #f8fafc;
-      border: 1px solid #e2e8f0;
+    }
+    .time-input-wheel {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
       border-radius: 8px;
-      padding: 6px 10px;
+      padding: 4px 8px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: #1e293b;
+      outline: none;
+      cursor: pointer;
       transition: all 0.2s;
     }
-    .time-picker-wrapper:hover {
-      background: #f1f5f9;
-      border-color: #cbd5e1;
+    .time-input-wheel:focus {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
     }
-    .time-select {
-      background: transparent;
-      border: none;
-      font-size: 0.8rem;
-      color: #1e293b;
-      font-weight: 500;
-      outline: none;
-      cursor: pointer;
-      width: 100%;
-    }
-    .custom-time-input {
-      background: transparent;
-      border: none;
-      font-size: 0.8rem;
-      color: #1e293b;
+    .btn-time-now {
+      font-size: 0.74rem;
       font-weight: 600;
-      outline: none;
+      color: #2563eb;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 6px;
+      padding: 5px 8px;
       cursor: pointer;
-    }
-    .tide-badge {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 0.76rem;
-      font-weight: 600;
-      padding: 6px 10px;
-      border-radius: 8px;
+      transition: all 0.15s;
       white-space: nowrap;
-      transition: all 0.2s;
     }
-    .tide-badge.flood {
-      background: #fef2f2;
-      color: #dc2626;
-      border: 1px solid #fecaca;
-    }
-    .tide-badge.dry {
-      background: #f0fdf4;
-      color: #16a34a;
-      border: 1px solid #bbf7d0;
-    }
-    .tide-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-    }
-    .tide-badge.flood .tide-dot {
-      background: #ef4444;
-      box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.25);
-    }
-    .tide-badge.dry .tide-dot {
-      background: #22c55e;
-      box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.25);
+    .btn-time-now:hover {
+      background: #dbeafe;
     }
 
     /* Search Action Button */
@@ -600,25 +579,15 @@ html = """<!DOCTYPE html>
         <span class="btn-change-veh">Đổi xe</span>
       </div>
 
-      <!-- Meta: Departure Time & Realtime Tide Status -->
-      <div class="panel-meta">
-        <div class="time-picker-wrapper">
-          <svg class="icon" style="width:14px; height:14px; color:#2563eb; flex-shrink:0;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-          <select id="timeSelect" class="time-select" onchange="onDepartureTimeChange(this.value)">
-            <option value="now" selected>Khởi hành: Bây giờ (17:30)</option>
-            <option value="08:00">08:00 (Sáng - Khô ráo)</option>
-            <option value="12:00">12:00 (Trưa - Khô ráo)</option>
-            <option value="17:30">17:30 (Chiều - Đỉnh triều)</option>
-            <option value="19:00">19:00 (Tối - Triều rút)</option>
-            <option value="21:30">21:30 (Đêm - Khô ráo)</option>
-            <option value="custom">Chọn giờ khác...</option>
-          </select>
-          <input type="time" id="customTimeInput" class="custom-time-input" value="17:30" style="display:none;" onchange="onCustomTimeChange(this.value)">
+      <!-- Departure Time Selector (Native wheel/drum picker on mobile & typeable) -->
+      <div class="departure-time-bar">
+        <div class="departure-time-label">
+          <svg class="icon" style="width:16px; height:16px; color:#2563eb;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <span>Khởi hành lúc:</span>
         </div>
-
-        <div id="tideConditionBadge" class="tide-badge flood" title="Tình trạng triều cường tại khung giờ khởi hành">
-          <span class="tide-dot"></span>
-          <span id="tideBadgeText">Đang có triều dâng</span>
+        <div class="departure-time-controls">
+          <input type="time" id="departureTimeInput" class="time-input-wheel" value="17:30" onchange="executeRouting()">
+          <button type="button" class="btn-time-now" onclick="setCurrentTime()" title="Lấy theo giờ hiện tại">Bây giờ</button>
         </div>
       </div>
 
@@ -722,7 +691,6 @@ html = """<!DOCTYPE html>
     let map, routeLayer, floodCircle, hazardMarker, startMarker, endMarker;
     let selectedVehicleIndex = 0;
     let activeVehicle = VEHICLE_CATALOG[0];
-    let currentScenario = "flood"; // 'flood' or 'dry'
 
     function initMap() {
       map = L.map('map', {
@@ -820,58 +788,14 @@ html = """<!DOCTYPE html>
       document.getElementById('currentVehSpec').innerText = `(Chịu ngập: ${hCm} cm)`;
     }
 
-    function onDepartureTimeChange(val) {
-      const customInp = document.getElementById('customTimeInput');
-      const timeSelect = document.getElementById('timeSelect');
-
-      let hour = 17, minute = 30;
-
-      if (val === 'custom') {
-        customInp.style.display = 'inline-block';
-        timeSelect.style.display = 'none';
-        customInp.focus();
-        const parts = customInp.value.split(':');
-        hour = parseInt(parts[0], 10);
-        minute = parseInt(parts[1], 10);
-      } else if (val === 'now') {
-        customInp.style.display = 'none';
-        timeSelect.style.display = 'block';
-        hour = 17; minute = 30;
-      } else {
-        customInp.style.display = 'none';
-        timeSelect.style.display = 'block';
-        const parts = val.split(':');
-        hour = parseInt(parts[0], 10);
-        minute = parseInt(parts[1], 10);
-      }
-
-      evaluateTideCondition(hour, minute);
-      executeRouting();
-    }
-
-    function onCustomTimeChange(val) {
-      if (!val) return;
-      const parts = val.split(':');
-      const hour = parseInt(parts[0], 10);
-      const minute = parseInt(parts[1], 10);
-      evaluateTideCondition(hour, minute);
-      executeRouting();
-    }
-
-    function evaluateTideCondition(hour, minute) {
-      // Tide peak in Saigon/Phu An typically peaks around 16:30 - 19:15
-      const isPeakTide = (hour >= 16 && (hour < 19 || (hour === 19 && minute <= 15)));
-      currentScenario = isPeakTide ? 'flood' : 'dry';
-
-      const badge = document.getElementById('tideConditionBadge');
-      const text = document.getElementById('tideBadgeText');
-
-      if (isPeakTide) {
-        badge.className = 'tide-badge flood';
-        text.innerText = 'Đang có triều dâng';
-      } else {
-        badge.className = 'tide-badge dry';
-        text.innerText = 'Đường khô ráo';
+    function setCurrentTime() {
+      const now = new Date();
+      const h = String(now.getHours()).padStart(2, '0');
+      const m = String(now.getMinutes()).padStart(2, '0');
+      const input = document.getElementById('departureTimeInput');
+      if (input) {
+        input.value = `${h}:${m}`;
+        executeRouting();
       }
     }
 
@@ -937,11 +861,20 @@ html = """<!DOCTYPE html>
     async function executeRouting() {
       const orig = document.getElementById('originSelect').value;
       const dest = document.getElementById('destSelect').value;
-      const scen = currentScenario;
       const vehTier = activeVehicle ? activeVehicle.tier : 'SCOOTER_AUTO';
       const hSafeM = activeVehicle ? activeVehicle.h_safe_m : 0.20;
       const hSafeCm = Math.round(hSafeM * 100);
       const vehName = activeVehicle ? `${activeVehicle.brand} ${activeVehicle.model}` : 'Honda Vision';
+
+      // Read selected departure time (e.g. "17:30")
+      const timeVal = document.getElementById('departureTimeInput').value || '17:30';
+      const timeParts = timeVal.split(':');
+      const hour = parseInt(timeParts[0], 10);
+      const minute = parseInt(timeParts[1] || '0', 10);
+
+      // Tide prediction model: Peak tide occurs during afternoon rush (16:30 - 19:15)
+      const isPeakTide = (hour >= 16 && (hour < 19 || (hour === 19 && minute <= 15)));
+      const scen = isPeakTide ? 'flood' : 'dry';
 
       updateSummaryText();
 
@@ -976,7 +909,7 @@ html = """<!DOCTYPE html>
       // Try Fetching Live Server Backend
       let data = null;
       try {
-        const resp = await fetch(`/api/route?orig=${orig}&dest=${dest}&veh=${vehTier}&scen=${scen}`);
+        const resp = await fetch(`/api/route?orig=${orig}&dest=${dest}&veh=${vehTier}&time=${timeVal}`);
         if (resp.ok) {
           data = await resp.json();
         }
@@ -1057,19 +990,18 @@ html = """<!DOCTYPE html>
 
       if (isFlooded) {
         if (isBlocked) {
-          alertText.innerHTML = `<b>Đã tự động chuyển hướng né ngập:</b> Trục Ung Văn Khiêm đang ngập ${floodDepthCm} cm vượt mức chịu ngập của ${vehName} (${hSafeCm} cm). Tuyến đường đã được điều chỉnh sang đường Điện Biên Phủ thông thoáng.`;
+          alertText.innerHTML = `<b>Đã tự động chuyển hướng né ngập:</b> Dự báo thời điểm <b>${timeVal}</b> trùng đỉnh triều, trục Ung Văn Khiêm ngập ${floodDepthCm} cm vượt mức chịu ngập của ${vehName} (${hSafeCm} cm). Tuyến đường đã được điều chỉnh sang đường Điện Biên Phủ thông thoáng.`;
         } else {
-          alertText.innerHTML = `<b>Lưu thông an toàn:</b> Phương tiện ${vehName} (chịu ngập ${hSafeCm} cm) đủ điều kiện di chuyển an toàn qua điểm ngập ${floodDepthCm} cm mà không lo chết máy.`;
+          alertText.innerHTML = `<b>Lưu thông an toàn:</b> Phương tiện ${vehName} (chịu ngập ${hSafeCm} cm) đủ điều kiện di chuyển an toàn qua điểm ngập ${floodDepthCm} cm tại thời điểm <b>${timeVal}</b>.`;
         }
       } else {
-        alertText.innerHTML = `<b>Tuyến đường nhanh nhất:</b> Giao thông thông thoáng, đường khô ráo không phát hiện điểm ngập nước trên toàn tuyến.`;
+        alertText.innerHTML = `<b>Tuyến đường nhanh nhất:</b> Dự báo tại thời điểm <b>${timeVal}</b> đường thông thoáng, không phát hiện điểm ngập nước trên toàn tuyến.`;
       }
     }
 
     window.onload = function() {
       initMap();
       initVehicleCatalog();
-      evaluateTideCondition(17, 30);
       executeRouting();
     };
   </script>

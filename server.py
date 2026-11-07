@@ -152,6 +152,16 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
         dest_key = params.get("dest", ["ftu2"])[0]
         veh_str = params.get("veh", ["SCOOTER_AUTO"])[0]
         scen = params.get("scen", ["flood"])[0]
+        time_str = params.get("time", [""])[0]
+        if time_str and ":" in time_str:
+            try:
+                parts = time_str.split(":")
+                h = int(parts[0])
+                m = int(parts[1]) if len(parts) > 1 else 0
+                is_peak = (h >= 16 and (h < 19 or (h == 19 and m <= 15)))
+                scen = "flood" if is_peak else "dry"
+            except Exception:
+                pass
         custom_h = params.get("custom_h", [None])[0]
         custom_h_float = float(custom_h) if custom_h and custom_h.strip() else None
 

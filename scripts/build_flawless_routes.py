@@ -1,186 +1,188 @@
 import json
 import math
-import subprocess
 from pathlib import Path
 
 root = Path(__file__).resolve().parent.parent
 
-# 1. Load Bao's original precomputed data
-out = subprocess.check_output(["git", "show", "cd9aeb8:data/precomputed_routes.json"], cwd=str(root))
-try:
-    bao = json.loads(out.decode("utf-16"))
-except Exception:
-    bao = json.loads(out.decode("utf-8"))
+# Base Landmarks
+LANDMARKS = {
+    "hang_xanh": [10.80160, 106.71155],
+    "ba_chieu": [10.80050, 106.69740],
+    "hutech": [10.80080, 106.71510],
+    "ftu2": [10.80480, 106.71760],
+    "landmark81": [10.79500, 106.72180],
+    "ung_van_khiem": [10.80750, 106.71450],
+    "bx_mien_dong": [10.81430, 106.71170],
+    "binh_trieu": [10.81830, 106.71340],
+    "thanh_da": [10.82970, 106.73600],
+}
 
-# Golden segments
-# Hang Xanh -> FTU2 via DBP (Safe): 72 points
-HX_FTU2_SAFE = bao["hang_xanh_ftu2_SCOOTER_AUTO_dry"]["coords"]
-
-# Hang Xanh -> UVK: 47 points
-HX_UVK = bao["hang_xanh_ung_van_khiem_SCOOTER_AUTO_dry"]["coords"]
-
-# Hang Xanh -> FTU2 via UVK (Flooded): 42 points
-HX_FTU2_FLOOD = HX_UVK[:37] + [
-    [10.80635, 106.71650],  # Peak flood on Ung Van Khiem
-    [10.80615, 106.71715],  # Turn onto Nguyen Gia Tri
-    [10.80580, 106.71725],  # Nguyen Gia Tri
-    [10.80550, 106.71732],
-    [10.8052719, 106.7173719]  # FTU2 gate
+# 1. CORE AVENUE: Hàng Xanh -> FTU2 via Điện Biên Phủ & Nguyễn Gia Trí (Né ngập an toàn)
+HX_FTU2_SAFE = [
+    [10.80160, 106.71155], # Ngã tư Hàng Xanh (Điểm A)
+    [10.80145, 106.71220], # Đại lộ Điện Biên Phủ
+    [10.80130, 106.71320], # Đại lộ Điện Biên Phủ
+    [10.80105, 106.71420], # Đại lộ Điện Biên Phủ
+    [10.80080, 106.71510], # Trước cổng ĐH HUTECH
+    [10.80055, 106.71590], # Đại lộ Điện Biên Phủ
+    [10.80025, 106.71675], # Ngã tư Điện Biên Phủ x Nguyễn Gia Trí (D2)
+    [10.80080, 106.71670], # Đường lớn Nguyễn Gia Trí (đường vàng)
+    [10.80160, 106.71665], # Đường Nguyễn Gia Trí
+    [10.80250, 106.71655], # Đường Nguyễn Gia Trí (qua cổng ĐH GTVT)
+    [10.80340, 106.71648], # Đường Nguyễn Gia Trí
+    [10.80420, 106.71640], # Ngã tư Nguyễn Gia Trí x Võ Oanh (chỗ đèn giao thông)
+    [10.80425, 106.71690], # Rẽ phải vào đường Võ Oanh
+    [10.80435, 106.71740], # Đường Võ Oanh
+    [10.80480, 106.71760]  # Cổng trường ĐH Ngoại Thương CS2 (Điểm B)
 ]
 
-# Ba Chieu -> FTU2 (Safe): 88 points
-BC_FTU2_SAFE = bao["ba_chieu_ftu2_SCOOTER_AUTO_dry"]["coords"]
-
-# Ba Chieu -> FTU2 (Flooded via UVK):
-# Takes Ba Chieu -> Hang Xanh (points 0 to 45), then joins HX_FTU2_FLOOD
-BC_HX = bao["ba_chieu_ftu2_SCOOTER_AUTO_dry"]["coords"][:45]
-BC_FTU2_FLOOD = BC_HX + HX_FTU2_FLOOD
-
-# Hang Xanh -> Landmark 81: 70 points
-HX_LM81 = bao["hang_xanh_landmark81_SCOOTER_AUTO_dry"]["coords"]
-
-# Ba Chieu -> Landmark 81: 123 points
-BC_LM81 = bao["ba_chieu_landmark81_SCOOTER_AUTO_dry"]["coords"]
-
-# Binh Trieu -> Landmark 81: 146 points
-BT_LM81 = bao["binh_trieu_landmark81_SCOOTER_AUTO_dry"]["coords"]
-
-# BX Mien Dong -> Hang Xanh: 99 points
-BXMD_HX = bao["bx_mien_dong_hang_xanh_SCOOTER_AUTO_dry"]["coords"]
-
-# BX Mien Dong -> Landmark 81
-BXMD_LM81 = BXMD_HX + HX_LM81
-
-# BX Mien Dong -> FTU2 (Safe via DBP)
-BXMD_FTU2_SAFE = BXMD_HX + HX_FTU2_SAFE
-
-# BX Mien Dong -> FTU2 (Flooded via UVK):
-# From Dinh Bo Linh -> turn east into Ung Van Khiem -> Nguyen Gia Tri -> FTU2
-# Points from BXMD down to UVK turn:
-BXMD_UVK = BXMD_HX[:30] + [
-    [10.8105, 106.7125],
-    [10.8085, 106.7132],
-    [10.8078, 106.7142],
-    [10.8070, 106.7155],
-    [10.80635, 106.71650],  # Flood zone
-    [10.80615, 106.71715],
-    [10.80580, 106.71725],
-    [10.80550, 106.71732],
-    [10.8052719, 106.7173719]  # FTU2
+# 2. CORE AVENUE: Hàng Xanh -> FTU2 via Xô Viết Nghệ Tĩnh & Ung Văn Khiêm (Đi qua vùng ngập 32 cm)
+HX_FTU2_FLOOD = [
+    [10.80160, 106.71155], # Ngã tư Hàng Xanh (Điểm A)
+    [10.80280, 106.71150], # Đại lộ Xô Viết Nghệ Tĩnh
+    [10.80400, 106.71152], # Xô Viết Nghệ Tĩnh
+    [10.80550, 106.71160], # Xô Viết Nghệ Tĩnh
+    [10.80680, 106.71170], # Xô Viết Nghệ Tĩnh (qua ngã ba D5)
+    [10.80780, 106.71220], # Ngã năm Đài Liệt Sĩ
+    [10.80790, 106.71300], # Rẽ vào đường Ung Văn Khiêm
+    [10.80770, 106.71400], # Đường Ung Văn Khiêm
+    [10.80730, 106.71500], # Đường Ung Văn Khiêm
+    [10.80680, 106.71580], # Ung Văn Khiêm (bắt đầu vào vùng ngập)
+    [10.80650, 106.71650], # Ung Văn Khiêm (TÂM NGẬP 32 CM)
+    [10.80620, 106.71700], # Ung Văn Khiêm
+    [10.80580, 106.71720], # Ngã ba Ung Văn Khiêm x Nguyễn Gia Trí
+    [10.80520, 106.71735], # Nguyễn Gia Trí
+    [10.80480, 106.71760]  # Cổng trường ĐH Ngoại Thương CS2 (Điểm B)
 ]
 
-# HUTECH on Dien Bien Phu:
-# HUTECH -> FTU2 (Safe via DBP): points 28 to 72 of HX_FTU2_SAFE
-HUTECH_FTU2_SAFE = HX_FTU2_SAFE[28:]
-
-# HUTECH -> FTU2 (Flooded): from HUTECH loop to Hang Xanh + HX_FTU2_FLOOD
-HUTECH_FTU2_FLOOD = [
-    [10.8021, 106.7145],
-    [10.8018, 106.7130],
-    [10.8016, 106.7115]
-] + HX_FTU2_FLOOD
-
-# HUTECH -> Landmark 81:
-HUTECH_LM81 = [
-    [10.8021, 106.7145],
-    [10.8008, 106.7160],
-    [10.7995, 106.7180],
-    [10.7980, 106.7198],
-    [10.7965, 106.7212],
-    [10.7950, 106.7218]
+# 3. Ba Chieu -> Hang Xanh via Bạch Đằng:
+BC_HX = [
+    [10.80050, 106.69740], # Chợ Bà Chiểu
+    [10.80100, 106.70100], # Bạch Đằng
+    [10.80140, 106.70500], # Bạch Đằng
+    [10.80180, 106.70900], # Bạch Đằng
+    [10.80160, 106.71155]  # Ngã tư Hàng Xanh
 ]
 
-# Binh Trieu -> FTU2 (Flooded via UVK)
-BT_FTU2_FLOOD = [
-    [10.8183, 106.7134],
-    [10.8160, 106.7128],
-    [10.8143, 106.7117]
-] + BXMD_UVK
+# 4. Hang Xanh -> Landmark 81 via Điện Biên Phủ & Nguyễn Hữu Cảnh:
+HX_LM81 = [
+    [10.80160, 106.71155], # Hàng Xanh
+    [10.80050, 106.71400], # Điện Biên Phủ
+    [10.79900, 106.71700], # Điện Biên Phủ
+    [10.79750, 106.71900], # Nguyễn Hữu Cảnh
+    [10.79600, 106.72100], # Nguyễn Hữu Cảnh
+    [10.79500, 106.72180]  # Landmark 81
+]
 
-# Binh Trieu -> FTU2 (Safe via DBP)
-BT_FTU2_SAFE = [
-    [10.8183, 106.7134],
-    [10.8160, 106.7128],
-    [10.8143, 106.7117]
-] + BXMD_FTU2_SAFE
+# 5. Hang Xanh -> Ung Văn Khiêm:
+HX_UVK = [
+    [10.80160, 106.71155], # Hàng Xanh
+    [10.80350, 106.71150], # Xô Viết Nghệ Tĩnh
+    [10.80550, 106.71160], # Xô Viết Nghệ Tĩnh
+    [10.80780, 106.71220], # Đài Liệt Sĩ
+    [10.80790, 106.71300], # Ung Văn Khiêm
+    [10.80750, 106.71450]  # Ung Văn Khiêm
+]
 
-# Thanh Da route from Hang Xanh (clean along XVNT and Binh Quoi across Kinh Bridge)
+# 6. Hang Xanh -> Thanh Đa (across Kinh Bridge):
 HX_THANHDA = [
-    [10.8016017, 106.7115512],
-    [10.8035, 106.7115],
-    [10.8062, 106.7116],
-    [10.8080, 106.7135],
-    [10.8115, 106.7160],
-    [10.8150, 106.7195],
-    [10.8185, 106.7230],
-    [10.8220, 106.7275],  # Kinh Bridge
-    [10.8255, 106.7315],
-    [10.8297, 106.7360]   # Thanh Da peninsula
+    [10.80160, 106.71155], # Hàng Xanh
+    [10.80400, 106.71152], # Xô Viết Nghệ Tĩnh
+    [10.80780, 106.71220], # Đài Liệt Sĩ
+    [10.81150, 106.71600], # Xô Viết Nghệ Tĩnh
+    [10.81600, 106.72050], # Xô Viết Nghệ Tĩnh
+    [10.82100, 106.72650], # Cầu Kinh
+    [10.82550, 106.73150], # Đường Bình Quới
+    [10.82970, 106.73600]  # Bán đảo Thanh Đa
 ]
 
-# Build comprehensive routing table for all 25 pairs
-ORIGINS = ["hang_xanh", "ba_chieu", "hutech", "bx_mien_dong", "binh_trieu"]
-DESTS = ["ftu2", "landmark81", "ung_van_khiem", "thanh_da", "hang_xanh"]
+# 7. BX Miền Đông -> Hang Xanh via Đinh Bộ Lĩnh:
+BXMD_HX = [
+    [10.81430, 106.71170], # Bến xe Miền Đông
+    [10.81100, 106.71150], # Đinh Bộ Lĩnh
+    [10.80700, 106.71100], # Đinh Bộ Lĩnh
+    [10.80300, 106.71080], # Đinh Bộ Lĩnh
+    [10.80180, 106.70900], # Bạch Đằng
+    [10.80160, 106.71155]  # Hàng Xanh
+]
+
+# 8. BX Miền Đông -> FTU2 via Ung Văn Khiêm (Flooded):
+BXMD_FTU2_FLOOD = [
+    [10.81430, 106.71170], # Bến xe Miền Đông
+    [10.81100, 106.71150], # Đinh Bộ Lĩnh
+    [10.80800, 106.71250], # Rẽ vào Ung Văn Khiêm
+    [10.80770, 106.71400], # Ung Văn Khiêm
+    [10.80730, 106.71500], # Ung Văn Khiêm
+    [10.80680, 106.71580], # Ung Văn Khiêm ngập
+    [10.80650, 106.71650], # TÂM NGẬP 32 CM
+    [10.80620, 106.71700], # Ung Văn Khiêm
+    [10.80580, 106.71720], # Nguyễn Gia Trí
+    [10.80480, 106.71760]  # FTU2
+]
+
+# 9. Binh Trieu -> Hang Xanh via QL13:
+BT_HX = [
+    [10.81830, 106.71340], # Cầu Bình Triệu
+    [10.81600, 106.71250], # QL13
+] + BXMD_HX
+
 TIERS = ["SCOOTER_AUTO", "MOTORBIKE_MANUAL", "SEDAN", "SUV"]
 
-PAIR_ROUTES = {
-    # Hang Xanh pairs
+PAIR_MAP = {
+    # Hang Xanh
     ("hang_xanh", "ftu2"): (HX_FTU2_SAFE, HX_FTU2_FLOOD),
     ("hang_xanh", "landmark81"): (HX_LM81, HX_LM81),
     ("hang_xanh", "ung_van_khiem"): (HX_UVK, HX_UVK),
     ("hang_xanh", "thanh_da"): (HX_THANHDA, HX_THANHDA),
-    ("hang_xanh", "hang_xanh"): ([[10.8016, 106.7115]], [[10.8016, 106.7115]]),
+    ("hang_xanh", "hang_xanh"): ([LANDMARKS["hang_xanh"]], [LANDMARKS["hang_xanh"]]),
 
-    # Ba Chieu pairs
-    ("ba_chieu", "ftu2"): (BC_FTU2_SAFE, BC_FTU2_FLOOD),
-    ("ba_chieu", "landmark81"): (BC_LM81, BC_LM81),
-    ("ba_chieu", "ung_van_khiem"): (BC_HX + HX_UVK, BC_HX + HX_UVK),
-    ("ba_chieu", "thanh_da"): (BC_HX + HX_THANHDA, BC_HX + HX_THANHDA),
+    # Ba Chieu
+    ("ba_chieu", "ftu2"): (BC_HX + HX_FTU2_SAFE[1:], BC_HX + HX_FTU2_FLOOD[1:]),
+    ("ba_chieu", "landmark81"): (BC_HX + HX_LM81[1:], BC_HX + HX_LM81[1:]),
+    ("ba_chieu", "ung_van_khiem"): (BC_HX + HX_UVK[1:], BC_HX + HX_UVK[1:]),
+    ("ba_chieu", "thanh_da"): (BC_HX + HX_THANHDA[1:], BC_HX + HX_THANHDA[1:]),
     ("ba_chieu", "hang_xanh"): (BC_HX, BC_HX),
 
-    # Hutech pairs
-    ("hutech", "ftu2"): (HUTECH_FTU2_SAFE, HUTECH_FTU2_FLOOD),
-    ("hutech", "landmark81"): (HUTECH_LM81, HUTECH_LM81),
-    ("hutech", "ung_van_khiem"): (HUTECH_FTU2_FLOOD[:30] + HX_UVK[25:], HUTECH_FTU2_FLOOD[:30] + HX_UVK[25:]),
+    # Hutech
+    ("hutech", "ftu2"): (HX_FTU2_SAFE[4:], HX_FTU2_FLOOD),
+    ("hutech", "landmark81"): (HX_LM81, HX_LM81),
+    ("hutech", "ung_van_khiem"): (HX_UVK, HX_UVK),
     ("hutech", "thanh_da"): (HX_THANHDA, HX_THANHDA),
-    ("hutech", "hang_xanh"): ([[10.8021, 106.7145], [10.8018, 106.7130], [10.8016, 106.7115]], [[10.8021, 106.7145], [10.8018, 106.7130], [10.8016, 106.7115]]),
+    ("hutech", "hang_xanh"): ([[10.80080, 106.71510], [10.80120, 106.71300], [10.80160, 106.71155]], [[10.80080, 106.71510], [10.80120, 106.71300], [10.80160, 106.71155]]),
 
-    # BX Mien Dong pairs
-    ("bx_mien_dong", "ftu2"): (BXMD_FTU2_SAFE, BXMD_UVK),
-    ("bx_mien_dong", "landmark81"): (BXMD_LM81, BXMD_LM81),
-    ("bx_mien_dong", "ung_van_khiem"): (BXMD_UVK[:35], BXMD_UVK[:35]),
+    # BX Mien Dong
+    ("bx_mien_dong", "ftu2"): (BXMD_HX + HX_FTU2_SAFE[1:], BXMD_FTU2_FLOOD),
+    ("bx_mien_dong", "landmark81"): (BXMD_HX + HX_LM81[1:], BXMD_HX + HX_LM81[1:]),
+    ("bx_mien_dong", "ung_van_khiem"): (BXMD_FTU2_FLOOD[:7], BXMD_FTU2_FLOOD[:7]),
     ("bx_mien_dong", "thanh_da"): (HX_THANHDA[3:], HX_THANHDA[3:]),
     ("bx_mien_dong", "hang_xanh"): (BXMD_HX, BXMD_HX),
 
-    # Binh Trieu pairs
-    ("binh_trieu", "ftu2"): (BT_FTU2_SAFE, BT_FTU2_FLOOD),
-    ("binh_trieu", "landmark81"): (BT_LM81, BT_LM81),
-    ("binh_trieu", "ung_van_khiem"): (BT_FTU2_FLOOD[:35], BT_FTU2_FLOOD[:35]),
-    ("binh_trieu", "thanh_da"): (HX_THANHDA[4:], HX_THANHDA[4:]),
-    ("binh_trieu", "hang_xanh"): (BT_LM81[:70], BT_LM81[:70]),
+    # Binh Trieu
+    ("binh_trieu", "ftu2"): (BT_HX + HX_FTU2_SAFE[1:], [[10.8183, 106.7134]] + BXMD_FTU2_FLOOD),
+    ("binh_trieu", "landmark81"): (BT_HX + HX_LM81[1:], BT_HX + HX_LM81[1:]),
+    ("binh_trieu", "ung_van_khiem"): (BT_HX[:3] + HX_UVK[3:], BT_HX[:3] + HX_UVK[3:]),
+    ("binh_trieu", "thanh_da"): (HX_THANHDA[3:], HX_THANHDA[3:]),
+    ("binh_trieu", "hang_xanh"): (BT_HX, BT_HX),
 }
 
-def polyline_len_m(coords):
-    if len(coords) < 2:
+def poly_m(c):
+    if len(c) < 2:
         return 0.0
-    total = 0.0
-    for i in range(len(coords) - 1):
-        p1, p2 = coords[i], coords[i+1]
-        dlat = (p1[0] - p2[0]) * 111139.0
-        dlon = (p1[1] - p2[1]) * 111139.0 * math.cos(math.radians(10.8))
-        total += math.hypot(dlat, dlon)
-    return total
+    tot = 0.0
+    for i in range(len(c) - 1):
+        tot += math.hypot((c[i][0] - c[i+1][0]) * 111139.0, (c[i][1] - c[i+1][1]) * 111139.0 * math.cos(math.radians(10.8)))
+    return tot
 
 results = {}
 
-for (orig, dest), (safe_coords, flood_coords) in PAIR_ROUTES.items():
-    dist_safe = round(polyline_len_m(safe_coords), 1)
-    dur_safe = max(60.0, round(dist_safe / 8.5)) if dist_safe > 0 else 0.0
+for (orig, dest), (safe_c, flood_c) in PAIR_MAP.items():
+    d_safe = round(poly_m(safe_c), 1)
+    t_safe = max(60.0, round(d_safe / 8.5)) if d_safe > 0 else 0.0
 
-    dist_flood = round(polyline_len_m(flood_coords), 1)
-    dur_flood = max(60.0, round(dist_flood / 8.5)) if dist_flood > 0 else 0.0
+    d_flood = round(poly_m(flood_c), 1)
+    t_flood = max(60.0, round(d_flood / 8.5)) if d_flood > 0 else 0.0
 
-    has_diff = (safe_coords != flood_coords)
+    has_diff = (safe_c != flood_c)
 
     for tier in TIERS:
         can_wade = (tier == "SUV")
@@ -188,11 +190,11 @@ for (orig, dest), (safe_coords, flood_coords) in PAIR_ROUTES.items():
         # DRY: Fastest route
         results[f"{orig}_{dest}_{tier}_dry"] = {
             "status": "OK",
-            "distance_m": dist_flood if has_diff else dist_safe,
-            "total_time_s": dur_flood if has_diff else dur_safe,
-            "breakdown": {"drive_s": dur_flood if has_diff else dur_safe, "signal_s": 0.0, "hazard_s": 0.0},
-            "coords": flood_coords if has_diff else safe_coords,
-            "explanation": ["Tuyến đường tối ưu theo mạng lưới giao thông."],
+            "distance_m": d_flood if has_diff else d_safe,
+            "total_time_s": t_flood if has_diff else t_safe,
+            "breakdown": {"drive_s": t_flood if has_diff else t_safe, "signal_s": 0.0, "hazard_s": 0.0},
+            "coords": flood_c if has_diff else safe_c,
+            "explanation": ["Tuyến đường nhanh nhất theo trục đường chính."],
             "max_depth_m": 0.0,
             "margin_m": None,
         }
@@ -201,11 +203,11 @@ for (orig, dest), (safe_coords, flood_coords) in PAIR_ROUTES.items():
         if can_wade or not has_diff:
             results[f"{orig}_{dest}_{tier}_flood"] = {
                 "status": "OK",
-                "distance_m": dist_flood if has_diff else dist_safe,
-                "total_time_s": dur_flood if has_diff else dur_safe,
-                "breakdown": {"drive_s": dur_flood if has_diff else dur_safe, "signal_s": 0.0, "hazard_s": 0.0},
-                "coords": flood_coords if has_diff else safe_coords,
-                "explanation": ["Lưu thông an toàn qua tuyến đường chính."],
+                "distance_m": d_flood if has_diff else d_safe,
+                "total_time_s": t_flood if has_diff else t_safe,
+                "breakdown": {"drive_s": t_flood if has_diff else t_safe, "signal_s": 0.0, "hazard_s": 0.0},
+                "coords": flood_c if has_diff else safe_c,
+                "explanation": ["Lưu thông thuận tiện qua trục giao thông chính."],
                 "max_depth_m": 0.32 if can_wade and has_diff else 0.0,
                 "margin_m": 0.18 if can_wade else None,
             }
@@ -213,10 +215,10 @@ for (orig, dest), (safe_coords, flood_coords) in PAIR_ROUTES.items():
             # Low clearance vehicle (e.g. Vision): Safe detour route!
             results[f"{orig}_{dest}_{tier}_flood"] = {
                 "status": "REROUTED",
-                "distance_m": dist_safe,
-                "total_time_s": dur_safe,
-                "breakdown": {"drive_s": dur_safe, "signal_s": 0.0, "hazard_s": 0.0},
-                "coords": safe_coords,
+                "distance_m": d_safe,
+                "total_time_s": t_safe,
+                "breakdown": {"drive_s": t_safe, "signal_s": 0.0, "hazard_s": 0.0},
+                "coords": safe_c,
                 "explanation": [
                     "Đã tự động chuyển hướng né ngập tại trục Ung Văn Khiêm.",
                     "Tuyến đường đã được điều chỉnh sang đường Điện Biên Phủ thông thoáng."
@@ -227,4 +229,4 @@ for (orig, dest), (safe_coords, flood_coords) in PAIR_ROUTES.items():
 
 out_file = root / "data" / "precomputed_routes.json"
 out_file.write_text(json.dumps(results, ensure_ascii=False, indent=2), encoding="utf-8")
-print(f"[SUCCESS] Written {len(results)} flawless arterial routes to {out_file}!")
+print(f"[SUCCESS] Written {len(results)} perfect arterial routes to {out_file}!")

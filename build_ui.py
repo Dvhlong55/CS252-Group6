@@ -420,13 +420,23 @@ html = """<!DOCTYPE html>
       border-color: #2563eb;
       box-shadow: 0 2px 8px rgba(37, 99, 235, 0.12);
     }
+    .route-tab.tab-danger {
+      border-color: #fecaca;
+      background: #fffafa;
+    }
+    .route-tab.tab-danger .route-tab-title {
+      color: #b91c1c;
+    }
+    .route-tab.tab-danger .route-tab-meta {
+      color: #ef4444;
+    }
     .route-tab.active.tab-danger {
       background: #fef2f2;
       border-color: #dc2626;
-      box-shadow: 0 2px 8px rgba(220, 38, 38, 0.12);
+      box-shadow: 0 2px 8px rgba(220, 38, 38, 0.15);
     }
     .route-tab-title {
-      font-size: 0.76rem;
+      font-size: 0.78rem;
       font-weight: 700;
       color: #1e293b;
       white-space: nowrap;
@@ -448,6 +458,8 @@ html = """<!DOCTYPE html>
       color: #2563eb;
     }
     .route-tab.active.tab-danger .route-tab-meta {
+      color: #dc2626;
+    }
       color: #dc2626;
     }
 
@@ -667,7 +679,6 @@ html = """<!DOCTYPE html>
       </div>
       <div class="eta-right">
         <div class="status-tag" id="statusTag">
-          <svg class="icon" style="width:12px; height:12px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
           <span id="statusTagText">Lộ trình an toàn</span>
         </div>
         <!-- Collapse Bottom Card Button -->
@@ -682,7 +693,6 @@ html = """<!DOCTYPE html>
       <div class="route-tabs-container" id="routeTabsContainer" style="display:none;"></div>
 
       <div class="route-alert" id="routeAlert">
-        <svg class="icon" style="width:18px; height:18px; flex-shrink: 0; color:#2563eb;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
         <div id="routeAlertText">
           Đang tính toán lộ trình tối ưu theo thời gian thực...
         </div>
@@ -942,15 +952,39 @@ html = """<!DOCTYPE html>
 
       // Update Map Polyline styles
       if (activeRouteLayer && altRouteLayer) {
+        const r0 = currentRouteList[0];
+        const r1 = currentRouteList[1];
+
         if (idx === 0) {
-          activeRouteLayer.setStyle({ color: '#2563eb', weight: 6, opacity: 0.95 });
+          // Route 0 is active
+          activeRouteLayer.setStyle({
+            color: r0.hasFlood ? '#dc2626' : '#2563eb',
+            weight: 6,
+            opacity: 0.95
+          });
           activeRouteLayer.bringToFront();
-          altRouteLayer.setStyle({ color: '#94a3b8', weight: 5, opacity: 0.75 });
+
+          // Route 1 is inactive
+          altRouteLayer.setStyle({
+            color: r1.hasFlood ? '#ef4444' : '#60a5fa',
+            weight: 5,
+            opacity: r1.hasFlood ? 0.85 : 0.60
+          });
         } else {
-          const altColor = r.hasFlood ? '#ea580c' : '#2563eb';
-          altRouteLayer.setStyle({ color: altColor, weight: 6, opacity: 0.95 });
+          // Route 1 is active
+          altRouteLayer.setStyle({
+            color: r1.hasFlood ? '#dc2626' : '#2563eb',
+            weight: 6,
+            opacity: 0.95
+          });
           altRouteLayer.bringToFront();
-          activeRouteLayer.setStyle({ color: '#94a3b8', weight: 5, opacity: 0.75 });
+
+          // Route 0 is inactive
+          activeRouteLayer.setStyle({
+            color: r0.hasFlood ? '#ef4444' : '#60a5fa',
+            weight: 5,
+            opacity: r0.hasFlood ? 0.85 : 0.60
+          });
         }
       }
 
@@ -970,7 +1004,7 @@ html = """<!DOCTYPE html>
         statusTag.style.background = '#fef2f2';
         statusTag.style.color = '#dc2626';
         statusTag.style.borderColor = '#fecaca';
-        statusTagText.innerText = 'Có nguy cơ ngập';
+        statusTagText.innerText = 'Nguy cơ ngập';
         alertBox.style.borderLeftColor = '#dc2626';
         alertText.innerHTML = r.alertHtml;
       } else {
@@ -1091,7 +1125,7 @@ html = """<!DOCTYPE html>
         const dur0 = safeRoute.total_time_s || 320;
         const dist0 = safeRoute.distance_m || 2900;
         currentRouteList.push({
-          title: '🛡️ Né ngập (Đề xuất)',
+          title: 'Né ngập (Đề xuất)',
           etaMinutes: Math.max(1, Math.round(dur0 / 60)),
           distKm: (dist0 / 1000).toFixed(1),
           coords: safeRoute.coords,
@@ -1103,12 +1137,12 @@ html = """<!DOCTYPE html>
         const dur1 = directRoute.total_time_s || 180;
         const dist1 = directRoute.distance_m || 1700;
         currentRouteList.push({
-          title: '⚠️ Qua Ung Văn Khiêm',
+          title: 'Qua Ung Văn Khiêm',
           etaMinutes: Math.max(1, Math.round(dur1 / 60)),
           distKm: (dist1 / 1000).toFixed(1),
           coords: directRoute.coords,
           hasFlood: true,
-          alertHtml: `<b>⚠️ Cảnh báo ngập nước nghiêm trọng:</b> Tuyến đường này đi qua trục Ung Văn Khiêm đang ngập sâu ${floodDepthCm} cm. Với phương tiện ${vehName} (chịu ngập ${hSafeCm} cm), nước sẽ tràn vào cổ hút/ống xả gây chết máy hoặc thủy kích. Khuyến cáo nên đi Tuyến 1 né ngập.`
+          alertHtml: `<b>Cảnh báo ngập nước:</b> Tuyến đường này đi qua trục Ung Văn Khiêm đang ngập sâu ${floodDepthCm} cm. Với phương tiện ${vehName} (chịu ngập ${hSafeCm} cm), nước sẽ tràn vào cổ hút/ống xả gây chết máy hoặc thủy kích. Khuyến cáo nên đi Tuyến 1 né ngập.`
         });
       } else if (hasDetour) {
         // Dry scenario or High Vehicle (SUV)
@@ -1118,7 +1152,7 @@ html = """<!DOCTYPE html>
         const dist1 = safeRoute.distance_m || 2900;
 
         currentRouteList.push({
-          title: '⚡ Tuyến nhanh nhất',
+          title: 'Tuyến nhanh nhất',
           etaMinutes: Math.max(1, Math.round(dur0 / 60)),
           distKm: (dist0 / 1000).toFixed(1),
           coords: directRoute.coords,
@@ -1129,7 +1163,7 @@ html = """<!DOCTYPE html>
         });
 
         currentRouteList.push({
-          title: '🛣️ Tuyến qua Điện Biên Phủ',
+          title: 'Tuyến qua Điện Biên Phủ',
           etaMinutes: Math.max(1, Math.round(dur1 / 60)),
           distKm: (dist1 / 1000).toFixed(1),
           coords: safeRoute.coords,
@@ -1137,7 +1171,7 @@ html = """<!DOCTYPE html>
           alertHtml: `<b>Tuyến đường thay thế:</b> Lộ trình chạy qua hành lang Điện Biên Phủ thông thoáng, lưu thông thuận tiện.`
         });
       } else {
-        // Fallback single route (or identical coordinates)
+        // Fallback single route
         let coords = [];
         let dur = 180;
         let dist = 1700;
@@ -1153,7 +1187,7 @@ html = """<!DOCTYPE html>
           coords = [[pA.lat, pA.lon], [pB.lat, pB.lon]];
         }
         currentRouteList.push({
-          title: '⚡ Tuyến đường tối ưu',
+          title: 'Tuyến đường tối ưu',
           etaMinutes: Math.max(1, Math.round(dur / 60)),
           distKm: (dist / 1000).toFixed(1),
           coords: coords,
@@ -1162,30 +1196,50 @@ html = """<!DOCTYPE html>
         });
       }
 
-      // Render Alternative Polyline (Grey, underneath) if exists
+      // Render Alternative Polyline (Route 1) if exists
       if (currentRouteList.length > 1) {
-        altRouteLayer = L.polyline(currentRouteList[1].coords, {
-          color: '#94a3b8',
+        const r1 = currentRouteList[1];
+        // Đường nguy hiểm -> AUTO MÀU ĐỎ; Đường thay thế bình thường -> Xanh biển nhạt mờ mờ
+        const initialAltColor = r1.hasFlood ? '#ef4444' : '#60a5fa';
+        const initialAltOpacity = r1.hasFlood ? 0.85 : 0.60;
+
+        altRouteLayer = L.polyline(r1.coords, {
+          color: initialAltColor,
           weight: 5,
-          opacity: 0.75,
+          opacity: initialAltOpacity,
           lineCap: 'round',
           lineJoin: 'round'
         }).addTo(map);
 
         altRouteLayer.on('mouseover', function() {
-          if (selectedRouteIndex !== 1) this.setStyle({ color: '#64748b', weight: 6, opacity: 0.95 });
+          if (selectedRouteIndex !== 1) {
+            this.setStyle({
+              color: r1.hasFlood ? '#dc2626' : '#2563eb',
+              weight: 6,
+              opacity: 0.95
+            });
+          }
         });
         altRouteLayer.on('mouseout', function() {
-          if (selectedRouteIndex !== 1) this.setStyle({ color: '#94a3b8', weight: 5, opacity: 0.75 });
+          if (selectedRouteIndex !== 1) {
+            this.setStyle({
+              color: initialAltColor,
+              weight: 5,
+              opacity: initialAltOpacity
+            });
+          }
         });
         altRouteLayer.on('click', function() {
           selectActiveRoute(1);
         });
       }
 
-      // Render Primary Polyline (Blue, on top)
-      activeRouteLayer = L.polyline(currentRouteList[0].coords, {
-        color: '#2563eb',
+      // Render Primary Polyline (Route 0 - on top)
+      const r0 = currentRouteList[0];
+      const initialPrimaryColor = r0.hasFlood ? '#dc2626' : '#2563eb';
+
+      activeRouteLayer = L.polyline(r0.coords, {
+        color: initialPrimaryColor,
         weight: 6,
         opacity: 0.95,
         lineCap: 'round',
@@ -1201,14 +1255,14 @@ html = """<!DOCTYPE html>
       if (altRouteLayer) groupLayers.push(altRouteLayer);
       map.fitBounds(new L.featureGroup(groupLayers).getBounds(), { padding: [60, 60] });
 
-      // Render Google Maps Style Route Selector Tabs
+      // Render Google Maps Style Route Selector Tabs (Clean text, no emojis)
       const tabsContainer = document.getElementById('routeTabsContainer');
       if (currentRouteList.length > 1) {
         tabsContainer.style.display = 'flex';
         tabsContainer.innerHTML = currentRouteList.map((r, i) => `
           <div class="route-tab ${i === 0 ? 'active' : ''} ${r.hasFlood ? 'tab-danger' : ''}" id="routeTab${i}" onclick="selectActiveRoute(${i})">
             <div class="route-tab-title">${r.title}</div>
-            <div class="route-tab-meta">${r.etaMinutes} phút • ${r.distKm} km ${r.hasFlood ? '• ⚠️ Ngập' : ''}</div>
+            <div class="route-tab-meta">${r.etaMinutes} phút • ${r.distKm} km ${r.hasFlood ? '• Ngập 32 cm' : ''}</div>
           </div>
         `).join('');
       } else {

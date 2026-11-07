@@ -407,21 +407,14 @@ html = """<!DOCTYPE html>
       box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
     }
     .modal-title {
-      font-size: 1.15rem;
+      font-size: 1.18rem;
       font-weight: 700;
       color: #0f172a;
-      margin-bottom: 4px;
-    }
-    .modal-desc {
-      font-size: 0.8rem;
-      color: #64748b;
-      margin-bottom: 12px;
-      line-height: 1.4;
     }
 
-    /* Modal 138-Vehicle Picker */
+    /* Modal Vehicle Picker List */
     .modal-vehicle-list {
-      max-height: 240px;
+      max-height: 250px;
       overflow-y: auto;
       border: 1px solid #e2e8f0;
       border-radius: 10px;
@@ -432,7 +425,7 @@ html = """<!DOCTYPE html>
       gap: 4px;
     }
     .modal-veh-item {
-      padding: 8px 12px;
+      padding: 9px 12px;
       border-radius: 8px;
       background: #ffffff;
       border: 1.5px solid #e2e8f0;
@@ -454,45 +447,23 @@ html = """<!DOCTYPE html>
     .veh-item-left {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
     }
     .veh-icon-badge {
-      font-size: 1.15rem;
+      font-size: 1.2rem;
       flex-shrink: 0;
     }
-    .veh-info-col {
-      display: flex;
-      flex-direction: column;
-      gap: 1px;
-    }
-    .veh-title-row {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .veh-brand-tag {
-      font-size: 0.68rem;
-      font-weight: 700;
-      padding: 1px 5px;
-      border-radius: 4px;
-      background: #f1f5f9;
-      color: #475569;
-    }
     .veh-model-name {
-      font-size: 0.85rem;
+      font-size: 0.88rem;
       font-weight: 600;
       color: #1e293b;
     }
-    .veh-specs-sub {
-      font-size: 0.72rem;
-      color: #64748b;
-    }
     .veh-badge-hsafe {
-      font-size: 0.76rem;
-      font-weight: 700;
+      font-size: 0.78rem;
+      font-weight: 600;
       color: #2563eb;
       background: #dbeafe;
-      padding: 3px 8px;
+      padding: 3px 9px;
       border-radius: 12px;
       white-space: nowrap;
     }
@@ -530,7 +501,7 @@ html = """<!DOCTYPE html>
 
       <div class="header-actions">
         <!-- User Avatar Icon -->
-        <button class="user-avatar-btn" onclick="openLogin()" id="avatarBtn" title="Tài khoản cá nhân & Thiết lập xe">
+        <button class="user-avatar-btn" onclick="openLogin()" id="avatarBtn" title="Cài đặt">
           <svg class="icon" style="width:16px; height:16px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
         </button>
 
@@ -569,11 +540,11 @@ html = """<!DOCTYPE html>
       </div>
 
       <!-- Current Vehicle Display (Configured in Profile) -->
-      <div class="current-vehicle-bar" onclick="openLogin()" title="Bấm để chọn lại xe từ danh mục 138 xe của bạn Duy">
+      <div class="current-vehicle-bar" onclick="openLogin()" title="Bấm để đổi phương tiện">
         <div class="current-vehicle-left">
           <span id="currentVehIcon">🛵</span>
           <span id="currentVehName">Honda Vision</span>
-          <span class="current-vehicle-spec" id="currentVehSpec">(Gầm an toàn: 20 cm)</span>
+          <span class="current-vehicle-spec" id="currentVehSpec">(Chịu ngập: 20 cm)</span>
         </div>
         <span class="btn-change-veh">Đổi xe</span>
       </div>
@@ -627,35 +598,33 @@ html = """<!DOCTYPE html>
     </div>
   </div>
 
-  <!-- User Setup Modal (138 Vehicles Database by Pham Trung Duy) -->
+  <!-- User Setup Modal -->
   <div id="loginModal" class="modal-backdrop">
-    <div class="modal-card" style="max-width: 480px; max-height: 90vh; display: flex; flex-direction: column;">
-      <div class="modal-title">Hồ Sơ Điều Hướng</div>
-      <div class="modal-desc">Chọn dòng xe của bạn từ cơ sở dữ liệu 138 xe để hệ thống tự động tính toán lộ trình né các đoạn ngập vượt quá giới hạn an toàn gầm.</div>
+    <div class="modal-card" style="max-width: 440px; max-height: 90vh; display: flex; flex-direction: column;">
+      <div class="modal-title" style="margin-bottom: 14px;">Cài đặt</div>
       
-      <form onsubmit="handleLogin(event)" style="display:flex; flex-direction:column; gap:12px; flex:1; min-height:0;">
+      <form onsubmit="handleLogin(event)" style="display:flex; flex-direction:column; gap:14px; flex:1; min-height:0;">
         <div>
-          <label style="font-size:0.75rem; font-weight:600; color:#64748b; text-transform:uppercase; display:block; margin-bottom:4px;">Tên tài khoản / Biệt danh:</label>
+          <label style="font-size:0.78rem; font-weight:600; color:#475569; display:block; margin-bottom:5px;">Tên tài khoản</label>
           <input type="text" id="usernameInput" value="hoanglong" class="input-box" required>
         </div>
 
         <div style="flex: 1; display:flex; flex-direction:column; min-height:0;">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-            <label style="font-size:0.75rem; font-weight:600; color:#64748b; text-transform:uppercase;">Phương tiện di chuyển (Bộ dữ liệu bạn Duy):</label>
-            <span id="catalogCountBadge" style="font-size:0.72rem; color:#2563eb; background:#eff6ff; padding:2px 8px; border-radius:10px; font-weight:600;">138 dòng xe</span>
+          <div style="margin-bottom:6px;">
+            <label style="font-size:0.78rem; font-weight:600; color:#475569; display:block;">Chọn phương tiện</label>
           </div>
 
           <!-- Search Filter Box inside Modal -->
           <div style="position:relative; margin-bottom:8px;">
-            <input type="text" id="modalVehicleSearch" class="input-box" placeholder="🔍 Gõ tìm nhanh: Vision, SH, Wave, Vios, VF 3, Ranger..." oninput="filterModalVehicles(this.value)" autocomplete="off">
+            <input type="text" id="modalVehicleSearch" class="input-box" placeholder="Tìm tên xe: Vision, SH, Wave, Vios, VF 3, Ranger..." oninput="filterModalVehicles(this.value)" autocomplete="off">
             <button type="button" onclick="clearModalSearch()" id="clearModalSearchBtn" style="position:absolute; right:10px; top:50%; transform:translateY(-50%); background:none; border:none; font-size:16px; color:#94a3b8; cursor:pointer; display:none;">&times;</button>
           </div>
 
-          <!-- Scrollable Vehicle List (138 vehicles) -->
+          <!-- Scrollable Vehicle List -->
           <div id="modalVehicleList" class="modal-vehicle-list"></div>
         </div>
 
-        <div style="display:flex; gap:10px; margin-top:8px; padding-top:8px; border-top:1px solid #f1f5f9;">
+        <div style="display:flex; gap:10px; margin-top:6px; padding-top:10px; border-top:1px solid #f1f5f9;">
           <button type="button" onclick="closeLogin()" style="flex:1; background:#f1f5f9; border:none; border-radius:8px; padding:10px; font-size:0.88rem; font-weight:600; color:#475569; cursor:pointer;">Đóng</button>
           <button type="submit" style="flex:1; background:#2563eb; border:none; border-radius:8px; padding:10px; font-size:0.88rem; font-weight:600; color:#fff; cursor:pointer;">Lưu Thiết Lập</button>
         </div>
@@ -667,7 +636,7 @@ html = """<!DOCTYPE html>
     // Embedded Precomputed Routes
     const ROUTES = """ + routes_json + """;
 
-    // 138-Vehicle Catalog from Pham Trung Duy (feat/crowd-probability)
+    // Vehicle Catalog
     const VEHICLE_CATALOG = """ + catalog_json + """;
 
     const LANDMARKS = {
@@ -737,15 +706,9 @@ html = """<!DOCTYPE html>
           <div class="modal-veh-item ${isSel ? 'selected' : ''}" onclick="selectModalVehicle(${globalIdx})" id="modalVehItem_${globalIdx}">
             <div class="veh-item-left">
               <span class="veh-icon-badge">${icon}</span>
-              <div class="veh-info-col">
-                <div class="veh-title-row">
-                  <span class="veh-brand-tag">${v.brand}</span>
-                  <span class="veh-model-name">${v.model}</span>
-                </div>
-                <div class="veh-specs-sub">Gầm xe: ${v.ground_clearance_mm} mm • Cổ hút: ${v.air_intake_mm} mm</div>
-              </div>
+              <span class="veh-model-name">${v.brand} ${v.model}</span>
             </div>
-            <div class="veh-badge-hsafe">H_safe: ${hCm} cm</div>
+            <div class="veh-badge-hsafe">Chịu ngập: ${hCm} cm</div>
           </div>
         `;
       }).join('');
@@ -758,7 +721,6 @@ html = """<!DOCTYPE html>
 
       if (!q) {
         renderModalVehicleList(VEHICLE_CATALOG);
-        document.getElementById('catalogCountBadge').innerText = `${VEHICLE_CATALOG.length} dòng xe`;
         return;
       }
 
@@ -768,7 +730,6 @@ html = """<!DOCTYPE html>
       });
 
       renderModalVehicleList(filtered);
-      document.getElementById('catalogCountBadge').innerText = `${filtered.length} / ${VEHICLE_CATALOG.length} xe`;
     }
 
     function clearModalSearch() {
@@ -794,7 +755,7 @@ html = """<!DOCTYPE html>
       const hCm = Math.round(activeVehicle.h_safe_m * 100);
       document.getElementById('currentVehIcon').innerText = icon;
       document.getElementById('currentVehName').innerText = `${activeVehicle.brand} ${activeVehicle.model}`;
-      document.getElementById('currentVehSpec').innerText = `(Gầm an toàn: ${hCm} cm)`;
+      document.getElementById('currentVehSpec').innerText = `(Chịu ngập: ${hCm} cm)`;
     }
 
     function handleLogin(e) {
@@ -979,9 +940,9 @@ html = """<!DOCTYPE html>
 
       if (isFlooded) {
         if (isBlocked) {
-          alertText.innerHTML = `<b>Đã tự động chuyển hướng né ngập:</b> Trục Ung Văn Khiêm đang ngập ${floodDepthCm} cm vượt giới hạn an toàn gầm của ${vehName} (${hSafeCm} cm). Tuyến đường đã được điều chỉnh sang đường Điện Biên Phủ thông thoáng.`;
+          alertText.innerHTML = `<b>Đã tự động chuyển hướng né ngập:</b> Trục Ung Văn Khiêm đang ngập ${floodDepthCm} cm vượt mức chịu ngập của ${vehName} (${hSafeCm} cm). Tuyến đường đã được điều chỉnh sang đường Điện Biên Phủ thông thoáng.`;
         } else {
-          alertText.innerHTML = `<b>Lưu thông an toàn:</b> Phương tiện ${vehName} (chịu được ${hSafeCm} cm) đủ điều kiện di chuyển an toàn qua điểm ngập ${floodDepthCm} cm mà không lo chết máy.`;
+          alertText.innerHTML = `<b>Lưu thông an toàn:</b> Phương tiện ${vehName} (chịu ngập ${hSafeCm} cm) đủ điều kiện di chuyển an toàn qua điểm ngập ${floodDepthCm} cm mà không lo chết máy.`;
         }
       } else {
         alertText.innerHTML = `<b>Tuyến đường nhanh nhất:</b> Giao thông thông thoáng, không phát hiện sự cố hay điểm ngập nước trên toàn tuyến.`;

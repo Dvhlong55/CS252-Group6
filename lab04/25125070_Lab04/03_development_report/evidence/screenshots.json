@@ -7,7 +7,7 @@
     "output": "Street Name     : Nguyễn Hữu Cảnh\nHazard Type     : FLOOD\nEstimated Depth : 0.50 m\nSeverity        : CRITICAL\nConfidence      : 0.95\nCoordinates     : (10.79520, 106.72180)\nStatus: PENDING",
     "head": "5feecb357e1f5e6c1b3e628b540d7ecaf4892cf9",
     "timestamp": "2026-11-06T14:49:56.987870+00:00",
-    "sha256": "8e418c538a78fcea7c554d672ff761c79a4b9d87edd7c358cb52977730f7a9f4"
+    "sha256": "d634a379a2132821bbfa1a2ad3933b66dc21d69d939b86bb4bc5d526bca67d54"
   },
   {
     "file": "S02_cli_spatial_snapping_alley.png",
@@ -27,7 +27,7 @@
     "output": "=== SMARTROUTE HAZARD VIEWER DEMONSTRATION ===\n\n--- [Report #1] ---\nRaw Input: \"Nguyễn Hữu Cảnh ngập lút bánh xe đoạn The Manor, xe máy chết hàng loạt!\"\nStreet Name     : Nguyễn Hữu Cảnh\nHazard Type     : FLOOD\nEstimated Depth : 0.50 m\nSeverity        : CRITICAL\nConfidence      : 0.95\nCoordinates     : (10.79520, 106.72180)\nConsensus Status : PENDING (N < 2)\n\n--- [Report #2] ---\nRaw Input: \"Đoạn NHC ngập sâu tầm 50 phân gần chung cư Manor, né gấp nhé anh em tài xế.\"\nStreet Name     : Nguyễn Hữu Cảnh\nHazard Type     : FLOOD\nEstimated Depth : 0.25 m\nSeverity        : HIGH\nConfidence      : 0.99\nCoordinates     : (10.79520, 106.72180)\nConsensus Status : VERIFIED & COMMITTED\n\n--- [Report #3] ---\nRaw Input: \"Ung Văn Khiêm ngập nửa bánh xe, xe máy qua lại khó khăn.\"\nStreet Name     : Ung Văn Khiêm\nHazard Type     : FLOOD\nEstimated Depth : 0.30 m\nSeverity        : HIGH\nConfidence      : 0.95\nCoordinates     : (10.80620, 106.71650)\nConsensus Status : PENDING (N < 2)\n\n=== CURRENT OVERLAY STATUS ===\nStreet / Edge                  | Type         | Depth (m)  | Severity   | Flags\n--------------------------------------------------------------------------------\nNguyễn Hữu Cảnh                | FLOOD        | 0.25       | HIGH       | FLOOD",
     "head": "5feecb357e1f5e6c1b3e628b540d7ecaf4892cf9",
     "timestamp": "2026-11-06T14:49:58.349900+00:00",
-    "sha256": "82b8eb682bf56085cea9477b2a5e8ed7a772ed00aa61d8e474e415bbdb04560f"
+    "sha256": "0219f2dece1b78288e4c48a3d291949dd8e0ef6865b865c87d51c073a3905e3c"
   },
   {
     "file": "S04_cli_exponential_decay.png",
@@ -37,7 +37,7 @@
     "output": "=== EXPONENTIAL FLOOD RECESSION EVALUATION ===\nFormula: H(t) = H_peak * exp(-lambda * delta_t)\nt = + 0 min: Depth = 0.550 m | Flags: CLOSED,FLOOD    | Closed: True\nt = +15 min: Depth = 0.420 m | Flags: FLOOD           | Closed: False\nt = +30 min: Depth = 0.321 m | Flags: FLOOD           | Closed: False\nt = +60 min: Depth = 0.187 m | Flags: FLOOD           | Closed: False\nt = +90 min: Depth = 0.109 m | Flags: FLOOD           | Closed: False",
     "head": "5feecb357e1f5e6c1b3e628b540d7ecaf4892cf9",
     "timestamp": "2026-11-06T14:49:59.221515+00:00",
-    "sha256": "dee8df60fd9313235d19a914f24a2f966d214cbdfc122a45e799089552ec9c75"
+    "sha256": "d7beeb6220494feeb1be42e95f49639a236746484760924e4e5acf29cd7f671a"
   },
   {
     "file": "S05_cli_environmental_safety_hold.png",
@@ -47,7 +47,7 @@
     "output": "Step 1: Normal condition -> Decay is active\n  t = +30 min: Depth = 0.2330993009495959 m\n\nStep 2: Phu An tide gauge reaches 1.65m (Warning Level 3 >= 1.60m)\n  Safety Hold Active: True\n  t = +30 min WITH Safety Hold: Depth = 0.4 m (Frozen at peak!)\n\nStep 3: Tide recedes to 1.35m -> Safety Hold released\n  Safety Hold Active: False\n  t = +30 min AFTER release: Depth = 0.2330993009495959 m (Decay resumed)",
     "head": "5feecb357e1f5e6c1b3e628b540d7ecaf4892cf9",
     "timestamp": "2026-11-06T14:49:59.877784+00:00",
-    "sha256": "7ef383a5686bb02ef72236ae88ac3a3bd305ff988998f26c2e33aaf55d0ecb48"
+    "sha256": "b24b876dcc37bbe4fac78a341310139c496162686238d2a0b31703f2d1da287d"
   },
   {
     "file": "S06_cli_memory_purge_eviction.png",
@@ -57,7 +57,7 @@
     "output": "Overlay entries before garbage collection : 3\nPurged expired / dissipated edge hazards  : 2\nOverlay entries retained in active memory : 1\nResult: In-memory table size bounded; O(1) concurrent performance preserved!",
     "head": "5feecb357e1f5e6c1b3e628b540d7ecaf4892cf9",
     "timestamp": "2026-11-06T14:50:00.455727+00:00",
-    "sha256": "dc11f3e4e8ecf941906a3e73ec97a7345accd280ef1b6a32a1abc0ce03adc6da"
+    "sha256": "303fb39674ebb6d75d5df9b3d6e174bd9425e540d927beb6a4ab65aafd6cc0c8"
   },
   {
     "file": "S07_cli_physics_flood_bootstrapping.png",
@@ -67,7 +67,7 @@
     "output": "PhysicsFloodLoader loaded 2 physical ground truth edges into overlay.\n  Edge (1001, 1002, 0): Depth = 0.48 m | Severity = HIGH | Flags = {'FLOOD'}\n  Edge (2001, 2002, 0): Depth = 0.22 m | Severity = MEDIUM | Flags = {'FLOOD'}\nResult: Cold-start solved! Routing engine receives complete flood map before any citizen report.",
     "head": "5feecb357e1f5e6c1b3e628b540d7ecaf4892cf9",
     "timestamp": "2026-11-06T14:50:00.968393+00:00",
-    "sha256": "52714fdd231dc699b70599e5bf67a6c863c1bb3a284c7723865efbbc31f9603e"
+    "sha256": "873f5a452e25903f2ecdb56c8c32117047b9fa98e6075d4725a0ee9c8e747aeb"
   },
   {
     "file": "S08_cli_all_tests_green.png",
@@ -77,6 +77,6 @@
     "output": "============================= test session starts =============================\nplatform win32 -- Python 3.14.4, pytest-9.2.0, pluggy-1.7.0 -- C:\\Python314\\python.exe\ncachedir: .pytest_cache\nrootdir: C:\\Users\\lqngu\\Documents\\antigravity\\vibrant-hopper\\CS252-Group6\nplugins: anyio-4.14.2\ncollecting ... collected 57 items\n\ntests/hazard_parser/test_consensus_adapter.py::test_haversine_distance PASSED [  1%]\ntests/hazard_parser/test_consensus_adapter.py::test_consensus_single_citizen_report_pending PASSED [  3%]\ntests/hazard_parser/test_consensus_adapter.py::test_consensus_quorum_achieved_within_distance PASSED [  5%]\ntests/hazard_parser/test_consensus_adapter.py::test_consensus_rejected_if_distance_exceeds_threshold PASSED [  7%]\ntests/hazard_parser/test_consensus_adapter.py::test_official_bulletin_bypass PASSED [  8%]\ntests/hazard_parser/test_consensus_adapter.py::test_consensus_bridge_end_to_end PASSED [ 10%]\ntests/hazard_parser/test_delta_overlay.py::test_delta_overlay_registration_and_lookup PASSED [ 12%]\ntests/hazard_parser/test_delta_overlay.py::test_exponential_decay PASSED [ 14%]\ntests/hazard_parser/test_delta_overlay.py::test_dynamic_closure_unlocking_under_decay PASSED [ 15%]\ntests/hazard_parser/test_delta_overlay.py::test_construction_retains_closure PASSED [ 17%]\ntests/hazard_parser/test_delta_overlay.py::test_safety_hold_freezes_decay PASSED [ 19%]\ntests/hazard_parser/test_delta_overlay.py::test_automated_environmental_triggers PASSED [ 21%]\ntests/hazard_parser/test_delta_overlay.py::test_purge_stale_cleans_memory PASSED [ 22%]\ntests/hazard_parser/test_delta_overlay.py::test_thread_safety PASSED     [ 24%]\ntests/hazard_parser/test_delta_overlay.py::test_malformed_report_preserved_for_safety_failure PASSED [ 26%]\ntests/hazard_parser/test_delta_overlay.py::test_staleness_detection_configurable PASSED [ 28%]\ntests/hazard_parser/test_delta_overlay.py::test_suv_passable_at_exact_half_meter PASSED [ 29%]\ntests/hazard_parser/test_delta_overlay.py::test_dict_overlay_compatibility_kwargs PASSED [ 31%]\ntests/hazard_parser/test_delta_overlay.py::test_snapshot_overlay_creation_fifo PASSED [ 33%]\ntests/hazard_parser/test_delta_overlay.py::test_datum_offset_depth_calculation PASSED [ 35%]\ntests/hazard_parser/test_integration_bridges.py::test_smartroute_integrations_overlay_singleton PASSED [ 36%]\ntests/hazard_parser/test_integration_bridges.py::test_hazard_overlay_protocol_compliance PASSED [ 38%]\ntests/hazard_parser/test_integration_bridges.py::test_input_understanding_reexport PASSED [ 40%]\ntests/hazard_parser/test_integration_bridges.py::test_smartroute_integrations_bridges PASSED [ 42%]\ntests/hazard_parser/test_llm_extractor.py::test_flood_numeric_depth_cm PASSED [ 43%]\ntests/hazard_parser/test_llm_extractor.py::test_flood_numeric_depth_meter PASSED [ 45%]\ntests/hazard_parser/test_llm_extractor.py::test_idiomatic_depth_lut_banh PASSED [ 47%]\ntests/hazard_parser/test_llm_extractor.py::test_idiomatic_depth_lut_bo PASSED [ 49%]\ntests/hazard_parser/test_llm_extractor.py::test_pothole_detection PASSED [ 50%]\ntests/hazard_parser/test_llm_extractor.py::test_construction_detection PASSED [ 52%]\ntests/hazard_parser/test_llm_extractor.py::test_accident_detection PASSED [ 54%]\ntests/hazard_parser/test_llm_extractor.py::test_empty_or_whitespace_input PASSED [ 56%]\ntests/hazard_parser/test_llm_extractor.py::test_parse_batch PASSED       [ 57%]\ntests/hazard_parser/test_llm_extractor.py::test_calculate_severity_helper PASSED [ 59%]\ntests/hazard_parser/test_models.py::test_geo_point_value_object PASSED   [ 61%]\ntests/hazard_parser/test_models.py::test_hazard_type_from_string PASSED  [ 63%]\ntests/hazard_parser/test_models.py::test_severity_level_from_string PASSED [ 64%]\ntests/hazard_parser/test_models.py::test_llm_extraction_result_pydantic_validator PASSED [ 66%]\ntests/hazard_parser/test_models.py::test_parsed_hazard_report_serialization PASSED [ 68%]\ntests/hazard_parser/test_models.py::test_hazard_state_properties PASSED  [ 70%]\ntests/hazard_parser/test_physics_flood_loader.py::test_load_from_m5_snapshot_populates_overlay PASSED [ 71%]\ntests/hazard_parser/test_physics_flood_loader.py::test_m5_load_coexists_with_community_patch PASSED [ 73%]\ntests/hazard_parser/test_physics_flood_loader.py::test_missing_snapshot_file_raises_not_found PASSED [ 75%]\ntests/hazard_parser/test_physics_flood_loader.py::test_unmapped_edges_gracefully_ignored PASSED [ 77%]\ntests/hazard_parser/test_spatial_matcher.py::test_haversine_distance PASSED [ 78%]\ntests/hazard_parser/test_spatial_matcher.py::test_point_to_segment_distance PASSED [ 80%]\ntests/hazard_parser/test_spatial_matcher.py::test_find_nearest_edge_basic PASSED [ 82%]\ntests/hazard_parser/test_spatial_matcher.py::test_name_guided_disambiguation_prefers_named_street_over_closer_alley PASSED [ 84%]\ntests/hazard_parser/test_spatial_matcher.py::test_snap_report_and_inject_into_overlay PASSED [ 85%]\ntests/hazard_parser/test_street_resolver.py::test_remove_accents PASSED  [ 87%]\ntests/hazard_parser/test_street_resolver.py::test_resolver_canonical_names PASSED [ 89%]\ntests/hazard_parser/test_street_resolver.py::test_resolver_coordinates_and_edges PASSED [ 91%]\nlab04/25125070_Lab04/01_source_code/hazard_viewer/tests/test_viewer.py::test_format_report_summary PASSED [ 92%]\nlab04/25125070_Lab04/01_source_code/hazard_viewer/tests/test_viewer.py::test_format_overlay_status_empty PASSED [ 94%]\nlab04/25125070_Lab04/01_source_code/hazard_viewer/tests/test_viewer.py::test_format_overlay_status_populated PASSED [ 96%]\nlab04/25125070_Lab04/01_source_code/hazard_viewer/tests/test_viewer.py::test_pipeline_consensus_flow PASSED [ 98%]\nlab04/25125070_Lab04/01_source_code/hazard_viewer/tests/test_viewer.py::test_unrelated_reports_do_not_reach_quorum PASSED [100%]\n\n============================== warnings summary ===============================\n..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\anyio\\pytest_plugin.py:14\n  C:\\Users\\lqngu\\AppData\\Roaming\\Python\\Python314\\site-packages\\anyio\\pytest_plugin.py:14: PytestRemovedIn10Warning: _pytest.python.CallSpec2 has been renamed to CallSpec.\n  The CallSpec2 alias will be removed in pytest 10.\n  Update imports to use CallSpec instead.\n  See https://docs.pytest.org/en/stable/deprecations.html#callspec2-renamed\n    from _pytest.python import CallSpec2\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n======================== 57 passed, 1 warning in 0.57s ========================",
     "head": "5feecb357e1f5e6c1b3e628b540d7ecaf4892cf9",
     "timestamp": "2026-11-06T14:50:02.352316+00:00",
-    "sha256": "c6be560694f7b3db48cf0bf6bf19859c1d34c670e2e15701f6bfd9a9e7bde39c"
+    "sha256": "497b9cea8dfc7a032c5b4f1034f3eb01653d840f43c65ff9271b674c53941404"
   }
 ]

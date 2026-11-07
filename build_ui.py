@@ -1091,11 +1091,11 @@ html = """<!DOCTYPE html>
       const isBlocked = isFlooded && (hSafeM < (floodDepthCm / 100));
 
       if (isFlooded) {
-        const fLat = 10.8065, fLon = 106.7165;
+        const fLat = 10.8059, fLon = 106.7160;
         const color = isBlocked ? '#ef4444' : '#f59e0b';
 
         floodCircle = L.circle([fLat, fLon], {
-          radius: 130,
+          radius: 125,
           color: color,
           fillColor: color,
           fillOpacity: 0.25,

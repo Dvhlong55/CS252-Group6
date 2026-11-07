@@ -13,80 +13,85 @@ except Exception:
     bao = json.loads(out.decode("utf-8"))
 
 # Extract Bao's dense golden routes
-HX_FTU2_SAFE = bao["hang_xanh_ftu2_SCOOTER_AUTO_dry"]["coords"]          # 72 pts
-HX_LM81      = bao["hang_xanh_landmark81_SCOOTER_AUTO_dry"]["coords"]     # 70 pts
-HX_UVK       = bao["hang_xanh_ung_van_khiem_SCOOTER_AUTO_dry"]["coords"]  # 47 pts
-BC_FTU2_SAFE = bao["ba_chieu_ftu2_SCOOTER_AUTO_dry"]["coords"]            # 88 pts
+HX_FTU2_SAFE = bao["hang_xanh_ftu2_SCOOTER_AUTO_dry"]["coords"]          # 72 pts via Dien Bien Phu & Nguyen Gia Tri south
+HX_LM81      = bao["hang_xanh_landmark81_SCOOTER_AUTO_dry"]["coords"]     # 70 pts via Dien Bien Phu & Nguyen Huu Canh
+HX_UVK       = bao["hang_xanh_ung_van_khiem_SCOOTER_AUTO_dry"]["coords"]  # 47 pts via XVNT -> D5 -> NGT north -> UVK
 BC_LM81      = bao["ba_chieu_landmark81_SCOOTER_AUTO_dry"]["coords"]      # 123 pts
 BXMD_HX      = bao["bx_mien_dong_hang_xanh_SCOOTER_AUTO_dry"]["coords"]  # 99 pts
 BT_LM81      = bao["binh_trieu_landmark81_SCOOTER_AUTO_dry"]["coords"]   # 146 pts
 
-# 2. Extract dense streets from major_roads.geojson
+# Bao's verified 88-point route from Ba Chieu to FTU2 via D5, Nguyen Gia Tri, Vo Oanh, FTU2 gate
+BC_FTU2_FLOOD = bao["ba_chieu_ftu2_SCOOTER_AUTO_dry"]["coords"]           # 88 pts
+D5_TO_FTU2 = BC_FTU2_FLOOD[68:]                                           # 20 pts (D5 corner -> NGT -> Vo Oanh -> FTU2 gate)
+HX_TO_D5   = HX_UVK[:25]                                                  # 25 pts (Hang Xanh -> XVNT -> D5 corner)
+
+# High-density route from Hang Xanh to FTU2 via D5/NGT flood corridor (100% real OSM roads, zero building cut-throughs)
+HX_FTU2_FLOOD = HX_TO_D5 + D5_TO_FTU2                                    # 45 pts
+
+# Ba Chieu safe detour via Dien Bien Phu (avoiding D5/NGT flood)
+BC_HX = BC_FTU2_FLOOD[:46]                                                # Ba Chieu to Hang Xanh (46 pts)
+BC_FTU2_SAFE = BC_HX + HX_FTU2_SAFE[22:]                                  # Connect at Hang Xanh to safe DBP route
+
+# 2. Extract dense streets from major_roads.geojson for Thanh Da
 roads_data = json.load(open(root / "data/graphs/major_roads.geojson", encoding="utf-8"))
 
-# Extract high-density Thanh Da route: from Hang Xanh up XVNT across Kinh Bridge to Thanh Da
-# Let's take XVNT points from BXMD_HX reversed or HX_UVK, plus Binh Quoi points
+xvnt_bridge_pts = []
+for f in roads_data["features"]:
+    props = f.get("properties", {})
+    name = str(props.get("name", ""))
+    if "Xô Viết Nghệ Tĩnh" in name or "Cầu Kinh Thanh Đa" in name:
+        for pt in f["geometry"]["coordinates"]:
+            p = [round(pt[1], 7), round(pt[0], 7)]
+            if 10.8066 <= p[0] <= 10.8160:
+                xvnt_bridge_pts.append(p)
+
+xvnt_bridge_pts = sorted(xvnt_bridge_pts, key=lambda p: (p[0], p[1]))
+clean_bridge = []
+for p in xvnt_bridge_pts:
+    if not clean_bridge or math.hypot(p[0]-clean_bridge[-1][0], p[1]-clean_bridge[-1][1]) > 0.0002:
+        clean_bridge.append(p)
+
 binh_quoi_pts = []
 for f in roads_data["features"]:
-    if f.get("properties", {}).get("name") == "Bình Quới":
-        coords = f["geometry"]["coordinates"]
-        for pt in coords:
-            # pt is [lon, lat], Leaflet needs [lat, lon]
+    props = f.get("properties", {})
+    if props.get("name") == "Bình Quới":
+        for pt in f["geometry"]["coordinates"]:
             p = [round(pt[1], 7), round(pt[0], 7)]
-            if p[0] >= 10.812:
+            if p[0] >= 10.8155:
                 binh_quoi_pts.append(p)
 
 binh_quoi_pts = sorted(binh_quoi_pts, key=lambda p: (p[0], p[1]))
-# Deduplicate close points
 clean_bq = []
 for p in binh_quoi_pts:
     if not clean_bq or math.hypot(p[0]-clean_bq[-1][0], p[1]-clean_bq[-1][1]) > 0.0003:
         clean_bq.append(p)
 
-HX_THANHDA = HX_UVK[:25] + clean_bq[:40] + [[10.8297, 106.7360]]
+HX_THANHDA = HX_TO_D5 + clean_bridge + clean_bq + [[10.8297, 106.7360]]
 
-# Dense connector from Ung Van Khiem to FTU2 gate
-# HX_UVK points 0 to 36 go along XVNT to UVK and reach [10.8062933, 106.716054] (flood point)
-# Then we connect along UVK and Nguyen Gia Tri to FTU2:
-ngt_connector = [
-    [10.80635, 106.71650],  # Flood center
-    [10.80642, 106.71680],  # UVK
-    [10.80625, 106.71710],  # UVK x NGT
-    [10.80585, 106.71720],  # NGT
-    [10.80550, 106.71730],  # NGT
-    [10.8052719, 106.7173719]  # FTU2 Gate
-]
-HX_FTU2_FLOOD = HX_UVK[:36] + ngt_connector
+# Ba Chieu other routes:
+BC_UVK = BC_HX + HX_UVK[22:]
+BC_THANHDA = BC_HX + HX_THANHDA[22:]
 
-# Dense Ba Chieu routes:
-# Ba Chieu -> Hang Xanh is first 45 points of BC_FTU2_SAFE
-BC_HX = BC_FTU2_SAFE[:46]
-BC_FTU2_FLOOD = BC_HX + HX_FTU2_FLOOD[1:]
-BC_UVK = BC_HX + HX_UVK[1:]
-BC_THANHDA = BC_HX + HX_THANHDA[1:]
-
-# Dense Hutech routes:
-# Hutech is at node 28 of HX_FTU2_SAFE
+# Hutech routes:
 HUTECH_FTU2_SAFE = HX_FTU2_SAFE[28:]
 HUTECH_LM81 = HX_LM81[25:]
 HUTECH_UVK = HX_UVK
 HUTECH_THANHDA = HX_THANHDA
 HUTECH_HX = list(reversed(HX_FTU2_SAFE[:29]))
 
-# Dense BX Mien Dong routes:
-BXMD_LM81 = BXMD_HX + HX_LM81[1:]
-BXMD_FTU2_SAFE = BXMD_HX + HX_FTU2_SAFE[1:]
-BXMD_UVK = BXMD_HX[:35] + ngt_connector[:3]
-BXMD_FTU2_FLOOD = BXMD_HX[:35] + ngt_connector
-BXMD_THANHDA = BXMD_HX[:30] + clean_bq[:40] + [[10.8297, 106.7360]]
+# BX Mien Dong routes:
+BXMD_LM81 = BXMD_HX + HX_LM81[22:]
+BXMD_FTU2_SAFE = BXMD_HX + HX_FTU2_SAFE[22:]
+BXMD_FTU2_FLOOD = BXMD_HX + HX_FTU2_FLOOD[22:]
+BXMD_UVK = BXMD_HX + HX_UVK[22:]
+BXMD_THANHDA = BXMD_HX + HX_THANHDA[22:]
 
-# Dense Binh Trieu routes:
-# BT_LM81 is 146 points. First 55 points connect Binh Trieu to Hang Xanh!
-BT_HX = BT_LM81[:56]
-BT_FTU2_SAFE = BT_HX + HX_FTU2_SAFE[1:]
-BT_FTU2_FLOOD = BT_HX[:30] + ngt_connector
-BT_UVK = BT_HX[:30] + ngt_connector[:3]
-BT_THANHDA = BT_HX[:25] + clean_bq[:40] + [[10.8297, 106.7360]]
+# Binh Trieu routes:
+BT_HX = BT_LM81[:15] + BXMD_HX
+BT_FTU2_SAFE = BT_HX + HX_FTU2_SAFE[22:]
+BT_FTU2_FLOOD = BT_HX + HX_FTU2_FLOOD[22:]
+BT_UVK = BT_LM81[:81]
+BT_THANHDA = BT_HX + HX_THANHDA[22:]
 
 # Build ALL 25 pairs with high-density coordinates
 PAIR_MAP = {
@@ -182,7 +187,7 @@ for (orig, dest), (safe_c, flood_c) in PAIR_MAP.items():
                 "breakdown": {"drive_s": t_safe, "signal_s": 0.0, "hazard_s": 0.0},
                 "coords": safe_c,
                 "explanation": [
-                    "Đã tự động chuyển hướng né ngập tại trục Ung Văn Khiêm.",
+                    "Đã tự động chuyển hướng né ngập tại trục Nguyễn Gia Trí / Ung Văn Khiêm.",
                     "Tuyến đường đã được điều chỉnh sang đường Điện Biên Phủ thông thoáng."
                 ],
                 "max_depth_m": 0.0,

@@ -255,30 +255,81 @@ html = """<!DOCTYPE html>
       background: #dbeafe;
     }
 
-    /* Departure time & condition */
+    /* Departure time & Realtime Tide Condition */
     .panel-meta {
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 10px;
       padding: 0 2px;
-      font-size: 0.8rem;
-      color: #64748b;
     }
-    .time-indicator {
+    .time-picker-wrapper {
       display: flex;
       align-items: center;
       gap: 6px;
-    }
-    .scenario-select {
-      background: #f1f5f9;
+      flex: 1;
+      background: #f8fafc;
       border: 1px solid #e2e8f0;
       border-radius: 8px;
-      padding: 4px 8px;
-      font-size: 0.78rem;
-      color: #334155;
+      padding: 6px 10px;
+      transition: all 0.2s;
+    }
+    .time-picker-wrapper:hover {
+      background: #f1f5f9;
+      border-color: #cbd5e1;
+    }
+    .time-select {
+      background: transparent;
+      border: none;
+      font-size: 0.8rem;
+      color: #1e293b;
       font-weight: 500;
       outline: none;
       cursor: pointer;
+      width: 100%;
+    }
+    .custom-time-input {
+      background: transparent;
+      border: none;
+      font-size: 0.8rem;
+      color: #1e293b;
+      font-weight: 600;
+      outline: none;
+      cursor: pointer;
+    }
+    .tide-badge {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 8px;
+      white-space: nowrap;
+      transition: all 0.2s;
+    }
+    .tide-badge.flood {
+      background: #fef2f2;
+      color: #dc2626;
+      border: 1px solid #fecaca;
+    }
+    .tide-badge.dry {
+      background: #f0fdf4;
+      color: #16a34a;
+      border: 1px solid #bbf7d0;
+    }
+    .tide-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+    }
+    .tide-badge.flood .tide-dot {
+      background: #ef4444;
+      box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.25);
+    }
+    .tide-badge.dry .tide-dot {
+      background: #22c55e;
+      box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.25);
     }
 
     /* Search Action Button */
@@ -549,16 +600,26 @@ html = """<!DOCTYPE html>
         <span class="btn-change-veh">Đổi xe</span>
       </div>
 
-      <!-- Meta: Realtime departure & Weather condition -->
+      <!-- Meta: Departure Time & Realtime Tide Status -->
       <div class="panel-meta">
-        <div class="time-indicator">
-          <svg class="icon" style="width:14px; height:14px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-          <span id="clockDisplay">Khởi hành: Bây giờ</span>
+        <div class="time-picker-wrapper">
+          <svg class="icon" style="width:14px; height:14px; color:#2563eb; flex-shrink:0;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <select id="timeSelect" class="time-select" onchange="onDepartureTimeChange(this.value)">
+            <option value="now" selected>Khởi hành: Bây giờ (17:30)</option>
+            <option value="08:00">08:00 (Sáng - Khô ráo)</option>
+            <option value="12:00">12:00 (Trưa - Khô ráo)</option>
+            <option value="17:30">17:30 (Chiều - Đỉnh triều)</option>
+            <option value="19:00">19:00 (Tối - Triều rút)</option>
+            <option value="21:30">21:30 (Đêm - Khô ráo)</option>
+            <option value="custom">Chọn giờ khác...</option>
+          </select>
+          <input type="time" id="customTimeInput" class="custom-time-input" value="17:30" style="display:none;" onchange="onCustomTimeChange(this.value)">
         </div>
-        <select id="scenarioSelect" class="scenario-select" onchange="executeRouting()">
-          <option value="flood" selected>Triều dâng Ung Văn Khiêm</option>
-          <option value="dry">Khô ráo (Không ngập)</option>
-        </select>
+
+        <div id="tideConditionBadge" class="tide-badge flood" title="Tình trạng triều cường tại khung giờ khởi hành">
+          <span class="tide-dot"></span>
+          <span id="tideBadgeText">Đang có triều dâng</span>
+        </div>
       </div>
 
       <!-- Action Button -->
@@ -661,6 +722,7 @@ html = """<!DOCTYPE html>
     let map, routeLayer, floodCircle, hazardMarker, startMarker, endMarker;
     let selectedVehicleIndex = 0;
     let activeVehicle = VEHICLE_CATALOG[0];
+    let currentScenario = "flood"; // 'flood' or 'dry'
 
     function initMap() {
       map = L.map('map', {
@@ -758,6 +820,61 @@ html = """<!DOCTYPE html>
       document.getElementById('currentVehSpec').innerText = `(Chịu ngập: ${hCm} cm)`;
     }
 
+    function onDepartureTimeChange(val) {
+      const customInp = document.getElementById('customTimeInput');
+      const timeSelect = document.getElementById('timeSelect');
+
+      let hour = 17, minute = 30;
+
+      if (val === 'custom') {
+        customInp.style.display = 'inline-block';
+        timeSelect.style.display = 'none';
+        customInp.focus();
+        const parts = customInp.value.split(':');
+        hour = parseInt(parts[0], 10);
+        minute = parseInt(parts[1], 10);
+      } else if (val === 'now') {
+        customInp.style.display = 'none';
+        timeSelect.style.display = 'block';
+        hour = 17; minute = 30;
+      } else {
+        customInp.style.display = 'none';
+        timeSelect.style.display = 'block';
+        const parts = val.split(':');
+        hour = parseInt(parts[0], 10);
+        minute = parseInt(parts[1], 10);
+      }
+
+      evaluateTideCondition(hour, minute);
+      executeRouting();
+    }
+
+    function onCustomTimeChange(val) {
+      if (!val) return;
+      const parts = val.split(':');
+      const hour = parseInt(parts[0], 10);
+      const minute = parseInt(parts[1], 10);
+      evaluateTideCondition(hour, minute);
+      executeRouting();
+    }
+
+    function evaluateTideCondition(hour, minute) {
+      // Tide peak in Saigon/Phu An typically peaks around 16:30 - 19:15
+      const isPeakTide = (hour >= 16 && (hour < 19 || (hour === 19 && minute <= 15)));
+      currentScenario = isPeakTide ? 'flood' : 'dry';
+
+      const badge = document.getElementById('tideConditionBadge');
+      const text = document.getElementById('tideBadgeText');
+
+      if (isPeakTide) {
+        badge.className = 'tide-badge flood';
+        text.innerText = 'Đang có triều dâng';
+      } else {
+        badge.className = 'tide-badge dry';
+        text.innerText = 'Đường khô ráo';
+      }
+    }
+
     function handleLogin(e) {
       e.preventDefault();
       const user = document.getElementById('usernameInput').value || 'hoanglong';
@@ -820,7 +937,7 @@ html = """<!DOCTYPE html>
     async function executeRouting() {
       const orig = document.getElementById('originSelect').value;
       const dest = document.getElementById('destSelect').value;
-      const scen = document.getElementById('scenarioSelect').value;
+      const scen = currentScenario;
       const vehTier = activeVehicle ? activeVehicle.tier : 'SCOOTER_AUTO';
       const hSafeM = activeVehicle ? activeVehicle.h_safe_m : 0.20;
       const hSafeCm = Math.round(hSafeM * 100);
@@ -945,13 +1062,14 @@ html = """<!DOCTYPE html>
           alertText.innerHTML = `<b>Lưu thông an toàn:</b> Phương tiện ${vehName} (chịu ngập ${hSafeCm} cm) đủ điều kiện di chuyển an toàn qua điểm ngập ${floodDepthCm} cm mà không lo chết máy.`;
         }
       } else {
-        alertText.innerHTML = `<b>Tuyến đường nhanh nhất:</b> Giao thông thông thoáng, không phát hiện sự cố hay điểm ngập nước trên toàn tuyến.`;
+        alertText.innerHTML = `<b>Tuyến đường nhanh nhất:</b> Giao thông thông thoáng, đường khô ráo không phát hiện điểm ngập nước trên toàn tuyến.`;
       }
     }
 
     window.onload = function() {
       initMap();
       initVehicleCatalog();
+      evaluateTideCondition(17, 30);
       executeRouting();
     };
   </script>

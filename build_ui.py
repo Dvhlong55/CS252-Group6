@@ -963,11 +963,24 @@ html = """<!DOCTYPE html>
           etaMinutes = Math.round(fallback.total_time_s / 60);
           distKm = (fallback.distance_m / 1000).toFixed(1);
         } else {
-          coords = [
-            [pA.lat, pA.lon],
-            [(pA.lat + pB.lat)/2 + 0.001, (pA.lon + pB.lon)/2 - 0.001],
-            [pB.lat, pB.lon]
-          ];
+          // Dynamic client-side real road routing fallback via OSRM
+          try {
+            const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${pA.lon},${pA.lat};${pB.lon},${pB.lat}?overview=full&geometries=geojson`;
+            const osrmResp = await fetch(osrmUrl);
+            if (osrmResp.ok) {
+              const osrmData = await osrmResp.json();
+              if (osrmData.routes && osrmData.routes[0]) {
+                coords = osrmData.routes[0].geometry.coordinates.map(pt => [pt[1], pt[0]]);
+                distKm = (osrmData.routes[0].distance / 1000).toFixed(1);
+                etaMinutes = Math.max(1, Math.round(osrmData.routes[0].duration / 60));
+              }
+            }
+          } catch (err) {
+            console.log('OSRM client routing:', err);
+          }
+          if (!coords || coords.length === 0) {
+            coords = [[pA.lat, pA.lon], [pB.lat, pB.lon]];
+          }
         }
       }
 

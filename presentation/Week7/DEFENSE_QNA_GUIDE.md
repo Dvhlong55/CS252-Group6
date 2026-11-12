@@ -3,13 +3,13 @@
 * **Học phần:** CS252 - Computational Thinking (Tuần 7)
 * **Đề tài:** SmartRoute - Dynamic Risk-Aware Navigation in Urban Flooding
 * **Nhóm thực hiện:** Group 06 (Lớp 25A01)
-* **Chủ đề tranh biện trọng tâm:** **Gom Thời Gian $T$ Làm Một (Unified $T$) Hay Bóc Tách Rời ($T_{transit} + d_{signal}$) & Cơ Chế Đánh Đổi $\alpha$**
+* **Chủ đề tranh biện trọng tâm:** **Gom Thời Gian $T$ Làm Một (Unified $T$) Hay Bóc Tách Rời ($T_{transit} + T_{signal}$) & 6 Pattern Nhận Diện Đô Thị Thực Tế**
 
 ---
 
 ## 🎯 1. BỐI CẢNH & CƠ CẤU CHIA NHÓM TRANH BIỆN (SUB-GROUPS)
 
-Để thỏa mãn tiêu chí chấm điểm khắt khe của môn **Computational Thinking** (đặc biệt là trụ cột **Decomposition - Phân rã bài toán** và **Critical Debate - Tranh biện giải pháp kỹ thuật**), Nhóm 6 được chia thành **3 Phân nhóm (Sub-groups) chuyên trách** đại diện cho các góc nhìn kỹ thuật đối lập:
+Để thỏa mãn tiêu chí chấm điểm khắt khe của môn **Computational Thinking** (đặc biệt là trụ cột **Decomposition - Phân rã bài toán**, **Pattern Recognition - Nhận diện quy luật**, và **Critical Debate - Tranh biện giải pháp kỹ thuật**), Nhóm 6 được chia thành **3 Phân nhóm (Sub-groups) chuyên trách** đại diện cho các góc nhìn kỹ thuật đối lập:
 
 ```text
                ┌────────────────────────────────────────────────────────┐
@@ -44,8 +44,6 @@
 
 ## 🔥 2. TRANH BIỆN TRỌNG TÂM: GOM THỜI GIAN $T$ LÀM MỘT HAY BÓC TÁCH RỜI?
 
-Đây là cuộc tranh luận căng thẳng và mang tính quyết định nhất trong toàn bộ kiến trúc hệ thống của đồ án.
-
 ### 2.1. Đặt vấn đề: Cách làm truyền thống của Google Maps / OSRM
 Trong hầu hết các ứng dụng bản đồ hiện nay (Google Maps, Here, OSRM), thời gian qua một cung đường $e$ thường được tính **GOM LÀM MỘT (Unified / Monolithic Approach)**:
 $$T_{\text{travel}}(e) = \frac{\text{Length}(e)}{V_{\text{avg}}(e)}$$
@@ -56,8 +54,6 @@ Trong đó $V_{\text{avg}}$ là vận tốc trung bình đã gộp sẵn cả th
 ### 2.2. Lập luận của Phe GOM $T$ LÀM MỘT (Sub-group 2 - Blue Team)
 * **Luận điểm 1 (Tối ưu hóa hiệu năng):** Nếu gộp toàn bộ thời gian thành một biến $T_{\text{travel}}$, mỗi cạnh trên đồ thị OSM chỉ cần lưu đúng **1 trọng số duy nhất**. Thuật toán $A^*$ duyệt qua hàng chục ngàn node chỉ mất $O(1)$ phép tính cho mỗi bước mở rộng (expand), giữ thời gian phản hồi cực nhanh dưới 40ms.
 * **Luận điểm 2 (Giảm độ phức tạp dữ liệu):** Dữ liệu OpenStreetMap tại Việt Nam có rất nhiều ngã tư chưa gắn tag chu kỳ đèn đỏ (`traffic_signals`). Việc gom lại theo vận tốc trung bình giúp hệ thống dễ nạp dữ liệu hơn, không tốn thêm bộ nhớ RAM để lưu trữ trạng thái chu kỳ đèn xanh/đèn đỏ tại từng giao lộ.
-* **Đề xuất của Blue Team:** Dùng chung một công thức:
-  $$\text{Cost} = \frac{\text{Length}}{V_{\text{avg}} \cdot C_{\text{traffic}}} \cdot \Phi_{\text{water}}$$
 
 ---
 
@@ -74,7 +70,7 @@ Sub-group 1 và 3 kịch liệt phản đối và chỉ ra rằng: **Gom $T$ là
 #### 📊 Số liệu kiểm chứng thực tế (Kịch bản đường 800m):
 Xét một đoạn đường nội đô dài $800\,\text{m}$, vận tốc cơ sở $30\,\text{km/h}$ ($8.33\,\text{m/s}$), có 1 nút giao đèn đỏ:
 * Thời gian xe thực lăn bánh trên đường: $T_{\text{transit}} = \frac{800}{8.33} \approx 96\,\text{giây}$.
-* Thời gian đứng chờ đèn đỏ ở ngã tư: $d_{\text{signal}} = 60\,\text{giây}$.
+* Thời gian đứng chờ đèn đỏ ở ngã tư: $T_{\text{signal}} = 60\,\text{giây}$ *(ký hiệu chuẩn Webster delay $d_{\text{signal}}$)*.
 * $\implies$ Tổng thời gian khi đường khô: $T_{\text{dry}} = 96\text{s} + 60\text{s} = 156\,\text{giây}$.
 
 Giả sử đoạn đường bị ngập $25\,\text{cm}$ đối với xe SUV, hệ số cản nước tính được là $\Phi_{\text{water}} = 2.11$ (làm giảm hơn một nửa tốc độ lăn bánh):
@@ -84,7 +80,7 @@ Giả sử đoạn đường bị ngập $25\,\text{cm}$ đối với xe SUV, h�
    *(Xe bị phạt thêm tới $173.2\,\text{giây}$, trong đó 60 giây đứng yên chờ đèn đỏ bị thổi phồng thành $60 \times 2.11 = 126.6\,\text{giây}$!)*
 
 2. **Nếu BÓC TÁCH RỜI MINH BẠCH (Cách làm của SmartRoute):**
-   $$T_{\text{decoupled}} = \Big( T_{\text{transit}} \times \Phi_{\text{water}} \Big) + d_{\text{signal}} = (96 \times 2.11) + 60 = 202.6 + 60 = \mathbf{262.6\,\text{giây}}$$
+   $$T_{\text{decoupled}} = \Big( T_{\text{transit}} \times \Phi_{\text{water}} \Big) + T_{\text{signal}} = (96 \times 2.11) + 60 = 202.6 + 60 = \mathbf{262.6\,\text{giây}}$$
 
 $$\textbf{Sai số méo mó do Gom T gây ra} = \frac{329.2 - 262.6}{262.6} \approx \mathbf{+25.4\%}$$
 
@@ -93,64 +89,61 @@ $$\textbf{Sai số méo mó do Gom T gây ra} = \frac{329.2 - 262.6}{262.6} \app
 ---
 
 ### 2.4. ĐỒNG THUẬN KỸ THUẬT (FINAL CONSENSUS)
-Sau quá trình tranh luận gay gắt, toàn bộ 3 Sub-groups đã thống nhất kiến trúc chuẩn:
-
-1. **Về mặt Toán học & Mô hình:** Bắt buộc **BÓC TÁCH HOÀN TOÀN** thành 2 thành phần độc lập:
-   $$T_{\text{travel}}(e, t) = T_{\text{transit}}(e, t) + d_{\text{signal}}(v, t)$$
+1. **Bắt buộc BÓC TÁCH HOÀN TOÀN:**
+   $$T_{\text{travel}}(e, t) = T_{\text{transit}}(e, t) + T_{\text{signal}}(v, t)$$
    * $T_{\text{transit}}(e, t) = \frac{\text{Length}(e)}{V_{\text{real}}(e, t)}$ với $V_{\text{real}} = \frac{V_{\text{base}} \cdot C_{\text{traffic}}}{\Phi_{\text{water}}}$ (chịu lực cản nước).
-   * $d_{\text{signal}}(v, t) = \frac{R_v^2}{2(R_v + G_v)} \cdot C_{\text{traffic}}(t)$ (mô hình Webster, đứng yên $V=0$).
-2. **Về mặt Kỹ thuật giải quyết nút thắt cho Blue Team (Hiệu năng):**
-   * Không tính toán lại chu kỳ đèn đỏ dynamically trong hot-loop của $A^*$.
-   * Thay vào đó, **tiền xử lý (Pre-process)** độ trễ $d_{\text{signal}}$ tại các nút giao có gắn đèn trên OpenStreetMap, lưu trữ vào cấu trúc **Bảng băm (Hash Table) trong RAM**.
-   * Khi $A^*$ duyệt qua đỉnh $v$, việc tra cứu $d_{\text{signal}}$ chỉ tốn thời gian **$O(1)$**, giữ trọn vẹn tốc độ duyệt đỉnh dưới 45ms.
+   * $T_{\text{signal}}(v, t) = \frac{R_v^2}{2(R_v + G_v)} \cdot C_{\text{traffic}}(t)$ (mô hình Webster delay, đứng yên $V=0$).
+2. **Giải pháp gỡ nút thắt hiệu năng cho Blue Team:**
+   * Tiền xử lý (Pre-process) $T_{\text{signal}}$ tại các nút giao có đèn trên OpenStreetMap, nạp sẵn vào **Bảng băm (Hash Table) trong RAM**.
+   * Khi $A^*$ duyệt qua đỉnh $v$, việc tra cứu $T_{\text{signal}}$ chỉ tốn thời gian **$O(1)$**, giữ trọn vẹn tốc độ duyệt đỉnh dưới 45ms.
 
 ---
 
-## ⚡ 3. HAI CUỘC TRANH BIỆN PHỤ TRỢ QUAN TRỌNG KHÁC
+## 🔍 3. HỆ THỐNG HÓA 6 PATTERN ĐÔ THỊ $\rightarrow$ BÀI TOÁN $\rightarrow$ GIẢI PHÁP THUẬT TOÁN (PILLAR 2)
 
-### 🥊 Debate 2: "Hard Safety Gate vô cực ($W = +\infty$)" VS "Soft Penalty (chỉ phạt $10.000\text{s}$)"
-* **Phe Blue (Thuật toán):** Đòi dùng Soft Penalty để đồ thị không bao giờ bị ngắt kết nối, tránh trường hợp app báo lỗi `No Route Found` khiến tài xế bực bội.
-* **Phe Red (Vật lý & An toàn):** Phản bác rằng nước ngập sâu quá gầm xe $H \ge H_{\text{safe}}$ (ví dụ 60cm) là khu vực tử thần gây thủy kích và có thể cuốn trôi xe. Nếu dùng Soft Penalty, khi không còn đường khô nào khác, app sẽ "xui" người dùng lao vào vùng nước sâu.
-* **🤝 Đồng thuận:** **Thiết kế 2 tầng (Two-Tier Architecture):**
-  * Tầng 1: Nếu $H \ge H_{\text{safe}} \implies W = +\infty$ (Cắt tỉa tuyệt đối, bảo vệ tính mạng người dùng).
-  * Tầng 2: Nếu $H < H_{\text{safe}} \implies$ Áp dụng Soft Penalty kết hợp hệ số $\alpha$.
+Dưới đây là 6 quy luật đô thị thực tế được nhận diện và chuyển hóa thành thuật toán xử lý:
 
----
-
-### 🥊 Debate 3: "Thời gian hiển thị trên App (ETA) có được cộng $\text{RiskPenalty}$ không?"
-* **Phe Red (An toàn):** Muốn cộng cả $\text{RiskPenalty}$ vào ETA hiển thị trên app để số phút nhảy lên thật to, dọa người dùng sợ mà tự giác né vũng nước.
-* **Phe Green (Kiểm định):** Phản bác rằng làm vậy là "nói dối người dùng". Nếu app báo đi 1km mất 45 phút trong khi thực tế chạy chỉ mất 10 phút, người dùng sẽ lập tức xóa app vì nghĩ app tính giờ sai.
-* **🤝 Đồng thuận:** Ra đời nguyên tắc **Phân rã thuộc tính tường minh (Explainable Attribution Matrix)**:
-  * Trong thuật toán tìm đường ($A^*$): Dùng hàm chi phí $\text{Cost} = \alpha\, T_{\text{travel}} + (1 - \alpha)\,\text{RiskPenalty}$.
-  * Trên màn hình hiển thị (User UI): **Chỉ hiển thị ETA vật lý thực** $\text{ETA} = T_{\text{transit}} + d_{\text{signal}}$. Rủi ro ngập nước sẽ được cảnh báo bằng Huy hiệu trực quan (Badge cảnh báo: *"Tiết kiệm 1.7 phút nhưng có rủi ro ngập 15cm"*).
+| # | Pattern (Quy luật thực tế) | Problem (Vấn đề phát sinh nếu bỏ qua) | Algorithmic Solution (Thuật toán giải quyết) | Minh chứng Định lượng |
+| :-: | :--- | :--- | :--- | :--- |
+| **P1** | **Phân cấp đèn đỏ theo quy mô giao lộ:** Đại lộ lớn chu kỳ đèn 90–120s; đường nhánh hẻm chỉ 20–30s hoặc không đèn. | Coi đèn đỏ mọi nơi như nhau sẽ khiến thuật toán ưu tiên đại lộ vì tưởng nhanh, nhưng thực tế kẹt ở chuỗi đèn đỏ. | **Mô hình Webster động:** $T_{\text{signal}}(v) = \frac{R_v^2}{2(R_v+G_v)} \cdot C_{\text{traffic}}$ trích xuất từ OSM tags `highway` và `traffic_signals`. | Đại lộ trễ 90s vs đường nhánh 30s. |
+| **P2** | **Mặt đường trơn trượt khi mưa (dù chưa ngập):** Hệ số ma sát lốp $\mu$ giảm từ $0.8 \to 0.4$, xe giảm tốc $15-20\%$ để phanh an toàn. | Nếu chỉ tính cản khi có vũng nước ngập, app sẽ dự báo ETA quá lạc quan khi vừa bắt đầu mưa to. | **Chiết giảm ma sát mặt đường:** Tách rời hệ số mưa khỏi vũng ngập, giảm $V_{\text{base}} \times 0.85$ ngay khi vũ lượng mưa $R > 10\text{mm/h}$ dù $H = 0$. | Giảm sai số MAPE chớm mưa từ $28\% \to 12\%$. |
+| **P3** | **Giờ cao điểm độc lập với đèn tín hiệu:** 7h30–8h30 và 17h00–18h30 lượng xe đổ ra đường tăng vọt gấp 3–4 lần. | Nếu gộp kẹt xe vào vận tốc trung bình, khi xe gặp ngập lụt, ta sẽ nhân sai lực cản nước vào thời gian kẹt xe tĩnh. | **Tách biến vĩ mô $C_{\text{traffic}}(t)$:** Phân bố Gauss 2 đỉnh $\exp\big(-\frac{(t-t_{\text{peak}})^2}{2\sigma^2}\big)$, nhân riêng vào $T_{\text{transit}}$, độc lập với $T_{\text{signal}}$. | Vận tốc giờ cao điểm rơi về $40-60\%$ định mức. |
+| **P4** | **Cấp bậc & độ rộng đường (Alley vs Primary):** Đường hẻm (2–4m) cua ngặt, mặt đường xấu; đại lộ (15–20m) thông thoáng. | Thuật toán chạy đường ngắn nhất sẽ đâm đầu vào hẻm ngoằn ngoèo tốc độ rùa bò. | **Phân cấp vận tốc nền theo OSM:** Primary ($45\text{km/h}$), Secondary ($35\text{km/h}$), Residential/Alley ($15-20\text{km/h}$). | Đồ thị G-B (có hẻm) mở ra lối thoát khi đại lộ tê liệt, tiết kiệm 16s ETA trung bình. |
+| **P5** | **Nghịch lý Crowdsourcing (Zero Reporting Friction):** Trời mưa to ngập lụt, người đi xe máy mặc áo mưa, giữ lái $\implies$ **không ai mở app bấm báo cáo!** | Dữ liệu crowdsource thủ công (như Waze) bị **"mù hoàn toàn" (Data Blackout)** đúng vào 30–60 phút nguy hiểm nhất của trận bão. | **Passive Automated Ingestion Pipeline:**<br>1. AI/LLM cào tin tự động từ MXH/cổng thông tin (M4).<br>2. Đo đạc thụ động qua cảm biến viễn thám / trạm đo mưa tự động.<br>3. Telemetry tốc độ xe tụt đột ngột để tự động suy luận vũng ngập. | Không phụ thuộc vào sự tự giác của người dùng giữa trời mưa bão. |
+| **P6** | **Chỗ trũng địa hình & Đỉnh triều kép (TP.HCM):** Nước chảy về chỗ trũng theo bản đồ cao độ DEM; triều cường bán nhật triều có 2 đỉnh/ngày trùng giờ tan tầm. | Nếu không có cảm biến tại chỗ thì không biết chỗ nào ngập để cảnh báo. | **Mô hình Thủy lực Địa hình (DEM + Tide Transfer):** Giao thoa bản đồ số FABDEM với chu kỳ triều trạm Phú An để dự báo $H(e, t)$ trước 3 giờ. | Dự báo ngập trước 3h đạt độ chính xác phát hiện vùng ngập $>85\%$ mà không cần lắp cảm biến mọi ngõ ngách. |
 
 ---
 
-## 📋 4. KỊCH BẢN THỬ NGHIỆM ĐA TÌNH HUỐNG (3 SCENARIOS $\times$ 3 PRESETS)
+## 📈 4. DỮ LIỆU ĐỊNH LƯỢNG SO SÁNH GIỮA CÁC VERSION (V1 vs V2 vs V3 & I1 vs I4)
 
-Để chứng minh tính đúng đắn của việc bóc tách $T$ và cơ chế $\alpha$, nhóm đã đưa 3 cấu hình người dùng vào 3 kịch bản ngập đô thị:
+### 4.1. So sánh mô hình định tuyến trong bão ngập (Scenario S2 từ `BENCHMARKS.md`):
 
-| Kịch bản kiểm thử | Hành vi Xe máy ($H_{\text{safe}} = 20\text{cm}$) | Hành vi Xe SUV ($H_{\text{safe}} = 50\text{cm}$) | Giá trị kiểm chứng đồ án |
-| :--- | :--- | :--- | :--- |
-| **Case 1: Ngập sâu vượt ngưỡng**<br>($H = 30\text{cm} - 60\text{cm}$) | **Cả 3 chế độ đều đi vòng.**<br>(Hard Gate $W = +\infty$) | **Cả 3 chế độ đều đi vòng.**<br>(Hard Gate $W = +\infty$) | **An toàn tuyệt đối (0% thủy kích):** Kể cả người dùng chọn *Time-First* ($\alpha = 0.85$), Hard Gate vẫn phủ quyết, không cho phép liều mạng. |
-| **Case 2: Ngập nông trong giới hạn**<br>($H = 15\text{cm}$, đường vòng xa hơn 1.6km) | **Cả 3 chế độ đều đi vòng.**<br>(15cm đã chiếm 75% gầm xe máy $\implies$ rủi ro chết máy cực lớn). | **Phân hóa rõ rệt:**<br>• $\alpha = 0.1$: Đi vòng bảo vệ xe.<br>• $\alpha = 0.85$: Lội qua, tiết kiệm 1.7 phút.<br>• $\alpha = 0.5$: Cân nhắc chi phí. | **Cá nhân hóa thông minh:** Chứng minh việc bóc tách $T$ giúp tính chính xác 104 giây tiết kiệm được, phục vụ đúng tâm lý người lái. |
-| **Case 3: Đường vòng kẹt xe nặng**<br>($H = 12\text{cm}$, đường vòng kẹt +15 phút) | **Vẫn kiên quyết đi vòng.**<br>(An toàn xe máy > thời gian). | **Cả Balanced và Time-First chọn lội nước.**<br>Chỉ Vehicle-First cực đoan mới chịu kẹt xe 15 phút. | **Tính thích ứng linh hoạt:** Thuật toán tự lật trạng thái khi chi phí chờ đợi ở đường khô vượt quá chi phí rủi ro lội nước. |
+| Chỉ số định lượng (KPI) | **Version 1 (V1 Baseline)**<br>*Đường ngắn nhất tĩnh* | **Version 2 (V2)**<br>*Có kẹt xe (Heuristic)* | **Version 3 (SmartRoute)**<br>*Bóc tách + Ngập lụt động* | Nhận xét cải tiến |
+| :--- | :---: | :---: | :---: | :--- |
+| **Tỷ lệ chuyến đi an toàn (Safe Rate)** | **33.0%** | **44.0%** | **91.0%** | **Tăng gấp gần 3 lần!** V3 né được hầu như toàn bộ điểm chết. |
+| **Số chuyến dính bão/thủy kích (Critical)** | **67 / 100 chuyến** | **56 / 100 chuyến** | **0 chuyến (0%)** | **Xóa bỏ 100% rủi ro thủy kích** nhờ cơ chế Hard Safety Gate. |
+| **Sai số dự báo thời gian (MAPE %)** | **52.88%** | **46.02%** | **11.59%** | **Độ chính xác ETA tăng 4.5 lần** nhờ bóc tách $T_{\text{transit}}$ và $T_{\text{signal}}$. |
+| **Cơ chế xử lý tắc nghẽn & ngập** | Bỏ qua hoàn toàn | Gộp chung vận tốc trung bình | Bóc tách độc lập $T_{\text{transit}}, T_{\text{signal}}, \Phi, C(t)$ | Phù hợp định luật vật lý thủy động học. |
+
+### 4.2. So sánh hiệu năng thuật toán (Từ I1 đến I4):
+* **I1 (Static NetworkX):** 3.0ms (Chỉ chạy tĩnh, không hỗ trợ biến thiên thời gian).
+* **I2 (Dynamic Dijkstra):** 19.7ms (Duyệt mở rộng tới 5.011 nodes - Quá nặng cho thiết bị di động).
+* **I3 (Time-Dependent $A^*$):** 16.0ms (Mở rộng 3.760 nodes $\implies$ **Giảm 25% số node mở rộng** nhờ hàm Heuristic khoảng cách Admissible).
+* **I4 (Compiled $A^*$ Engine với Bảng băm $O(1)$):** **12.8ms p50** (p95 = 28.5ms, vượt xa yêu cầu thời gian thực < 50ms).
 
 ---
 
 ## 🎤 5. KỊCH BẢN DIỄN TẬP BẢO VỆ TRƯỚC GIẢNG VIÊN (MOCK DEFENSE DIALOGUE)
 
-Khi thầy cô đặt câu hỏi về kiến trúc và cách làm việc nhóm, các thành viên sẽ phối hợp trả lời theo đúng phân vai:
+> **Giảng viên hỏi:** *"Tại sao các em không dùng luôn công thức tính thời gian trung bình của Google Maps cho đơn giản mà lại phải bóc tách $T_{\text{transit}}$ và $T_{\text{signal}}$ ra làm gì cho phức tạp đồ thị?"*
 
-> **Giảng viên hỏi:** *"Tại sao các em không dùng luôn công thức tính thời gian trung bình của Google Maps cho đơn giản mà lại phải bóc tách $T_{\text{transit}}$ và $d_{\text{signal}}$ ra làm gì cho phức tạp đồ thị?"*
-
-* **Đặng Thanh Toàn (Sub-group 1 - Đại diện góc nhìn Vật lý) đứng dậy trả lời:**
-  > *"Thưa thầy cô, ban đầu nhóm em cũng dự định làm giống Google Maps để thuật toán chạy nhẹ nhất. Nhưng qua quá trình tranh biện nội bộ, nhóm nhận ra nếu gộp chung, chúng em sẽ mắc **sai số vật lý nghiêm trọng lên tới hơn 25%**.*
+* **Đặng Thanh Toàn (Sub-group 1 - Đại diện góc nhìn Vật lý) trả lời:**
+  > *"Thưa thầy cô, ban đầu nhóm em cũng định làm như Google Maps để hệ thống nhẹ nhất. Nhưng qua tranh biện nội bộ, nhóm nhận ra nếu gộp chung, chúng em sẽ mắc **sai số vật lý nghiêm trọng lên tới hơn 25%**.*
   > *Lực cản thủy lực của nước $\Phi_{water}$ chỉ tác dụng khi xe đang thực sự lăn bánh rẽ nước ($V > 0$). Khi xe dừng đèn đỏ ($V = 0$), xe đứng yên hoàn toàn nên lực cản nước bằng 0.*
   > *Nếu gom chung lại, chúng em vô tình bắt thời gian xe đứng chờ đèn đỏ cũng phải chịu lực cản của nước, làm thời gian lội nước bị tính đội lên sai lệch hoàn toàn."*
 
 * **Đỗ Viết Hoàng Long (Sub-group 2 - Đại diện góc nhìn Thuật toán) bổ sung:**
-  > *"Và để giải quyết bài toán hiệu năng mà không làm chậm thuật toán $A^*$, nhóm em đã áp dụng giải pháp tiền xử lý (pre-process) thời gian đèn tín hiệu theo mô hình Webster và lưu vào bảng băm (hash table) trong RAM. Nhờ đó, $A^*$ tra cứu độ trễ đèn đỏ chỉ mất độ phức tạp $O(1)$, vừa bảo đảm tính đúng đắn vật lý, vừa giữ thời gian tìm đường dưới 45ms."*
+  > *"Và để giải quyết bài toán hiệu năng mà không làm chậm thuật toán $A^*$, nhóm em đã áp dụng giải pháp tiền xử lý (pre-process) thời gian đèn tín hiệu theo mô hình Webster và lưu vào bảng băm (hash table) trong RAM. Nhờ đó, $A^*$ tra cứu độ trễ đèn đỏ chỉ mất độ phức tạp $O(1)$, vừa bảo đảm tính đúng đắn vật lý, vừa giữ thời gian tìm đường dưới 13ms (Iteration I4)."*
 
 * **Phạm Trung Duy (Sub-group 3 - Đại diện góc nhìn Đo đạc) chốt hạ:**
-  > *"Chính nhờ việc bóc tách tường minh này, hệ thống mới xây dựng được **Explainable Attribution Matrix (Slide 5)**, giúp phân định rành mạch giữa thời gian vật lý thực tế hiển thị trên app và chi phí ảo nắn đường đi, đạt sai số MAPE dưới 8% trên toàn mạng lưới."*
+  > *"Chính nhờ việc bóc tách tường minh này, hệ thống mới xây dựng được bảng **Attribution Matrix (Slide 5)**, giúp giảm sai số ETA MAPE từ 52.88% (V1) xuống còn 11.59% (V3), đồng thời đảm bảo 0% chuyến đi dính rủi ro thủy kích."*

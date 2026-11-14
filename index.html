@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SmartRoute - Bản Đồ Điều Hướng & Cảnh Báo Ngập Đô Thị</title>
+  <title>SmartRoute - Điều Hướng & Cảnh Báo Ngập Đô Thị</title>
   <!-- Leaflet CSS & JS -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -456,61 +456,39 @@
       color: #334155;
     }
 
-    /* Navigation Actions Bar (Simulate & Vibration Mode) */
+    /* Single Clean Start Button (Google Maps Style) */
     .nav-actions-bar {
-      display: flex;
-      gap: 8px;
-      margin-top: 10px;
+      margin-top: 12px;
     }
-    .btn-simulate-drive {
-      flex: 1.4;
+    .btn-start-navigation {
+      width: 100%;
       background: #059669;
       color: #ffffff;
       border: none;
-      border-radius: 9px;
-      padding: 10px 12px;
-      font-size: 0.84rem;
-      font-weight: 600;
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-size: 0.95rem;
+      font-weight: 700;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
-      transition: all 0.2s;
-      box-shadow: 0 3px 10px rgba(5, 150, 105, 0.25);
+      gap: 8px;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      box-shadow: 0 4px 12px rgba(5, 150, 105, 0.28);
     }
-    .btn-simulate-drive:hover {
+    .btn-start-navigation:hover {
       background: #047857;
+      box-shadow: 0 6px 16px rgba(5, 150, 105, 0.38);
     }
-    .btn-simulate-drive.running {
+    .btn-start-navigation.running {
       background: #dc2626;
-      box-shadow: 0 3px 12px rgba(220, 38, 38, 0.35);
+      box-shadow: 0 4px 14px rgba(220, 38, 38, 0.35);
       animation: pulseBtn 1s infinite alternate;
     }
     @keyframes pulseBtn {
       from { transform: scale(1); }
       to { transform: scale(1.02); }
-    }
-    .btn-open-report {
-      flex: 1;
-      background: #f8fafc;
-      color: #1e293b;
-      border: 1.5px solid #cbd5e1;
-      border-radius: 9px;
-      padding: 10px 8px;
-      font-size: 0.82rem;
-      font-weight: 600;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 5px;
-      transition: all 0.2s;
-    }
-    .btn-open-report:hover {
-      background: #eff6ff;
-      border-color: #2563eb;
-      color: #2563eb;
     }
 
     /* Floating Action Button (FAB) for Instant Hazard Report */
@@ -599,7 +577,7 @@
       justify-content: center;
     }
 
-    /* Modal Styling */
+    /* Modal Backdrop */
     .modal-backdrop {
       position: fixed;
       top: 0;
@@ -640,30 +618,29 @@
       justify-content: center;
     }
 
-    /* Mic Section (Big Red Round Mic Button) */
+    /* Minimalist Mic Section */
     .mic-section {
-      text-align: center;
-      padding: 12px 0 8px 0;
+      display: flex;
+      justify-content: center;
+      padding: 10px 0 16px 0;
     }
     .btn-big-red-mic {
-      width: 72px;
-      height: 72px;
+      width: 68px;
+      height: 68px;
       border-radius: 50%;
       background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
-      border: 4px solid #fee2e2;
+      border: 3px solid #fee2e2;
       color: #ffffff;
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      margin: 0 auto;
-      box-shadow: 0 8px 24px rgba(239, 68, 68, 0.35);
+      box-shadow: 0 6px 20px rgba(239, 68, 68, 0.35);
       transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-      position: relative;
     }
     .btn-big-red-mic:hover {
       transform: scale(1.06);
-      box-shadow: 0 12px 28px rgba(239, 68, 68, 0.45);
+      box-shadow: 0 10px 24px rgba(239, 68, 68, 0.45);
     }
     .btn-big-red-mic.listening {
       background: linear-gradient(135deg, #dc2626 0%, #991b1b 100%);
@@ -672,67 +649,19 @@
     }
     @keyframes micRipplePulse {
       0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.6); }
-      70% { box-shadow: 0 0 0 20px rgba(239, 68, 68, 0); }
+      70% { box-shadow: 0 0 0 18px rgba(239, 68, 68, 0); }
       100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
     }
-    .mic-status {
-      font-size: 0.8rem;
-      font-weight: 600;
-      color: #475569;
-      margin-top: 8px;
-    }
 
-    /* GPS Status Box */
-    .gps-status-card {
-      background: #f8fafc;
-      border: 1px solid #e2e8f0;
-      border-radius: 10px;
-      padding: 9px 12px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin: 8px 0 12px 0;
-    }
-    .gps-left {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .gps-icon {
-      font-size: 1.15rem;
-    }
-    .gps-title {
-      font-size: 0.74rem;
-      color: #64748b;
-      font-weight: 600;
-    }
-    .gps-coords {
-      font-size: 0.82rem;
-      font-weight: 700;
-      color: #1e293b;
-    }
-    .btn-refresh-gps {
-      background: #eff6ff;
-      border: 1px solid #bfdbfe;
-      border-radius: 6px;
-      color: #2563eb;
-      font-size: 0.74rem;
-      font-weight: 600;
-      padding: 4px 8px;
-      cursor: pointer;
-    }
-
-    /* Quick Selection Chips */
+    /* Clean Quick Selection Chips */
     .chip-section {
-      margin-bottom: 10px;
+      margin-bottom: 12px;
     }
     .chip-label {
-      font-size: 0.76rem;
-      font-weight: 700;
-      color: #475569;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: #64748b;
       margin-bottom: 6px;
-      text-transform: uppercase;
-      letter-spacing: 0.3px;
     }
     .chip-row {
       display: flex;
@@ -759,17 +688,6 @@
       border-color: #2563eb;
       color: #2563eb;
       box-shadow: 0 2px 6px rgba(37, 99, 235, 0.15);
-    }
-
-    /* Badges */
-    .badge-ai {
-      background: #eff6ff;
-      color: #2563eb;
-      border: 1px solid #bfdbfe;
-      font-size: 0.7rem;
-      font-weight: 700;
-      padding: 2px 7px;
-      border-radius: 10px;
     }
 
     /* Modal Vehicle Picker List */
@@ -864,7 +782,7 @@
       </div>
       <div class="collapsed-summary" id="collapsedSummary">Hàng Xanh ➔ ĐH Ngoại Thương</div>
       <div class="header-actions">
-        <button class="user-avatar-btn" onclick="openLogin()" id="avatarBtn" title="Cài đặt phương tiện & tài khoản">
+        <button class="user-avatar-btn" onclick="openLogin()" id="avatarBtn" title="Cài đặt phương tiện">
           <svg class="icon" style="width:16px; height:16px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
         </button>
         <button class="btn-toggle-panel" onclick="toggleTopPanel()" id="topToggleBtn" title="Thu gọn / Mở rộng">
@@ -954,21 +872,18 @@
         </div>
       </div>
 
-      <!-- Navigation & Haptic Warning Simulation Actions -->
+      <!-- Streamlined Single Primary Start Button -->
       <div class="nav-actions-bar">
-        <button type="button" class="btn-simulate-drive" id="btnSimulateDrive" onclick="toggleDriveSimulation()">
-          <span id="simIcon">🚗</span>
-          <span id="simLabel">Lái xe (Mô phỏng & Rung)</span>
-        </button>
-        <button type="button" class="btn-open-report" onclick="openHazardModal()" title="Báo sự cố điểm ngập tức thì">
-          <span>🎙️ Báo sự cố</span>
+        <button type="button" class="btn-start-navigation" id="btnSimulateDrive" onclick="toggleDriveSimulation()">
+          <svg style="width:18px; height:18px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          <span id="simLabel">Bắt đầu</span>
         </button>
       </div>
     </div>
   </div>
 
   <!-- Floating Action Button for Hazard Reporting -->
-  <button class="fab-report-hazard" onclick="openHazardModal()" title="Báo sự cố bằng giọng nói hoặc thẻ chọn">
+  <button class="fab-report-hazard" onclick="openHazardModal()" title="Báo sự cố">
     <span style="font-size:1.15rem;">🎙️</span>
     <span>Báo sự cố</span>
   </button>
@@ -1015,90 +930,60 @@
     </div>
   </div>
 
-  <!-- Hazard Reporting Modal (Voice Speech + Quick Chips + Auto GPS) -->
+  <!-- Streamlined Hazard Reporting Modal -->
   <div id="hazardModal" class="modal-backdrop">
-    <div class="modal-card" style="max-width: 460px; max-height: 92vh; display: flex; flex-direction: column; overflow: hidden;">
-      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
-        <div>
-          <div class="modal-title" style="display:flex; align-items:center; gap:8px;">
-            <span>🎙️ Báo Cáo Sự Cố Giao Thông</span>
-            <span class="badge-ai">AI Parser + P7</span>
-          </div>
-          <div style="font-size:0.78rem; color:#64748b; margin-top:2px;">Ghi âm giọng nói tiếng Việt hoặc chọn thẻ nhanh</div>
-        </div>
+    <div class="modal-card" style="max-width: 440px; max-height: 90vh; display: flex; flex-direction: column; overflow: hidden;">
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:12px;">
+        <div class="modal-title">Báo sự cố</div>
         <button type="button" class="btn-close-modal" onclick="closeHazardModal()">✕</button>
       </div>
 
       <div style="overflow-y:auto; flex:1; padding-right:4px;">
-        <!-- Big Red Mic Button -->
+        <!-- Clean Big Red Mic Button -->
         <div class="mic-section">
           <button type="button" class="btn-big-red-mic" id="btnBigRedMic" onclick="toggleVoiceSpeech()" title="Bấm để nói">
-            <svg style="width:30px; height:30px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+            <svg style="width:32px; height:32px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
           </button>
-          <div class="mic-status" id="micStatusText">Nhấn nút đỏ để nói (ví dụ: "Đoạn D2 trước cổng HUTECH ngập nửa bánh xe")</div>
         </div>
 
-        <!-- GPS Auto Detection Card -->
-        <div class="gps-status-card">
-          <div class="gps-left">
-            <span class="gps-icon">📍</span>
-            <div>
-              <div class="gps-title">Tọa độ GPS thiết bị (Tự động):</div>
-              <div class="gps-coords" id="gpsDisplay">Đang định vị vệ tinh...</div>
-            </div>
-          </div>
-          <button type="button" class="btn-refresh-gps" onclick="refreshGPS()">Cập nhật</button>
-        </div>
-
-        <!-- Quick Selection Chips: Hazard Category -->
+        <!-- Clean Chips: Hazard Category -->
         <div class="chip-section">
-          <div class="chip-label">1. Loại sự cố (Bấm chọn nhanh):</div>
+          <div class="chip-label">Loại sự cố:</div>
           <div class="chip-row" id="hazardTypeChips">
-            <button type="button" class="chip active" onclick="selectHazardTypeChip('FLOOD', this, 'Ngập nước')">🌊 Ngập nước</button>
-            <button type="button" class="chip" onclick="selectHazardTypeChip('POTHOLE', this, 'Ổ gà nguy hiểm')">🕳️ Ổ gà</button>
-            <button type="button" class="chip" onclick="selectHazardTypeChip('ROADBLOCK', this, 'Lô cốt chắn đường')">🚧 Lô cốt</button>
-            <button type="button" class="chip" onclick="selectHazardTypeChip('ACCIDENT', this, 'Va chạm kẹt xe')">⚠️ Kẹt xe</button>
+            <button type="button" class="chip active" onclick="selectHazardTypeChip('FLOOD', this)">🌊 Ngập nước</button>
+            <button type="button" class="chip" onclick="selectHazardTypeChip('POTHOLE', this)">🕳️ Ổ gà</button>
+            <button type="button" class="chip" onclick="selectHazardTypeChip('ROADBLOCK', this)">🚧 Lô cốt</button>
+            <button type="button" class="chip" onclick="selectHazardTypeChip('ACCIDENT', this)">⚠️ Kẹt xe</button>
           </div>
         </div>
 
-        <!-- Quick Selection Chips: Depth Tag -->
+        <!-- Clean Chips: Depth Tag -->
         <div class="chip-section" id="depthChipSection">
-          <div class="chip-label">2. Ước lượng mức nước:</div>
+          <div class="chip-label">Mức nước:</div>
           <div class="chip-row" id="depthChips">
-            <button type="button" class="chip" onclick="selectDepthChip(10, this, 'mắt cá chân ~10cm')">🦶 Mắt cá ~10cm</button>
-            <button type="button" class="chip active" onclick="selectDepthChip(30, this, 'nửa bánh xe ~30cm')">🛵 Nửa bánh ~30cm</button>
-            <button type="button" class="chip" onclick="selectDepthChip(35, this, 'lút bô xe ~35cm')">💨 Lút bô ~35cm</button>
-            <button type="button" class="chip" onclick="selectDepthChip(50, this, 'lút yên xe ~50cm')">🌊 Lút yên ~50cm</button>
+            <button type="button" class="chip" onclick="selectDepthChip(10, this)">Mắt cá ~10cm</button>
+            <button type="button" class="chip active" onclick="selectDepthChip(30, this)">Nửa bánh ~30cm</button>
+            <button type="button" class="chip" onclick="selectDepthChip(35, this)">Lút bô ~35cm</button>
+            <button type="button" class="chip" onclick="selectDepthChip(50, this)">Lút yên ~50cm</button>
           </div>
         </div>
 
         <!-- Text Input & Voice Transcript Area -->
         <div style="margin-top:10px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
-            <label style="font-size:0.78rem; font-weight:600; color:#475569;">Nội dung tin báo (AI sẽ phân tích tự động):</label>
-          </div>
-          <textarea id="hazardReportInput" class="input-box" rows="2" style="resize:none; font-size:0.86rem;" placeholder="Đoạn D2 trước cổng HUTECH ngập nửa bánh xe, xe chết máy liên tục..."></textarea>
+          <textarea id="hazardReportInput" class="input-box" rows="2" style="resize:none; font-size:0.86rem;" placeholder="Nhập hoặc nói chi tiết sự cố..."></textarea>
         </div>
 
-        <!-- AI Parsing & P7 Consensus Result Card -->
-        <div id="aiConsensusResult" style="display:none; margin-top:10px; padding:12px; border-radius:10px; background:#f0fdf4; border:1.5px solid #86efac;">
-          <div style="font-size:0.82rem; font-weight:700; color:#166534; display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
-            <span>🤖 Bóc tách LLM (Nguyên Phúc):</span>
-            <span class="badge-ai" id="aiConfidenceBadge">Độ tin cậy: 92%</span>
-          </div>
-          <div style="font-size:0.78rem; color:#15803d; line-height:1.5;" id="aiParsedSummary"></div>
-          
-          <div style="margin-top:8px; padding-top:8px; border-top:1px dashed #86efac; font-size:0.78rem;" id="p7ConsensusSummary">
-            <span style="font-weight:700; color:#1e40af;">⚖️ Lọc xác suất đồng thuận P7 (Trung Duy):</span>
-            <div id="p7DetailText" style="color:#1d4ed8; margin-top:2px;"></div>
-          </div>
+        <!-- Concise Feedback Card (Appears after report) -->
+        <div id="aiConsensusResult" style="display:none; margin-top:10px; padding:10px 12px; border-radius:10px; background:#f0fdf4; border:1px solid #86efac; font-size:0.8rem; color:#15803d; line-height:1.45;">
+          <div id="aiParsedSummary"></div>
+          <div id="p7DetailText" style="margin-top:4px; font-weight:600;"></div>
         </div>
       </div>
 
-      <div style="display:flex; gap:10px; margin-top:10px; padding-top:10px; border-top:1px solid #f1f5f9;">
-        <button type="button" onclick="closeHazardModal()" style="flex:1; background:#f1f5f9; border:none; border-radius:8px; padding:11px; font-size:0.88rem; font-weight:600; color:#475569; cursor:pointer;">Đóng</button>
-        <button type="button" id="btnSubmitReport" onclick="submitHazardReport()" style="flex:2; background:#2563eb; border:none; border-radius:8px; padding:11px; font-size:0.88rem; font-weight:600; color:#fff; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px;">
-          <span>Gửi Báo Cáo & Ghim Bản Đồ</span>
+      <div style="display:flex; gap:10px; margin-top:12px; padding-top:10px; border-top:1px solid #f1f5f9;">
+        <button type="button" onclick="closeHazardModal()" style="flex:1; background:#f1f5f9; border:none; border-radius:10px; padding:11px; font-size:0.88rem; font-weight:600; color:#64748b; cursor:pointer;">Hủy</button>
+        <button type="button" id="btnSubmitReport" onclick="submitHazardReport()" style="flex:1.8; background:#2563eb; border:none; border-radius:10px; padding:11px; font-size:0.88rem; font-weight:700; color:#fff; cursor:pointer;">
+          <span>Gửi báo cáo</span>
         </button>
       </div>
     </div>
@@ -82855,7 +82740,7 @@
       const banner = document.getElementById('hapticAlertBanner');
       const sub = document.getElementById('hapticAlertSub');
       if (banner && sub) {
-        sub.innerHTML = `Phía trước <b>${Math.round(distM)} mét</b> có điểm <b>${hazardName} (${depthCm} cm)</b>! Thiết bị đang rung haptic & phát giọng nói cảnh báo.`;
+        sub.innerHTML = `Phía trước <b>${Math.round(distM)} mét</b> có điểm <b>${hazardName} (${depthCm} cm)</b>! Thiết bị đang rung & phát giọng nói cảnh báo.`;
         banner.style.display = 'flex';
       }
     }
@@ -82885,10 +82770,8 @@
 
       const btn = document.getElementById('btnSimulateDrive');
       const lbl = document.getElementById('simLabel');
-      const ico = document.getElementById('simIcon');
-      btn.classList.add('running');
-      lbl.innerText = 'Dừng mô phỏng';
-      ico.innerText = '⏹️';
+      if (btn) btn.classList.add('running');
+      if (lbl) lbl.innerText = 'Dừng';
 
       const vehIconStr = (activeVehicle && activeVehicle.tier.includes('CAR') || activeVehicle.tier.includes('SUV') || activeVehicle.tier.includes('SEDAN')) ? '🚗' : '🛵';
       const carIcon = L.divIcon({
@@ -82902,12 +82785,10 @@
       const startCoord = activeR.coords[0];
       simCarMarker = L.marker(startCoord, { icon: carIcon }).addTo(map);
 
-      // Known hazard list to monitor: Ung Van Khiem (32cm) + dynamic reports
       const hazardsToMonitor = [
         { id: 'ung_van_khiem_flood', lat: 10.8059, lon: 106.7160, depthCm: 32, name: 'ngập nước' }
       ];
 
-      // Add dynamically reported hazards
       reportedHazardLayers.forEach((h, idx) => {
         hazardsToMonitor.push({
           id: `dyn_${idx}`,
@@ -82928,11 +82809,9 @@
         const curr = activeR.coords[simCurrentStep];
         simCarMarker.setLatLng(curr);
 
-        // Check proximity to hazards
         hazardsToMonitor.forEach(h => {
           if (!alertedHazards.has(h.id)) {
             const dist = calculateDistanceM(curr[0], curr[1], h.lat, h.lon);
-            // Trigger threshold <= 60 meters
             if (dist <= 60) {
               alertedHazards.add(h.id);
               triggerHapticAndVoiceAlert(dist, h.depthCm, h.name);
@@ -82956,16 +82835,12 @@
       }
       const btn = document.getElementById('btnSimulateDrive');
       const lbl = document.getElementById('simLabel');
-      const ico = document.getElementById('simIcon');
-      if (btn) {
-        btn.classList.remove('running');
-        lbl.innerText = 'Lái xe (Mô phỏng & Rung)';
-        ico.innerText = '🚗';
-      }
+      if (btn) btn.classList.remove('running');
+      if (lbl) lbl.innerText = 'Bắt đầu';
     }
 
     // ==========================================
-    // MODULE: HAZARD REPORTING (VOICE + CHIPS + GPS)
+    // MODULE: HAZARD REPORTING (VOICE + CHIPS + SILENT GPS)
     // ==========================================
     function initSpeech() {
       const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -82991,20 +82866,17 @@
         speechRecognition.onerror = function(event) {
           isRecordingVoice = false;
           updateMicUI(false);
-          document.getElementById('micStatusText').innerText = 'Không nhận diện được giọng nói. Bạn có thể chọn thẻ nhanh hoặc gõ trực tiếp!';
         };
 
         speechRecognition.onend = function() {
           isRecordingVoice = false;
           updateMicUI(false);
-          document.getElementById('micStatusText').innerText = 'Đã nhận diện giọng nói! Bạn có thể chỉnh sửa thêm trước khi gửi.';
         };
       }
     }
 
     function toggleVoiceSpeech() {
       if (!speechRecognition) {
-        alert('Trình duyệt của bạn không hỗ trợ Web Speech API trực tiếp. Bạn vẫn có thể bấm các Thẻ Chọn Nhanh bên dưới để tạo tin báo tức thì!');
         return;
       }
 
@@ -83022,48 +82894,33 @@
 
     function updateMicUI(listening) {
       const btn = document.getElementById('btnBigRedMic');
-      const statusText = document.getElementById('micStatusText');
-      if (listening) {
-        btn.classList.add('listening');
-        statusText.innerHTML = '<span style="color:#dc2626; font-weight:700;">Đang lắng nghe tiếng Việt... Hãy nói: "Đoạn D2 ngập nửa bánh xe"</span>';
-      } else {
-        btn.classList.remove('listening');
+      if (btn) {
+        if (listening) {
+          btn.classList.add('listening');
+        } else {
+          btn.classList.remove('listening');
+        }
       }
     }
 
     function refreshGPS() {
-      const gpsDisplay = document.getElementById('gpsDisplay');
-      if (gpsDisplay) gpsDisplay.innerText = 'Đang dò vị trí vệ tinh GPS...';
-
       if (navigator.geolocation) {
         navigator.geolocation.getCurrentPosition(
           (pos) => {
             userGPS.lat = pos.coords.latitude;
             userGPS.lon = pos.coords.longitude;
             userGPS.accuracy = Math.round(pos.coords.accuracy);
-            if (gpsDisplay) {
-              gpsDisplay.innerHTML = `<b>${userGPS.lat.toFixed(4)}, ${userGPS.lon.toFixed(4)}</b> (Độ chuẩn xác: ~${userGPS.accuracy}m)`;
-            }
           },
           (err) => {
             userGPS.lat = 10.8035;
             userGPS.lon = 106.7152;
-            if (gpsDisplay) {
-              gpsDisplay.innerHTML = `<b>10.8035, 106.7152</b> (Khu vực ĐH HUTECH / D2, Q. Bình Thạnh)`;
-            }
           },
           { timeout: 7000, enableHighAccuracy: true }
         );
-      } else {
-        userGPS.lat = 10.8035;
-        userGPS.lon = 106.7152;
-        if (gpsDisplay) {
-          gpsDisplay.innerHTML = `<b>10.8035, 106.7152</b> (Q. Bình Thạnh)`;
-        }
       }
     }
 
-    function selectHazardTypeChip(type, el, label) {
+    function selectHazardTypeChip(type, el) {
       selectedHazardType = type;
       document.querySelectorAll('#hazardTypeChips .chip').forEach(c => c.classList.remove('active'));
       el.classList.add('active');
@@ -83078,7 +82935,7 @@
       updateReportInputFromChips();
     }
 
-    function selectDepthChip(depthCm, el, label) {
+    function selectDepthChip(depthCm, el) {
       selectedDepthCm = depthCm;
       document.querySelectorAll('#depthChips .chip').forEach(c => c.classList.remove('active'));
       el.classList.add('active');
@@ -83088,17 +82945,15 @@
 
     function updateReportInputFromChips() {
       const inp = document.getElementById('hazardReportInput');
-      if (!inp.value || inp.value.includes('ngập') || inp.value.includes('ổ gà') || inp.value.includes('lô cốt')) {
-        let depthStr = selectedDepthCm === 10 ? 'mắt cá chân ~10cm' : selectedDepthCm === 30 ? 'nửa bánh xe ~30cm' : selectedDepthCm === 35 ? 'lút bô ~35cm' : 'lút yên ~50cm';
-        if (selectedHazardType === 'FLOOD') {
-          inp.value = `Đoạn D2 Nguyễn Gia Trí trước cổng trường ngập ${depthStr}, xe chết máy liên tục`;
-        } else if (selectedHazardType === 'POTHOLE') {
-          inp.value = `Có ổ gà lớn nguy hiểm trên mặt đường D2, nguy cơ té ngã`;
-        } else if (selectedHazardType === 'ROADBLOCK') {
-          inp.value = `Lô cốt rào chắn thi công chiếm hết nửa làn đường Ung Văn Khiêm`;
-        } else {
-          inp.value = `Va chạm giao thông gây kẹt xe kéo dài đoạn Hàng Xanh`;
-        }
+      let depthStr = selectedDepthCm === 10 ? 'mắt cá chân ~10cm' : selectedDepthCm === 30 ? 'nửa bánh xe ~30cm' : selectedDepthCm === 35 ? 'lút bô ~35cm' : 'lút yên ~50cm';
+      if (selectedHazardType === 'FLOOD') {
+        inp.value = `Đoạn D2 Nguyễn Gia Trí trước cổng trường ngập ${depthStr}, xe chết máy liên tục`;
+      } else if (selectedHazardType === 'POTHOLE') {
+        inp.value = `Có ổ gà lớn nguy hiểm trên mặt đường D2, nguy cơ té ngã`;
+      } else if (selectedHazardType === 'ROADBLOCK') {
+        inp.value = `Lô cốt rào chắn thi công chiếm hết nửa làn đường Ung Văn Khiêm`;
+      } else {
+        inp.value = `Va chạm giao thông gây kẹt xe kéo dài đoạn Hàng Xanh`;
       }
     }
 
@@ -83120,7 +82975,7 @@
     async function submitHazardReport() {
       const text = document.getElementById('hazardReportInput').value || 'Đoạn D2 trước cổng HUTECH ngập nửa bánh xe';
       const btn = document.getElementById('btnSubmitReport');
-      btn.innerText = 'Đang phân tích AI & P7...';
+      btn.innerText = 'Đang gửi...';
       btn.disabled = true;
 
       reportCountSession++;
@@ -83165,26 +83020,21 @@
         };
       }
 
-      btn.innerText = 'Gửi Báo Cáo & Ghim Bản Đồ';
+      btn.innerText = 'Gửi báo cáo';
       btn.disabled = false;
 
-      // Render AI & Consensus Result Card
+      // Concise Feedback
       const resultCard = document.getElementById('aiConsensusResult');
       const aiSummary = document.getElementById('aiParsedSummary');
-      const aiBadge = document.getElementById('aiConfidenceBadge');
       const p7Detail = document.getElementById('p7DetailText');
 
       resultCard.style.display = 'block';
-      aiBadge.innerText = `Độ tin cậy AI: ${Math.round(responseData.parsed.confidence * 100)}%`;
-      aiSummary.innerHTML = `
-        • <b>Tuyến đường:</b> ${responseData.parsed.street}<br>
-        • <b>Loại sự cố:</b> ${responseData.parsed.hazard_type} | <b>Mức nước:</b> ${responseData.parsed.depth_cm} cm | <b>Mức độ:</b> ${responseData.parsed.severity}
-      `;
+      aiSummary.innerHTML = `Đã ghi nhận: <b>${responseData.parsed.street}</b> • ${responseData.parsed.hazard_type === 'FLOOD' ? 'Ngập ' + responseData.parsed.depth_cm + 'cm' : responseData.parsed.hazard_type}`;
 
       if (responseData.verified) {
-        p7Detail.innerHTML = `<span style="color:#059669; font-weight:700;">✅ ĐÃ XÁC THỰC ĐỒNG THUẬN (Quorum 2/2 tin báo trong 50m / 5 phút)!</span><br>Xác suất sự cố thật: <b>${(responseData.consensus_probability * 100).toFixed(1)}%</b>. Đã cập nhật vào bảng băm Delta Overlay & ghim vị trí lên bản đồ ngay lập tức!`;
+        p7Detail.innerHTML = `✅ Đã xác thực đồng thuận (${(responseData.consensus_probability * 100).toFixed(0)}%) • Đã ghim cảnh báo lên bản đồ!`;
       } else {
-        p7Detail.innerHTML = `<span style="color:#d97706; font-weight:700;">⏳ ĐANG CHỜ ĐỒNG THUẬN (1/2 tin báo, P=${(responseData.consensus_probability * 100).toFixed(1)}%)</span><br>Hệ thống tạm giữ trong hàng đợi Pending. Hãy gửi thêm 1 tin báo tương tự hoặc bấm gửi lại để đạt Quorum kích hoạt xác thực!`;
+        p7Detail.innerHTML = `⏳ Đang chờ thêm tin báo xác thực đồng thuận tại khu vực này.`;
       }
 
       // Pin Hazard on Map
@@ -83213,6 +83063,10 @@
       });
 
       map.panTo([hLat, hLon]);
+
+      setTimeout(() => {
+        closeHazardModal();
+      }, 1400);
     }
 
     window.onload = function() {

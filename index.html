@@ -357,18 +357,7 @@
       align-items: center;
       gap: 8px;
     }
-    .status-tag {
-      background: #ecfdf5;
-      color: #059669;
-      font-size: 0.78rem;
-      font-weight: 600;
-      padding: 4px 10px;
-      border-radius: 20px;
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      border: 1px solid #a7f3d0;
-    }
+
     .bottom-card-body {
       padding: 0 18px 16px 18px;
     }
@@ -442,19 +431,7 @@
       color: #dc2626;
     }
 
-    /* Route Alert Container */
-    .route-alert {
-      background: #f8fafc;
-      border-radius: 10px;
-      padding: 10px 12px;
-      display: flex;
-      align-items: flex-start;
-      gap: 10px;
-      border-left: 4px solid #2563eb;
-      font-size: 0.82rem;
-      line-height: 1.45;
-      color: #334155;
-    }
+
 
     /* Single Clean Start Button (Google Maps Style) */
     .nav-actions-bar {
@@ -853,9 +830,7 @@
         <div class="eta-distance" id="etaDistance">• 1.9 km</div>
       </div>
       <div class="eta-right">
-        <div class="status-tag" id="statusTag">
-          <span id="statusTagText">Lộ trình an toàn</span>
-        </div>
+
         <button class="btn-toggle-panel" onclick="toggleBottomCard()" id="bottomToggleBtn" title="Thu gọn / Mở rộng">
           <svg class="icon" id="bottomChevronIcon" style="width:16px; height:16px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
         </button>
@@ -866,11 +841,7 @@
       <!-- Google Maps Multi-Route Selector Tabs -->
       <div class="route-tabs-container" id="routeTabsContainer" style="display:none;"></div>
 
-      <div class="route-alert" id="routeAlert">
-        <div id="routeAlertText">
-          Đang tính toán lộ trình tối ưu theo thời gian thực...
-        </div>
-      </div>
+
 
       <!-- Streamlined Single Primary Start Button -->
       <div class="nav-actions-bar">
@@ -82406,30 +82377,12 @@
 
       const etaTimeEl = document.getElementById('etaTime');
       const etaDistEl = document.getElementById('etaDistance');
-      const statusTag = document.getElementById('statusTag');
-      const statusTagText = document.getElementById('statusTagText');
-      const alertBox = document.getElementById('routeAlert');
-      const alertText = document.getElementById('routeAlertText');
-
-      etaTimeEl.innerText = `${r.etaMinutes} phút`;
-      etaDistEl.innerText = `• ${r.distKm} km`;
-
-      if (r.hasFlood) {
-        etaTimeEl.style.color = '#dc2626';
-        statusTag.style.background = '#fef2f2';
-        statusTag.style.color = '#dc2626';
-        statusTag.style.borderColor = '#fecaca';
-        statusTagText.innerText = 'Nguy cơ ngập';
-        alertBox.style.borderLeftColor = '#dc2626';
-        alertText.innerHTML = r.alertHtml;
-      } else {
-        etaTimeEl.style.color = '#059669';
-        statusTag.style.background = '#ecfdf5';
-        statusTag.style.color = '#059669';
-        statusTag.style.borderColor = '#a7f3d0';
-        statusTagText.innerText = 'Lộ trình an toàn';
-        alertBox.style.borderLeftColor = '#2563eb';
-        alertText.innerHTML = r.alertHtml;
+      if (etaTimeEl) {
+        etaTimeEl.innerText = `${r.etaMinutes} phút`;
+        etaTimeEl.style.color = r.hasFlood ? '#dc2626' : '#059669';
+      }
+      if (etaDistEl) {
+        etaDistEl.innerText = `• ${r.distKm} km`;
       }
 
       if (isSimulating) {

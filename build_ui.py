@@ -681,30 +681,37 @@ html = """<!DOCTYPE html>
       }
     }
 
-    /* Apple Maps Style Floating Route Callout Badges */
+    /* Apple Maps Style Route Callout Badges - Snug fit touching the road */
+    .apple-callout-wrapper {
+      background: transparent !important;
+      border: none !important;
+      overflow: visible !important;
+    }
     .apple-callout-badge {
+      position: absolute;
+      bottom: 5px; /* Sát rạt con đường: mũi tên chạm thẳng vào tim đường */
+      left: 0;
+      transform: translateX(-50%);
       background: #ffffff;
       border: 1.5px solid #cbd5e1;
-      border-radius: 12px;
-      padding: 5px 12px;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+      border-radius: 9px;
+      padding: 3px 9px;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.18);
       text-align: center;
       cursor: pointer;
-      position: relative;
-      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
       white-space: nowrap;
       font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;
-      transform: translate(-50%, -100%);
-      margin-top: -10px;
+      transition: all 0.15s ease-out;
+      pointer-events: auto;
     }
     .apple-callout-badge:hover {
-      transform: translate(-50%, -105%) scale(1.05);
+      transform: translateX(-50%) scale(1.06);
     }
     .apple-callout-badge.active {
       background: #2563eb;
       border-color: #1d4ed8;
       color: #ffffff;
-      box-shadow: 0 6px 20px rgba(37, 99, 235, 0.4);
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.45);
       z-index: 1000;
     }
     .apple-callout-badge.danger {
@@ -714,15 +721,15 @@ html = """<!DOCTYPE html>
       background: #dc2626;
       border-color: #b91c1c;
       color: #ffffff;
-      box-shadow: 0 6px 20px rgba(220, 38, 38, 0.4);
+      box-shadow: 0 4px 14px rgba(220, 38, 38, 0.45);
     }
     .apple-callout-time {
-      font-size: 0.95rem;
+      font-size: 0.86rem;
       font-weight: 800;
       line-height: 1.1;
     }
     .apple-callout-tag {
-      font-size: 0.72rem;
+      font-size: 0.68rem;
       font-weight: 600;
       opacity: 0.9;
       margin-top: 1px;
@@ -736,17 +743,17 @@ html = """<!DOCTYPE html>
     .apple-callout-badge.active.danger .apple-callout-tag {
       color: #fee2e2;
     }
-    /* Little arrow pointing down to the road */
+    /* Arrow tip touches the exact road line */
     .apple-callout-arrow {
       position: absolute;
-      bottom: -7px;
+      bottom: -5px;
       left: 50%;
       transform: translateX(-50%);
       width: 0;
       height: 0;
-      border-left: 6px solid transparent;
-      border-right: 6px solid transparent;
-      border-top: 7px solid #ffffff;
+      border-left: 5px solid transparent;
+      border-right: 5px solid transparent;
+      border-top: 5px solid #ffffff;
     }
     .apple-callout-badge.active .apple-callout-arrow {
       border-top-color: #2563eb;
@@ -1496,8 +1503,8 @@ html = """<!DOCTYPE html>
                 <div class="apple-callout-arrow"></div>
               </div>
             `,
-            iconSize: [80, 40],
-            iconAnchor: [40, 40]
+            iconSize: [0, 0],
+            iconAnchor: [0, 0]
           });
 
           const calloutMarker = L.marker([pos[0], pos[1]], { icon: calloutIcon, zIndexOffset: (i === 0 ? 500 : 400) }).addTo(map);

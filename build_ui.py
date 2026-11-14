@@ -373,79 +373,7 @@ html = """<!DOCTYPE html>
       padding: 0 18px 16px 18px;
     }
 
-    /* Google Maps Route Switcher Tabs */
-    .route-tabs-container {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-    .route-tab {
-      flex: 1;
-      padding: 8px 10px;
-      border-radius: 10px;
-      border: 1.5px solid #e2e8f0;
-      background: #f8fafc;
-      cursor: pointer;
-      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-      text-align: left;
-    }
-    .route-tab:hover {
-      background: #f1f5f9;
-      border-color: #cbd5e1;
-    }
-    .route-tab.active {
-      background: #eff6ff;
-      border-color: #2563eb;
-      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.12);
-    }
-    .route-tab.tab-danger {
-      border-color: #fecaca;
-      background: #fffafa;
-    }
-    .route-tab.tab-danger .route-tab-title {
-      color: #b91c1c;
-    }
-    .route-tab.tab-danger .route-tab-meta {
-      color: #ef4444;
-    }
-    .route-tab.active.tab-danger {
-      background: #fef2f2;
-      border-color: #dc2626;
-      box-shadow: 0 2px 8px rgba(220, 38, 38, 0.15);
-    }
-    .route-tab-title {
-      font-size: 0.78rem;
-      font-weight: 700;
-      color: #1e293b;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .route-tab.active .route-tab-title {
-      color: #1d4ed8;
-    }
-    .route-tab.active.tab-danger .route-tab-title {
-      color: #b91c1c;
-    }
-    .route-tab-meta {
-      font-size: 0.72rem;
-      font-weight: 600;
-      color: #64748b;
-    }
-    .route-tab.active .route-tab-meta {
-      color: #2563eb;
-    }
-    .route-tab.active.tab-danger .route-tab-meta {
-      color: #dc2626;
-    }
-
-
-
-    /* Single Clean Start Button (Google Maps Style) */
-    .nav-actions-bar {
+        .nav-actions-bar {
       margin-top: 12px;
     }
     .btn-start-navigation {
@@ -752,6 +680,81 @@ html = """<!DOCTYPE html>
         font-size: 0.84rem;
       }
     }
+
+    /* Apple Maps Style Floating Route Callout Badges */
+    .apple-callout-badge {
+      background: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 5px 12px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+      text-align: center;
+      cursor: pointer;
+      position: relative;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      white-space: nowrap;
+      font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;
+      transform: translate(-50%, -100%);
+      margin-top: -10px;
+    }
+    .apple-callout-badge:hover {
+      transform: translate(-50%, -105%) scale(1.05);
+    }
+    .apple-callout-badge.active {
+      background: #2563eb;
+      border-color: #1d4ed8;
+      color: #ffffff;
+      box-shadow: 0 6px 20px rgba(37, 99, 235, 0.4);
+      z-index: 1000;
+    }
+    .apple-callout-badge.danger {
+      border-color: #fca5a5;
+    }
+    .apple-callout-badge.active.danger {
+      background: #dc2626;
+      border-color: #b91c1c;
+      color: #ffffff;
+      box-shadow: 0 6px 20px rgba(220, 38, 38, 0.4);
+    }
+    .apple-callout-time {
+      font-size: 0.95rem;
+      font-weight: 800;
+      line-height: 1.1;
+    }
+    .apple-callout-tag {
+      font-size: 0.72rem;
+      font-weight: 600;
+      opacity: 0.9;
+      margin-top: 1px;
+    }
+    .apple-callout-badge.danger .apple-callout-tag {
+      color: #dc2626;
+    }
+    .apple-callout-badge.active .apple-callout-tag {
+      color: #dbeafe;
+    }
+    .apple-callout-badge.active.danger .apple-callout-tag {
+      color: #fee2e2;
+    }
+    /* Little arrow pointing down to the road */
+    .apple-callout-arrow {
+      position: absolute;
+      bottom: -7px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 6px solid transparent;
+      border-right: 6px solid transparent;
+      border-top: 7px solid #ffffff;
+    }
+    .apple-callout-badge.active .apple-callout-arrow {
+      border-top-color: #2563eb;
+    }
+    .apple-callout-badge.active.danger .apple-callout-arrow {
+      border-top-color: #dc2626;
+    }
+
   </style>
 </head>
 <body>
@@ -1188,18 +1191,19 @@ html = """<!DOCTYPE html>
     let altRouteLayer = null;
     let currentRouteList = [];
     let selectedRouteIndex = 0;
+    let routeCalloutMarkers = [];
 
     function selectActiveRoute(idx) {
       if (!currentRouteList || currentRouteList.length <= idx) return;
       selectedRouteIndex = idx;
       const r = currentRouteList[idx];
 
-      const tabs = document.querySelectorAll('.route-tab');
-      tabs.forEach((tab, i) => {
+      // Update Apple Maps Callout Badges
+      document.querySelectorAll('.apple-callout-badge').forEach((el, i) => {
         if (i === idx) {
-          tab.classList.add('active');
+          el.classList.add('active');
         } else {
-          tab.classList.remove('active');
+          el.classList.remove('active');
         }
       });
 
@@ -1473,18 +1477,33 @@ html = """<!DOCTYPE html>
       if (altRouteLayer) groupLayers.push(altRouteLayer);
       map.fitBounds(new L.featureGroup(groupLayers).getBounds(), { padding: [60, 60] });
 
-      const tabsContainer = document.getElementById('routeTabsContainer');
+      // Render Apple Maps Style Speech Bubble Callouts anchored directly on the roads
       if (currentRouteList.length > 1) {
-        tabsContainer.style.display = 'flex';
-        tabsContainer.innerHTML = currentRouteList.map((r, i) => `
-          <div class="route-tab ${i === 0 ? 'active' : ''} ${r.hasFlood ? 'tab-danger' : ''}" id="routeTab${i}" onclick="selectActiveRoute(${i})">
-            <div class="route-tab-title">${r.title}</div>
-            <div class="route-tab-meta">${r.etaMinutes} phút • ${r.distKm} km ${r.hasFlood ? '• Ngập 32 cm' : ''}</div>
-          </div>
-        `).join('');
-      } else {
-        tabsContainer.style.display = 'none';
-        tabsContainer.innerHTML = '';
+        currentRouteList.forEach((r, i) => {
+          if (!r.coords || r.coords.length < 2) return;
+          // Choose appropriate point on the route
+          const targetFraction = (i === 0) ? 0.45 : 0.55;
+          const posIdx = Math.floor(r.coords.length * targetFraction);
+          const pos = r.coords[posIdx] || r.coords[Math.floor(r.coords.length / 2)];
+          
+          const tagText = r.hasFlood ? 'Ngập 32cm' : 'Né ngập';
+          const calloutIcon = L.divIcon({
+            className: 'apple-callout-wrapper',
+            html: `
+              <div class="apple-callout-badge ${i === 0 ? 'active' : ''} ${r.hasFlood ? 'danger' : ''}" id="appleCallout_${i}" onclick="selectActiveRoute(${i})">
+                <div class="apple-callout-time">${r.etaMinutes} phút</div>
+                <div class="apple-callout-tag">${tagText}</div>
+                <div class="apple-callout-arrow"></div>
+              </div>
+            `,
+            iconSize: [80, 40],
+            iconAnchor: [40, 40]
+          });
+
+          const calloutMarker = L.marker([pos[0], pos[1]], { icon: calloutIcon, zIndexOffset: (i === 0 ? 500 : 400) }).addTo(map);
+          calloutMarker.on('click', () => selectActiveRoute(i));
+          routeCalloutMarkers.push(calloutMarker);
+        });
       }
 
       selectActiveRoute(0);

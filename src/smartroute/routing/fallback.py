@@ -21,9 +21,11 @@ from __future__ import annotations
 
 import json
 import math
+import threading
 import urllib.request
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
-from typing import Any, Callable, Iterable, Sequence
+from typing import Any
 
 Coord = Sequence[float]  # (lat, lon)
 
@@ -39,6 +41,9 @@ MAX_GAP_M = 300.0
 
 OSRM_URL = "https://router.project-osrm.org/route/v1/driving"
 OSRM_TIMEOUT_S = 2.0
+# Bound abandoned DNS/socket work as well as request latency. A timed-out
+# daemon can finish in the background; further live calls fail fast meanwhile.
+_OSRM_LIVE_SLOT = threading.BoundedSemaphore(1)
 
 TIER_FALLBACK_ORDER = ("SCOOTER_AUTO", "MOTORBIKE_MANUAL", "SEDAN", "SUV")
 
@@ -105,9 +110,13 @@ def demo_flood_edges(graph: Any) -> list[tuple[int, int, int]]:
     Alleys inside the radius are left dry on purpose: flooding them as well makes
     wading so long that even an SUV always detours, hiding the SUV case.
     """
-    return [
-        e for e in edges_in_zone(graph) if graph.edges[e].get("name") in DEMO_FLOOD_STREETS
-    ]
+    hits = []
+    for edge in edges_in_zone(graph):
+        name = graph.edges[edge].get("name")
+        names = name if isinstance(name, (list, tuple)) else [name]
+        if any(street in DEMO_FLOOD_STREETS for street in names):
+            hits.append(edge)
+    return hits
 
 
 def astar_usable(result: Any) -> bool:
@@ -136,7 +145,7 @@ def lookup_precomputed(
     return None
 
 
-def fetch_osrm_live(
+def _fetch_osrm_live(
     origin: Coord,
     destination: Coord,
     *,
@@ -177,6 +186,52 @@ def fetch_osrm_live(
         "coords": coords,
         "flood_zone_avoided": avoided,
     }
+
+
+def fetch_osrm_live(
+    origin: Coord,
+    destination: Coord,
+    *,
+    avoid_flood: bool,
+    timeout_s: float = OSRM_TIMEOUT_S,
+    opener: Callable[..., Any] = urllib.request.urlopen,
+) -> dict | None:
+    """Return within a wall-clock budget, even if DNS ignores socket timeout.
+
+    Only one daemon request may be in flight. If it outlives the budget, callers
+    receive None and later live requests fail fast until that worker exits.
+    """
+    slot = _OSRM_LIVE_SLOT
+    if (
+        not math.isfinite(timeout_s)
+        or timeout_s <= 0
+        or not slot.acquire(blocking=False)
+    ):
+        return None
+    result: list[dict | None] = [None]
+
+    def fetch() -> None:
+        try:
+            result[0] = _fetch_osrm_live(
+                origin,
+                destination,
+                avoid_flood=avoid_flood,
+                timeout_s=timeout_s,
+                opener=opener,
+            )
+        except Exception:
+            result[0] = None
+        finally:
+            slot.release()
+
+    worker = threading.Thread(target=fetch, name="osrm-fallback", daemon=True)
+    try:
+        worker.start()
+    except Exception:
+        slot.release()
+        return None
+    worker.join(timeout_s)
+    return None if worker.is_alive() else result[0]
 
 
 @dataclass

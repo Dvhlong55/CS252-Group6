@@ -22,7 +22,7 @@ from typing import Any
 
 import networkx as nx
 import osmnx as ox
-from shapely import wkt
+from shapely import from_wkt
 from shapely.geometry import LineString
 
 from .costs import speed_mps
@@ -138,7 +138,6 @@ def _read_graphml_stream(path: Path) -> nx.MultiDiGraph:
     """Read typed GraphML incrementally; avoid a second full XML graph in RAM."""
     graph: nx.MultiDiGraph = nx.MultiDiGraph()
     keys: dict[str, tuple[str, str]] = {}
-    stack: list[ET.Element] = []
     namespace = "{http://graphml.graphdrawing.org/xmlns}"
 
     def attributes(element: ET.Element) -> dict[str, Any]:
@@ -159,34 +158,33 @@ def _read_graphml_stream(path: Path) -> nx.MultiDiGraph:
 
     opener = gzip.open if path.suffix == ".gz" else open
     with opener(path, "rb") as stream:
-        for event, element in ET.iterparse(stream, events=("start", "end")):
-            tag = element.tag.removeprefix(namespace)
-            if event == "start":
-                stack.append(element)
-                if tag == "graph" and element.attrib.get("edgedefault") != "directed":
-                    raise ValueError("Expected directed multigraph")
-                continue
-            if tag == "key":
+        # End events suffice: discard each node/edge's attributes immediately.
+        # Only empty element shells remain until </graph>, avoiding the start
+        # event/parent-stack work for every GraphML data field.
+        for _, element in ET.iterparse(stream, events=("end",)):
+            tag = element.tag
+            if tag == namespace + "key":
                 keys[element.attrib["id"]] = (
                     element.attrib["attr.name"],
                     element.attrib["attr.type"],
                 )
-            elif tag == "node":
-                graph.add_node(int(element.attrib["id"]), **attributes(element))
-                stack[-2].remove(element)
                 element.clear()
-            elif tag == "edge":
+            elif tag == namespace + "node":
+                graph.add_node(int(element.attrib["id"]), **attributes(element))
+                element.clear()
+            elif tag == namespace + "edge":
                 graph.add_edge(
                     int(element.attrib["source"]),
                     int(element.attrib["target"]),
                     key=int(element.attrib.get("id", "0")),
                     **attributes(element),
                 )
-                stack[-2].remove(element)
                 element.clear()
-            elif tag == "graph":
+            elif tag == namespace + "graph":
+                if element.attrib.get("edgedefault") != "directed":
+                    raise ValueError("Expected directed multigraph")
                 graph.graph.update(attributes(element))
-            stack.pop()
+                element.clear()
     return graph
 
 
@@ -199,6 +197,7 @@ def load_graph(path: Path | str = DEFAULT_CACHE) -> nx.MultiDiGraph:
     graph = _read_graphml_stream(path)
     if not isinstance(graph, nx.MultiDiGraph):
         raise ValueError("Expected directed multigraph")
+    geometry_attrs = []
     for attrs in [
         graph.graph,
         *(d for _, d in graph.nodes(data=True)),
@@ -208,7 +207,13 @@ def load_graph(path: Path | str = DEFAULT_CACHE) -> nx.MultiDiGraph:
             if isinstance(value, str) and value.startswith("json:"):
                 attrs[key] = json.loads(value[5:])
         if "geometry" in attrs:
-            attrs["geometry"] = wkt.loads(attrs["geometry"])
+            geometry_attrs.append(attrs)
+    # Shapely's array API avoids a Python wrapper call per edge, still raising
+    # on invalid WKT (the default) and preserving the stored edge geometry.
+    for attrs, geometry in zip(
+        geometry_attrs, from_wkt([a["geometry"] for a in geometry_attrs])
+    ):
+        attrs["geometry"] = geometry
     if (
         meta["schema_version"] != 1
         or len(graph) != meta["nodes"]

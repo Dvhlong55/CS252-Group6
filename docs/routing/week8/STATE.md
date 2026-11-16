@@ -7,7 +7,7 @@ Nguồn yêu cầu: `/Users/bao/.codex/attachments/4988fb2f-3abb-4cce-b9be-a8f3a
 | W0 | DONE | `a829945` (fallback/server), `92fa333` (matrix/script); kiểm tra bootstrap bên dưới | Đúng nhánh; HEAD gốc `73f85a1` bằng `origin/feat/streamlit-demo`; index ban đầu sạch. |
 | W1 | DONE | `482e39a`; pytest **364 passed, 1 deselected in 59.41s** | Fixture liên tục; sửa ưu tiên src cho test. |
 | W2 | DONE | `scripts/week8_server_smoke.py`, `server_smoke.json`; HTTP **80 + 80 PASS** | Đã dừng server; lỗi UI và giới hạn fallback chuyển W4. |
-| W3 | TODO | | Script proof offline, JSON/Markdown và kiểm tra live tùy chọn. |
+| W3 | DONE | `scripts/week8_routing_proof.py`, `routing_proof.json`, `routing_proof.md`; mọi gate PASS | G-B đủ tuyến; G-A có từ chối an toàn, xem coverage riêng. |
 | W4 | TODO | | Ghi chú tích hợp cho Long. |
 | W5 | TODO | | Kiến trúc đồ thị cho Trung Duy. |
 | W6 | TODO | | Q&A và đối chiếu Dijkstra. |
@@ -50,6 +50,26 @@ Không cài package. Không dùng Python hệ thống. Các thư mục `.lab04_i
 - Đọc `build_ui.py` bằng `rg` và `sed -n '1270,1445p'`: `calculateRoute()` không kiểm `NO_SAFE_ROUTE`, `ROUTING_UNAVAILABLE`, `DEGRADED_DATA`; nhánh `hasDetour` ưu tiên ROUTES nhúng hơn API; API rỗng chuyển về embedded route hoặc đường thẳng; không hiển thị engine/cảnh báo fallback. Không sửa UI.
 - Đọc `graph_builder.py`, các `.meta.json`: runtime `default_graph()` dùng `binh_thanh.graphml.gz` (G-B), file `_drive` là G-A. W3 sẽ đo cả hai, không gán nhầm số liệu. `server.py:handle_route_api` dùng giờ UI chỉ chọn dry/flood; `depart_at` vẫn là `time.time()` (ghi giới hạn cho Long).
 - Đọc installed `osmnx/distance.py` bằng `rg`: `nearest_nodes` tạo BallTree mỗi lần cho graph geographic; warm-up không cache index. Đã sửa comment server cho chính xác.
+
+### W3 — đang thực hiện
+
+- Lần proof đầu: `$PY -u scripts/week8_routing_proof.py --live`; import **1.854 s**, G-B load **1.160 s**, A* max **126.386 ms**, topology/safety đều PASS; dừng ở G-A do `TypeError: unhashable type: 'list'` trong `demo_flood_edges`. Chưa gọi live và chưa xuất proof vì lỗi. Sửa helper hỗ trợ tên OSM đã simplify dạng list và thêm regression test, không thay danh sách đường ngập.
+- Profile bằng `$PY` + `cProfile.Profile().enable(); load_graph(); ...; pstats.Stats(...).sort_stats('cumtime').print_stats(18)`: đọc XML chiếm **1.536 / 1.960 s** có instrumentation. Đang giảm event XML từ start/end xuống end và dùng Shapely `from_wkt(array)`; giữ toàn bộ checksum/metadata/attribute validation. Đã đọc source installed `shapely/io.py:from_wkt` (array_like, invalid mặc định raise).
+- Lệnh đọc nguồn kiến trúc: `cat src/smartroute/routing/{api,graph_builder,boundary,costs,verify,adapters,search,routing_config.yaml}` (đã đọc bằng các lệnh `cat`/`sed` riêng); đọc `.meta.json` của cả graph. Source numbers dùng trong tài liệu đều đối chiếu ở đây/proof.
+- `$PY` + `pdfplumber.open(...).pages[i].extract_text()` tìm `pathfinding`/`AI boundary` trong PDF local: `presentation/Week7/Reference/SmartRoute-Dynamic-Risk-Aware-Navigation (1).pdf`, trang **4**, có “AI boundary: 0% pathfinding”; `presentation/CS252_GROUP_06.pdf`, trang **27**, có “No Pathfinding”, AI chỉ parse text qua consensus.
+- Pytest tự ghi lại `docs/routing/evidence/performance.json` và `performance_td.json` (không sửa tay); sẽ khôi phục đúng HEAD trước bàn giao, không stage output ngoài week8.
+- Kiểm tra loader/fallback/adversarial sau tối ưu: `$PY -m pytest -q tests/routing/test_graph_builder.py tests/routing/test_adversarial.py tests/routing/test_fallback.py -p no:cacheprovider` → **211 passed, 1 deselected in 1.32s**. Proof tiếp theo: G-B load **0.903 s**, load+route đầu **0.949 s**; G-A load **0.317 s**. G-A có **148 OK + 12 NO_SAFE_ROUTE** (mọi xe gầm thấp đi FTU2 lúc flood), không phải polyline đứt. Báo cáo tách coverage OK và continuity các tuyến trả về; không ép mở cạnh/OSRM cho các trường hợp từ chối an toàn.
+- Live đầu tiên trả tuyến nhưng mất **5588.153 ms** dù socket timeout cấu hình **2 s**. Sửa `fetch_osrm_live` có deadline wall-clock qua daemon worker và semaphore chỉ cho một request còn chạy; quá hạn trả None, các lần gọi tiếp fail-fast đến khi worker kết thúc. Có test DNS giả bị treo và giới hạn worker. Không sửa hard gate.
+
+
+### W3 — kết quả hoàn tất
+
+- Lệnh: `$PY -u scripts/week8_routing_proof.py --live` (sau sửa/format). Import **1.442 s**; G-B **9654 nodes / 21928 edges**, load **0.838 s**, load + route đầu **0.875 s**. A* **160** lượt, max/p50/p95 **113.807/30.510/80.787 ms**.
+- G-A: **3160 / 6979**, load **0.260 s**, A* max **54.073 ms**; trạng thái **{'OK': 148, 'NO_SAFE_ROUTE': 12}**. Continuity PASS trên các tuyến trả về; NO_SAFE_ROUTE không tính là tuyến thành công.
+- Gap max **179.698 m**; runtime **60** tổ hợp flood xe gầm thấp, **0** vi phạm. Fallback **{'osrm_precomputed': 160}**, unavailable **0**, đường thẳng **0**; vẫn có **6** tổ hợp matrix cũ cắt vùng, đã gắn cảnh báo ở API.
+- Live: `{'status': 'UNREACHABLE_OR_INVALID', 'calls': 1, 'latency_ms': 2004.9803749998318, 'coordinate_count': 0, 'max_gap_m': None}`. Đây là phép thử reachability, không chứng nhận dữ liệu ngập.
+- Validation sau deadline fix: **212 passed, 1 deselected in 1.23s** (fallback + graph_builder + adversarial); ruff check trên các file thay đổi PASS sau chỉnh import/format.
+- So sánh reader cũ từ `git show 73f85a1:src/smartroute/routing/graph_builder.py` với reader mới bằng `$PY`/AST: graph attrs và mọi node/edge attrs bằng nhau trên cả hai file. Checksum và safety gates giữ nguyên.
 
 ## Quy tắc tiếp tục (áp dụng sau mỗi node)
 

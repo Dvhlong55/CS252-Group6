@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import sys
 import time
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -33,6 +34,8 @@ from smartroute.crowd_consensus.clearance import (
     save_user_vehicle_profile,
 )
 from smartroute.crowd_consensus.filter import CrowdConsensusFilter, HazardReport
+# Thai Bao's demo-safe routing chain (stdlib only, always importable)
+from smartroute.routing.fallback import astar_usable, demo_flood_edges, fallback_route
 
 # Import Nguyen Phuc's M6 LLM Hazard Parser
 try:
@@ -52,8 +55,16 @@ try:
     from flood_predictor.water_depth import calculate_h_water
 
     print("Loading OSMnx graph for Binh Thanh...")
+    if os.environ.get("SMARTROUTE_FORCE_FALLBACK") == "1":
+        raise RuntimeError("SMARTROUTE_FORCE_FALLBACK=1 (rehearsing OSRM fallback)")
     GRAPH = default_graph()
     print(f"OSMnx Graph loaded: {GRAPH.number_of_nodes()} nodes, {GRAPH.number_of_edges()} edges")
+    FLOOD_EDGES = demo_flood_edges(GRAPH)
+    # Warm-up: the first nearest-node query builds a spatial index (~1 s).
+    _t = time.perf_counter()
+    plan_route((10.8016, 106.7115), (10.8048, 106.7176), time.time(), Vehicle.SCOOTER_AUTO,
+               graph=GRAPH, k_alternatives=0)
+    print(f"A* warm-up done in {time.perf_counter() - _t:.2f} s; {len(FLOOD_EDGES)} demo flood edges")
     ROUTER_AVAILABLE = True
 except Exception as e:
     print(f"[*] Note: Live OSMnx router engine not loaded ({e}). Using precomputed route database.")
@@ -261,13 +272,14 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
                 overlay = None
                 if scen == "flood":
                     overlay = InMemoryDeltaOverlay()
-                    overlay.add_hazard(
-                        edge=FLOOD_EDGE,
-                        hazard_type="FLOOD",
-                        depth_m=flood_depth,
-                        severity="HIGH",
-                        t_report=t_now,
-                    )
+                    for flood_edge in FLOOD_EDGES:
+                        overlay.add_hazard(
+                            edge=flood_edge,
+                            hazard_type="FLOOD",
+                            depth_m=flood_depth,
+                            severity="HIGH",
+                            t_report=t_now,
+                        )
 
                 res = plan_route(
                     origin=orig_coord,
@@ -279,7 +291,12 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
                     k_alternatives=0,
                 )
 
+                if not astar_usable(res):
+                    raise RuntimeError(f"A* unusable: {res.status.value} {res.explanation[:1]}")
+                crossed = bool(set(res.edges) & set(FLOOD_EDGES))
                 response_data = {
+                    "engine": "astar_offline",
+                    "latency_ms": round(res.latency_ms, 1),
                     "status": res.status.value,
                     "distance_m": round(res.distance_m, 1),
                     "total_time_s": round(res.total_time_s, 1),
@@ -288,6 +305,7 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
                     "max_depth_m": res.max_depth_m,
                     "margin_m": res.min_clearance_margin_m,
                     "is_rerouted": is_blocked,
+                    "crosses_flood_zone": crossed,
                     "flood_depth_cm": int(flood_depth * 100),
                     "vehicle_safe_cm": int(veh_prof.h_safe_m * 100),
                     "alert": {"triggered": is_blocked, "message": f"Cảnh báo ngập {int(flood_depth * 100)}cm vượt ngưỡng an toàn!" if is_blocked else ""},
@@ -297,18 +315,25 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
             except Exception as exc:
                 print(f"Router error: {exc}, falling back to precomputed data.")
 
-        # 4. Fallback to precomputed golden route matrix
-        route_key = f"{orig_key}_{dest_key}_{tier_key}_{scen}"
-        pre = PRECOMPUTED.get(route_key)
-        if not pre:
-            alt_key = f"{orig_key}_{dest_key}_SCOOTER_AUTO_{scen}"
-            pre = PRECOMPUTED.get(alt_key, {})
-
-        coords = pre.get("coords", [[orig_coord[0], orig_coord[1]], [dest_coord[0], dest_coord[1]]])
-        dist = pre.get("distance_m", 2150.0)
-        time_s = pre.get("total_time_s", 380.0)
+        # 4. Fallback chain: precomputed OSRM matrix -> live OSRM (2 s timeout)
+        fb = fallback_route(PRECOMPUTED, orig_key, dest_key, orig_coord, dest_coord, tier_key, scen)
+        print(f"[routing] fallback engine={fb.engine} for {orig_key}->{dest_key} {tier_key} {scen}")
+        if fb.route is None:
+            return self.send_json_response({
+                "engine": "unavailable",
+                "status": "ROUTING_UNAVAILABLE",
+                "coords": [],
+                "explanation": "Không tải được đồ thị offline và không kết nối được OSRM.",
+            })
+        pre = fb.route
+        coords = pre["coords"]
+        dist = pre.get("distance_m", 0.0)
+        time_s = pre.get("total_time_s", 0.0)
+        if fb.engine == "osrm_live" and scen == "flood" and not pre.get("flood_zone_avoided", True):
+            is_blocked = False  # cannot claim a detour OSRM did not find
 
         response_data = {
+            "engine": fb.engine,
             "status": "SAFE" if not is_blocked else "REROUTED",
             "distance_m": round(dist, 1),
             "total_time_s": round(time_s, 1),

@@ -119,7 +119,7 @@ Brief hiện tại: `/Users/bao/.codex/attachments/7960c48c-ee04-4f15-be5d-84297
 | node | status | evidence | notes |
 |---|---|---|---|
 | F1 | DONE | `flood_repair.json`, smoke/proof, tests; commit cùng STATE | 6 → 0 crossings; 226 entry còn lại byte-identical. |
-| F2 | TODO | | Proxy road-class, không chứng nhận asphalt. |
+| F2 | DONE | `routing_proof.py` + JSON/MD, NOTE; commit cùng STATE | Class proxy PASS; G-B có 2 driveway cần review; asphalt chưa xác minh. |
 | F3 | TODO | | Điều tra graph cut ở FTU2 và giải thích chọn G-B. |
 | F4 | TODO | | Tạo patch UI trên bản tạm, không áp dụng file tracked. |
 | F5 | TODO | | Tests/ruff/smoke/proof, cleanup, commit và kiểm tra upstream. |
@@ -132,3 +132,12 @@ Brief hiện tại: `/Users/bao/.codex/attachments/7960c48c-ee04-4f15-be5d-84297
 - Cùng lệnh pytest sau sửa: **257 passed in 0.22s**. `$PY -m ruff check scripts/complete_osrm_matrix.py tests/routing/test_matrix_repair.py tests/routing/test_fallback.py scripts/week8_routing_proof.py scripts/week8_server_smoke.py`: PASS. `git diff --check`: PASS.
 - `$PY -u scripts/week8_server_smoke.py`: HTTP **80 normal + 80 fallback PASS**, max **115.876 / 1.646 ms**, fault probes PASS, server đã dừng. Smoke nay chặn scooter crossing cả trong fallback.
 - `$PY -u scripts/week8_routing_proof.py --live`: mọi gate PASS, thêm gate fallback flood avoidance; **160** fallback precomputed, **0** crossings. G-B load **0.793 s**, A* max **109.594 ms**; G-A load **0.253 s**, A* max **51.346 ms**. Live riêng **1** call hết budget ở **2005.325 ms**, status `UNREACHABLE_OR_INVALID`; lưu snapshot live trong `flood_repair.json` để lần proof offline sau không xóa bằng chứng. Đây là timeout có giới hạn, không phải tuyên bố live luôn reachable.
+
+### F2 — proxy loại đường và thiếu surface
+
+- `$PY` + `load_graph`/`Counter` kiểm **toàn bộ** graph: G-B **0/21928**, G-A **0/6979** cạnh có key surface (không chỉ tập cạnh đã dùng). Đọc `graph_builder.py:build_graph`, `fresh_graphs.py:rebuild`, `.meta.json` và installed `osmnx/settings.py:useful_tags_way`, `osmnx/graph.py:_convert_path`: danh sách mặc định không có surface; builder chỉ thêm motorcar/motorcycle/motor_vehicle/width/access; converter bỏ các tag ngoài danh sách.
+- `$PY` + `gzip.decompress`/`xml.etree.ElementTree.fromstring` đọc local `data/graphs/osm_20261102/tile_0_0.osm.gz`: way **32576377** (Trường Sa), **32576891** (Hoa Sứ), **32577357** (Hoa Mai) có surface=asphalt trong raw. Đây là bằng chứng extraction bỏ tag; không phải mọi đường thiếu tag ngoài thực tế, cũng không phải kiểm định asphalt hiện trạng. Không download hoặc rebuild graph.
+- `$PY -u scripts/week8_routing_proof.py` (offline, socket guard bật): **160 G-B / 148 G-A** tuyến trả về đều có tỷ lệ chiều dài theo highway; mixed-class giữ nhóm chung để không chia giả chiều dài. Mọi tuyến trả về chỉ có motor-vehicle road classes, **0** cạnh highway thuộc track/path/footway/cycleway/pedestrian/steps. G-B có **2** cạnh `service=driveway` trên các tuyến tới Landmark81: `(8269060750,8269093222,0)` và `(8269093222,8269060754,0)`, cùng way **889441944**; G-A **0** cạnh bị gắn cờ. `public_access_review_pass=False` của G-B được giữ rõ, không ghi expected 0 thành kết quả thực tế. Không sửa mạng đường/hard gate.
+- `$PY` đọc proof, kiểm mỗi returned route: tổng share bằng **1** (abs_tol=1e-12), tổng chiều dài proxy khớp `distance_m` (abs_tol=1e-6); refused route không có share. JSON có danh sách flags mỗi tuyến và tập cạnh duy nhất; Markdown có bảng tỷ lệ từng tuyến. Fallback không có highway/access/service edge tags nên proxy của OSRM ghi NOT_VERIFIED.
+- `$PY -m pytest -q tests/routing/test_week8_proof.py -p no:cacheprovider`: **2 passed in 0.10s**; kiểm không double-count mixed class và không bỏ sót tag hạn chế dạng list/semicolon. `$PY -m ruff check scripts/week8_routing_proof.py tests/routing/test_week8_proof.py` và `git diff --check`: PASS.
+- NOTE cập nhật kết quả F1, road-class proxy và đề xuất tuần 10 ưu tiên replay raw hiện có với surface; acquisition mới là công việc tương lai riêng. Wording giữ: **routes use only OSM motor-vehicle road classes; paving not verified (no surface data)**, không đồng nhất class PASS với quyền đi đường hay chất lượng mặt đường.

@@ -14,7 +14,7 @@ Nhánh `feat/osm-routing-week8`, base `feat/streamlit-demo`. Bảo chỉ sửa r
 | `ROUTING_UNAVAILABLE` | Graph và dự phòng đều không dùng được; `coords=[]` |
 | `DEGRADED_DATA` | Có tuyến nhưng không thể khẳng định an toàn; cần hiện `alert`/`explanation` |
 
-`is_rerouted` ở A* chỉ bật khi xe không lội được và tuyến khô cùng thời điểm vốn dùng cạnh ngập. Fallback OSRM live khi flood luôn cảnh báo `DEGRADED_DATA`; không được tự diễn giải thành “an toàn”. Matrix cũ còn **6 tổ hợp** xe gầm thấp cắt vùng: Bến xe Miền Đông/Cầu Bình Triệu → FTU2, mỗi cặp có scooter/manual/sedan; handler đã cảnh báo, chưa sửa dữ liệu cũ. Coverage dự phòng **160/160** chỉ chứng minh có tuyến đường liên tục.
+`is_rerouted` ở A* chỉ bật khi xe không lội được và tuyến khô cùng thời điểm vốn dùng cạnh ngập. Fallback OSRM live khi flood luôn cảnh báo `DEGRADED_DATA`; không được tự diễn giải thành “an toàn”. F1 đã sửa **6 tổ hợp** Bến xe Miền Đông/Cầu Bình Triệu → FTU2 × scooter/manual/sedan bằng tuyến OSRM thật qua waypoint trên đường vòng G-B: crossings **6 → 0**, các entry khác giữ nguyên byte ([flood_repair.json](flood_repair.json)). Coverage dự phòng **160/160** chỉ chứng minh có tuyến đường liên tục; tránh vùng demo không chứng nhận tránh mọi vùng ngập.
 
 **Chạy thử:** từ repo root, dùng đúng venv; bỏ biến `SMARTROUTE_FORCE_FALLBACK` để chạy bình thường.
 
@@ -36,4 +36,8 @@ Khởi động trước demo **ít nhất 1 phút** theo dự phòng vận hành
 - Giờ UI hiện chỉ chọn dry/flood; server vẫn đưa `time.time()` vào `depart_at`. Số W3 cố định tại `2026-11-16T17:30:00+07:00`; riêng cặp Bà Chiểu có thể đổi hành vi theo congestion lúc chạy server.
 - Runtime dùng **G-B `binh_thanh.graphml.gz`**, còn file **G-A `_drive`** trong phân công đã được kiểm riêng: **148 OK, 12 NO_SAFE_ROUTE** khi xe gầm thấp tới FTU2 lúc flood. Không đổi graph/ép fallback để che từ chối an toàn. Các cạnh có geometry OSM nhưng thiếu `surface`; chưa có bằng chứng mọi đoạn là nhựa.
 
-Smoke đã qua **80 lượt thường + 80 lượt ép fallback** qua HTTP, kèm kiểm tra graph hỏng và giữ nguyên NO_SAFE_ROUTE. Chưa push hay mở PR; PR dự kiến base `feat/streamlit-demo`.
+**Proxy chất lượng đường và việc tuần 10:** proof kiểm toàn bộ **21.928 cạnh G-B / 6.979 cạnh G-A**, cả hai có **0** cạnh chứa `surface`. Các **160 / 148** tuyến trả về chỉ dùng OSM motor-vehicle road classes; **paving not verified (no surface data)**. Không có cạnh track/path/footway/cycleway/pedestrian/steps, nhưng G-B có **2 cạnh service=driveway** (`8269060750→8269093222→8269060754`, OSM way `889441944`), nên phần quyền tiếp cận cần kiểm tra, không ghi “tất cả đường công cộng”. Bảng từng tuyến và danh sách cạnh trong [routing_proof.md](routing_proof.md) giữ tỷ lệ chiều dài theo highway; OSRM chỉ có geometry nên không có cùng bằng chứng edge tags.
+
+OSMnx hiện chỉ giữ `useful_tags_way`; builder bổ sung tag xe/width/access nhưng không thêm `surface`, dù raw tiles đã lưu có tag này (ví dụ way `32576377` trong `tile_0_0.osm.gz`). Tuần 10 có thể bổ sung surface vào extraction và replay **nguồn raw hiện có** trước; nếu cần dữ liệu mới hơn, lên lịch acquisition OSM riêng, giữ checksum/provenance rồi kiểm tag còn thiếu và khảo sát thực địa. F1–F5 không download OSM hay rebuild graph; ngay cả `surface=asphalt` cũng là nhãn OSM, không chứng minh tình trạng mặt đường hiện tại.
+
+Smoke đã qua **80 lượt thường + 80 lượt ép fallback** qua HTTP, kèm kiểm tra graph hỏng và giữ nguyên NO_SAFE_ROUTE. Chưa push hay mở PR; follow-up chỉ cho phép cập nhật nhánh nếu đã có upstream, không mở PR mới.

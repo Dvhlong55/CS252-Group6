@@ -27,6 +27,95 @@ DESTINATIONS = ("ftu2", "hutech", "landmark81", "ung_van_khiem", "thanh_da")
 TIERS = ("SCOOTER_AUTO", "MOTORBIKE_MANUAL", "SEDAN", "SUV")
 SNAPSHOT = "2026-11-16T17:30:00+07:00"
 DEPTH_M = 0.32  # Simulated demo data, never an observed flood measurement.
+MOTOR_ROAD_CLASSES = {
+    "motorway",
+    "trunk",
+    "primary",
+    "secondary",
+    "tertiary",
+    "unclassified",
+    "residential",
+    "living_street",
+    "service",
+    "motorway_link",
+    "trunk_link",
+    "primary_link",
+    "secondary_link",
+    "tertiary_link",
+}
+SUSPICIOUS_CLASSES = {"track", "path", "footway", "cycleway", "pedestrian", "steps"}
+RESTRICTIVE_ACCESS = {
+    "no",
+    "private",
+    "destination",
+    "customers",
+    "delivery",
+    "agricultural",
+    "forestry",
+    "permit",
+    "permissive",
+}
+REVIEW_SERVICE = {
+    "private",
+    "driveway",
+    "parking",
+    "parking_aisle",
+    "emergency_access",
+    "drive-through",
+}
+
+
+def tag_values(value):
+    """Normalize scalar/list OSM tags, including semicolon-separated values."""
+    if isinstance(value, (list, tuple)):
+        return sorted({v for item in value for v in tag_values(item)})
+    return sorted({v.strip().lower() for v in str(value or "").split(";") if v.strip()})
+
+
+def road_proxy(graph, edges):
+    lengths, flagged = Counter(), []
+    non_motor_edges = []
+    for edge in edges:
+        data = graph.edges[edge]
+        classes = tag_values(data.get("highway")) or ["unknown"]
+        # A simplified mixed-class edge has no per-class sublengths. Preserve a
+        # joint bucket rather than double-counting or inventing a length split.
+        bucket = classes[0] if len(classes) == 1 else "mixed:" + "+".join(classes)
+        lengths[bucket] += float(data["length"])
+        reasons = []
+        if not set(classes) <= MOTOR_ROAD_CLASSES:
+            non_motor_edges.append(list(edge))
+            reasons.append("non_motor_or_unknown_highway")
+        if set(classes) & SUSPICIOUS_CLASSES:
+            reasons.append("suspicious_highway")
+        if set(tag_values(data.get("access"))) & RESTRICTIVE_ACCESS:
+            reasons.append("access_requires_review")
+        if set(tag_values(data.get("service"))) & REVIEW_SERVICE:
+            reasons.append("service_requires_review")
+        if reasons:
+            flagged.append(
+                {
+                    "edge": list(edge),
+                    "osmid": data.get("osmid"),
+                    "name": data.get("name"),
+                    "length_m": data["length"],
+                    "highway": data.get("highway"),
+                    "access": data.get("access"),
+                    "service": data.get("service"),
+                    "reasons": reasons,
+                }
+            )
+    total = sum(lengths.values())
+    return {
+        "length_m": total,
+        "length_by_highway_m": dict(sorted(lengths.items())),
+        "length_share_by_highway": {k: v / total for k, v in sorted(lengths.items())}
+        if total
+        else {},
+        "motor_road_classes_only": bool(edges) and not non_motor_edges,
+        "non_motor_or_unknown_edges": non_motor_edges,
+        "flagged_edges": flagged,
+    }
 
 
 def sha256(path):
@@ -127,6 +216,31 @@ def run_offline():
             "gap_limit_m": MAX_GAP_M,
             "osrm_timeout_s": OSRM_TIMEOUT_S,
         },
+        "road_proxy_method": {
+            "scope": "Returned offline graph routes only; OSRM geometries have no edge highway/access/service tags, so their road-class shares are NOT_VERIFIED.",
+            "length": "Sum stored edge length along each route; mixed simplified classes stay in one joint bucket (no invented sublengths). Refused routes have no shares.",
+            "motor_road_classes": sorted(MOTOR_ROAD_CLASSES),
+            "suspicious_classes": sorted(SUSPICIOUS_CLASSES),
+            "restrictive_access": sorted(RESTRICTIVE_ACCESS),
+            "review_service": sorted(REVIEW_SERVICE),
+            "access_limit": "Missing access/service tags do not establish public access; alley alone does not establish private access.",
+            "installed_useful_tags_way": list(osmnx.settings.useful_tags_way),
+            "builder_added_tags": [
+                "motorcar",
+                "motorcycle",
+                "motor_vehicle",
+                "width",
+                "access",
+            ],
+            "surface_extraction": "graph_builder.build_graph adds vehicle/access/width tags but not surface; installed osmnx.graph._convert_path retains only useful_tags_way. The committed raw OSM tiles contain surface, but the graph extraction omits it. No graph rebuilt or downloaded.",
+            "sources": [
+                "src/smartroute/routing/graph_builder.py:build_graph",
+                "benchmarks/routing/fresh_graphs.py:rebuild",
+                "osmnx/settings.py:useful_tags_way",
+                "osmnx/graph.py:_convert_path",
+                "data/graphs/osm_20261102/manifest.json",
+            ],
+        },
         "graphs": {},
     }
     for label, path in (
@@ -211,6 +325,7 @@ def run_offline():
                     if math.isfinite(route.total_time_s)
                     else None,
                     "nodes_expanded": route.nodes_expanded,
+                    "road_proxy": road_proxy(graph, route.edges),
                 }
             )
             if label == "runtime_GB":
@@ -269,6 +384,7 @@ def run_offline():
         highways = Counter(
             str(graph.edges[e].get("highway", "unknown")) for e in used_edges
         )
+        proxy = road_proxy(graph, sorted(used_edges))
         origin_node = api._snap(landmarks[ORIGINS[0]], graph)
         out_edges = list(graph.out_edges(origin_node, keys=True))
         closed = DictOverlay(
@@ -332,6 +448,22 @@ def run_offline():
                 "unique_used_edges": len(used_edges),
                 "highway_counts": dict(highways),
                 "surface_counts": dict(surfaces),
+                "all_graph_edges": graph.number_of_edges(),
+                "all_graph_edges_with_surface_key": sum(
+                    "surface" in d for *_, d in graph.edges(keys=True, data=True)
+                ),
+                "all_graph_edges_with_surface_value": sum(
+                    bool(tag_values(d.get("surface")))
+                    for *_, d in graph.edges(keys=True, data=True)
+                ),
+                "returned_routes": sum(bool(r["edge_count"]) for r in rows),
+                "motor_road_classes_only": proxy["motor_road_classes_only"],
+                "non_motor_or_unknown_edges": proxy["non_motor_or_unknown_edges"],
+                "flagged_edges": proxy["flagged_edges"],
+                "public_access_review_pass": not proxy["flagged_edges"],
+                "proxy_statement": "routes use only OSM motor-vehicle road classes; paving not verified (no surface data)"
+                if proxy["motor_road_classes_only"]
+                else "REVIEW: non-motor or unknown road classes; paving not verified",
                 "paved_certification": "NOT_VERIFIED: OSM geometry/class does not prove current pavement; missing surface tags are unknown.",
             },
             "old_demo_edge": {
@@ -461,6 +593,8 @@ def run_offline():
     inputs = [
         ROOT / "server.py",
         ROOT / "data/precomputed_routes.json",
+        ROOT / "benchmarks/routing/fresh_graphs.py",
+        ROOT / "data/graphs/osm_20261102/manifest.json",
         Path(__file__),
         *sorted((ROOT / "src/smartroute/routing").glob("*.py")),
         ROOT / "src/smartroute/routing/routing_config.yaml",
@@ -518,6 +652,47 @@ def markdown(data):
             f"Bề mặt của {g['road_evidence']['unique_used_edges']} cạnh đã dùng: `{g['road_evidence']['surface_counts']}`. Geometry/cạnh OSM chứng minh tuyến bám mạng đường; **chưa kiểm chứng mọi đoạn là đường nhựa**.",
             "",
         ]
+        road = g["road_evidence"]
+        lines += [
+            "### Proxy loại đường (không chứng nhận mặt nhựa)",
+            "",
+            f"Toàn graph: **{road['all_graph_edges_with_surface_key']} / {road['all_graph_edges']}** cạnh có key `surface`, **{road['all_graph_edges_with_surface_value']}** cạnh có giá trị surface. {verdict(road['motor_road_classes_only'])} về loại đường: **{road['proxy_statement']}**.",
+            f"Có **{len(road['flagged_edges'])}** cạnh đã dùng cần xem xét highway/access/service; kiểm tag tiếp cận: **{verdict(road['public_access_review_pass'])}**. Tag bị thiếu không chứng minh đường công cộng; `service=alley` tự nó không chứng minh đường riêng.",
+            "Nguồn: `graph_builder.build_graph` bổ sung motorcar/motorcycle/motor_vehicle/width/access nhưng không thêm surface; `osmnx.graph._convert_path` chỉ giữ useful_tags_way. Dữ liệu OSM raw đã lưu có surface, nhưng bước trích graph bỏ tag này; không tải hay dựng lại graph trong lần kiểm tra.",
+            "Tỷ lệ dùng tổng chiều dài cạnh của từng tuyến làm mẫu số; mixed-class giữ chung một nhóm, không chia giả chiều dài. NO_SAFE_ROUTE không có tuyến để thống kê. OSRM chỉ có geometry, không có edge tags nên proxy loại đường của fallback **chưa xác minh**.",
+            "",
+            "| Cạnh cần xem xét | Tên | Highway / access / service | Lý do |",
+            "|---|---|---|---|",
+        ]
+        for edge in road["flagged_edges"]:
+            lines.append(
+                f"| `{edge['edge']}` | {edge['name']} | `{edge['highway']}` / `{edge['access']}` / `{edge['service']}` | {', '.join(edge['reasons'])} |"
+            )
+        if not road["flagged_edges"]:
+            lines.append("| Không có | — | — | — |")
+        lines += [
+            "",
+            "<details>",
+            f"<summary>Tỷ lệ chiều dài theo highway — {road['returned_routes']} tuyến trả về</summary>",
+            "",
+            "| Tuyến | Chiều dài (m) | Loại đường: tỷ lệ chiều dài | Cạnh cần xem xét |",
+            "|---|---:|---|---|",
+        ]
+        for row in g["routes"]:
+            if not row["edge_count"]:
+                continue
+            proxy = row["road_proxy"]
+            shares = "; ".join(
+                f"{k}: {v * 100:.2f}%"
+                for k, v in proxy["length_share_by_highway"].items()
+            )
+            flags = (
+                "; ".join(str(e["edge"]) for e in proxy["flagged_edges"]) or "không có"
+            )
+            lines.append(
+                f"| `{row['key']}` | {proxy['length_m']:.1f} | {shares} | {flags} |"
+            )
+        lines += ["", "</details>", ""]
     f = data["fallback"]
     d = data["graphs"]["runtime_GB"]["dijkstra_comparison"]
     lines += [

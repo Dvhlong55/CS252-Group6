@@ -1,0 +1,186 @@
+--- a/build_ui.py
++++ b/build_ui.py
+@@ -845,12 +845,14 @@
+ 
+   <!-- Bottom Navigation Card (Google Maps ETA Summary) -->
+   <div class="bottom-card" id="bottomCard">
++    <div id="routingStatus" role="status" aria-live="polite" hidden style="margin:12px; padding:10px; border-radius:8px;"></div>
+     <div class="eta-header">
+       <div class="eta-main">
+         <div class="eta-time" id="etaTime">4 phút</div>
+         <div class="eta-distance" id="etaDistance">• 1.9 km</div>
+       </div>
+       <div class="eta-right">
++        <span id="routingFallbackBadge" hidden style="font-size:11px; padding:4px 8px; border-radius:10px; background:#fef3c7; color:#92400e;">Dữ liệu dự phòng</span>
+ 
+         <button class="btn-toggle-panel" onclick="toggleBottomCard()" id="bottomToggleBtn" title="Thu gọn / Mở rộng">
+           <svg class="icon" id="bottomChevronIcon" style="width:16px; height:16px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+@@ -1199,6 +1201,7 @@
+     let currentRouteList = [];
+     let selectedRouteIndex = 0;
+     let routeCalloutMarkers = [];
++    let routingRequestId = 0;
+ 
+     function selectActiveRoute(idx) {
+       if (!currentRouteList || currentRouteList.length <= idx) return;
+@@ -1263,6 +1266,20 @@
+     }
+ 
+     async function executeRouting() {
++      const requestId = ++routingRequestId;
++      if (isSimulating) stopDriveSimulation();
++      currentRouteList = [];
++      selectedRouteIndex = 0;
++      routeCalloutMarkers.forEach(marker => map.removeLayer(marker));
++      routeCalloutMarkers = [];
++      const routingStatus = document.getElementById('routingStatus');
++      const fallbackBadge = document.getElementById('routingFallbackBadge');
++      const driveButton = document.getElementById('btnSimulateDrive');
++      routingStatus.hidden = true;
++      fallbackBadge.hidden = true;
++      driveButton.disabled = true;
++      document.getElementById('etaTime').innerText = 'Đang tìm tuyến…';
++      document.getElementById('etaDistance').innerText = '';
+       const orig = document.getElementById('originSelect').value;
+       const dest = document.getElementById('destSelect').value;
+       const vehTier = activeVehicle ? activeVehicle.tier : 'SCOOTER_AUTO';
+@@ -1316,7 +1333,34 @@
+           data = await resp.json();
+         }
+       } catch (e) {
+-        console.log('Server API offline, using embedded precomputed routing:', e);
++        console.log('Routing API unavailable:', e);
++      }
++
++      // A late response must not restore a route after a newer refusal.
++      if (requestId !== routingRequestId) return;
++      const hasApiRoute = Array.isArray(data?.coords) && data.coords.length >= 2 &&
++        data.coords.every(p => Array.isArray(p) && p.length === 2 &&
++          Number.isFinite(p[0]) && Number.isFinite(p[1]) &&
++          Math.abs(p[0]) <= 90 && Math.abs(p[1]) <= 180);
++      const routeStatus = ['OK', 'SAFE', 'REROUTED', 'DEGRADED_DATA'].includes(data?.status);
++      if (data?.status === 'NO_SAFE_ROUTE' || data?.status === 'ROUTING_UNAVAILABLE' || !routeStatus || !hasApiRoute) {
++        routingStatus.textContent = data?.status === 'NO_SAFE_ROUTE'
++          ? 'Không có tuyến an toàn cho xe này — mọi ngả đều ngập vượt ngưỡng'
++          : 'Không thể tải tuyến đường. Vui lòng thử lại.';
++        routingStatus.style.background = '#fef2f2';
++        routingStatus.style.color = '#b91c1c';
++        routingStatus.hidden = false;
++        document.getElementById('etaTime').innerText = 'Không có tuyến';
++        return;
++      }
++      fallbackBadge.hidden = !(data.status === 'DEGRADED_DATA' || data.engine !== 'astar_offline');
++      if (!fallbackBadge.hidden) {
++        const explanation = Array.isArray(data.explanation) ? data.explanation.join(' ') : data.explanation;
++        routingStatus.textContent = data.alert?.message || explanation ||
++          'Dữ liệu dự phòng; chưa xác minh điều kiện ngập thực tế.';
++        routingStatus.style.background = '#fffbeb';
++        routingStatus.style.color = '#92400e';
++        routingStatus.hidden = false;
+       }
+ 
+       const isFlooded = (scen === 'flood');
+@@ -1348,86 +1392,15 @@
+         hazardMarker = L.marker([fLat, fLon], { icon: hazardIcon }).addTo(map);
+       }
+ 
+-      const safeKey = `${orig}_${dest}_${vehTier}_flood`;
+-      const directKey = `${orig}_${dest}_${vehTier}_dry`;
+-      
+-      const safeRoute = ROUTES[safeKey] || ROUTES[`${orig}_${dest}_SCOOTER_AUTO_flood`];
+-      const directRoute = ROUTES[directKey] || ROUTES[`${orig}_${dest}_SCOOTER_AUTO_dry`];
+-
+-      currentRouteList = [];
+-      const hasDetour = safeRoute && directRoute && (safeRoute.distance_m !== directRoute.distance_m);
+-
+-      if (isFlooded && isBlocked && hasDetour) {
+-        const dur0 = safeRoute.total_time_s || 320;
+-        const dist0 = safeRoute.distance_m || 2900;
+-        currentRouteList.push({
+-          title: 'Né ngập (Đề xuất)',
+-          etaMinutes: Math.max(1, Math.round(dur0 / 60)),
+-          distKm: (dist0 / 1000).toFixed(1),
+-          coords: safeRoute.coords,
+-          hasFlood: false,
+-          alertHtml: `<b>Đã tự động chuyển hướng né ngập:</b> Dự báo thời điểm <b>${timeVal}</b> trùng đỉnh triều, trục Ung Văn Khiêm ngập ${floodDepthCm} cm vượt mức chịu ngập của ${vehName} (${hSafeCm} cm). Tuyến đường đã được điều chỉnh sang đường Điện Biên Phủ thông thoáng.`
+-        });
+-
+-        const dur1 = directRoute.total_time_s || 180;
+-        const dist1 = directRoute.distance_m || 1700;
+-        currentRouteList.push({
+-          title: 'Qua Ung Văn Khiêm',
+-          etaMinutes: Math.max(1, Math.round(dur1 / 60)),
+-          distKm: (dist1 / 1000).toFixed(1),
+-          coords: directRoute.coords,
+-          hasFlood: true,
+-          alertHtml: `<b>Cảnh báo ngập nước:</b> Tuyến đường này đi qua trục Ung Văn Khiêm đang ngập sâu ${floodDepthCm} cm. Với phương tiện ${vehName} (chịu ngập ${hSafeCm} cm), nước sẽ tràn vào cổ hút/ống xả gây chết máy hoặc thủy kích. Khuyến cáo nên đi Tuyến 1 né ngập.`
+-        });
+-      } else if (hasDetour) {
+-        const dur0 = directRoute.total_time_s || 180;
+-        const dist0 = directRoute.distance_m || 1700;
+-        const dur1 = safeRoute.total_time_s || 320;
+-        const dist1 = safeRoute.distance_m || 2900;
+-
+-        currentRouteList.push({
+-          title: 'Tuyến nhanh nhất',
+-          etaMinutes: Math.max(1, Math.round(dur0 / 60)),
+-          distKm: (dist0 / 1000).toFixed(1),
+-          coords: directRoute.coords,
+-          hasFlood: isFlooded,
+-          alertHtml: isFlooded
+-            ? `<b>Lưu thông an toàn:</b> Phương tiện ${vehName} (chịu ngập ${hSafeCm} cm) đủ điều kiện di chuyển an toàn qua điểm ngập ${floodDepthCm} cm tại thời điểm <b>${timeVal}</b>.`
+-            : `<b>Tuyến đường nhanh nhất:</b> Dự báo tại thời điểm <b>${timeVal}</b> đường thông thoáng, không phát hiện điểm ngập nước trên toàn tuyến.`
+-        });
+-
+-        currentRouteList.push({
+-          title: 'Tuyến qua Điện Biên Phủ',
+-          etaMinutes: Math.max(1, Math.round(dur1 / 60)),
+-          distKm: (dist1 / 1000).toFixed(1),
+-          coords: safeRoute.coords,
+-          hasFlood: false,
+-          alertHtml: `<b>Tuyến đường thay thế:</b> Lộ trình chạy qua hành lang Điện Biên Phủ thông thoáng, lưu thông thuận tiện.`
+-        });
+-      } else {
+-        let coords = [];
+-        let dur = 180;
+-        let dist = 1700;
+-        if (data && data.coords && data.coords.length > 0) {
+-          coords = data.coords;
+-          dur = data.total_time_s || 180;
+-          dist = data.distance_m || 1700;
+-        } else if (directRoute && directRoute.coords) {
+-          coords = directRoute.coords;
+-          dur = directRoute.total_time_s || 180;
+-          dist = directRoute.distance_m || 1700;
+-        } else {
+-          coords = [[pA.lat, pA.lon], [pB.lat, pB.lon]];
+-        }
+-        currentRouteList.push({
+-          title: 'Tuyến đường tối ưu',
+-          etaMinutes: Math.max(1, Math.round(dur / 60)),
+-          distKm: (dist / 1000).toFixed(1),
+-          coords: coords,
+-          hasFlood: false,
+-          alertHtml: `<b>Tuyến đường tối ưu:</b> Đường thông thoáng, không phát hiện điểm ngập nước trên toàn tuyến.`
+-        });
+-      }
++      // Backend owns the fallback chain; valid API coordinates take precedence.
++      currentRouteList = [{
++        title: data.is_rerouted ? 'Tuyến né vùng ngập mô phỏng' : 'Tuyến đề xuất',
++        etaMinutes: Number.isFinite(data.total_time_s)
++          ? Math.max(1, Math.round(data.total_time_s / 60)) : '—',
++        distKm: Number.isFinite(data.distance_m) ? (data.distance_m / 1000).toFixed(1) : '—',
++        coords: data.coords,
++        hasFlood: data.crosses_flood_zone === true
++      }];
+ 
+       if (currentRouteList.length > 1) {
+         const r1 = currentRouteList[1];
+@@ -1514,6 +1487,7 @@
+       }
+ 
+       selectActiveRoute(0);
++      driveButton.disabled = false;
+     }
+ 
+     // ==========================================

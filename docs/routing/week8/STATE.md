@@ -121,7 +121,7 @@ Brief hiện tại: `/Users/bao/.codex/attachments/7960c48c-ee04-4f15-be5d-84297
 | F1 | DONE | `flood_repair.json`, smoke/proof, tests; commit cùng STATE | 6 → 0 crossings; 226 entry còn lại byte-identical. |
 | F2 | DONE | `routing_proof.py` + JSON/MD, NOTE; commit cùng STATE | Class proxy PASS; G-B có 2 driveway cần review; asphalt chưa xác minh. |
 | F3 | DONE | `week8_graph_cut.py`, `graph_cut.json`, architecture/Q&A | Cut thật trong G-A; G-B giữ kết nối service bị filter drive loại. |
-| F4 | TODO | | Tạo patch UI trên bản tạm, không áp dụng file tracked. |
+| F4 | DONE | `ui_status_patch.diff`, `ui_patch_check.json`, NOTE | Temporary apply/syntax/13 behavior probes PASS; tracked UI giữ nguyên. |
 | F5 | TODO | | Tests/ruff/smoke/proof, cleanup, commit và kiểm tra upstream. |
 
 ### F1 — sửa matrix và kiểm chứng
@@ -149,3 +149,11 @@ Brief hiện tại: `/Users/bao/.codex/attachments/7960c48c-ee04-4f15-be5d-84297
 - G-B có **26** flood edges, snap FTU2 vào **14302699915**, cách **58.087 m** (node này không có trong G-A). Đối chứng: plan_route cho scooter trên G-B vẫn **OK tới chính đích G-A 5110358420**, dùng **0** flood edges và vào nhóm qua **(11393903678,5110358420,0)** chứa way **610082063**. Raw `tile_2_1.osm.gz` xác nhận `highway=service, service=alley, motorcar=no, motorcycle=yes`; filter drive loại kết nối này. Không suy ô tô được vào hẻm cấm.
 - Metadata: cùng mask/buffer **400 m**, G-B **9654/21928**, G-A **3160/6979**, coverage **97.36965257278506% / 95.69713430058087%** theo mẫu số eligibility khác nhau. Đây là cut thật trong G-A nhưng thiếu kết nối so với G-B, không chứng minh mọi đường ngoài thực địa đều ngập hay ranh giới G-A nhỏ hơn.
 - Thêm đoạn **5 câu** trong kiến trúc/Q&A; sửa Q&A về F1. `$PY -m ruff check scripts/week8_graph_cut.py` và `git diff --check`: PASS. Kiểm link bằng regex đầu tiên sai với tên PDF chứa ngoặc; đã sửa parser nhận Markdown angle target và chạy lại: local links cả hai file PASS. Không đổi runtime graph/hard gate.
+
+### F4 — patch UI chưa áp dụng
+
+- `git show origin/feat/streamlit-demo:build_ui.py` và `git rev-parse origin/feat/streamlit-demo`: base **73f85a155e4fd712c6c6037841f25976f5e6cadc**. Hàm thật là `executeRouting()`, không phải calculateRoute. Tạo unified diff bằng `$PY`/difflib từ base, chỉ lưu `docs/routing/week8/ui_status_patch.diff`; **186** dòng diff ở lần kiểm tra.
+- `git apply --check <absolute patch>` rồi `git apply <absolute patch>` **chỉ trong tempfile copy**: PASS. Patch chặn cả status từ chối khi response bất thường có coords, chặn API rỗng/network failure, xóa route/callout cũ, dừng simulation; valid API coords thắng embedded data. Badge cho DEGRADED_DATA hoặc engine khác astar_offline; alert qua textContent; request ID ngăn late response phục hồi tuyến sau refusal mới.
+- `$PY ast.parse` patched copy PASS; evaluator HTML ban đầu dùng literal_eval không xử lý phép cộng catalog, đã thay evaluator giới hạn Constant/BinOp(Add)/Name với catalog giả (không execute build script). `node --check TEMP/inline.js` PASS bằng Node đã có **v24.22.2**, không cài package.
+- `node TEMP/check.cjs` chạy chính hàm executeRouting với DOM/Leaflet/fetch mock: **13 ca PASS**, danh sách và patch SHA-256 trong `ui_patch_check.json`, gồm late-response race, refusal có coords, lỗi kết nối, ưu tiên API và badge. Chưa chạy browser/visual rendering; giới hạn ghi trong NOTE/check JSON.
+- `git diff --exit-code HEAD -- build_ui.py smartroute_demo.html index.html app.py src/main.py`: PASS, không sửa tracked UI hoặc rebuild HTML. NOTE dẫn patch và hướng dẫn Long kiểm/apply trên nhánh UI.

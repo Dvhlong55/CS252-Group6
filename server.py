@@ -35,7 +35,7 @@ from smartroute.crowd_consensus.clearance import (
 )
 from smartroute.crowd_consensus.filter import CrowdConsensusFilter, HazardReport
 # Thai Bao's demo-safe routing chain (stdlib only, always importable)
-from smartroute.routing.fallback import astar_usable, demo_flood_edges, fallback_route
+from smartroute.routing.fallback import astar_usable, demo_flood_edges, fallback_route, passes_zone
 
 # Import Nguyen Phuc's M6 LLM Hazard Parser
 try:
@@ -60,7 +60,7 @@ try:
     GRAPH = default_graph()
     print(f"OSMnx Graph loaded: {GRAPH.number_of_nodes()} nodes, {GRAPH.number_of_edges()} edges")
     FLOOD_EDGES = demo_flood_edges(GRAPH)
-    # Warm-up: the first nearest-node query builds a spatial index (~1 s).
+    # Exercise snapping/search before accepting requests (startup is measured separately).
     _t = time.perf_counter()
     plan_route((10.8016, 106.7115), (10.8048, 106.7176), time.time(), Vehicle.SCOOTER_AUTO,
                graph=GRAPH, k_alternatives=0)
@@ -92,7 +92,6 @@ LANDMARKS = {
     "thanh_da": (10.8297, 106.7360),
 }
 
-FLOOD_EDGE = (366419346, 12437015526, 0)
 GLOBAL_FILTER = CrowdConsensusFilter(quorum_count=2, max_distance_m=50.0, max_time_window_s=300.0)
 GLOBAL_PENDING_REPORTS: list[HazardReport] = []
 GLOBAL_VERIFIED_REPORTS: list[HazardReport] = []
@@ -231,6 +230,7 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
         self.send_json_response(data)
 
     def handle_route_api(self, query_string: str):
+        started = time.perf_counter()
         params = parse_qs(query_string)
         orig_key = params.get("orig", ["hang_xanh"])[0]
         dest_key = params.get("dest", ["ftu2"])[0]
@@ -294,17 +294,22 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
                 if not astar_usable(res):
                     raise RuntimeError(f"A* unusable: {res.status.value} {res.explanation[:1]}")
                 crossed = bool(set(res.edges) & set(FLOOD_EDGES))
+                rerouted = False
+                if is_blocked and res.coords:
+                    dry = plan_route(orig_coord, dest_coord, t_now, vehicle_enum,
+                                     graph=GRAPH, k_alternatives=0)
+                    rerouted = bool(set(dry.edges) & set(FLOOD_EDGES))
                 response_data = {
                     "engine": "astar_offline",
-                    "latency_ms": round(res.latency_ms, 1),
+                    "latency_ms": round((time.perf_counter() - started) * 1000, 1),
                     "status": res.status.value,
                     "distance_m": round(res.distance_m, 1),
-                    "total_time_s": round(res.total_time_s, 1),
+                    "total_time_s": round(res.total_time_s, 1) if math.isfinite(res.total_time_s) else None,
                     "eta_minutes": max(1, int(round(res.total_time_s / 60))) if math.isfinite(res.total_time_s) else None,
                     "coords": res.coords,
                     "max_depth_m": res.max_depth_m,
                     "margin_m": res.min_clearance_margin_m,
-                    "is_rerouted": is_blocked,
+                    "is_rerouted": rerouted,
                     "crosses_flood_zone": crossed,
                     "flood_depth_cm": int(flood_depth * 100),
                     "vehicle_safe_cm": int(veh_prof.h_safe_m * 100),
@@ -321,34 +326,45 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
         if fb.route is None:
             return self.send_json_response({
                 "engine": "unavailable",
+                "latency_ms": round((time.perf_counter() - started) * 1000, 1),
                 "status": "ROUTING_UNAVAILABLE",
                 "coords": [],
+                "crosses_flood_zone": None,
+                "flood_zone_avoided": None,
                 "explanation": "Không tải được đồ thị offline và không kết nối được OSRM.",
             })
         pre = fb.route
         coords = pre["coords"]
         dist = pre.get("distance_m", 0.0)
         time_s = pre.get("total_time_s", 0.0)
-        if fb.engine == "osrm_live" and scen == "flood" and not pre.get("flood_zone_avoided", True):
-            is_blocked = False  # cannot claim a detour OSRM did not find
+        crossed = passes_zone(coords)
+        avoided = pre.get("flood_zone_avoided", not crossed)
+        uncertain = scen == "flood" and (fb.engine == "osrm_live" or (is_blocked and not avoided))
+        rerouted = is_blocked and avoided and (
+            pre.get("status") == "REROUTED" or fb.engine == "osrm_live"
+        )
+        warning = "OSRM không biết độ sâu ngập thực tế; không thể xác nhận tuyến an toàn."
 
         response_data = {
             "engine": fb.engine,
-            "status": "SAFE" if not is_blocked else "REROUTED",
+            "latency_ms": round((time.perf_counter() - started) * 1000, 1),
+            "status": "DEGRADED_DATA" if uncertain else ("REROUTED" if rerouted else "SAFE"),
             "distance_m": round(dist, 1),
             "total_time_s": round(time_s, 1),
             "eta_minutes": max(1, int(round(time_s / 60))),
             "coords": coords,
-            "max_depth_m": 0.0 if not is_blocked else flood_depth,
-            "margin_m": round(veh_prof.h_safe_m - flood_depth, 2) if scen == "flood" else None,
-            "is_rerouted": is_blocked,
+            "max_depth_m": pre.get("max_depth_m"),
+            "margin_m": pre.get("margin_m"),
+            "is_rerouted": rerouted,
+            "crosses_flood_zone": crossed,
+            "flood_zone_avoided": avoided,
             "flood_depth_cm": int(flood_depth * 100),
             "vehicle_safe_cm": int(veh_prof.h_safe_m * 100),
             "alert": {
-                "triggered": is_blocked,
-                "message": f"Điểm ngập {int(flood_depth * 100)}cm trên Ung Văn Khiêm vượt ngưỡng an toàn của xe ({int(veh_prof.h_safe_m * 100)}cm)! Đã tự động đổi tuyến né ngập." if is_blocked else "",
+                "triggered": uncertain or rerouted,
+                "message": warning if uncertain else (f"Điểm ngập {int(flood_depth * 100)}cm vượt ngưỡng an toàn của xe ({int(veh_prof.h_safe_m * 100)}cm)! Đã đổi tuyến né vùng ngập mô phỏng." if rerouted else ""),
             },
-            "explanation": f"Tuyến đường né ngập an toàn cho phương tiện ({veh_prof.display_name})" if is_blocked else "Tuyến đường tối ưu bình thường",
+            "explanation": warning if uncertain else pre.get("explanation", "Tuyến đường OSRM dự phòng"),
         }
         self.send_json_response(response_data)
 

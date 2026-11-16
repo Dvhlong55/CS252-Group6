@@ -6,12 +6,12 @@ Nguồn yêu cầu: `/Users/bao/.codex/attachments/4988fb2f-3abb-4cce-b9be-a8f3a
 |---|---|---|---|
 | W0 | DONE | `a829945` (fallback/server), `92fa333` (matrix/script); kiểm tra bootstrap bên dưới | Đúng nhánh; HEAD gốc `73f85a1` bằng `origin/feat/streamlit-demo`; index ban đầu sạch. |
 | W1 | DONE | `482e39a`; pytest **364 passed, 1 deselected in 59.41s** | Fixture liên tục; sửa ưu tiên src cho test. |
-| W2 | DONE | `scripts/week8_server_smoke.py`, `server_smoke.json`; HTTP **80 + 80 PASS** | Đã dừng server; lỗi UI và giới hạn fallback chuyển W4. |
-| W3 | DONE | `scripts/week8_routing_proof.py`, `routing_proof.json`, `routing_proof.md`; mọi gate PASS | G-B đủ tuyến; G-A có từ chối an toàn, xem coverage riêng. |
-| W4 | DONE | `NOTE_FOR_LONG.md` | Response contract, rehearsal, demo pairs, lỗi UI và giới hạn đã ghi rõ. |
-| W5 | DONE | `muc3_kien_truc_do_thi.md`; local citations resolve | Mermaid + file:function; phân biệt G-A/G-B, snapshot/TD và giới hạn pavement. |
-| W6 | DONE | `QA_routing.md`; W3 Dijkstra comparison, PDF local | 8 Q&A; mỗi câu trả lời 3–5 câu, nguồn cụ thể. |
-| W7 | TODO | | Kiểm tra cuối, bàn giao, chờ duyệt push/PR. |
+| W2 | DONE | `8611c8e`; `scripts/week8_server_smoke.py`, `server_smoke.json`; HTTP **80 + 80 PASS** | Đã dừng server; lỗi UI và giới hạn fallback chuyển W4. |
+| W3 | DONE | `163dde9`; `scripts/week8_routing_proof.py`, `routing_proof.json`, `routing_proof.md`; mọi gate PASS | G-B đủ tuyến; G-A có từ chối an toàn, xem coverage riêng. |
+| W4 | DONE | `1ec514c`; `NOTE_FOR_LONG.md` | Response contract, rehearsal, demo pairs, lỗi UI và giới hạn đã ghi rõ. |
+| W5 | DONE | `07fd470`; `muc3_kien_truc_do_thi.md`; local citations resolve | Mermaid + file:function; phân biệt G-A/G-B, snapshot/TD và giới hạn pavement. |
+| W6 | DONE | `ad66f25`; `QA_routing.md`; W3 Dijkstra comparison, PDF local | 8 Q&A; mỗi câu trả lời 3–5 câu, nguồn cụ thể. |
+| W7 | DONE | Commit chứa STATE này; full suite, smoke, proof, scope check bên dưới | Chỉ commit local; chờ người dùng duyệt push/PR theo brief. |
 
 ## Môi trường và lệnh tái lập
 
@@ -85,6 +85,28 @@ Không cài package. Không dùng Python hệ thống. Các thư mục `.lab04_i
 
 - `QA_routing.md` có **8** câu hỏi, trả lời **3–5** câu. `$PY` đọc `routing_proof.json` và tính `100*(1-astar_expanded_total/dijkstra_expanded_total)`: A* **429299**, Dijkstra **730204**, giảm **41.20834725638315%**, cùng optimum trên **160** tổ hợp. Không dùng kết luận giả “luôn nhanh hơn”.
 - AI boundary trích PDF local đã extract tại W3; Q&A phân biệt snapshot, TD, graph thật sự hỏng, từ chối an toàn và giới hạn OSRM/UI.
+
+### W7 — kiểm tra cuối và bàn giao
+
+- `$PY -m pytest -q tests/routing -p no:cacheprovider`: **366 passed, 1 deselected in 47.07s**; lần trước đó **366 passed, 1 deselected in 48.21s**. Chỉ đổi biểu thức path tương đương trong conftest để ruff nhận diện bootstrap import; chạy lại toàn suite sau chỉnh sửa.
+- `$PY -m ruff check src/smartroute/routing/fallback.py src/smartroute/routing/graph_builder.py tests/routing/test_fallback.py tests/routing/conftest.py scripts/complete_osrm_matrix.py scripts/week8_routing_proof.py scripts/week8_server_smoke.py`: **All checks passed**. `git diff --check`: sạch.
+- `$PY -u scripts/week8_server_smoke.py`: HTTP normal **80 PASS**, max **130.942 ms**; fallback **80 PASS**, max **1.481 ms**. Fault probes PASS, cả server đã dừng; JSON lưu từng query.
+- `$PY -u scripts/week8_routing_proof.py` **không --live**: socket bị chặn trong phần offline, matrix đầy đủ nên không cần thử live; mọi gate hiệu năng/topology/safety/coverage runtime PASS. Kiểm lại mọi `input_sha256` với file hiện tại: khớp.
+- Final G-B: import **1.517 s**, load **0.874 s**, load + route đầu **0.914 s**; **{'OK': 160}**, A* max/p50/p95 **142.624/32.645/86.709 ms**, max gap **179.698 m**. Final G-A: load **0.279 s**, A* max **57.328 ms**, **{'OK': 148, 'NO_SAFE_ROUTE': 12}**.
+- Fallback final **{'osrm_precomputed': 160}**, unavailable **0**, đường thẳng **0**. Live không cần cho lượt cuối; lần W3 được lưu trong commit `163dde9` và nhật ký phía trên (có thể hết budget).
+- Phạm vi: `$PY` kiểm `git diff origin/feat/streamlit-demo --` các UI/module đồng đội/`costs.py`: không đổi; so sánh matrix giữ nguyên **200** entry cũ, chỉ thêm **32**. Mọi link Markdown local đều resolve; Q&A **8** mục; kiến trúc có **1** Mermaid.
+- Khôi phục đúng các output pytest tự tạo ngoài phạm vi bằng `git restore --source=HEAD -- docs/routing/evidence/performance.json docs/routing/evidence/performance_td.json`; không stage dữ liệu/caches ngoài week8 hay untracked của người dùng.
+
+**Kết luận có giới hạn:** tốc độ dưới ngưỡng PASS trên lần đo (không bao gồm import), continuity và bám cạnh OSM PASS, fallback availability PASS; phần chứng minh mọi đoạn là đường nhựa **CHƯA XÁC MINH** vì thiếu `surface`. Đây không phải tuyên bố cả tiêu chí mặt đường đã đạt. UI vẫn bỏ qua status; matrix cũ có **6** tổ hợp qua vùng ngập và API cảnh báo; G-A từ chối an toàn **12** ca. Không sửa UI hay nới hard gate để làm đẹp kết quả.
+
+Các node DONE nghĩa là đã thực hiện/kiểm tra/bàn giao đủ phần được phép; những giới hạn trên vẫn mở cho Long. Số đo cũ trong NOTE/Q&A được gắn nhãn W3; bảng proof chứa lần kiểm tra mới nhất.
+
+Lệnh sau khi người dùng duyệt (chưa chạy), từ repo root:
+
+```sh
+git push -u origin feat/osm-routing-week8
+gh pr create --draft --base feat/streamlit-demo --head feat/osm-routing-week8 --title "feat(routing): week 8 demo-safe routing (A* < 1 s, OSRM fallback, D5 flood zone)" --body-file docs/routing/week8/NOTE_FOR_LONG.md
+```
 
 ## Quy tắc tiếp tục (áp dụng sau mỗi node)
 

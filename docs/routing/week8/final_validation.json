@@ -1,0 +1,56 @@
+{
+  "command_sequence": [
+    "$PY -m pytest -q tests/routing -p no:cacheprovider",
+    "$PY -m ruff check scripts/complete_osrm_matrix.py scripts/week8_routing_proof.py scripts/week8_server_smoke.py scripts/week8_graph_cut.py tests/routing/test_fallback.py tests/routing/test_matrix_repair.py tests/routing/test_week8_proof.py",
+    "$PY -u scripts/week8_server_smoke.py",
+    "$PY -u scripts/week8_routing_proof.py",
+    "git restore --source=HEAD -- docs/routing/evidence/performance.json docs/routing/evidence/performance_td.json",
+    "git diff --check",
+    "git diff --exit-code origin/feat/streamlit-demo -- build_ui.py smartroute_demo.html index.html app.py src/main.py src/smartroute/crowd_consensus src/smartroute/hazard_parser src/smartroute/signals src/smartroute/alerts src/smartroute/flood_predictor src/smartroute/routing/costs.py",
+    "git diff --exit-code 1a3d728 -- data/graphs server.py src/smartroute/routing",
+    "git rev-parse --abbrev-ref --symbolic-full-name @{upstream}"
+  ],
+  "python": "/Users/bao/Documents/ChatGPT/CS252/CS252-Group6-demo/.venv/bin/python",
+  "pytest": {
+    "passed": 437,
+    "deselected": 1,
+    "duration_s": 43.99
+  },
+  "ruff": "PASS",
+  "proof_checks": {
+    "runtime_GB": true,
+    "required_drive_GA": true,
+    "fallback_coverage": true,
+    "fallback_flood_avoidance": true,
+    "runtime_ui_coverage": true,
+    "dijkstra_same_optimum": true
+  },
+  "proof_source_and_graph_hashes_match": true,
+  "matrix_crossings": {
+    "before": 6,
+    "after": 0,
+    "unaffected_byte_identical": 226
+  },
+  "ui_patch_behavior_probes": 13,
+  "local_markdown_links_checked": 72,
+  "side_outputs_restored": true,
+  "restricted_scope_unchanged": true,
+  "performance_measured_after_tests": true,
+  "f5_network": "offline; no external calls, local smoke uses loopback HTTP",
+  "f1_live_check": {
+    "status": "UNREACHABLE_OR_INVALID",
+    "calls": 1,
+    "latency_ms": 2005.3252919997249,
+    "coordinate_count": 0,
+    "max_gap_m": null
+  },
+  "upstream": null,
+  "upstream_check_output": "fatal: no upstream configured for branch 'feat/osm-routing-week8'",
+  "push": "NOT_RUN: no upstream; never opened a PR",
+  "limitations": [
+    "Paving not verified: no surface tag on either graph",
+    "G-B routes include two service=driveway edges requiring access review",
+    "UI patch unapplied; browser visual rendering not checked",
+    "OSRM zone checks use polyline vertices within the simulated demo circle"
+  ]
+}

@@ -3,13 +3,13 @@
 Lệnh: `/Users/bao/Documents/ChatGPT/CS252/CS252-Group6-demo/.venv/bin/python scripts/week8_routing_proof.py`.
 
 Snapshot `2026-11-16T17:30:00+07:00`; ngập **32 cm là dữ liệu mô phỏng**, không phải đo thực địa.
-Import process mới **1.369 s**; không xóa cache filesystem. Không tính import/startup vào latency request đã sẵn sàng.
+Import process mới **1.355 s**; không xóa cache filesystem. Không tính import/startup vào latency request đã sẵn sàng.
 Dry/flood dùng cùng giờ để tách tác động overlay; một warm-up rồi đo mỗi tổ hợp một lần. p50 là median; p95 dùng nearest rank. Latency gồm snap, snapshot, search, verify; không sinh alternatives.
 
 | Đồ thị | Nodes / edges | Load (s) | Load + route đầu (s) | A* n / max / p50 / p95 (ms) | Gap max (m) | Trạng thái / kết quả |
 |---|---:|---:|---:|---:|---:|---|
-| runtime_GB | 9654 / 21928 | 0.789 | 0.825 | 160 / 112.407 / 29.398 / 77.054 | 179.698 | {'OK': 160} / PASS |
-| required_drive_GA | 3160 / 6979 | 0.255 | 0.262 | 160 / 50.847 / 9.959 / 20.785 | 179.698 | {'OK': 148, 'NO_SAFE_ROUTE': 12} / PASS |
+| runtime_GB | 9654 / 21928 | 0.793 | 0.829 | 160 / 121.890 / 30.349 / 83.864 | 179.698 | {'OK': 160} / PASS |
+| required_drive_GA | 3160 / 6979 | 0.257 | 0.265 | 160 / 57.616 / 10.783 / 21.469 | 179.698 | {'OK': 148, 'NO_SAFE_ROUTE': 12} / PASS |
 
 Runtime dùng `binh_thanh.graphml.gz` (G-B); file `_drive` được kiểm riêng (G-A), không dùng số của graph này để mô tả graph kia.
 
@@ -405,7 +405,7 @@ Tỷ lệ dùng tổng chiều dài cạnh của từng tuyến làm mẫu số;
 | Giới hạn an toàn matrix | 0 tuyến flood xe gầm thấp còn cắt vùng: `[]`; API báo DEGRADED_DATA |
 | Cùng optimum A*/Dijkstra | PASS; 160 cặp đối chiếu |
 | Tổng node mở rộng | A* 429299; Dijkstra 730204 |
-| Dijkstra latency p50 / p95 / max (ms) | 36.078 / 77.464 / 103.261 |
+| Dijkstra latency p50 / p95 / max (ms) | 37.758 / 71.913 / 107.851 |
 
 `crosses_flood_zone` của fallback dùng kiểm các đỉnh polyline trong hình tròn demo; không phải bản đồ ngập toàn thành phố hay kiểm giao đoạn liên tục. OSRM không có lớp độ sâu ngập. Coverage PASS không đồng nghĩa chứng nhận an toàn fallback ngoài mô phỏng.
 

@@ -122,7 +122,7 @@ Brief hiện tại: `/Users/bao/.codex/attachments/7960c48c-ee04-4f15-be5d-84297
 | F2 | DONE | `routing_proof.py` + JSON/MD, NOTE; commit cùng STATE | Class proxy PASS; G-B có 2 driveway cần review; asphalt chưa xác minh. |
 | F3 | DONE | `week8_graph_cut.py`, `graph_cut.json`, architecture/Q&A | Cut thật trong G-A; G-B giữ kết nối service bị filter drive loại. |
 | F4 | DONE | `ui_status_patch.diff`, `ui_patch_check.json`, NOTE | Temporary apply/syntax/13 behavior probes PASS; tracked UI giữ nguyên. |
-| F5 | TODO | | Tests/ruff/smoke/proof, cleanup, commit và kiểm tra upstream. |
+| F5 | DONE | `final_validation.json`, final smoke/proof; commit cùng STATE | 437 passed; ruff PASS; offline gates PASS; no upstream → không push/PR. |
 
 ### F1 — sửa matrix và kiểm chứng
 
@@ -157,3 +157,14 @@ Brief hiện tại: `/Users/bao/.codex/attachments/7960c48c-ee04-4f15-be5d-84297
 - `$PY ast.parse` patched copy PASS; evaluator HTML ban đầu dùng literal_eval không xử lý phép cộng catalog, đã thay evaluator giới hạn Constant/BinOp(Add)/Name với catalog giả (không execute build script). `node --check TEMP/inline.js` PASS bằng Node đã có **v24.22.2**, không cài package.
 - `node TEMP/check.cjs` chạy chính hàm executeRouting với DOM/Leaflet/fetch mock: **13 ca PASS**, danh sách và patch SHA-256 trong `ui_patch_check.json`, gồm late-response race, refusal có coords, lỗi kết nối, ưu tiên API và badge. Chưa chạy browser/visual rendering; giới hạn ghi trong NOTE/check JSON.
 - `git diff --exit-code HEAD -- build_ui.py smartroute_demo.html index.html app.py src/main.py`: PASS, không sửa tracked UI hoặc rebuild HTML. NOTE dẫn patch và hướng dẫn Long kiểm/apply trên nhánh UI.
+
+### F5 — kiểm tra cuối follow-up
+
+- `$PY -m pytest -q tests/routing -p no:cacheprovider`: **437 passed, 1 deselected in 43.99s**. Ruff trên toàn bộ file Python thay đổi ở F1–F4: PASS; exact command trong `final_validation.json`. Không cài/download dependency.
+- `$PY -u scripts/week8_server_smoke.py`: **80 normal + 80 fallback PASS**, response max **116.412 / 2.010 ms**, fault probes PASS, subprocess server đã dừng.
+- Sau khi tests và smoke kết thúc, `$PY -u scripts/week8_routing_proof.py` offline với socket guard: mọi gate định tuyến PASS; **160** fallback precomputed, **0** crossing xe gầm thấp. G-B load **0.793 s**, load + first route **0.829 s**, A* max/p50/p95 **121.890/30.349/83.864 ms**, status **{'OK': 160}**; G-A load **0.257 s**, A* max **57.616 ms**, status **{'OK': 148, 'NO_SAFE_ROUTE': 12}**. Gap max **179.698 m**. Không gọi live lại ngoài F1.
+- `$PY` kiểm mọi source/graph input SHA-256 của proof, matrix after_sha256, tỷ lệ chiều dài từng tuyến và patch SHA-256: khớp. So sánh raw value spans lần cuối với `git show 1a3d728:data/precomputed_routes.json`: **232** keys, chỉ **6** target đổi, **226** entry khác byte-identical. Kiểm local Markdown links: **72** link hợp lệ.
+- `git restore --source=HEAD -- docs/routing/evidence/performance.json docs/routing/evidence/performance_td.json` rồi diff exit-code xác nhận sạch. Scope diffs với base xác nhận UI/module đồng đội/hard gate không đổi; so với đầu follow-up graph/server/routing runtime cũng giữ nguyên. Untracked có từ bootstrap được giữ nguyên, không stage.
+- Các giới hạn còn mở được ghi đúng trong NOTE/proof: surface **0/21928 G-B, 0/6979 G-A**, chưa xác minh asphalt; road-class proxy PASS nhưng G-B có **2 service=driveway** cần review (không giả expected 0); patch UI chưa áp dụng, chỉ temporary apply/syntax và **13** logic probes; G-A **12 NO_SAFE_ROUTE** là cut của mạng drive, không bị thay bằng OSRM. **32 cm luôn là mô phỏng**.
+- Follow-up commits trước node này: `bba58a3` F1, `d48dbaa` F2, `ea6cc90` F3, `be5a766` F4. `git rev-parse --abbrev-ref --symbolic-full-name '@{upstream}'` vẫn báo no upstream configured; chỉ commit local, **không push, không mở PR**. Các lệnh mở PR trong nhật ký W7 là hướng dẫn cũ, không áp dụng cho follow-up này.
+- Lệnh push để người dùng tự chạy nếu muốn công bố nhánh (chưa chạy): `git -C /Users/bao/Documents/ChatGPT/CS252/CS252-Group6 push -u origin feat/osm-routing-week8`. Không cung cấp hoặc chạy lệnh tạo PR mới.

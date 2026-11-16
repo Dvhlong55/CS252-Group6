@@ -8,7 +8,7 @@ Nguồn yêu cầu: `/Users/bao/.codex/attachments/4988fb2f-3abb-4cce-b9be-a8f3a
 | W1 | DONE | `482e39a`; pytest **364 passed, 1 deselected in 59.41s** | Fixture liên tục; sửa ưu tiên src cho test. |
 | W2 | DONE | `scripts/week8_server_smoke.py`, `server_smoke.json`; HTTP **80 + 80 PASS** | Đã dừng server; lỗi UI và giới hạn fallback chuyển W4. |
 | W3 | DONE | `scripts/week8_routing_proof.py`, `routing_proof.json`, `routing_proof.md`; mọi gate PASS | G-B đủ tuyến; G-A có từ chối an toàn, xem coverage riêng. |
-| W4 | TODO | | Ghi chú tích hợp cho Long. |
+| W4 | DONE | `NOTE_FOR_LONG.md` | Response contract, rehearsal, demo pairs, lỗi UI và giới hạn đã ghi rõ. |
 | W5 | TODO | | Kiến trúc đồ thị cho Trung Duy. |
 | W6 | TODO | | Q&A và đối chiếu Dijkstra. |
 | W7 | TODO | | Kiểm tra cuối, bàn giao, chờ duyệt push/PR. |
@@ -70,6 +70,11 @@ Không cài package. Không dùng Python hệ thống. Các thư mục `.lab04_i
 - Live: `{'status': 'UNREACHABLE_OR_INVALID', 'calls': 1, 'latency_ms': 2004.9803749998318, 'coordinate_count': 0, 'max_gap_m': None}`. Đây là phép thử reachability, không chứng nhận dữ liệu ngập.
 - Validation sau deadline fix: **212 passed, 1 deselected in 1.23s** (fallback + graph_builder + adversarial); ruff check trên các file thay đổi PASS sau chỉnh import/format.
 - So sánh reader cũ từ `git show 73f85a1:src/smartroute/routing/graph_builder.py` với reader mới bằng `$PY`/AST: graph attrs và mọi node/edge attrs bằng nhau trên cả hai file. Checksum và safety gates giữ nguyên.
+
+### W4
+
+- Tạo `NOTE_FOR_LONG.md` từ W2/W3; số đo W3 được ghi nhãn đợt đo, các kết quả mới nhất xem proof. Lệnh đọc UI: `$PY` kiểm `executeRouting`, đếm `NO_SAFE_ROUTE`, `ROUTING_UNAVAILABLE`, `DEGRADED_DATA`, `flood_zone_avoided`: đều **0** guard/tên tương ứng. Không sửa/rebuild UI.
+- Số độ sâu SUV, cạnh cũ, số cạnh flood, coverage và mặt đường trích từ `$PY` đọc `routing_proof.json` trong phiên này. Budget khởi động **1 phút** là khuyến nghị từ brief, không phải latency đo.
 
 ## Quy tắc tiếp tục (áp dụng sau mỗi node)
 

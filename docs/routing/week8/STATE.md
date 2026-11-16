@@ -4,7 +4,7 @@ Nguồn yêu cầu: `/Users/bao/.codex/attachments/4988fb2f-3abb-4cce-b9be-a8f3a
 
 | node | status | evidence (file/commit/command output) | notes |
 |---|---|---|---|
-| W0 | DOING | `git status --short --branch`, `git log -1 --oneline`, `git diff --stat`, `git diff --cached --stat` | Đúng nhánh; HEAD `73f85a1` bằng `origin/feat/streamlit-demo`; index sạch. |
+| W0 | DONE | `a829945` (fallback/server); commit chứa file này (matrix/script); kiểm tra bootstrap bên dưới | Đúng nhánh; HEAD gốc `73f85a1` bằng `origin/feat/streamlit-demo`; index ban đầu sạch. |
 | W1 | TODO | | Sửa fixture rồi chạy routing suite. |
 | W2 | TODO | | Smoke HTTP chế độ thường và ép fallback; đọc UI. |
 | W3 | TODO | | Script proof offline, JSON/Markdown và kiểm tra live tùy chọn. |
@@ -31,7 +31,7 @@ Không cài package. Không dùng Python hệ thống. Các thư mục `.lab04_i
 
 - Đã đọc `fallback.py`, diff routing trong `server.py`, `complete_osrm_matrix.py`.
 - Lệnh kiểm tra dữ liệu: dùng `$PY` đọc `git show HEAD:data/precomputed_routes.json` và JSON working tree, so sánh mọi key cũ: **200 → 232**, thêm **32**, tất cả entry cũ không đổi. Chạy `git rev-parse HEAD` và `git rev-parse origin/feat/streamlit-demo`: bằng nhau.
-- `$PY` in `sys.version`: Python **3.12.12** (chi tiết phiên bản trong đầu ra bootstrap). Không có thay đổi staged trước khi bắt đầu.
+- `$PY` in `sys.version`: Python **3.12.16** (chi tiết phiên bản trong đầu ra bootstrap). Không có thay đổi staged trước khi bắt đầu.
 
 ## Quy tắc tiếp tục
 

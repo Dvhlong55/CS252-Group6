@@ -120,7 +120,7 @@ Brief hiện tại: `/Users/bao/.codex/attachments/7960c48c-ee04-4f15-be5d-84297
 |---|---|---|---|
 | F1 | DONE | `flood_repair.json`, smoke/proof, tests; commit cùng STATE | 6 → 0 crossings; 226 entry còn lại byte-identical. |
 | F2 | DONE | `routing_proof.py` + JSON/MD, NOTE; commit cùng STATE | Class proxy PASS; G-B có 2 driveway cần review; asphalt chưa xác minh. |
-| F3 | TODO | | Điều tra graph cut ở FTU2 và giải thích chọn G-B. |
+| F3 | DONE | `week8_graph_cut.py`, `graph_cut.json`, architecture/Q&A | Cut thật trong G-A; G-B giữ kết nối service bị filter drive loại. |
 | F4 | TODO | | Tạo patch UI trên bản tạm, không áp dụng file tracked. |
 | F5 | TODO | | Tests/ruff/smoke/proof, cleanup, commit và kiểm tra upstream. |
 
@@ -141,3 +141,11 @@ Brief hiện tại: `/Users/bao/.codex/attachments/7960c48c-ee04-4f15-be5d-84297
 - `$PY` đọc proof, kiểm mỗi returned route: tổng share bằng **1** (abs_tol=1e-12), tổng chiều dài proxy khớp `distance_m` (abs_tol=1e-6); refused route không có share. JSON có danh sách flags mỗi tuyến và tập cạnh duy nhất; Markdown có bảng tỷ lệ từng tuyến. Fallback không có highway/access/service edge tags nên proxy của OSRM ghi NOT_VERIFIED.
 - `$PY -m pytest -q tests/routing/test_week8_proof.py -p no:cacheprovider`: **2 passed in 0.10s**; kiểm không double-count mixed class và không bỏ sót tag hạn chế dạng list/semicolon. `$PY -m ruff check scripts/week8_routing_proof.py tests/routing/test_week8_proof.py` và `git diff --check`: PASS.
 - NOTE cập nhật kết quả F1, road-class proxy và đề xuất tuần 10 ưu tiên replay raw hiện có với surface; acquisition mới là công việc tương lai riêng. Wording giữ: **routes use only OSM motor-vehicle road classes; paving not verified (no surface data)**, không đồng nhất class PASS với quyền đi đường hay chất lượng mặt đường.
+
+### F3 — xác định cut thực tế, không chỉ phỏng đoán
+
+- Đọc `api._snap/plan_route`, `costs.ReferenceCost`, builder và metadata; chạy `$PY -u scripts/week8_graph_cut.py` offline (lệnh và graph SHA-256 trong `graph_cut.json`). G-A **12** từ chối xe gầm thấp tới FTU2; ca Hàng Xanh scooter khô **OK**, lúc ngập bị cut.
+- G-A snap FTU2 vào **5110358420**, cách tọa độ **96.245 m**; bỏ đúng **20** flood edges thì chỉ **7** node còn đi tới đích. Ba cạnh từ ngoài vào nhóm là **(366436544,2692283106,0)**, **(366436544,4089515445,0)**, **(1276696942,2692283106,0)**; tất cả thuộc overlay và ReferenceCost trả vô hạn cho scooter/manual/sedan với **0.32 m mô phỏng**.
+- G-B có **26** flood edges, snap FTU2 vào **14302699915**, cách **58.087 m** (node này không có trong G-A). Đối chứng: plan_route cho scooter trên G-B vẫn **OK tới chính đích G-A 5110358420**, dùng **0** flood edges và vào nhóm qua **(11393903678,5110358420,0)** chứa way **610082063**. Raw `tile_2_1.osm.gz` xác nhận `highway=service, service=alley, motorcar=no, motorcycle=yes`; filter drive loại kết nối này. Không suy ô tô được vào hẻm cấm.
+- Metadata: cùng mask/buffer **400 m**, G-B **9654/21928**, G-A **3160/6979**, coverage **97.36965257278506% / 95.69713430058087%** theo mẫu số eligibility khác nhau. Đây là cut thật trong G-A nhưng thiếu kết nối so với G-B, không chứng minh mọi đường ngoài thực địa đều ngập hay ranh giới G-A nhỏ hơn.
+- Thêm đoạn **5 câu** trong kiến trúc/Q&A; sửa Q&A về F1. `$PY -m ruff check scripts/week8_graph_cut.py` và `git diff --check`: PASS. Kiểm link bằng regex đầu tiên sai với tên PDF chứa ngoặc; đã sửa parser nhận Markdown angle target và chạy lại: local links cả hai file PASS. Không đổi runtime graph/hard gate.

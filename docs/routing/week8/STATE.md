@@ -10,7 +10,7 @@ Nguồn yêu cầu: `/Users/bao/.codex/attachments/4988fb2f-3abb-4cce-b9be-a8f3a
 | W3 | DONE | `scripts/week8_routing_proof.py`, `routing_proof.json`, `routing_proof.md`; mọi gate PASS | G-B đủ tuyến; G-A có từ chối an toàn, xem coverage riêng. |
 | W4 | DONE | `NOTE_FOR_LONG.md` | Response contract, rehearsal, demo pairs, lỗi UI và giới hạn đã ghi rõ. |
 | W5 | DONE | `muc3_kien_truc_do_thi.md`; local citations resolve | Mermaid + file:function; phân biệt G-A/G-B, snapshot/TD và giới hạn pavement. |
-| W6 | TODO | | Q&A và đối chiếu Dijkstra. |
+| W6 | DONE | `QA_routing.md`; W3 Dijkstra comparison, PDF local | 8 Q&A; mỗi câu trả lời 3–5 câu, nguồn cụ thể. |
 | W7 | TODO | | Kiểm tra cuối, bàn giao, chờ duyệt push/PR. |
 
 ## Môi trường và lệnh tái lập
@@ -80,6 +80,11 @@ Không cài package. Không dùng Python hệ thống. Các thư mục `.lab04_i
 
 - Viết Mục 3 theo source đã đọc tại W2/W3; đọc thêm `temporal.py` bằng `sed`/`rg` để kiểm FIFO envelope. Mỗi đoạn dẫn file:function; số nodes/edges, gap, refused cases lấy W3. `$PY` kiểm mọi local Markdown link trong tài liệu: đều tồn tại.
 - Ghi đúng công thức code hiện tại: flood multiplier áp dụng drive+signal; bridge W_eff chưa được nạp; không nhận vơ penalty ổ gà hoặc bảo đảm mặt đường nhựa.
+
+### W6
+
+- `QA_routing.md` có **8** câu hỏi, trả lời **3–5** câu. `$PY` đọc `routing_proof.json` và tính `100*(1-astar_expanded_total/dijkstra_expanded_total)`: A* **429299**, Dijkstra **730204**, giảm **41.20834725638315%**, cùng optimum trên **160** tổ hợp. Không dùng kết luận giả “luôn nhanh hơn”.
+- AI boundary trích PDF local đã extract tại W3; Q&A phân biệt snapshot, TD, graph thật sự hỏng, từ chối an toàn và giới hạn OSRM/UI.
 
 ## Quy tắc tiếp tục (áp dụng sau mỗi node)
 

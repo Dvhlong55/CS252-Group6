@@ -9,7 +9,7 @@ Nguồn yêu cầu: `/Users/bao/.codex/attachments/4988fb2f-3abb-4cce-b9be-a8f3a
 | W2 | DONE | `scripts/week8_server_smoke.py`, `server_smoke.json`; HTTP **80 + 80 PASS** | Đã dừng server; lỗi UI và giới hạn fallback chuyển W4. |
 | W3 | DONE | `scripts/week8_routing_proof.py`, `routing_proof.json`, `routing_proof.md`; mọi gate PASS | G-B đủ tuyến; G-A có từ chối an toàn, xem coverage riêng. |
 | W4 | DONE | `NOTE_FOR_LONG.md` | Response contract, rehearsal, demo pairs, lỗi UI và giới hạn đã ghi rõ. |
-| W5 | TODO | | Kiến trúc đồ thị cho Trung Duy. |
+| W5 | DONE | `muc3_kien_truc_do_thi.md`; local citations resolve | Mermaid + file:function; phân biệt G-A/G-B, snapshot/TD và giới hạn pavement. |
 | W6 | TODO | | Q&A và đối chiếu Dijkstra. |
 | W7 | TODO | | Kiểm tra cuối, bàn giao, chờ duyệt push/PR. |
 
@@ -75,6 +75,11 @@ Không cài package. Không dùng Python hệ thống. Các thư mục `.lab04_i
 
 - Tạo `NOTE_FOR_LONG.md` từ W2/W3; số đo W3 được ghi nhãn đợt đo, các kết quả mới nhất xem proof. Lệnh đọc UI: `$PY` kiểm `executeRouting`, đếm `NO_SAFE_ROUTE`, `ROUTING_UNAVAILABLE`, `DEGRADED_DATA`, `flood_zone_avoided`: đều **0** guard/tên tương ứng. Không sửa/rebuild UI.
 - Số độ sâu SUV, cạnh cũ, số cạnh flood, coverage và mặt đường trích từ `$PY` đọc `routing_proof.json` trong phiên này. Budget khởi động **1 phút** là khuyến nghị từ brief, không phải latency đo.
+
+### W5
+
+- Viết Mục 3 theo source đã đọc tại W2/W3; đọc thêm `temporal.py` bằng `sed`/`rg` để kiểm FIFO envelope. Mỗi đoạn dẫn file:function; số nodes/edges, gap, refused cases lấy W3. `$PY` kiểm mọi local Markdown link trong tài liệu: đều tồn tại.
+- Ghi đúng công thức code hiện tại: flood multiplier áp dụng drive+signal; bridge W_eff chưa được nạp; không nhận vơ penalty ổ gà hoặc bảo đảm mặt đường nhựa.
 
 ## Quy tắc tiếp tục (áp dụng sau mỗi node)
 

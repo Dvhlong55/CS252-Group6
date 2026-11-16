@@ -5,8 +5,8 @@ Nguồn yêu cầu: `/Users/bao/.codex/attachments/4988fb2f-3abb-4cce-b9be-a8f3a
 | node | status | evidence (file/commit/command output) | notes |
 |---|---|---|---|
 | W0 | DONE | `a829945` (fallback/server); commit chứa file này (matrix/script); kiểm tra bootstrap bên dưới | Đúng nhánh; HEAD gốc `73f85a1` bằng `origin/feat/streamlit-demo`; index ban đầu sạch. |
-| W1 | TODO | | Sửa fixture rồi chạy routing suite. |
-| W2 | TODO | | Smoke HTTP chế độ thường và ép fallback; đọc UI. |
+| W1 | DONE | `tests/routing/test_fallback.py`, `tests/routing/conftest.py`; pytest **364 passed, 1 deselected in 59.41s** | Fixture liên tục; sửa ưu tiên src cho test. |
+| W2 | DOING | `server.py`, `build_ui.py` (chỉ đọc) | Chuẩn bị smoke trong lúc W1 chạy. |
 | W3 | TODO | | Script proof offline, JSON/Markdown và kiểm tra live tùy chọn. |
 | W4 | TODO | | Ghi chú tích hợp cho Long. |
 | W5 | TODO | | Kiến trúc đồ thị cho Trung Duy. |
@@ -34,5 +34,14 @@ Không cài package. Không dùng Python hệ thống. Các thư mục `.lab04_i
 - `$PY` in `sys.version`: Python **3.12.16** (chi tiết phiên bản trong đầu ra bootstrap). Không có thay đổi staged trước khi bắt đầu.
 
 ## Quy tắc tiếp tục
+
+### W1
+
+- Lệnh: `$PY -m pytest -q tests/routing -p no:cacheprovider`.
+- Lần đầu sau sửa fixture: **363 passed, 1 failed, 1 deselected in 48.63s**; lỗi `test_load_integrations_discovers_toan`, nhãn chỉ `clearance=duy`.
+- Tái hiện riêng bằng `$PY -m pytest -q tests/routing/test_webster_signal.py::TestIntegrationWithThaiBaoRouter::test_load_integrations_discovers_toan -p no:cacheprovider`: vẫn lỗi. `$PY` in `sys.path`, `smartroute.__file__`, `smartroute_integrations.__file__`: routing từ đúng `src`, nhưng package integrations cũ ở root che `src/smartroute_integrations/signal.py`. Không thiếu package; không sửa module Toàn/Duy. `tests/routing/conftest.py` đưa `src` lên trước root, giống `server.py`.
+- Lần chạy lại toàn suite: **364 passed, 1 deselected in 59.41s**. `IN_ZONE` cũng được bổ sung điểm để bài test thật sự chọn alternative thay vì loại tuyến đầu vì bị đứt.
+
+## Quy tắc tiếp tục (áp dụng sau mỗi node)
 
 Sau compaction đọc lại brief ở đường dẫn trên và file này. Tiếp tục node chưa DONE đầu tiên; không làm lại node DONE nếu bằng chứng còn đủ. Mỗi node chuyển DOING trước khi làm, DONE cùng bằng chứng trước commit. Số đo được lấy từ lệnh chạy trong phiên này hoặc proof output, không chép số từ brief.

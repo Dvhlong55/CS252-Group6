@@ -16,7 +16,12 @@ import socket
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "benchmarks/routing"))
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "benchmarks/routing"))
+# `python -m pytest` puts the repository root before PYTHONPATH. Its legacy
+# smartroute_integrations package lacks the signal bridge; use the src package
+# just as server.py does, also ahead of any other checkout's editable install.
+sys.path.insert(0, str(ROOT / "src"))
 
 import networkx as nx
 import pytest

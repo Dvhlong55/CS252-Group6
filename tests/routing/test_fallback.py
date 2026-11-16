@@ -71,12 +71,16 @@ def test_matrix_covers_every_ui_choice(orig, dest, tier, scen):
     assert is_continuous(entry["coords"])
 
 
-@pytest.mark.parametrize("orig", UI_ORIGINS)
-@pytest.mark.parametrize("dest", UI_DESTS)
-def test_matrix_flood_routes_keep_scooter_out_of_zone(orig, dest):
-    entry = MATRIX[f"{orig}_{dest}_SCOOTER_AUTO_flood"]
-    if entry["status"] == "REROUTED":
-        assert not passes_zone(entry["coords"])
+@pytest.mark.parametrize(
+    "key",
+    [
+        key
+        for key in MATRIX
+        if key.endswith("_flood") and not key.endswith("_SUV_flood")
+    ],
+)
+def test_matrix_low_clearance_flood_routes_avoid_zone_for_every_status(key):
+    assert not passes_zone(MATRIX[key]["coords"]), key
 
 
 def test_lookup_falls_back_to_conservative_tier():

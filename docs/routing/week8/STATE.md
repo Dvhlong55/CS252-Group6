@@ -111,3 +111,24 @@ gh pr create --draft --base feat/streamlit-demo --head feat/osm-routing-week8 --
 ## Quy tắc tiếp tục (áp dụng sau mỗi node)
 
 Sau compaction đọc lại brief ở đường dẫn trên và file này. Tiếp tục node chưa DONE đầu tiên; không làm lại node DONE nếu bằng chứng còn đủ. Mỗi node chuyển DOING trước khi làm, DONE cùng bằng chứng trước commit. Số đo được lấy từ lệnh chạy trong phiên này hoặc proof output, không chép số từ brief.
+
+## Follow-up F1–F5
+
+Brief hiện tại: `/Users/bao/.codex/attachments/7960c48c-ee04-4f15-be5d-84297e721314/Pasted text.txt`. Đã đọc cùng `.week8_inputs/CODEX_PROMPT_week8_routing.md` và STATE này. Các bản brief đính kèm đều cùng SHA-256 qua `shasum -a 256`; tiếp tục từ HEAD `1a3d728`, không làm lại W0–W7. `git status --short --branch` xác nhận đúng nhánh và chỉ có untracked của người dùng; `git rev-parse --abbrev-ref --symbolic-full-name '@{upstream}'` báo **no upstream configured**, vì vậy hiện chỉ được commit local, không mở PR. F1–F5 cho phép push cuối nếu nhánh đã có upstream; quy tắc này thay điều kiện push cũ của W7. Không dùng mạng ngoài `router.project-osrm.org` trong F1; các bước sau chạy offline.
+
+| node | status | evidence | notes |
+|---|---|---|---|
+| F1 | DONE | `flood_repair.json`, smoke/proof, tests; commit cùng STATE | 6 → 0 crossings; 226 entry còn lại byte-identical. |
+| F2 | TODO | | Proxy road-class, không chứng nhận asphalt. |
+| F3 | TODO | | Điều tra graph cut ở FTU2 và giải thích chọn G-B. |
+| F4 | TODO | | Tạo patch UI trên bản tạm, không áp dụng file tracked. |
+| F5 | TODO | | Tests/ruff/smoke/proof, cleanup, commit và kiểm tra upstream. |
+
+### F1 — sửa matrix và kiểm chứng
+
+- `$PY -m pytest -q tests/routing/test_matrix_repair.py tests/routing/test_fallback.py -p no:cacheprovider` trước sửa: **6 failed, 251 passed**; đúng hai cặp `bx_mien_dong→ftu2`, `binh_trieu→ftu2` × scooter/manual/sedan. Regression kiểm mọi status trên **87** entry flood non-SUV, kể cả ngoài UI; thêm kiểm reject crossing/gap, giữ nguyên dữ liệu khi fetch thất bại và chạy lại không gọi mạng.
+- `$PY -u scripts/complete_osrm_matrix.py --repair-flood`: **8** OSRM attempts, **2** accepted (chia sẻ tuyến thật cho ba tier cùng cặp), **6 → 0** crossings. Cả hai via cũ và node G-B `366389946` bị loại vì còn cắt vùng; node G-B `5778363358` tại `(10.8033958, 106.719265)` cho tuyến hợp lệ. Full GeoJSON qua `fetch_osrm` hiện có; không cắt/ghép tọa độ hay thêm đường giả. Chi tiết latency/gap/via trong `flood_repair.json`; độ sâu **32 cm mô phỏng**.
+- `$PY` so sánh `subprocess.check_output(['git','show','HEAD:data/precomputed_routes.json'])` với file hiện tại, dùng `value_spans()` từ script: **232** entry, chỉ **6** target thay đổi; **226** parsed values và raw UTF-8 value bytes bằng nhau. Mask các value được sửa rồi so sánh toàn bộ raw document cũng bằng nhau, nên dấu phẩy/whitespace ngoài value được bảo toàn; baseline `1a3d728` và hashes lưu trong `flood_repair.json`.
+- Cùng lệnh pytest sau sửa: **257 passed in 0.22s**. `$PY -m ruff check scripts/complete_osrm_matrix.py tests/routing/test_matrix_repair.py tests/routing/test_fallback.py scripts/week8_routing_proof.py scripts/week8_server_smoke.py`: PASS. `git diff --check`: PASS.
+- `$PY -u scripts/week8_server_smoke.py`: HTTP **80 normal + 80 fallback PASS**, max **115.876 / 1.646 ms**, fault probes PASS, server đã dừng. Smoke nay chặn scooter crossing cả trong fallback.
+- `$PY -u scripts/week8_routing_proof.py --live`: mọi gate PASS, thêm gate fallback flood avoidance; **160** fallback precomputed, **0** crossings. G-B load **0.793 s**, A* max **109.594 ms**; G-A load **0.253 s**, A* max **51.346 ms**. Live riêng **1** call hết budget ở **2005.325 ms**, status `UNREACHABLE_OR_INVALID`; lưu snapshot live trong `flood_repair.json` để lần proof offline sau không xóa bằng chứng. Đây là timeout có giới hạn, không phải tuyên bố live luôn reachable.

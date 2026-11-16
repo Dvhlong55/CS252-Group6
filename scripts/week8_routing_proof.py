@@ -449,6 +449,9 @@ def run_offline():
         label: all(g["checks"].values()) for label, g in evidence["graphs"].items()
     }
     evidence["checks"]["fallback_coverage"] = evidence["fallback"]["coverage_pass"]
+    evidence["checks"]["fallback_flood_avoidance"] = not evidence["fallback"][
+        "low_clearance_crossings"
+    ]
     evidence["checks"]["runtime_ui_coverage"] = evidence["graphs"]["runtime_GB"][
         "coverage_all_ok"
     ]

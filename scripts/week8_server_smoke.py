@@ -53,7 +53,7 @@ def matrix(call, mode):
         assert result["engine"] == expected, (query, result)
         assert is_continuous(result["coords"]), query
         assert len(result["coords"]) > 2, query
-        if mode == "normal" and tier == "SCOOTER_AUTO" and clock == "17:30":
+        if tier == "SCOOTER_AUTO" and clock == "17:30":
             assert result["crosses_flood_zone"] is False, query
         assert result["latency_ms"] >= 0
         records.append(

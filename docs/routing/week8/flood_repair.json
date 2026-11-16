@@ -1,0 +1,180 @@
+{
+  "command": "scripts/complete_osrm_matrix.py --repair-flood",
+  "source": "router.project-osrm.org; full GeoJSON via existing fetch_osrm",
+  "simulated_depth_m": 0.32,
+  "before_sha256": "9488ad971e9c6cae8af2a2f9d06f73ca2e70d33566eb79ba1db1dc1c8c29652e",
+  "after_sha256": "20cb19e3ed027ee8b696d9f1ca695a03f4e8c34b557236363c2e317657f1b362",
+  "crossings_before": [
+    "binh_trieu_ftu2_MOTORBIKE_MANUAL_flood",
+    "binh_trieu_ftu2_SCOOTER_AUTO_flood",
+    "binh_trieu_ftu2_SEDAN_flood",
+    "bx_mien_dong_ftu2_MOTORBIKE_MANUAL_flood",
+    "bx_mien_dong_ftu2_SCOOTER_AUTO_flood",
+    "bx_mien_dong_ftu2_SEDAN_flood"
+  ],
+  "crossings_after": [],
+  "changed_keys": [
+    "binh_trieu_ftu2_MOTORBIKE_MANUAL_flood",
+    "binh_trieu_ftu2_SCOOTER_AUTO_flood",
+    "binh_trieu_ftu2_SEDAN_flood",
+    "bx_mien_dong_ftu2_MOTORBIKE_MANUAL_flood",
+    "bx_mien_dong_ftu2_SCOOTER_AUTO_flood",
+    "bx_mien_dong_ftu2_SEDAN_flood"
+  ],
+  "unchanged_value_bytes": 226,
+  "attempts": [
+    {
+      "origin": "bx_mien_dong",
+      "destination": "ftu2",
+      "source": "existing_south",
+      "via": [
+        10.801,
+        106.716
+      ],
+      "latency_ms": 11590.530375000071,
+      "coordinate_count": 105,
+      "max_gap_m": 139.41464237616802,
+      "crosses_zone": true,
+      "distance_m": 3485.8,
+      "total_time_s": 325.2,
+      "accepted": false
+    },
+    {
+      "origin": "bx_mien_dong",
+      "destination": "ftu2",
+      "source": "existing_west",
+      "via": [
+        10.8115,
+        106.7095
+      ],
+      "latency_ms": 7078.521916999762,
+      "coordinate_count": 116,
+      "max_gap_m": 179.65650822258195,
+      "crosses_zone": true,
+      "distance_m": 3965.3,
+      "total_time_s": 382.4,
+      "accepted": false
+    },
+    {
+      "origin": "bx_mien_dong",
+      "destination": "ftu2",
+      "source": "astar_GB_node_366389946",
+      "via": [
+        10.803893,
+        106.7182437
+      ],
+      "latency_ms": 1694.3534590000127,
+      "coordinate_count": 92,
+      "max_gap_m": 139.41464237616802,
+      "crosses_zone": true,
+      "distance_m": 2969.4,
+      "total_time_s": 268.3,
+      "accepted": false
+    },
+    {
+      "origin": "bx_mien_dong",
+      "destination": "ftu2",
+      "source": "astar_GB_node_5778363358",
+      "via": [
+        10.8033958,
+        106.719265
+      ],
+      "latency_ms": 2336.2732909999977,
+      "coordinate_count": 104,
+      "max_gap_m": 139.41464237616802,
+      "crosses_zone": false,
+      "distance_m": 3325.6,
+      "total_time_s": 279.6,
+      "accepted": true
+    },
+    {
+      "origin": "binh_trieu",
+      "destination": "ftu2",
+      "source": "existing_south",
+      "via": [
+        10.801,
+        106.716
+      ],
+      "latency_ms": 1959.6478329999627,
+      "coordinate_count": 118,
+      "max_gap_m": 118.44781445574117,
+      "crosses_zone": true,
+      "distance_m": 3228.2,
+      "total_time_s": 327.5,
+      "accepted": false
+    },
+    {
+      "origin": "binh_trieu",
+      "destination": "ftu2",
+      "source": "existing_west",
+      "via": [
+        10.8115,
+        106.7095
+      ],
+      "latency_ms": 2979.3092499999148,
+      "coordinate_count": 130,
+      "max_gap_m": 179.65650822258195,
+      "crosses_zone": true,
+      "distance_m": 3880.3,
+      "total_time_s": 416.1,
+      "accepted": false
+    },
+    {
+      "origin": "binh_trieu",
+      "destination": "ftu2",
+      "source": "astar_GB_node_366389946",
+      "via": [
+        10.803893,
+        106.7182437
+      ],
+      "latency_ms": 1563.0980000000818,
+      "coordinate_count": 105,
+      "max_gap_m": 118.44781445574117,
+      "crosses_zone": true,
+      "distance_m": 2711.7,
+      "total_time_s": 270.6,
+      "accepted": false
+    },
+    {
+      "origin": "binh_trieu",
+      "destination": "ftu2",
+      "source": "astar_GB_node_5778363358",
+      "via": [
+        10.8033958,
+        106.719265
+      ],
+      "latency_ms": 3834.3625839997912,
+      "coordinate_count": 117,
+      "max_gap_m": 120.51336889593972,
+      "crosses_zone": false,
+      "distance_m": 3068,
+      "total_time_s": 281.9,
+      "accepted": true
+    }
+  ],
+  "head_comparison": {
+    "baseline_commit": "1a3d7282c893291b423b219be00d9afdee9f3add",
+    "command": "$PY comparison: git show HEAD:data/precomputed_routes.json vs working tree; JSON values, raw value spans, and entire raw document with changed values masked",
+    "entries": 232,
+    "changed_keys": [
+      "binh_trieu_ftu2_MOTORBIKE_MANUAL_flood",
+      "binh_trieu_ftu2_SCOOTER_AUTO_flood",
+      "binh_trieu_ftu2_SEDAN_flood",
+      "bx_mien_dong_ftu2_MOTORBIKE_MANUAL_flood",
+      "bx_mien_dong_ftu2_SCOOTER_AUTO_flood",
+      "bx_mien_dong_ftu2_SEDAN_flood"
+    ],
+    "unaffected_byte_identical": 226,
+    "outside_changed_values_byte_identical": true,
+    "non_suv_flood_entries": 87,
+    "crossings_before": 6,
+    "crossings_after": 0
+  },
+  "f1_live_check": {
+    "status": "UNREACHABLE_OR_INVALID",
+    "calls": 1,
+    "latency_ms": 2005.3252919997249,
+    "coordinate_count": 0,
+    "max_gap_m": null
+  }
+}

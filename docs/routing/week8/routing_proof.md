@@ -1,15 +1,15 @@
 # Bằng chứng routing tuần 8
 
-Lệnh: `/Users/bao/Documents/ChatGPT/CS252/CS252-Group6-demo/.venv/bin/python scripts/week8_routing_proof.py`.
+Lệnh: `/Users/bao/Documents/ChatGPT/CS252/CS252-Group6-demo/.venv/bin/python scripts/week8_routing_proof.py --live`.
 
 Snapshot `2026-11-16T17:30:00+07:00`; ngập **32 cm là dữ liệu mô phỏng**, không phải đo thực địa.
-Import process mới **1.517 s**; không xóa cache filesystem. Không tính import/startup vào latency request đã sẵn sàng.
+Import process mới **1.337 s**; không xóa cache filesystem. Không tính import/startup vào latency request đã sẵn sàng.
 Dry/flood dùng cùng giờ để tách tác động overlay; một warm-up rồi đo mỗi tổ hợp một lần. p50 là median; p95 dùng nearest rank. Latency gồm snap, snapshot, search, verify; không sinh alternatives.
 
 | Đồ thị | Nodes / edges | Load (s) | Load + route đầu (s) | A* n / max / p50 / p95 (ms) | Gap max (m) | Trạng thái / kết quả |
 |---|---:|---:|---:|---:|---:|---|
-| runtime_GB | 9654 / 21928 | 0.874 | 0.914 | 160 / 142.624 / 32.645 / 86.709 | 179.698 | {'OK': 160} / PASS |
-| required_drive_GA | 3160 / 6979 | 0.279 | 0.288 | 160 / 57.328 / 11.576 / 23.831 | 179.698 | {'OK': 148, 'NO_SAFE_ROUTE': 12} / PASS |
+| runtime_GB | 9654 / 21928 | 0.793 | 0.829 | 160 / 109.594 / 29.326 / 78.388 | 179.698 | {'OK': 160} / PASS |
+| required_drive_GA | 3160 / 6979 | 0.253 | 0.260 | 160 / 51.346 / 10.114 / 21.052 | 179.698 | {'OK': 148, 'NO_SAFE_ROUTE': 12} / PASS |
 
 Runtime dùng `binh_thanh.graphml.gz` (G-B); file `_drive` được kiểm riêng (G-A), không dùng số của graph này để mô tả graph kia.
 
@@ -55,12 +55,12 @@ Bề mặt của 245 cạnh đã dùng: `{'unknown': 245}`. Geometry/cạnh OSM 
 | Kiểm tra | Kết quả |
 |---|---|
 | Coverage graph hỏng | PASS; `{'osrm_precomputed': 160}`; unavailable=0; đường thẳng=0 |
-| Giới hạn an toàn matrix | 6 tuyến flood xe gầm thấp còn cắt vùng: `['bx_mien_dong_ftu2_SCOOTER_AUTO_flood', 'bx_mien_dong_ftu2_MOTORBIKE_MANUAL_flood', 'bx_mien_dong_ftu2_SEDAN_flood', 'binh_trieu_ftu2_SCOOTER_AUTO_flood', 'binh_trieu_ftu2_MOTORBIKE_MANUAL_flood', 'binh_trieu_ftu2_SEDAN_flood']`; API báo DEGRADED_DATA |
+| Giới hạn an toàn matrix | 0 tuyến flood xe gầm thấp còn cắt vùng: `[]`; API báo DEGRADED_DATA |
 | Cùng optimum A*/Dijkstra | PASS; 160 cặp đối chiếu |
 | Tổng node mở rộng | A* 429299; Dijkstra 730204 |
-| Dijkstra latency p50 / p95 / max (ms) | 40.770 / 83.653 / 115.236 |
+| Dijkstra latency p50 / p95 / max (ms) | 38.368 / 68.487 / 103.711 |
 
 `crosses_flood_zone` của fallback dùng kiểm các đỉnh polyline trong hình tròn demo; không phải bản đồ ngập toàn thành phố hay kiểm giao đoạn liên tục. OSRM không có lớp độ sâu ngập. Coverage PASS không đồng nghĩa chứng nhận an toàn fallback ngoài mô phỏng.
 
-Live: `{'status': 'NOT_RUN (offline default)'}`.
+Live: `{'status': 'UNREACHABLE_OR_INVALID', 'calls': 1, 'latency_ms': 2005.3252919997249, 'coordinate_count': 0, 'max_gap_m': None}`.
 Chi tiết từng tuyến, snap distances, metadata, lệnh và source hashes nằm trong `routing_proof.json`. Không có tải graph/package trong lần đo này.

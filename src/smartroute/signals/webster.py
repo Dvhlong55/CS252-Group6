@@ -148,3 +148,102 @@ def _validate_signal_inputs(red_s: float, green_s: float, cf: float) -> None:
         raise ValueError("Total cycle duration must be strictly positive")
     if cf < 1.0:
         raise ValueError(f"Congestion factor cannot be less than 1.0: {cf}")
+
+
+# ==============================================================================
+# MAJOR INTERSECTIONS WEBSTER DELAY LOOKUP TABLE (WEEK 08 TASK)
+# ==============================================================================
+
+MAJOR_INTERSECTIONS_WEBSTER_LOOKUP: dict[str, dict[str, Any]] = {
+    "hang_xanh": {
+        "id": "hang_xanh",
+        "name": "Ngã tư Hàng Xanh",
+        "delay_s": 45.0,
+        "cycle_s": 120.0,
+        "red_s": 90.0,
+        "green_s": 30.0,
+        "corridor": "Điện Biên Phủ – Xô Viết Nghệ Tĩnh",
+        "aliases": ["hang_xanh", "hàng xanh", "ngã tư hàng xanh", "hang xanh"],
+    },
+    "d2_d5": {
+        "id": "d2_d5",
+        "name": "Giao lộ D2 – D5",
+        "delay_s": 30.0,
+        "cycle_s": 100.0,
+        "red_s": 60.0,
+        "green_s": 40.0,
+        "corridor": "Nguyễn Gia Trí (D2) – D5",
+        "aliases": ["d2_d5", "d2-d5", "d2 d5", "d2", "d5", "giao lộ d2 – d5", "nguyễn gia trí"],
+    },
+    "dinh_bo_linh": {
+        "id": "dinh_bo_linh",
+        "name": "Nút giao Đinh Bộ Lĩnh",
+        "delay_s": 40.0,
+        "cycle_s": 115.0,
+        "red_s": 80.0,
+        "green_s": 35.0,
+        "corridor": "Đinh Bộ Lĩnh – Bạch Đằng",
+        "aliases": ["dinh_bo_linh", "đinh bộ lĩnh", "dinh bo linh", "bạch đằng", "đinh bộ lĩnh – bạch đằng"],
+    },
+}
+
+
+def get_major_intersection_delay(name: str) -> float:
+    """Retrieve Webster expected delay in seconds for major Binh Thanh intersections."""
+    raw = name.strip().lower()
+    clean = raw.replace(" ", "_").replace("-", "_").replace("–", "_")
+    for k, data in MAJOR_INTERSECTIONS_WEBSTER_LOOKUP.items():
+        if k == clean or k in clean or clean in k:
+            return float(data["delay_s"])
+        for alias in data.get("aliases", []):
+            alias_clean = alias.lower().replace(" ", "_").replace("-", "_").replace("–", "_")
+            if alias_clean in clean or clean in alias_clean or alias in raw:
+                return float(data["delay_s"])
+    raise KeyError(f"Unknown intersection in lookup table: {name}")
+
+
+def get_all_major_intersections() -> dict[str, dict[str, Any]]:
+    """Return the full lookup table of major intersection delays."""
+    return dict(MAJOR_INTERSECTIONS_WEBSTER_LOOKUP)
+
+
+def format_eta_breakdown(
+    driving_time_s: float, intersections: list[str]
+) -> dict[str, Any]:
+    """Decompose total ETA into driving duration + Webster intersection signal delays.
+    
+    Fulfills Widget 3: ETA = Lăn bánh + Chờ đèn (Webster).
+    """
+    signal_delays = [
+        (name, get_major_intersection_delay(name)) for name in intersections
+    ]
+    total_signal_s = sum(delay for _, delay in signal_delays)
+    total_eta_s = driving_time_s + total_signal_s
+    driving_mins = max(1, round(driving_time_s / 60.0))
+    total_eta_mins = max(1, round(total_eta_s / 60.0))
+
+    intersection_labels = []
+    for item in intersections:
+        matched = False
+        raw = item.strip().lower()
+        clean = raw.replace(" ", "_").replace("-", "_").replace("–", "_")
+        for k, data in MAJOR_INTERSECTIONS_WEBSTER_LOOKUP.items():
+            if k == clean or k in clean or any(a in raw for a in data.get("aliases", [])):
+                intersection_labels.append(data["name"])
+                matched = True
+                break
+        if not matched:
+            intersection_labels.append(item)
+
+    names_str = ", ".join(intersection_labels) if intersection_labels else "Không có"
+    breakdown_text = f"ETA = {driving_mins} phút lăn bánh + {int(total_signal_s)}s chờ đèn (Webster: {names_str})"
+
+    return {
+        "driving_time_s": driving_time_s,
+        "driving_time_mins": driving_mins,
+        "total_signal_delay_s": total_signal_s,
+        "total_eta_s": total_eta_s,
+        "total_eta_mins": total_eta_mins,
+        "intersections": signal_delays,
+        "breakdown_text": breakdown_text,
+    }

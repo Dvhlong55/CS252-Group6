@@ -17,6 +17,7 @@ from .filter import (
     CrowdConsensusFilter,
     HazardReport,
     haversine_distance_m,
+    verify_crowd_consensus,
 )
 
 __all__ = [
@@ -29,4 +30,5 @@ __all__ = [
     "CrowdConsensusFilter",
     "HazardReport",
     "haversine_distance_m",
+    "verify_crowd_consensus",
 ]

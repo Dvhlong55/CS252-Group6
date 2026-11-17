@@ -261,3 +261,29 @@ class MockDuyConsensusFilter:
     ) -> tuple[bool, float]:
         is_verified, prob, _ = self._filter.evaluate(candidate, history)
         return is_verified, prob
+
+
+_DEFAULT_FILTER = CrowdConsensusFilter(
+    quorum_count=2,
+    max_distance_m=50.0,
+    max_time_window_s=300.0,
+)
+
+
+def verify_crowd_consensus(
+    new_report: dict[str, Any] | Any,
+    pending_reports: list[Any],
+) -> tuple[bool, float]:
+    """Verify citizen hazard report via P7 spatiotemporal consensus (task.md Week 8 contract).
+
+    Enforces:
+    - Spatial clustering: Haversine distance <= 50 metres.
+    - Temporal window: Rolling time window <= 300 seconds (5 minutes).
+    - Quorum validation: At least K >= 2 corroborating reports (or official bulletin bypass).
+    - Probability aggregation: P = 1 - PROD(1 - p_i).
+
+    Returns:
+        tuple[bool, float]: (is_verified, consensus_probability)
+    """
+    is_verified, prob, _ = _DEFAULT_FILTER.evaluate(new_report, pending_reports)
+    return is_verified, prob

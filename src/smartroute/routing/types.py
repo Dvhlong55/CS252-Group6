@@ -66,11 +66,13 @@ class CostBreakdown:
 
 @dataclass(frozen=True)
 class HazardState:
-    """Water depth in metres, flags, and report time in epoch seconds."""
+    """Water depth and optional pothole diameter in metres; report time in epoch seconds."""
 
     depth_m: float = 0.0
     flags: frozenset[str] = frozenset()
     t_report: float = 0.0
+    pothole_diameter_m: float | None = None
+    severity: str | None = None
 
 
 class CostFunction(Protocol):

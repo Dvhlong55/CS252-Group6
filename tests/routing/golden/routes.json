@@ -41,7 +41,7 @@
     "model": "V3",
     "vehicle": "SCOOTER_AUTO",
     "path_hash": "586361a78b723608ddfca21463978e019bffcc84e2785a86811751536f06a21c",
-    "cost_s": 206.0359318541569,
+    "cost_s": 260.2800948206279,
     "distance_m": 756.1043837178944
   },
   {
@@ -50,7 +50,7 @@
     "model": "V3",
     "vehicle": "SUV",
     "path_hash": "586361a78b723608ddfca21463978e019bffcc84e2785a86811751536f06a21c",
-    "cost_s": 206.0359318541569,
+    "cost_s": 260.2800948206279,
     "distance_m": 756.1043837178944
   },
   {
@@ -95,7 +95,7 @@
     "model": "V3",
     "vehicle": "SCOOTER_AUTO",
     "path_hash": "01fc9c4fa494e77dfa01f95332c8fb92fa24f6e2d83bd8a50c5f9f044c4cf1cf",
-    "cost_s": 65.84139049431161,
+    "cost_s": 76.83521039380891,
     "distance_m": 168.94260329541078
   },
   {
@@ -104,7 +104,7 @@
     "model": "V3",
     "vehicle": "SUV",
     "path_hash": "01fc9c4fa494e77dfa01f95332c8fb92fa24f6e2d83bd8a50c5f9f044c4cf1cf",
-    "cost_s": 65.84139049431161,
+    "cost_s": 76.83521039380891,
     "distance_m": 168.94260329541078
   },
   {
@@ -149,7 +149,7 @@
     "model": "V3",
     "vehicle": "SCOOTER_AUTO",
     "path_hash": "8c12f39b719e88eb425a18074164c540e6b6bb9385ffaf8c5292831636f05b18",
-    "cost_s": 170.24743676400797,
+    "cost_s": 244.10564350111216,
     "distance_m": 524.6547038074586
   },
   {
@@ -158,7 +158,7 @@
     "model": "V3",
     "vehicle": "SUV",
     "path_hash": "8c12f39b719e88eb425a18074164c540e6b6bb9385ffaf8c5292831636f05b18",
-    "cost_s": 170.24743676400797,
+    "cost_s": 244.10564350111216,
     "distance_m": 524.6547038074586
   },
   {
@@ -203,7 +203,7 @@
     "model": "V3",
     "vehicle": "SCOOTER_AUTO",
     "path_hash": "fcdbae24c3f32b02343bf80a50bcb8304c09cb27e4fc3c9d8beb1f338402e9e2",
-    "cost_s": 73.48833081678042,
+    "cost_s": 105.36967031532582,
     "distance_m": 431.04683995194773
   },
   {
@@ -212,7 +212,7 @@
     "model": "V3",
     "vehicle": "SUV",
     "path_hash": "fcdbae24c3f32b02343bf80a50bcb8304c09cb27e4fc3c9d8beb1f338402e9e2",
-    "cost_s": 73.48833081678042,
+    "cost_s": 105.36967031532582,
     "distance_m": 431.04683995194773
   },
   {
@@ -257,7 +257,7 @@
     "model": "V3",
     "vehicle": "SCOOTER_AUTO",
     "path_hash": "60968de2fd30cc306522aeb7a5b733f849b0e06255f0c1b9799fa69a2e52b16c",
-    "cost_s": 164.0485348946633,
+    "cost_s": 217.64742252411577,
     "distance_m": 568.7803202436343
   },
   {
@@ -266,7 +266,7 @@
     "model": "V3",
     "vehicle": "SUV",
     "path_hash": "60968de2fd30cc306522aeb7a5b733f849b0e06255f0c1b9799fa69a2e52b16c",
-    "cost_s": 164.0485348946633,
+    "cost_s": 217.64742252411577,
     "distance_m": 568.7803202436343
   },
   {
@@ -311,7 +311,7 @@
     "model": "V3",
     "vehicle": "SCOOTER_AUTO",
     "path_hash": "5cef7f4728fd57d482a68e652a42ef1973c27647057ba98d47b8534fa633522e",
-    "cost_s": 120.30819181307501,
+    "cost_s": 154.93126774469872,
     "distance_m": 362.4622247540377
   },
   {
@@ -320,7 +320,7 @@
     "model": "V3",
     "vehicle": "SUV",
     "path_hash": "5cef7f4728fd57d482a68e652a42ef1973c27647057ba98d47b8534fa633522e",
-    "cost_s": 120.30819181307501,
+    "cost_s": 154.93126774469872,
     "distance_m": 362.4622247540377
   },
   {
@@ -365,7 +365,7 @@
     "model": "V3",
     "vehicle": "SCOOTER_AUTO",
     "path_hash": "bbb509c591efa7d0e5964ad8fd1e71591f718b9cd4fa5eb1ade593975cc1cf98",
-    "cost_s": 135.2404066989092,
+    "cost_s": 176.34150447358462,
     "distance_m": 441.0529017470581
   },
   {
@@ -374,7 +374,7 @@
     "model": "V3",
     "vehicle": "SUV",
     "path_hash": "bbb509c591efa7d0e5964ad8fd1e71591f718b9cd4fa5eb1ade593975cc1cf98",
-    "cost_s": 135.2404066989092,
+    "cost_s": 176.34150447358462,
     "distance_m": 441.0529017470581
   },
   {
@@ -419,7 +419,7 @@
     "model": "V3",
     "vehicle": "SCOOTER_AUTO",
     "path_hash": "0e2f54aa3489961c0b6b35b368d8c035cd12bf2c99a21623f62c96a603c87cc7",
-    "cost_s": 115.7704443066927,
+    "cost_s": 148.4249156013389,
     "distance_m": 392.33532117719915
   },
   {
@@ -428,7 +428,7 @@
     "model": "V3",
     "vehicle": "SUV",
     "path_hash": "0e2f54aa3489961c0b6b35b368d8c035cd12bf2c99a21623f62c96a603c87cc7",
-    "cost_s": 115.7704443066927,
+    "cost_s": 148.4249156013389,
     "distance_m": 392.33532117719915
   },
   {
@@ -473,7 +473,7 @@
     "model": "V3",
     "vehicle": "SCOOTER_AUTO",
     "path_hash": "bfe06da0e43f2d8858c2ebbc9b303f855075fdbbfb091f555a2d62d87400f44b",
-    "cost_s": 18.302157173959472,
+    "cost_s": 26.24215635387694,
     "distance_m": 122.01438115972981
   },
   {
@@ -482,7 +482,7 @@
     "model": "V3",
     "vehicle": "SUV",
     "path_hash": "bfe06da0e43f2d8858c2ebbc9b303f855075fdbbfb091f555a2d62d87400f44b",
-    "cost_s": 18.302157173959472,
+    "cost_s": 26.24215635387694,
     "distance_m": 122.01438115972981
   },
   {
@@ -527,7 +527,7 @@
     "model": "V3",
     "vehicle": "SCOOTER_AUTO",
     "path_hash": "0bee3d7fe5c0079d0d025af7e4250136a985cce5be352f71608c3b659f0ba83b",
-    "cost_s": 123.9227452553331,
+    "cost_s": 177.683976040764,
     "distance_m": 627.8390357004923
   },
   {
@@ -536,7 +536,7 @@
     "model": "V3",
     "vehicle": "SUV",
     "path_hash": "0bee3d7fe5c0079d0d025af7e4250136a985cce5be352f71608c3b659f0ba83b",
-    "cost_s": 123.9227452553331,
+    "cost_s": 177.683976040764,
     "distance_m": 627.8390357004923
   }
 ]

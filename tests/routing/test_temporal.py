@@ -71,6 +71,19 @@ def test_midtrip_flood_and_recession(toy_graph):
     )
 
 
+def test_hourly_traffic_changes_independently_of_water_forecast():
+    edge = (0, 1, 0)
+    data = {"length": 100, "speed_base_mps": 10}
+    overlay = ForecastOverlay({edge: [(1800, HazardState(0.20))]})
+    cost = FIFOEnvelopeCost(0, overlay=overlay)
+    dry, _ = cost(edge, data, 0, Vehicle.SCOOTER_AUTO)
+    wet, parts = cost(edge, data, 1800, Vehicle.SCOOTER_AUTO)
+    assert parts.drive_s == pytest.approx(dry)
+    assert wet == pytest.approx(3 * dry)
+    # 08:00 ICT starts a new traffic interval at the morning peak.
+    assert cost(edge, data, 3600, Vehicle.SCOOTER_AUTO)[0] == pytest.approx(75)
+
+
 @settings(max_examples=300, deadline=None)
 @given(
     st.floats(min_value=1, max_value=1000, allow_nan=False),

@@ -9,12 +9,12 @@ from __future__ import annotations
 import math
 import re
 from collections.abc import Mapping
-from datetime import datetime, timedelta, timezone
+from datetime import timedelta, timezone
 from typing import Any
 
 from .adapters import Integrations
-from .config import CONFIG
-from .types import CostBreakdown, EdgeId, HazardOverlay, Vehicle
+from .config import CONFIG, gaussian_traffic_factor
+from .types import CostBreakdown, EdgeId, HazardOverlay, HazardState, Vehicle
 
 ICT = timezone(timedelta(hours=7))
 _FORBIDDEN = math.inf, CostBreakdown(hazard_s=math.inf)
@@ -45,8 +45,14 @@ def speed_mps(
     return speed * float(CONFIG["vehicles"][vehicle.value]["speed_factor"])
 
 
-def flood_cost(base_s: float, depth_m: float, h_safe_m: float) -> float:
-    """Report's four tiers: seconds; equality at clearance remains permitted."""
+def traffic_speed_factor(epoch_s: float) -> float:
+    """Daily Gaussian speed reduction at the nearest rush-hour peak (ICT)."""
+    hour = (epoch_s / 3600 + 7) % 24
+    return gaussian_traffic_factor(hour, CONFIG["traffic"])
+
+
+def water_drag_factor(depth_m: float, h_safe_m: float) -> float:
+    """Dimensionless resistance. Depth above clearance makes the edge impassable."""
     if (
         not math.isfinite(depth_m)
         or depth_m < 0
@@ -54,13 +60,35 @@ def flood_cost(base_s: float, depth_m: float, h_safe_m: float) -> float:
     ):
         return math.inf
     if depth_m < _FLOOD_THRESHOLD:
-        return base_s
-    return base_s * (
+        return 1.0
+    return (
         1
         + _FLOOD_MULTIPLIER
         * (depth_m - _FLOOD_THRESHOLD)
         / (h_safe_m - _FLOOD_THRESHOLD)
     )
+
+
+def flood_cost(base_s: float, depth_m: float, h_safe_m: float) -> float:
+    """Rolling time in seconds after applying water drag at a fixed traffic speed."""
+    drag = water_drag_factor(depth_m, h_safe_m)
+    return math.inf if math.isinf(drag) else base_s * drag
+
+
+def pothole_delay_s(length_m: float, real_speed_mps: float, state: HazardState) -> float:
+    """Extra rolling seconds on the affected part of a passable, flagged edge."""
+    settings = CONFIG["pothole"]
+    # Older overlays expose only flags and sometimes severity.
+    diameter = getattr(state, "pothole_diameter_m", None)
+    if diameter is None:
+        estimates = settings["estimated_diameter_m"]
+        severity = getattr(state, "severity", None) or "MEDIUM"
+        diameter = estimates.get(severity.upper(), estimates["MEDIUM"])
+    if not math.isfinite(diameter) or diameter < 0:
+        raise ValueError("Pothole diameter must be finite and nonnegative (metres)")
+    affected_m = min(length_m, settings["affected_length_factor"] * diameter)
+    crossing_speed = settings["crossing_speed_mps"]
+    return affected_m * max(0.0, 1.0 / crossing_speed - 1.0 / real_speed_mps)
 
 
 class ReferenceCost:
@@ -85,6 +113,8 @@ class ReferenceCost:
         self.overlay = overlay if overlay is not None else self.integrations.overlay
         self.snapshot_at = snapshot_at
         self.congestion_factor = congestion_factor
+        if model == "V3" and snapshot_at is not None and congestion_factor is None:
+            self.congestion_factor = traffic_speed_factor(snapshot_at)
         self.objective_unit = "m" if model == "V1" else "s"
         self.label = f"{model}[{self.integrations.label}{',snapshot' if snapshot_at is not None else ',arrival-time'}]"
 
@@ -111,11 +141,21 @@ class ReferenceCost:
             cf = (
                 self.congestion_factor
                 if self.congestion_factor is not None
-                else float(
-                    CONFIG["congestion_by_hour"][datetime.fromtimestamp(t, ICT).hour]
-                )
+                else traffic_speed_factor(t)
             )
-        drive = length / (speed * cf)
+        traffic_speed = speed * cf
+        drive = length / traffic_speed
+        transit = drive
+        if self.model == "V3" and self.overlay is not None:
+            state = self.overlay.get(edge, t)
+            if state is not None:
+                drag = water_drag_factor(state.depth_m, vehicle.h_safe)
+                if "CLOSED" in state.flags or math.isinf(drag):
+                    return _FORBIDDEN
+                real_speed = traffic_speed / drag
+                transit = length / real_speed
+                if "POTHOLE" in state.flags:
+                    transit += pothole_delay_s(length, real_speed, state)
         signal = 0.0
         if self.model != "V1" and data.get("signal", False):
             defaults = CONFIG["signal"]
@@ -130,13 +170,7 @@ class ReferenceCost:
             )
         if not math.isfinite(signal) or signal < 0:
             raise ValueError("Signal adapter must return finite nonnegative seconds")
-        total = drive + signal
-        if self.model == "V3" and self.overlay is not None:
-            state = self.overlay.get(edge, t)
-            if state is not None:
-                if "CLOSED" in state.flags:
-                    return _FORBIDDEN
-                total = flood_cost(total, state.depth_m, vehicle.h_safe)
+        total = transit + signal
         if not math.isfinite(total):
             return _FORBIDDEN
         if self.model == "V3" and self.integrations.weff is not None:
@@ -157,4 +191,4 @@ class ReferenceCost:
                     "Adapter violates nonnegative seconds/lower-bound contract"
                 )
             return value, breakdown
-        return total, CostBreakdown(drive, signal, total - (drive + signal))
+        return total, CostBreakdown(drive, signal, transit - drive)

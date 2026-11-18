@@ -116,14 +116,24 @@ Hệ thống đã triển khai quá trình tiến hóa thuật toán qua 3 phiê
 $$\text{ETA} = T_{\text{lăn bánh}} + \sum_{k} E\left[\text{Delay}_{\text{Webster}}^{(k)}\right]$$
 *Ví dụ:* Tuyến đường từ Hàng Xanh qua D2 có $T_{\text{lăn bánh}} = 310\,\text{s}$ và qua 2 giao lộ có trễ đèn $45\,\text{s} + 30\,\text{s} = 75\,\text{s} \implies \text{ETA} = 385\,\text{s}$ ($6.4$ phút).
 
-### 2.3. Thành Phần 3 — Phạt Thời Gian Sự Cố Vi Mô & Cảnh Báo Ổ Gà ($\text{Penalty}_{\text{pothole}}$)
-Sự cố mặt đường do cộng đồng báo cáo (hoặc trích xuất từ mạng xã hội) được gán mức phạt trễ nhằm điều hướng xe tránh xa các ổ gà nguy hiểm nếu có lộ trình thay thế tương đương:
+### 2.3. Thành Phần 3 — Trễ Giảm Tốc Qua Ổ Gà & Cảnh Báo Đa Giác Quan ($\text{Penalty}_{\text{pothole}}$)
+Thay vì cộng một mức phạt hằng số cứng, hàm `pothole_delay_s(length_m, real_speed_mps, state)` trong `src/smartroute/routing/costs.py` (tham số cấu hình tại `src/smartroute/routing/routing_config.yaml`) mô hình hóa thời gian trễ thực tế khi phương tiện phải giảm tốc độ xuống ngưỡng an toàn $v_{\text{cross}}$ để đi qua đoạn đường chịu ảnh hưởng của ổ gà:
 
 $$\text{Penalty}_{\text{pothole}}(e, t) = \begin{cases}
-0, & \text{nếu không có ổ gà} \\[4pt]
-15.0\,\text{s}, & \text{ổ gà kích thước trung bình ($< 0.5\,\text{m}$)} \\[4pt]
-30.0\,\text{s}, & \text{ổ gà lớn hoặc ngập nước che khuất ($> 0.5\,\text{m}$)}
+0, & \text{nếu cạnh } e \text{ không có cờ }\texttt{POTHOLE} \\[6pt]
+\min\left(L(e),\, k_{\text{pothole}} \cdot d\right) \cdot \max\left(0,\, \dfrac{1}{v_{\text{cross}}} - \dfrac{1}{v_{\text{eff}}(e, t)}\right), & \text{nếu cạnh } e \text{ có cờ }\texttt{POTHOLE}
 \end{cases}$$
+
+Trong đó:
+- $L_{\text{affected}} = \min\left(L(e),\, k_{\text{pothole}} \cdot d\right)$ (mét): Chiều dài đoạn đường bị giảm tốc xung quanh ổ gà, với hệ số mở rộng ảnh hưởng $k_{\text{pothole}} = 20.0$ (`affected_length_factor`), bị chặn trên bởi chiều dài cạnh $L(e)$.
+- $d \ge 0$ (mét): Đường kính ổ gà (`pothole_diameter_m`). Nếu tin báo có kích thước đo được (`pothole_diameter_m` không rỗng) thì dùng trực tiếp giá trị này; nếu không, hệ thống ước lượng theo mức độ nghiêm trọng (`severity` trong `estimated_diameter_m`):
+  - `LOW`: $0.20\,\text{m}$
+  - `MEDIUM` (mặc định nếu thiếu hoặc không nhận diện được `severity`): $0.50\,\text{m}$
+  - `HIGH` / `CRITICAL`: $0.80\,\text{m}$
+- $v_{\text{cross}} = 4.0\,\text{m/s}$ ($14.4\,\text{km/h}$, `crossing_speed_mps`): Vận tốc qua vùng ổ gà.
+- $v_{\text{eff}}(e, t)$ (`real_speed_mps`): Vận tốc lăn bánh thực tế trên cạnh $e$ tại thời điểm $t$ (đã tính suy giảm do giờ cao điểm $\beta_{\text{congestion}}$ và lực cản ngập $\alpha_{\text{flood}}$). Nếu xe vốn đã phải chạy chậm hơn hoặc bằng $v_{\text{cross}}$ (ví dụ do ngập sâu hoặc ùn tắc nặng khiến $v_{\text{eff}} \le 4.0\,\text{m/s}$), thừa số $\max(0, \dots) = 0$ nên không cộng thêm trễ ổ gà.
+
+*Ví dụ minh họa:* Trên đoạn đường khô $L(e) = 100\,\text{m}$ với $v_{\text{eff}} = 10\,\text{m/s}$ ($36\,\text{km/h}$), một ổ gà `MEDIUM` ($d = 0.50\,\text{m}$) tạo vùng giảm tốc $L_{\text{affected}} = \min(100, 20 \times 0.50) = 10\,\text{m}$, cho thời gian trễ $10 \times \left(\frac{1}{4.0} - \frac{1}{10.0}\right) = 1.5\,\text{s}$ (tương ứng $0.6\,\text{s}$ với `LOW` $0.20\,\text{m}$ và $2.4\,\text{s}$ với `HIGH`/`CRITICAL` $0.80\,\text{m}$).
 
 Đồng thời, khi xe lăn bánh đến gần phạm vi $50\,\text{m}$ trước đoạn đường có ổ gà, hệ thống kích hoạt **Cảnh Báo Đa Giác Quan (Multi-modal Alert)**:
 - **Xúc giác (Haptic):** Rung thiết bị di động $400\,\text{ms}$.
@@ -230,7 +240,7 @@ Output: Chi phí thời gian di chuyển W(e, t)
 8. E_delay <- get_webster_intersection_delay(v.name, t)   // Bảng tra cứu Webster
 9. Penalty <- 0.0
 10. if hazard_state != None and "POTHOLE" in hazard_state.flags then
-11.    Penalty <- compute_pothole_penalty(hazard_state)    // Phạt né ổ gà 15s - 30s
+11.    Penalty <- pothole_delay_s(e.length, v_eff, hazard_state) // Trễ giảm tốc qua vùng ổ gà
 12. end if
 13. return T_drive + E_delay + Penalty
 ```
@@ -291,9 +301,9 @@ Khi xe đang di chuyển trên lộ trình đã định sẵn, thuật toán ch�
 | **Chi phí cạnh Nguyễn Gia Trí** | $W(\text{Nguyễn Gia Trí}) = \mathbf{+\infty}$ (Tier 3) | Tier 2: $T_{\text{drive}} + E[\text{Webster}] + \text{Penalty}_{\text{pothole}}$ |
 | - $T_{\text{drive}}$ (Lăn bánh) | Bị chặn, không xét | $180\,\text{s} \times 2.11 \text{ (cản nước)} = 380\,\text{s}$ |
 | - $E[\text{Webster}]$ (Đèn D2-D5) | Bị chặn, không xét | $+30.0\,\text{s}$ |
-| - $\text{Penalty}_{\text{pothole}}$ (Ổ gà) | Bị chặn, không xét | $+30.0\,\text{s}$ (Phạt né ổ gà) |
-| - **Tổng chi phí Nguyễn Gia Trí** | **Không khả thi ($+\infty$)** | **$440.0\,\text{giây}$ ($7.3$ phút)** |
-| **Lựa chọn Định tuyến của $A^*$** | **Bẻ lái né ngập qua Điện Biên Phủ:**<br>Khoảng cách xa hơn ($1.4\,\text{km}$ so với $0.9\,\text{km}$), tổng thời gian $420\,\text{s}$ nhưng **mực nước $0\,\text{cm}$**. | **Chọn đường thẳng Nguyễn Gia Trí:**<br>Khoảng cách gần nhất ($0.9\,\text{km}$), chi phí $440\,\text{s} \approx$ đường vòng, được phép đi qua ngập. |
+| - $\text{Penalty}_{\text{pothole}}$ (Ổ gà) | Bị chặn, không xét | $+0.0\,\text{s}$ ($v_{\text{eff}} \approx 2.37\,\text{m/s} \le 4.0\,\text{m/s}$ do đang lội ngập chậm) |
+| - **Tổng chi phí Nguyễn Gia Trí** | **Không khả thi ($+\infty$)** | **$410.0\,\text{giây}$ ($6.8$ phút)** |
+| **Lựa chọn Định tuyến của $A^*$** | **Bẻ lái né ngập qua Điện Biên Phủ:**<br>Khoảng cách xa hơn ($1.4\,\text{km}$ so với $0.9\,\text{km}$), tổng thời gian $420\,\text{s}$ nhưng **mực nước $0\,\text{cm}$**. | **Chọn đường thẳng Nguyễn Gia Trí:**<br>Khoảng cách gần nhất ($0.9\,\text{km}$), chi phí $410\,\text{s} < 420\,\text{s}$ (đường vòng), được phép đi qua ngập. |
 | **Hành vi Cảnh báo (Voice Alert)** | Không đi vào vùng ngập $\to$ Không kích hoạt cảnh báo nguy hiểm. | Xe lăn bánh đến cách ổ gà $50\,\text{m} \to$ **Hệ thống rung chuông & loa phát cảnh báo tiếng Việt.** |
 | **Kết luận an toàn** | **Bảo vệ xe 100% không bị chết máy.** | **Tiết kiệm quãng đường, cảnh báo an toàn ổ gà.** |
 

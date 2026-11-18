@@ -97286,6 +97286,31 @@
         console.log('Server offline, using client-side fallback extractor:', e);
       }
 
+      // Spam / unrecognised report: do not pin anything on the map
+      const rejectIgnored = () => {
+        if (!silentQuickMode && btn) {
+          btn.innerText = 'Gửi báo cáo';
+          btn.disabled = false;
+        }
+        reportCountSession = Math.max(0, reportCountSession - 1);
+        if (silentQuickMode) {
+          showFabToast('⚠️ Chưa nhận diện được địa điểm hoặc sự cố. Hãy nói rõ tên đường.', 3500);
+        } else {
+          const rc = document.getElementById('aiConsensusResult');
+          const rs = document.getElementById('aiParsedSummary');
+          const rp = document.getElementById('p7DetailText');
+          if (rc && rs && rp) {
+            rc.style.display = 'block';
+            rs.innerHTML = '⚠️ Chưa nhận diện được địa điểm hoặc sự cố cụ thể.';
+            rp.innerHTML = 'Vui lòng nêu tên đường (VD: "Ung Văn Khiêm ngập 30cm").';
+          }
+        }
+      };
+      if (responseData && responseData.ignored) {
+        rejectIgnored();
+        return;
+      }
+
       // Offline deterministic fallback matching Phúc's parser & Duy's consensus
       if (!responseData) {
         const lower = text.toLowerCase();
@@ -97349,7 +97374,7 @@
         }
 
         // 3. Depth Detection
-        const numMatch = lower.match(/(\d+(?:\.\d+)?)\s*(cm|phân|centimet|m|mét)?/);
+        const numMatch = lower.match(/(\d+(?:\.\d+)?)\s*(cm|phân|centimet|mét|m)(?![a-zà-ỹ])/);
         const ngapNumMatch = lower.match(/(?:ngập|sâu)\s*(\d+(?:\.\d+)?)/);
         if (numMatch && numMatch[1]) {
           const val = parseFloat(numMatch[1]);
@@ -97372,6 +97397,12 @@
           depth_cm = 50;
         } else if (lower.includes("ngập sâu")) {
           depth_cm = 40;
+        }
+
+        const hasHazardKeyword = /ngập|nước|triều|ổ gà|hố|lô cốt|rào|thi công|kẹt|ùn tắc|tắc đường|tai nạn|va chạm/.test(lower);
+        if (street === "Khu vực người dùng báo cáo" && !hasHazardKeyword) {
+          rejectIgnored();
+          return;
         }
 
         const isVerified = (reportCountSession >= 2 || lower.includes("chính quyền") || lower.includes("công an"));

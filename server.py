@@ -136,7 +136,23 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
             parsed = PARSER.parse(text)
             street_name = parsed.street_name
             hazard_type = parsed.hazard_type.value if hasattr(parsed.hazard_type, "value") else str(parsed.hazard_type)
-            depth_m = parsed.depth_m or 0.30
+            # Reject spam / reports without a recognisable place or hazard (e.g. "Trời mưa to quá")
+            if (
+                not (parsed.confidence and parsed.confidence > 0)
+                or hazard_type.upper() in ("OTHER", "NONE")
+                or street_name in (None, "", "Không rõ")
+                or parsed.latitude is None
+                or parsed.longitude is None
+            ):
+                self.send_json_response({
+                    "text": text,
+                    "ignored": True,
+                    "reason": "Chưa nhận diện được địa điểm hoặc sự cố cụ thể",
+                    "verified": False,
+                })
+                return
+            depth_m = parsed.depth_m if hazard_type.upper() == "FLOOD" else 0.0
+            depth_m = depth_m or (0.30 if hazard_type.upper() == "FLOOD" else 0.0)
             severity = parsed.severity.value if hasattr(parsed.severity, "value") else str(parsed.severity)
             conf = parsed.confidence or 0.85
             lat = parsed.latitude if parsed.latitude else (float(gps_lat) if gps_lat else 10.8062)

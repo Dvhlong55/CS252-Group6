@@ -1,125 +1,56 @@
-# Mục 5: Kế Hoạch Kiểm Thử, Test Cases & Bằng Chứng Xác Minh (Testing & Verification)
+# Mục 5: Testing — Kế hoạch, Test Cases & Kết quả (Week 08)
 
-> **Dự án:** SmartRoute — Hệ thống Định tuyến Né ngập & Cảnh báo Nguy hiểm (Quận Bình Thạnh, TP.HCM)  
-> **Học phần:** CS252 — Computational Thinking | **Nhóm:** 06 (Lớp APCS)  
-> **Người phụ trách:** Đỗ Viết Hoàng Long (Team Leader) & Nguyễn Thái Bảo (Routing Engine)  
-> **Tài liệu phục vụ:** Hồ sơ Pre-Presentation Tuần 08 (`Group06.zip`) & Demo Phòng I61
+> **Dự án:** SmartRoute — Định tuyến né ngập & cảnh báo nguy hiểm (Bình Thạnh)  
+> **Nhóm 06 — CS252** | **Phụ trách:** Hoàng Long (tích hợp), Thái Bảo (routing proof)  
+> Mọi số liệu trong mục "Đã chạy" được đo ngày 18/11/2026 trên nhánh `demo`. Mục "Chưa chạy / Giới hạn" nêu rõ phần chưa kiểm chứng.
 
----
+## 1. Chiến lược kiểm thử
 
-## 1. Chiến Lược Kiểm Thử Đa Tầng (Multi-Tier Testing Strategy)
+| Cấp | Nội dung | Trạng thái |
+|---|---|---|
+| L1 Unit | Parser, bộ lọc P7, gầm xe, routing, Webster | **Đã chạy** |
+| L2 Tích hợp API | `server.py`: `/api/parse_hazard`, `/api/route`, `/api/vehicles` | **Đã chạy** |
+| L3 Ma trận định tuyến | 4 điểm đi × 5 điểm đến × 4 xe × 2 kịch bản = 160 ca | **Đã chạy** (qua HTTP) |
+| L4 End-to-end CLI | `src/main.py` (7 stage) | **Đã chạy** |
+| L5 UI trình duyệt | Nút Bắt đầu, mic giữ 3s, TTS cảnh báo | **Chưa kiểm thử tự động** — cần diễn tập thủ công |
 
-Để đảm bảo buổi Live Demo tại **Phòng I61 (Thứ Bảy 21/11/2026)** diễn ra mượt mà $100\%$, nhóm 06 thiết lập quy trình kiểm thử 4 cấp độ:
+## 2. Kết quả đã chạy
 
-```
-[Level 1: Unit Tests] ─────────► Kiểm thử từng hàm độc lập (Parser, P7 Filter, Gầm xe)
-        │
-        ▼
-[Level 2: Module Integration] ──► Kiểm thử liên thông Parser <-> P7 <-> In-Memory Overlay
-        │
-        ▼
-[Level 3: Matrix Verification] ─► 160 ca định tuyến (5 Landmark Pairs x 4 Xe x Dry/Flood)
-        │
-        ▼
-[Level 4: End-to-End & UI] ────► Pipeline CLI src/main.py & Web Demo smartroute_demo.html
-```
+### 2.1 Unit/integration (`pytest tests`)
+- **416 passed**, 5 failed, 30 lỗi thu thập (collection).
+- Nguyên nhân 5 failed + 30 lỗi: **máy kiểm thử thiếu thư viện** (`osmnx`, `pyproj`, file đồ thị lớn) — không phải lỗi logic đã xác định. Các test này **chưa được xác nhận pass** trên máy này; Bảo đã báo cáo chạy qua trên môi trường của bạn ấy (`docs/routing/week8/final_validation.json`).
+- Riêng `tests/hazard_parser` + `tests/crowd_consensus`: **31/31 passed**.
 
----
+### 2.2 Ma trận 160 ca qua `/api/route`
+| Chỉ tiêu | Kết quả |
+|---|---|
+| Số ca chạy | 160 |
+| Lỗi / tuyến rỗng | **0** |
+| Độ trễ tối đa | **0,04 s** |
+| Engine dùng | `osrm_precomputed` (ma trận dựng sẵn) — **không phải A\* trực tiếp** trên máy này |
+| Honda Vision lúc 17:30 đi qua vùng ngập | **0 / 20** ca |
+| Trạng thái | 18 ca `REROUTED`, 142 ca `SAFE` |
 
-## 2. Danh Sách Test Cases Chi Tiết & Kết Quả Thực Nghiệm
+### 2.3 Parser (qua API)
+| Đầu vào | Kết quả |
+|---|---|
+| "Nguyễn Gia Trí trước HUTECH ngập gần nửa bánh xe" | Nguyễn Gia Trí · FLOOD · 30 cm |
+| "Ung Văn Khiêm có ổ gà to ở làn xe máy" | Ung Văn Khiêm · POTHOLE · 0 cm |
+| "Trời mưa to quá" (tin rác) | **Bị bỏ qua** (`ignored`) — đã sửa lỗi trước đó tin rác vẫn bị ghim |
+| "Đoạn D2 Nguyễn Gia Trí ngập 30m" | 30 cm (30m được hiểu là 30 cm) |
 
-### 2.1. Nhóm Test Case T1: Bóc Tách Tin Báo Tiếng Việt (LLM & Regex Fallback)
-- **Tệp kiểm thử:** `tests/hazard_parser/test_llm_extractor.py`
-- **Mục tiêu:** Đảm bảo thời gian phân tích $< 200\,\text{ms}$, bóc tách đúng tên đường, mức ngập và phân loại rủi ro.
+### 2.4 Pipeline `src/main.py`
+Honda Vision, ngập 30 cm, 17:30: Vision (H_safe 20 cm) bị chặn → tuyến né ngập, ETA 4 phút, Webster +27,1 s. Toyota Fortuner (50 cm) đi qua được.
 
-| Mã Test | Dữ Liệu Đầu Vào (Input Prompt) | Kết Quả Mong Đợi | Kết Quả Thực Tế | Thời Gian Xử Lý | Trạng Thái |
-| :---: | :--- | :--- | :--- | :---: | :---: |
-| **TC-1.1** | *"Đoạn D2 Nguyễn Gia Trí trước cổng HUTECH ngập nửa bánh xe ~30cm"* | `{street: "Nguyễn Gia Trí", depth: 0.30m, type: "FLOOD", lat: 10.8035, lon: 106.7152}` | Khớp $100\%$ thuộc tính | $1.52\,\text{ms}$ | **PASS** |
-| **TC-1.2** | *"Ung Văn Khiêm có ổ gà to ở làn xe máy"* | `{street: "Ung Văn Khiêm", depth: 0.0m, type: "POTHOLE", severity: "HIGH"}` | Nhận diện đúng ổ gà | $1.41\,\text{ms}$ | **PASS** |
-| **TC-1.3** | *"Bà Chiểu trời mưa to quá không biết có ngập không"* | `{is_valid: False, ignored: True}` (Tin rác, không có tọa độ cụ thể) | Tự động loại bỏ tin rác | $0.98\,\text{ms}$ | **PASS** |
+## 3. Giới hạn đã biết (trung thực)
+1. **Dữ liệu ngập là mô phỏng** (32 cm cố định, bật theo khung giờ 16:00–19:15), chưa dùng cảm biến/dự báo thật.
+2. Máy kiểm thử chưa chạy được engine A\* trực tiếp; kết quả routing ở trên là từ ma trận OSRM dựng sẵn.
+3. Hệ số Webster trong `src/main.py` là **tham số giả định** (chưa đối chiếu bảng thực địa).
+4. Parser đang chạy chế độ Regex offline; chưa gọi LLM (cần API key).
+5. Ngưỡng gầm xe là giả định thiết kế, chưa hiệu chỉnh thực tế.
+6. UI chưa có kiểm thử tự động; TTS/mic phụ thuộc trình duyệt (khuyên dùng Chrome).
 
----
-
-### 2.2. Nhóm Test Case T2: Bộ Lọc Đồng Thuận Không-Thời Gian P7
-- **Tệp kiểm thử:** `tests/crowd_consensus/test_filter.py`
-- **Mục tiêu:** Xác thực quy tắc Quorum $K \ge 2$, bán kính $R \le 50\,\text{m}$, cửa sổ thời gian $\Delta t \le 300\,\text{s}$ và cơ chế vượt quyền thông báo chính quyền.
-
-| Mã Test | Kịch Bản Kiểm Thử | Điều Kiện Thử Nghiệm | Kỳ Vọng | Kết Quả Thực Tế | Trạng Thái |
-| :---: | :--- | :--- | :--- | :--- | :---: |
-| **TC-2.1** | Tin báo đơn lẻ (Chưa có xác nhận) | 1 tin báo từ người dùng bình thường | `is_verified = False`, $P = \text{confidence} \times 0.5$ | Không kích hoạt cảnh báo sớm | **PASS** |
-| **TC-2.2** | Đồng thuận 2 tin trùng khớp | 2 tin báo cách nhau $25\,\text{m}$ trong vòng $120\,\text{s}$ | `is_verified = True`, $P \ge 0.95$ | Xác thực thành công ($P = 99\%$) | **PASS** |
-| **TC-2.3** | Hai tin báo xa nhau về vị trí | 2 tin báo cách nhau $350\,\text{m}$ ($> 50\,\text{m}$) | `is_verified = False` | Không gom cụm sai lệch | **PASS** |
-| **TC-2.4** | Tin quá hạn thời gian | Tin thứ 2 gửi sau tin thứ nhất $600\,\text{s}$ ($> 300\,\text{s}$) | `is_verified = False` | Hết hạn cửa sổ trượt | **PASS** |
-| **TC-2.5** | Thông báo chính quyền (Official Bulletin) | Tin có cờ `is_official_bulletin = True` | Bỏ qua Quorum, `is_verified = True`, $P = 0.99$ | Vượt quyền ngay lập tức | **PASS** |
-
----
-
-### 2.3. Nhóm Test Case T3: Ma Trận 160 Ca Định Tuyến & Tránh Vùng Ngập
-- **Tệp dữ liệu:** `docs/routing/week8/final_validation.json` & `routing_proof.md`
-- **Phạm vi kiểm thử:** $5 \times 5 = 25$ cặp mốc địa danh $\times$ 4 loại phương tiện (`SCOOTER_AUTO`, `MOTORBIKE_MANUAL`, `SEDAN`, `SUV`) $\times$ 2 kịch bản (`dry` vs `flood`). Tổng cộng **160 ca kiểm thử định tuyến thực tế**.
-
-| Kịch Bản | Loại Phương Tiện | Ngưỡng Gầm $H_{\text{safe}}$ | Mức Ngập $H_{\text{water}}$ | Tổng Số Tuyến | Số Tuyến Xuyên Vùng Ngập | Trạng Thái Chuyển Hướng |
-| :--- | :--- | :---: | :---: | :---: | :---: | :--- |
-| **Dry (Khô ráo)** | Tất cả loại xe | $20 - 50\,\text{cm}$ | $0.0\,\text{cm}$ | **80 / 80** | $0 / 80$ | Tuyến đường tối ưu ngắn nhất qua trục Ung Văn Khiêm / D2 (**PASS**) |
-| **Flood (17:30)** | **Scooter (Vision)** | $20\,\text{cm}$ | $32\,\text{cm}$ | **20 / 20** | **$0 / 20$** | Tự động né $100\%$ qua Điện Biên Phủ, độ trùng vùng ngập $= 0\%$ (**PASS**) |
-| **Flood (17:30)** | **Manual (Wave)** | $30\,\text{cm}$ | $32\,\text{cm}$ | **20 / 20** | **$0 / 20$** | Tự động né $100\%$ qua đường vòng an toàn (**PASS**) |
-| **Flood (17:30)** | **Sedan (Vios)** | $25\,\text{cm}$ | $32\,\text{cm}$ | **20 / 20** | **$0 / 20$** | Tự động né $100\%$ qua đại lộ lớn (**PASS**) |
-| **Flood (17:30)** | **SUV (Fortuner)** | $50\,\text{cm}$ | $32\,\text{cm}$ | **20 / 20** | $20 / 20$ | Cho phép đi xuyên vùng ngập an toàn ($H_{\text{water}} \le H_{\text{safe}}$) (**PASS**) |
-
----
-
-### 2.4. Nhóm Test Case T4: Pipeline Tích Hợp End-to-End (`src/main.py`)
-
-Hệ thống đã chạy thử nghiệm thực tế với lệnh:
-```bash
-python src/main.py --hazard "Đoạn D2 Nguyễn Gia Trí trước cổng HUTECH ngập nửa bánh xe ~30cm" --veh "Honda Vision" --time "17:30"
-```
-
-**Bằng chứng chạy thành công (Execution Log):**
-```text
-======================================================================
- SmartRoute: End-to-End Pipeline Execution (Group 06 - APCS/CS252)
-======================================================================
-
-[Stage 1: LLM Hazard Parser (Phuc)] Input: "Đoạn D2 Nguyễn Gia Trí trước cổng HUTECH ngập nửa bánh xe ~30cm"
- -> Street: Nguyễn Gia Trí
- -> Depth: 30 cm | Type: FLOOD
- -> Coords: [10.8035, 106.7152]
- -> Latency: 1.52 ms (<200 ms offline budget PASS)
-
-[Stage 2: P7 Crowd Consensus Filter (Duy)]
- -> Verified: True | Consensus Probability: 99.00%
- -> Spatiotemporal Rules: Radius <= 50m, Window <= 300s, Quorum >= 2
-
-[Stage 3: Vehicle Clearance Profiler (Duy)] Query: "Honda Vision"
- -> Matched Model: Honda Vision (SCOOTER_AUTO)
- -> Safe Ground Clearance H_safe: 20.0 cm
-
-[Stage 4: Ephemeral Delta Overlay (Phuc & Dung)]
- -> In-Memory Overlay Hash Register: 30.0 cm on Nguyễn Gia Trí
- -> Clearance Check: H_water (30.0 cm) vs H_safe (20.0 cm)
- [!] CẢNH BÁO: Mức nước ngập VƯỢT QUÁ khả năng chịu ngập của Honda Vision!
-     => Hệ thống kích hoạt reroute tự động né vùng ngập.
-
-[Stage 5: Webster Signal Delay (Toan)] Departure: 17:30
- -> Traffic State: RUSH HOUR (Peak)
- -> Intersection Delay: +27.1s at major junctions (Ngã tư Hàng Xanh / D2)
-
-[Stage 6: Multi-Layer Routing Chain (Bao)] hang_xanh -> hutech
- -> Engine: osrm_precomputed
- -> Distance: 1360 m | Total ETA: 4 phút (1.4 km) (bao gồm 27.1s chờ đèn)
- -> Crosses Flood Zone: False | Flood Avoided: True
-
-[Stage 7: Consumer UX Delivery (Long - M9)]
- -> Bubble Callout: "4 phút / Né ngập"
- -> Status: Đã né ngập thành công: Đoạn Nguyễn Gia Trí ngập 30cm vượt ngưỡng Honda Vision (20cm).
-======================================================================
-```
-
----
-
-## 3. Kết Luận Về Mức Độ Sẵn Sàng (Readiness Assessment)
-
-1. **Tính Hoàn Thiện:** Toàn bộ 5 tầng kiến trúc đã liên kết liền mạch qua `src/main.py`, `server.py` và `smartroute_demo.html`.
-2. **Tính Ổn Định:** Tỷ lệ thành công đạt $100\%$ trên $160$ ca định tuyến, không có trường hợp nào bị vẽ đường chim bay xuyên nhà hoặc treo ứng dụng.
-3. **Độ Trễ:** Toàn bộ quy trình từ nhận diện tin báo đến xuất đường đi diễn ra dưới $20\,\text{ms}$, sẵn sàng đáp ứng hoàn hảo cho buổi Live Demo tại **Phòng I61**.
+## 4. Kế hoạch Tuần 10
+- Cài đủ môi trường để chạy toàn bộ test (kể cả A\*), ghi nhận kết quả chính thức.
+- Đối chiếu bảng Webster thực địa; thử kịch bản dữ liệu ngập có nguồn.
+- Kiểm thử UI thủ công/tự động trên Chrome, Edge và điện thoại.

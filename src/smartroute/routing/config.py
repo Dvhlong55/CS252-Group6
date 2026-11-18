@@ -4,7 +4,42 @@ import math
 from pathlib import Path
 from typing import Any
 
-import yaml
+try:
+    import yaml
+except ImportError:
+    yaml = None
+
+_DEFAULT_CONFIG: dict[str, Any] = {
+    "vehicles": {
+        "SCOOTER_AUTO": {"h_safe_m": 0.20, "car_like": False, "speed_factor": 1.0},
+        "SEDAN": {"h_safe_m": 0.25, "car_like": True, "speed_factor": 1.0},
+        "MOTORBIKE_MANUAL": {"h_safe_m": 0.30, "car_like": False, "speed_factor": 1.0},
+        "SUV": {"h_safe_m": 0.50, "car_like": True, "speed_factor": 1.0},
+    },
+    "speed_kph": {
+        "motorway": 60, "trunk": 50, "primary": 40, "secondary": 35,
+        "tertiary": 30, "residential": 25, "living_street": 15,
+        "service": 15, "unclassified": 25, "default": 20,
+    },
+    "signal": {"red_s": 90, "green_s": 30, "congestion_multiplier": 1.2},
+    "signal_by_highway": {
+        "primary": {"red_s": 90, "green_s": 30},
+        "secondary": {"red_s": 60, "green_s": 40},
+    },
+    "traffic": {"peak_hours": [8.0, 17.75], "sigma_hours": 1.0, "min_speed_factor": 0.4},
+    "flood": {"threshold_m": 0.05, "universal_limit_m": 0.50, "tier_multiplier": 2.0},
+    "pothole": {
+        "affected_length_factor": 20.0,
+        "crossing_speed_mps": 4.0,
+        "estimated_diameter_m": {"LOW": 0.20, "MEDIUM": 0.50, "HIGH": 0.80, "CRITICAL": 0.80},
+    },
+    "overlay": {"decay_per_min": 0.018, "ttl_s": 7200, "stale_after_s": 900},
+    "alternatives": {"penalty": 1.4, "max_overlap": 0.7, "max_eta_ratio": 1.5, "attempts": 6},
+    "earth_radius_m": 6371009.0,
+    "area_buffer_m": 400,
+    "snap_limit_m": 300,
+    "bbox_tolerance_m": 1000,
+}
 
 
 def gaussian_traffic_factor(hour: float, traffic: dict[str, Any]) -> float:
@@ -18,8 +53,14 @@ def gaussian_traffic_factor(hour: float, traffic: dict[str, Any]) -> float:
 
 def load_config(path: Path | None = None) -> dict[str, Any]:
     """Load routing assumptions (metres, seconds, km/h as labelled)."""
-    with (path or Path(__file__).with_name("routing_config.yaml")).open() as stream:
-        result: dict[str, Any] = yaml.safe_load(stream)
+    cfg_path = path or Path(__file__).with_name("routing_config.yaml")
+    if yaml is not None and cfg_path.exists():
+        with cfg_path.open() as stream:
+            result: dict[str, Any] = yaml.safe_load(stream)
+    else:
+        import copy
+        result = copy.deepcopy(_DEFAULT_CONFIG)
+
     traffic = result["traffic"]
     if (
         not traffic["peak_hours"]
@@ -48,3 +89,4 @@ def load_config(path: Path | None = None) -> dict[str, Any]:
 
 
 CONFIG = load_config()
+

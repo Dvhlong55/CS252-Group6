@@ -917,7 +917,7 @@
   <div id="fabHoldToast" class="fab-hold-toast"></div>
 
   <!-- Floating Action Button for Hazard Reporting (Rounded Mic Only) -->
-  <button id="fabReportBtn" class="fab-report-hazard" title="1 chạm: Mở báo cáo | Giữ 3s: Ghi âm ngay">
+  <button id="fabReportBtn" class="fab-report-hazard" title="1 click: Mở báo cáo | 2 click: Ghi âm ngay">
     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
       <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
       <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
@@ -96321,7 +96321,7 @@
 
       updateSummaryText();
       initSpeech();
-      initFabLongPress();
+      initFabInteractions();
       refreshGPS();
     }
 
@@ -97008,80 +97008,34 @@
       if (toast) toast.style.display = 'none';
     }
 
-    function initFabLongPress() {
+    function initFabInteractions() {
       const fab = document.getElementById('fabReportBtn');
       if (!fab) return;
 
-      let holdStartTimer = null;
-      let holdTriggerTimer = null;
-      let countdownTimer = null;
-      let holdTriggered = false;
-      let isPointerDown = false;
+      let clickTimer = null;
 
-      const clearTimers = () => {
-        if (holdStartTimer) clearTimeout(holdStartTimer);
-        if (holdTriggerTimer) clearTimeout(holdTriggerTimer);
-        if (countdownTimer) clearInterval(countdownTimer);
-        holdStartTimer = null;
-        holdTriggerTimer = null;
-        countdownTimer = null;
-        fab.classList.remove('holding');
-      };
+      fab.addEventListener('click', (e) => {
+        if (quickHoldMode && isRecordingVoice && speechRecognition) {
+          if (clickTimer) {
+            clearTimeout(clickTimer);
+            clickTimer = null;
+          }
+          speechRecognition.stop();
+          return;
+        }
 
-      fab.addEventListener('pointerdown', (e) => {
-        if (e.button !== undefined && e.button !== 0) return;
-        isPointerDown = true;
-        holdTriggered = false;
-
-        let remainingSec = 3;
-        holdStartTimer = setTimeout(() => {
-          if (!isPointerDown) return;
-          fab.classList.add('holding');
-          showFabToast(`Giữ thêm ${remainingSec}s để ghi âm nhanh...`);
-          countdownTimer = setInterval(() => {
-            remainingSec--;
-            if (remainingSec > 0 && isPointerDown && !holdTriggered) {
-              showFabToast(`Giữ thêm ${remainingSec}s để ghi âm nhanh...`);
-            }
-          }, 1000);
-        }, 350);
-
-        holdTriggerTimer = setTimeout(() => {
-          if (!isPointerDown) return;
-          holdTriggered = true;
-          clearTimers();
+        if (clickTimer) {
+          clearTimeout(clickTimer);
+          clickTimer = null;
           if (navigator.vibrate) navigator.vibrate(50);
           startQuickVoiceRecording();
-        }, 3000);
-      });
-
-      const handleRelease = (isInside) => {
-        if (!isPointerDown) return;
-        isPointerDown = false;
-        clearTimers();
-
-        if (!holdTriggered) {
-          hideFabToast();
-          if (isInside) {
-            openHazardModal();
-          }
         } else {
-          // If quick voice already captured text on hold release, stop and submit
-          if (speechRecognition && isRecordingVoice && quickVoiceTranscript.trim().length > 0) {
-            speechRecognition.stop();
-          }
-        }
-      };
-
-      fab.addEventListener('pointerup', () => handleRelease(true));
-      fab.addEventListener('pointerleave', () => {
-        if (!holdTriggered) {
-          isPointerDown = false;
-          clearTimers();
-          hideFabToast();
+          clickTimer = setTimeout(() => {
+            clickTimer = null;
+            openHazardModal();
+          }, 250);
         }
       });
-      fab.addEventListener('pointercancel', () => handleRelease(false));
     }
 
     function startQuickVoiceRecording() {
@@ -97161,7 +97115,7 @@
               document.getElementById('hazardReportInput').value = spoken;
               submitHazardReport(true);
             } else {
-              showFabToast('Chưa ghi nhận giọng nói. Hãy giữ nút mic và nói sự cố!', 2500);
+              showFabToast('Chưa ghi nhận giọng nói. Hãy nhấp đúp nút mic và nói sự cố!', 2500);
             }
           }
         };

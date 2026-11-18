@@ -2230,11 +2230,8 @@ html = """<!DOCTYPE html>
 
 targets = [
     ROOT / "smartroute_demo.html",
-    ROOT / "index.html",
     ROOT.parent / "smartroute_demo.html",
-    ROOT.parent / "index.html",
     ROOT.parent / "CS252-25125024" / "25125024_W04" / "src" / "smartroute_demo.html",
-    ROOT.parent / "CS252-25125024" / "25125024_W04" / "src" / "index.html",
 ]
 
 for t in targets:

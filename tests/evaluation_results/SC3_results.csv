@@ -1,0 +1,9 @@
+scenario,depth_m,graph,flooded_edges,vehicle,h_safe_m,od,before_status,before_unsafe_edges,before_max_depth_m,before_time_true_s,before_dist_m,after_status,after_unsafe_edges,after_max_depth_m,after_time_true_s,after_dist_m,pothole_modelled,before_signal_delay_s,before_eta_with_signal_s,after_signal_delay_s,after_eta_with_signal_s
+SC3,0.15,motorbike,260,SCOOTER_AUTO,0.2,OD1,OK,0,0.15,627.0,3612,OK,0,0.15,627.0,3612,False,40.0,667.0,40.0,667.0
+SC3,0.15,drive,186,SEDAN,0.25,OD1,OK,0,0.15,625.8,3612,OK,0,0.15,625.8,3612,False,40.0,665.8,40.0,665.8
+SC3,0.15,motorbike,260,MOTORBIKE_MANUAL,0.3,OD1,OK,0,0.15,625.1,3612,OK,0,0.15,625.1,3612,False,40.0,665.1,40.0,665.1
+SC3,0.15,drive,186,SUV,0.5,OD1,OK,0,0.15,623.8,3612,OK,0,0.15,623.8,3612,False,40.0,663.8,40.0,663.8
+SC3,0.3,motorbike,260,SCOOTER_AUTO,0.2,OD1,OK,1,0.3,inf,3612,NO_SAFE_ROUTE,,,,,False,40.0,inf,,
+SC3,0.3,drive,186,SEDAN,0.25,OD1,OK,1,0.3,inf,3612,NO_SAFE_ROUTE,,,,,False,40.0,inf,,
+SC3,0.3,motorbike,260,MOTORBIKE_MANUAL,0.3,OD1,OK,0,0.3,629.4,3612,OK,0,0.3,629.4,3612,False,40.0,669.4,40.0,669.4
+SC3,0.3,drive,186,SUV,0.5,OD1,OK,0,0.3,626.2,3612,OK,0,0.3,626.2,3612,False,40.0,666.2,40.0,666.2

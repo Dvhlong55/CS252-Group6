@@ -1,0 +1,50 @@
+# SC3: Deep tidal flooding on the arterials into the Thanh Đa peninsula, Chợ Bà Chiểu -> Thanh Đa.
+# Pre-registered: edit only before running; record any change in the git log.
+id: SC3
+title: "Triều cường sâu vào bán đảo Thanh Đa: Chợ Bà Chiểu -> Thanh Đa"
+
+# Departure time is shared by Before and After. The date (peak tide 06/11/2025) and the hour (18:00 ICT) are ASSUMPTIONS.
+depart_at_ict: "2025-11-06T18:00:00"
+
+# Ground truth, hand-set. Streets chosen from the graph: the dry route Chợ Bà Chiểu -> Thanh Đa runs
+# Bạch Đằng -> Xô Viết Nghệ Tĩnh -> "Cầu Kinh Thanh Đa / Bình Quới" -> "Bình Quới" -> Hẻm 82 Bình Quới,
+# i.e. the peninsula is entered through Bình Quới, and "Thanh Đa" is the street inside the peninsula
+# (both named in the tide articles). Exact-name matches: "Bình Quới" 204 edges (motorbike) / 134 (drive);
+# "Thanh Đa" 56 / 52. The bridge edge "Cầu Kinh Thanh Đa / Bình Quới" has a different exact name and is NOT flooded here.
+ground_truth:
+  streets: ["Bình Quới", "Thanh Đa"]
+  depth_variants_m: [0.15, 0.30]
+  depth_basis:
+    - depth_m: 0.15
+      source: "https://daibieunhandan.vn/tp-ho-chi-minh-nhieu-tuyen-duong-ngap-sau-khi-trieu-cuong-vuot-bao-dong-10396664.html"
+      note: "Reported 0.15-0.30 m for a group of 12 locations incl. Bình Quới; hand-set, not per-street."
+    - depth_m: 0.30
+      source: "https://tuoitre.vn/23-tuyen-duong-ngap-do-trieu-cuong-o-tp-hcm-nguoi-dan-can-ghi-nho-20251120193639188.htm"
+      note: "Upper bound of the reported 0.1-0.3 m range (tide); hand-set, not per-street."
+  sources:
+    - "https://tuoitre.vn/23-tuyen-duong-ngap-do-trieu-cuong-o-tp-hcm-nguoi-dan-can-ghi-nho-20251120193639188.htm"
+    - "https://daibieunhandan.vn/tp-ho-chi-minh-nhieu-tuyen-duong-ngap-sau-khi-trieu-cuong-vuot-bao-dong-10396664.html"
+    - "https://news.tuoitre.vn/residents-warned-of-23-frequently-flooded-streets-in-ho-chi-minh-city-103251121111338935.htm"
+
+# Origin-destination pairs (lat, lon), from plan/reports/T0.4_od.json.
+# Chợ Bà Chiểu: Google Maps link on vietnamairlines.com (from a previous agent, not re-opened). Thanh Đa: S1 OD2 destination.
+od_pairs:
+  - id: OD1
+    note: "Chợ Bà Chiểu -> khu dân cư Thanh Đa"
+    origin: [10.80053, 106.699264]
+    destination: [10.8150, 106.7200]
+
+vehicles: [SCOOTER_AUTO, SEDAN, MOTORBIKE_MANUAL, SUV]
+
+# Potholes: the pothole API is not in the demo base, so potholes are not benchmarked.
+# (T1.1 found no source for potholes near Chợ Bà Chiểu either.)
+pothole: null
+
+# Signals: delay_s are HAND-SET DESIGN VALUES from the sprint sheet, NOT derived from a Webster model.
+# Only Đinh Bộ Lĩnh lies on this corridor: node where Bạch Đằng meets Đinh Bộ Lĩnh in the graph,
+# (10.803033, 106.709378) / (10.802934, 106.709371). The sheet does not say which Đinh Bộ Lĩnh junction is meant
+# (the other graph candidate, Đinh Bộ Lĩnh / Điện Biên Phủ at 10.801295, 106.709284, is not on this route), so this placement is an assumption.
+signals:
+  - {name: "Đinh Bộ Lĩnh", lat: 10.80299, lon: 106.70937, radius_m: 60, delay_s: 40}
+# Skipped for SC3:
+#  - Hàng Xanh (45 s) and D2-D5 (30 s): not on this corridor (checked against the dry route nodes, see plan/reports/T1.2.md).

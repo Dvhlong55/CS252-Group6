@@ -1,0 +1,42 @@
+# S1: Tidal flooding on Binh Quoi road (Thanh Da peninsula, Binh Thanh)
+# Pre-registered: edit only before running; record any change in the git log.
+id: S1
+title: "Triều cường trên đường Bình Quới (bán đảo Thanh Đa)"
+
+# Departure time is shared by Before and After, so congestion does not affect the comparison.
+# Date = 2025 peak tide (1.77 m at Phu An, 06/11/2025). The hour is an assumption.
+depart_at_ict: "2025-11-06T18:00:00"
+
+# Ground truth ("the real world"), set by hand from news sources (team decision 04/11/2026).
+# Depth applies to every edge whose OSM name is exactly the street below.
+ground_truth:
+  streets: ["Bình Quới"]
+  # Sources give 0.15-0.30 m for a group of 12 locations, not a per-road measurement.
+  depth_variants_m: [0.15, 0.30]
+  sources:
+    - "https://thanhnien.vn/danh-sach-23-tuyen-duong-bi-ngap-nuoc-do-trieu-cuong-o-tphcm-185251120195250754.htm"
+    - "https://tuoitre.vn/23-tuyen-duong-ngap-do-trieu-cuong-o-tp-hcm-nguoi-dan-can-ghi-nho-20251120193639188.htm"
+
+# Origin-destination pairs (lat, lon). Snapped to the nearest graph node by plan_route.
+od_pairs:
+  - id: OD1
+    note: "Mũi bán đảo (cuối đường Bình Quới) -> Hàng Xanh"
+    origin: [10.8336, 106.7441]
+    destination: [10.8016, 106.7112]
+  - id: OD2
+    note: "Khu dân cư Thanh Đa -> Hàng Xanh"
+    origin: [10.8150, 106.7200]
+    destination: [10.8016, 106.7112]
+  - id: OD3
+    note: "Đối chứng, không đi qua Bình Quới: Phạm Văn Đồng/Nơ Trang Long -> Hàng Xanh"
+    origin: [10.8240, 106.6990]
+    destination: [10.8016, 106.7112]
+
+vehicles: [SCOOTER_AUTO, SEDAN, MOTORBIKE_MANUAL, SUV]
+
+# Model check (separate from ground truth): datum offset EGM2008 -> Hon Dau.
+# H_HonDau = H_EGM2008 + offset. Main value -0.89 m (team decision), uncalibrated.
+datum_check:
+  tide_m: 1.77
+  offset_main_m: -0.89
+  offset_sweep_m: [0.0, -0.3, -0.5, -0.7, -0.89, -1.0]

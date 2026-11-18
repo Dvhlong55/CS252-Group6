@@ -51,6 +51,16 @@ Honda Vision, ngập 30 cm, 17:30: Vision (H_safe 20 cm) bị chặn → tuyến
 - **SC3 (Ngập 0,30 m — Chợ Bà Chiểu → Thanh Đa):** Xe tay ga & Sedan được chặn an toàn (`NO_SAFE_ROUTE`); xe số (0,30 m) và SUV (0,50 m) đi qua bình thường.
 - **Độ trễ thực tế của `plan_route` (trên VM chia sẻ):** P50 đạt **59,1 – 92,5 ms**, nhưng P95 đạt **200,4 – 381,4 ms** (chưa đạt mục tiêu < 200 ms ở P95 trên VM nhỏ).
 
+### 2.6 Kết quả kiểm chứng chuyên sâu từng Module (trên máy thành viên đầy đủ thư viện)
+- **Routing Suite & A\* Proof (`feat/osm-routing-week8` — Nguyễn Thái Bảo, chạy ngày 18/11/2026 trên macOS Python 3.12.16):**
+  - `pytest -q tests/routing -p no:cacheprovider`: **437 passed, 0 failed** (1 deselected network test, 56,13 s).
+  - **Nạp đồ thị + tìm tuyến đầu tiên:** G-B **0,988 s** (< 1 s); G-A **0,310 s**.
+  - **Độ trễ A\* (160 truy vấn/đồ thị):** G-B p50 = **36,49 ms**, p95 = **101,91 ms**, max = **147,50 ms**.
+  - **So sánh A\* vs Dijkstra (160 truy vấn):** Cùng tối ưu 160/160, nhưng A\* chỉ mở rộng **429.299 nút** so với **730.204 nút** của Dijkstra (**giảm 41,21%**).
+  - **An toàn & Từ chối trung thực:** 60/60 tổ hợp ngập thấp gầm có 0 vi phạm; 0,60 m toàn tuyến trả `NO_SAFE_ROUTE` 100%; HTTP smoke 80 ca thường + 80 ca ép fallback + 8 fault probes đều PASS.
+- **Hazard Parser Suite (`feat/llm-hazard-parser` — Lê Quang Nguyên Phúc):**
+  - `pytest tests/hazard_parser -v`: **58 passed in 0,89 s** (bao gồm kiểm thử tốc độ fallback offline < 200 ms).
+
 ## 3. Giới hạn đã biết (trung thực)
 1. **Dữ liệu ngập là mô phỏng** (32 cm cố định, bật theo khung giờ 16:00–19:15), chưa dùng cảm biến/dự báo thật.
 2. Máy kiểm thử chưa chạy được engine A\* trực tiếp; kết quả routing ở trên là từ ma trận OSRM dựng sẵn.

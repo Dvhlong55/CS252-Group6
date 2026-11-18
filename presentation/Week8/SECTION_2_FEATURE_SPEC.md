@@ -240,3 +240,20 @@ Trong đó:
    - Sự cố ngập tự động coi là đã khô (`get()` trả về `None`) và bị thu hồi bởi `purge_stale(now)` khi $H(t) < 0.05\,\text{m}$ (không có Safety Hold) hoặc quá hạn TTL.
    - Phương thức `create_snapshot_overlay(t0)` đóng băng toàn bộ trạng thái ngập tại thời điểm khởi hành $t_0$ ($\lambda = 0$), đảm bảo điều kiện **FIFO** để thuật toán $A^*$ tìm đường tối ưu nhất quán trong suốt một lượt truy vấn.
    - Giới hạn độ tươi dữ liệu (`stale_threshold_s = 900.0s` = 15 phút) cho phép kiểm tra trạng thái lỗi thời qua `overlay.is_stale(now)`.
+
+---
+
+## 4. Đặc Tả Tính Năng Động Cơ Định Tuyến (Module M2/M8 — Nguyễn Thái Bảo)
+
+Hệ thống định tuyến (`src/smartroute/routing/`) bảo đảm trả về tuyến đường đã xác minh, giữ nguyên từ chối an toàn (`NO_SAFE_ROUTE`), hoặc chuyển sang tuyến dự phòng có kiểm soát:
+
+| Mã | Tính Năng | Mô Tả & Tiêu Chí Nghiệm Thu |
+| :---: | :--- | :--- |
+| **R1** | **Offline Graph & A\*** | Kiểm định checksum file GraphML cục bộ, snap điểm đầu/cuối và tìm tuyến tối ưu. Thời gian nạp đồ thị + tìm tuyến đầu tiên **$< 1\,\text{s}$**, không tải mạng. |
+| **R2** | **Vehicle Safety Gate** | Áp dụng ngưỡng gầm xe thiết kế (`SCOOTER_AUTO` $0.20\text{m}$, `SEDAN` $0.25\text{m}$, `MOTORBIKE_MANUAL` $0.30\text{m}$, `SUV` $0.50\text{m}$). Chặn cạnh ngập vượt ngưỡng ($H > \min(H_{\text{safe}}, 0.50\,\text{m})$), cạnh `CLOSED` và đường cấm ô tô. |
+| **R3** | **Arrival-Time Check** | Bản V3 đóng băng chi phí tại thời điểm khởi hành $t_0$ để tìm đường, sau đó kiểm tra lại lớp phủ gốc tại thời điểm xe thực tế đi tới từng cạnh. |
+| **R4** | **Independent Verification** | Đi lại toàn bộ chuỗi cạnh qua `verify_route`: kiểm tra thứ tự nút, tồn tại cạnh, thời gian và dựng lại hình học liên tục; loại bỏ ứng viên đứt đoạn hoặc mất an toàn. |
+| **R5** | **Honest Refusal** | Khi mọi ngả ra đều ngập vượt ngưỡng $\implies$ trả về **`NO_SAFE_ROUTE`** với tọa độ rỗng `[]`, tuyệt đối không dùng OSRM thay thế để đánh lừa người dùng. |
+| **R6** | **Bounded Recovery** | Khi đồ thị/nút không dùng được $\implies$ chuyển sang ma trận OSRM dựng sẵn $\implies$ OSRM live (deadline $\approx 2\text{s}$) $\implies$ `ROUTING_UNAVAILABLE`. |
+| **R7** | **UI JSON Contract** | Trả về `status`, `engine`, `latency_ms` (và `flood_zone_avoided` khi fallback); giá trị thời gian vô hạn xuất `null` thay vì `Infinity`. |
+| **R8** | **Reroute Explanation** | Cờ `is_rerouted` phân biệt tuyến vòng né ngập hợp lệ với tuyến đi bình thường; trạng thái từ chối an toàn không bao giờ gán cờ `is_rerouted`. |

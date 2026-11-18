@@ -215,3 +215,18 @@ The architectural components owned by Duy (Module M1 & M4) and integrated with P
   - `test_clearance.py`: 138-model indexing, Levenshtein fuzzy matching, user profile persistence, custom vehicle overrides, outbox queue recording.
 - **Execution Benchmark:** Entire test suite runs in **$0.036\text{ seconds}$** offline without external network or API dependencies.
 - **Integration Test:** Live demo verification in `smartroute.hazard_parser.demo` and `server.py` confirms zero runtime regressions.
+
+---
+
+## 7. Graph Engine & Routing Design Decisions (M2/M8 — Nguyễn Thái Bảo)
+
+The routing engine connects `signal=toan` and `clearance=duy` with Phuc's `InMemoryDeltaOverlay` through explicit typed adapters (`src/smartroute/routing/adapters.py`):
+
+| Design Decision | Rationale & Trade-off |
+| :--- | :--- |
+| **D1 — Use Graph G-B for Demo** | Retains motorbike service/alley connectivity (**9,654 nodes / 21,928 edges** vs G-A's 3,160 / 6,979) while enforcing `car_ok` for cars. Trade-off: larger graph requires access-edge review (`service=driveway`). |
+| **D2 — Overlay vs Topology Rebuild** | Request snapshots stabilize search comparisons while arrival-time verification rejects newly unsafe paths, avoiding 15–30 s OSMnx rebuilds. |
+| **D3 — Infinity vs Large Finite Penalty** | A finite penalty can still be beaten by a long detour; `math.inf` structurally guarantees zero hydrolock risk (sacrificing availability via `NO_SAFE_ROUTE` when all paths flood). |
+| **D4 — Warm Server & Focused Latency** | Pre-load and warm up the graph at server startup; set `k_alternatives=0` on live pathfinding to focus the latency budget on one verified route. |
+| **D5 — Recovery with Explicit Uncertainty** | OSRM fallback improves availability when graph fails, but lacks SmartRoute's edge depth overlay; flooded live fallback is explicitly flagged `DEGRADED_DATA`. |
+| **D6 — Hard Cutoff Policy Precision** | Implementation note: `costs.py:flood_cost` strictly blocks `H > min(H_safe, 0.50 m)` (permitting boundary equality) plus `CLOSED` flags. |

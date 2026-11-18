@@ -308,16 +308,30 @@ class LLMHazardParser:
         depth_m = 0.0
         if h_type == "FLOOD":
             cm_match = re.search(
-                r"(\d+(?:\.\d+)?)\s*(?:cm|xang\s*ti|centimet)", norm
+                r"(\d+(?:\.\d+)?)\s*(?:cm|xang\s*ti|centimet|phan)", norm
             )
             m_match = re.search(
                 r"(\d+(?:\.\d+)?)\s*(?:m|met|meter)(?:\s|$)", norm
             )
+            raw_num_match = re.search(
+                r"(?:ngap|sau)\s*(\d+(?:\.\d+)?)", norm
+            )
 
             if cm_match:
                 depth_m = float(cm_match.group(1)) / 100.0
-            elif m_match and float(m_match.group(1)) < 2.0:
-                depth_m = float(m_match.group(1))
+            elif m_match:
+                val = float(m_match.group(1))
+                if val <= 2.0:
+                    depth_m = val
+                else:
+                    # User said '30m' meaning '30cm' in urban street context
+                    depth_m = val / 100.0
+            elif raw_num_match:
+                val = float(raw_num_match.group(1))
+                if val <= 2.0:
+                    depth_m = val
+                else:
+                    depth_m = val / 100.0
             else:
                 if any(
                     w in norm

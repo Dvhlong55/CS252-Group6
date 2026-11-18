@@ -1893,9 +1893,19 @@ html = """<!DOCTYPE html>
         }
 
         // 3. Depth Detection
-        const numMatch = lower.match(/(\\d+)\\s*(cm|phân|centimet)/);
-        if (numMatch) {
-          depth_cm = parseInt(numMatch[1], 10);
+        const numMatch = lower.match(/(\\d+(?:\\.\\d+)?)\\s*(cm|phân|centimet|m|mét)?/);
+        const ngapNumMatch = lower.match(/(?:ngập|sâu)\\s*(\\d+(?:\\.\\d+)?)/);
+        if (numMatch && numMatch[1]) {
+          const val = parseFloat(numMatch[1]);
+          const unit = numMatch[2] || '';
+          if (unit === 'm' || unit === 'mét') {
+            depth_cm = val <= 2.0 ? Math.round(val * 100) : Math.round(val);
+          } else {
+            depth_cm = (val <= 2.0 && val > 0) ? Math.round(val * 100) : Math.round(val);
+          }
+        } else if (ngapNumMatch && ngapNumMatch[1]) {
+          const val = parseFloat(ngapNumMatch[1]);
+          depth_cm = (val <= 2.0 && val > 0) ? Math.round(val * 100) : Math.round(val);
         } else if (lower.includes("mắt cá")) {
           depth_cm = 10;
         } else if (lower.includes("nửa bánh")) {

@@ -50,9 +50,22 @@ Tài liệu hồ sơ Pre-Presentation bao gồm 5 phần chi tiết được t�
    - Cơ sở lý giải (Rationale) lựa chọn phạm vi Tuần 08 (MVP sống còn) vs Tuần 10 (Final product polish).
 
 5. **[Mục 5: Testing & Verification Plan](SECTION_5_TESTING_VERIFICATION_PLAN.md)**
-   - Chiến lược kiểm thử 4 cấp độ: Unit Tests, Module Integration, 160-case Routing Matrix, End-to-End CLI.
-   - Bằng chứng $100\%$ các tuyến né ngập thành công cho xe gầm thấp ($20\,\text{cm}$) mà không vẽ đâm xuyên nhà.
-   - Nhật ký chạy thực tế của pipeline liên hoàn `src/main.py`.
+   - Kết quả chạy thực tế trên nhánh `demo`: 416 tests passed (31/31 test lõi Parser/P7/Gầm xe), 160/160 ca định tuyến qua `/api/route` (0 lỗi, độ trễ tối đa 0,04s, 0/20 ca Vision 17:30 đi qua vùng ngập).
+   - Trình bày trung thực các giới hạn đã biết (dữ liệu mô phỏng, thiếu `osmnx` trên máy kiểm thử) và kế hoạch Tuần 10.
+
+6. **[Slide Báo Cáo Tổng Hợp (Bản cập nhật `main(1)`)](SmartRoute_Presentation_Week08.pdf)** — Những điểm bổ sung nổi bật:
+   - **Bài toán tối ưu hóa có ràng buộc & Hệ số ưu tiên thời gian $\alpha \in [0, 1]$:**
+     $$\min_P \sum_{e \in P} \left[\alpha\, T_{\text{travel}}(e,t) + (1 - \alpha)\,\text{RiskPenalty}(e,t)\right], \quad T_{\text{travel}} = T_{\text{transit}} + T_{\text{signal}}$$
+   - **Mở rộng 8 mẫu nhận diện thực tế (Patterns P1–P8) & 10 module (M1–M10):** Tách biệt rõ 4 mẫu thủy văn/cảm biến (chu kỳ triều, điểm trũng, quá tải cống, xác thực & suy giảm tin báo) và 4 mẫu giao thông/xe (gầm xe $H_{\text{safe}}$, đèn đỏ 90–120s, phân cấp đường, mạng lưới hẻm khô).
+   - **Cơ chế Cổng An Toàn Hai Tầng (Two-Tier Gating) & Thủy động lực học phi tuyến:**
+     $$V_{\text{real}} = \frac{V_{\text{base}} \cdot C_{\text{traffic}}}{\Phi_{\text{water}}}, \qquad \Phi_{\text{water}} = \begin{cases} 1.0 & H < 0.05\,\text{m} \\ 1 + 2\frac{H - 0.05}{H_{\text{safe}} - 0.05} & 0.05 \le H < H_{\text{safe}} \\ +\infty & H \ge H_{\text{safe}} \end{cases}$$
+   - **Phân tích độ nhạy & Điểm chuyển pha (Bifurcation Phase Transition) với $N = 1,000$ mẫu $\alpha$:**
+     * *Xe tay ga Vision ($H_{\text{safe}} = 0.20\text{m}$):* Không tồn tại điểm chuyển $\alpha^* \implies 100\%$ đi đường vòng khô ($P_{\text{dry}}$).
+     * *Xe SUV Fortuner ($H_{\text{safe}} = 0.50\text{m}$):* Xuất hiện chuyển pha tại **$\alpha^* \approx 0.55$** ($\alpha < 0.55$ chọn né nước; $\alpha \ge 0.55$ lội nước tiết kiệm 1,7 phút).
+   - **3 Chế độ vận hành cho người dùng (Multi-Profile $\alpha$ Modes) & Dải màu rủi ro liên tục (Green $\to$ Amber $\to$ Red):** Safe / Relaxed ($\alpha < \alpha^*$), Balanced ($\alpha \approx \alpha^*$), Urgent / Rush ($\alpha > \alpha^*$).
+   - **Benchmark tiến hóa thuật toán (I1 $\to$ I4) & Phiên bản mô hình (V1 $\to$ V3, Kịch bản S2):**
+     * *Tốc độ A\* Biên dịch (I4 với $O(1)$ Webster cache):* Giảm 25% số nút duyệt ($5,011 \to 3,760$), độ trễ p50 = **$12.76\,\text{ms}$** (p95 = $28.45\,\text{ms}$).
+     * *Chất lượng định tuyến V3 vs V1:* Tỷ lệ thủy kích giảm từ **67/100 (V1)** xuống **0/100 (0%) ở V3** ($91\%$ an toàn + $9\%$ chặn an toàn `NO_SAFE_ROUTE`), sai số ETA MAPE giảm $4.5\times$ (từ $52.88\%$ xuống **$11.59\%$** ở S2 và $< 8\%$ ở đường khô).
 
 ---
 

@@ -1,11 +1,11 @@
 """SmartRoute Integrated Live Server
 Serves static frontend + Live backend pipeline connecting:
-- M1 & M4 Clearance & Crowd Consensus (Pham Trung Duy)
-- M2 Graph & M8 Router (Nguyen Thai Bao)
-- M5 Flood Estimation (Pham Tien Dung)
-- M6 Delta Overlay (Le Quang Nguyen Phuc)
-- M3 Webster Signals & Proximity Alerts (Tran Duc Toan)
-- M9 UX/UI (Do Viet Hoang Long)
+- M1 & M4 Clearance & Crowd Consensus (Trung Duy)
+- M2 Graph & M8 Router (Thai Bao)
+- M5 Flood Estimation (Tien Dung)
+- M6 LLM Parser & Delta Overlay (Nguyen Phuc)
+- M3 Webster Signals & Proximity Alerts (Duc Toan)
+- M9 UX/UI & Mobile Demo (Hoang Long)
 """
 
 from __future__ import annotations
@@ -17,6 +17,7 @@ import time
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
+from typing import Any
 
 # Setup Python paths
 ROOT = Path(__file__).resolve().parent
@@ -32,6 +33,15 @@ from smartroute.crowd_consensus.clearance import (
     save_user_vehicle_profile,
 )
 from smartroute.crowd_consensus.filter import CrowdConsensusFilter, HazardReport
+
+# Import Nguyen Phuc's M6 LLM Hazard Parser
+try:
+    from smartroute.hazard_parser.llm_extractor import LLMHazardParser
+    PARSER = LLMHazardParser()
+    print("[*] Nguyen Phuc's LLM Hazard Parser loaded successfully.")
+except Exception as e:
+    print(f"[*] Note: LLMHazardParser fallback ({e})")
+    PARSER = None
 
 # Optional router & flood calculation imports
 try:
@@ -92,8 +102,72 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
             self.handle_vehicles_api(url.query)
         elif url.path == "/api/consensus":
             self.handle_consensus_api(url.query)
+        elif url.path == "/api/parse_hazard":
+            self.handle_parse_hazard_api(url.query)
         else:
             super().do_GET()
+
+    def do_POST(self):
+        url = urlsplit(self.path)
+        content_length = int(self.headers.get("Content-Length", 0))
+        post_data = self.rfile.read(content_length).decode("utf-8") if content_length > 0 else ""
+        if url.path == "/api/parse_hazard":
+            self.handle_parse_hazard_api(post_data)
+        else:
+            self.send_error(404, "Endpoint not found")
+
+    def handle_parse_hazard_api(self, query_string: str):
+        params = parse_qs(query_string)
+        text = params.get("text", [""])[0]
+        gps_lat = params.get("lat", [None])[0]
+        gps_lon = params.get("lon", [None])[0]
+
+        if PARSER:
+            parsed = PARSER.parse(text)
+            street_name = parsed.street_name
+            hazard_type = parsed.hazard_type.value if hasattr(parsed.hazard_type, "value") else str(parsed.hazard_type)
+            depth_m = parsed.depth_m or 0.30
+            severity = parsed.severity.value if hasattr(parsed.severity, "value") else str(parsed.severity)
+            conf = parsed.confidence or 0.85
+            lat = float(gps_lat) if gps_lat else (parsed.latitude or 10.8062)
+            lon = float(gps_lon) if gps_lon else (parsed.longitude or 106.7165)
+        else:
+            street_name = "Khu vực người dùng báo cáo"
+            hazard_type = "FLOOD"
+            depth_m = 0.30
+            severity = "HIGH"
+            conf = 0.80
+            lat = float(gps_lat) if gps_lat else 10.8062
+            lon = float(gps_lon) if gps_lon else 106.7165
+
+        rep = HazardReport(
+            street=street_name,
+            depth_m=depth_m,
+            timestamp=time.time(),
+            latitude=lat,
+            longitude=lon,
+            confidence=conf,
+            is_official_bulletin=False,
+        )
+
+        committed, updated = GLOBAL_FILTER.ingest_report(rep, GLOBAL_PENDING_REPORTS, GLOBAL_VERIFIED_REPORTS)
+        data = {
+            "text": text,
+            "parsed": {
+                "street": street_name,
+                "hazard_type": hazard_type,
+                "depth_cm": round(depth_m * 100, 1),
+                "severity": severity,
+                "confidence": round(conf, 2),
+            },
+            "lat": lat,
+            "lon": lon,
+            "verified": committed,
+            "consensus_probability": round(updated.consensus_probability, 3),
+            "pending_count": len(GLOBAL_PENDING_REPORTS),
+            "verified_count": len(GLOBAL_VERIFIED_REPORTS),
+        }
+        self.send_json_response(data)
 
     def handle_vehicles_api(self, query_string: str):
         params = parse_qs(query_string)
@@ -105,7 +179,6 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
         if q:
             prof, sugg = db.search(q)
             if not prof:
-                # Log unlisted vehicle to queue for self-learning dataset sync
                 record_unlisted_vehicle(q, chosen_tier, h_safe_float)
             data = {
                 "query": q,
@@ -152,6 +225,16 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
         dest_key = params.get("dest", ["ftu2"])[0]
         veh_str = params.get("veh", ["SCOOTER_AUTO"])[0]
         scen = params.get("scen", ["flood"])[0]
+        time_str = params.get("time", [""])[0]
+        if time_str and ":" in time_str:
+            try:
+                parts = time_str.split(":")
+                h = int(parts[0])
+                m = int(parts[1]) if len(parts) > 1 else 0
+                is_peak = (h >= 16 and (h < 19 or (h == 19 and m <= 15)))
+                scen = "flood" if is_peak else "dry"
+            except Exception:
+                pass
         custom_h = params.get("custom_h", [None])[0]
         custom_h_float = float(custom_h) if custom_h and custom_h.strip() else None
 
@@ -218,7 +301,6 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
         route_key = f"{orig_key}_{dest_key}_{tier_key}_{scen}"
         pre = PRECOMPUTED.get(route_key)
         if not pre:
-            # Fallback search without scenario
             alt_key = f"{orig_key}_{dest_key}_SCOOTER_AUTO_{scen}"
             pre = PRECOMPUTED.get(alt_key, {})
 

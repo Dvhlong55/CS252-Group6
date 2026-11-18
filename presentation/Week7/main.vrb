@@ -1,0 +1,43 @@
+\frametitle{Model Version Evolution: Quantitative Benchmark}
+		
+		{\fontsize{9pt}{11pt}\selectfont\bfseries\textcolor{primaryDark}{RIGOROUS COMPARATIVE EVALUATION (SCENARIO S2: FLOODED ROADWAY)}}\par
+		\vspace{4pt}
+		
+		\begin{minicard}[top=3pt, bottom=3pt, left=4pt, right=4pt]
+			\centering
+			\setlength{\tabcolsep}{3.5pt}
+			\fontsize{6.3pt}{7.8pt}\selectfont
+			\begin{tabular}{l|c|c|c|l}
+				\textbf{Model Version} & \textbf{Safe Rate} & \textbf{Hydrolock} & \textbf{ETA MAPE} & \textbf{Architectural Mechanism} \\
+				\hline
+				\textbf{V1 $\cdot$ Static Shortest} & 33.0\% & 67 / 100 & 52.88\% & Dijkstra on static length; ignores water \\
+				\textbf{V2 $\cdot$ Heuristic Delay} & 44.0\% & 56 / 100 & 46.02\% & Monolithic average speed; blinds out water \\
+				\textbf{V3 $\cdot$ SmartRoute (Ours)} & \textbf{91.0\%} & \textbf{0 / 100 (0\%)} & \textbf{11.59\%} & \textbf{Decoupled $T_{tr} + T_{sig}$ + Hard Safety Gate} \\
+			\end{tabular}
+		\end{minicard}
+		
+		\vspace{5pt}
+		
+		\begin{columns}[T, onlytextwidth]
+			\begin{column}{0.485\textwidth}
+				\begin{cardbox}[top=3pt, bottom=3pt, left=5pt, right=5pt]
+					{\fontsize{7.8pt}{9.5pt}\selectfont\bfseries\textcolor{primaryDark}{FAILURE MODES IN V1 \& V2}}\par
+					\vspace{2pt}
+					\fontsize{7.0pt}{8.5pt}\selectfont
+					$\bullet$ \textbf{Severe Vehicle Damage:} $56\% - 67\%$ of trips enter lethal flood depths ($H \ge H_{safe}$), causing complete engine stall.\par
+					\vspace{2pt}
+					$\bullet$ \textbf{Massive Timing Error:} $46\% - 53\%$ MAPE due to conflating red-light stops with fluid hydrodynamic resistance.
+				\end{cardbox}
+			\end{column}
+			\hfill
+			\begin{column}{0.485\textwidth}
+				\begin{cardbox}[top=3pt, bottom=3pt, left=5pt, right=5pt]
+					{\fontsize{7.8pt}{9.5pt}\selectfont\bfseries\textcolor{primaryDark}{THE V3 ARCHITECTURAL BREAKTHROUGH}}\par
+					\vspace{2pt}
+					\fontsize{7.0pt}{8.5pt}\selectfont
+					$\bullet$ \textbf{Zero Hydrolock (0\%):} Absolute structural cutoff via Hard Safety Gate protects vehicle mechanics.\par
+					\vspace{2pt}
+					$\bullet$ \textbf{4.5$\times$ Prediction Accuracy:} Decoupled time attribution drops MAPE to $11.59\%$, yielding realistic arrival forecasts.
+				\end{cardbox}
+			\end{column}
+		\end{columns}

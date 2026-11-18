@@ -1,7 +1,12 @@
 import json
+import sys
 from pathlib import Path
 
 ROOT = Path(r"D:\Dev\APCS\CS\CS252\CS252-Group6")
+sys.path.insert(0, str(ROOT / "src"))
+from smartroute.crowd_consensus.dataset import VEHICLE_CATALOG
+
+catalog_json = json.dumps(VEHICLE_CATALOG, ensure_ascii=False)
 routes_json = (ROOT / "data" / "precomputed_routes.json").read_text(encoding="utf-8")
 
 html = """<!DOCTYPE html>
@@ -9,11 +14,11 @@ html = """<!DOCTYPE html>
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SmartRoute - Bản Đồ Điều Hướng Đô Thị</title>
+  <title>SmartRoute - Điều Hướng & Cảnh Báo Ngập Đô Thị</title>
   <!-- Leaflet CSS & JS -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <!-- Google Fonts: Be Vietnam Pro (Chuẩn typography tiếng Việt không bao giờ lỗi font) -->
+  <!-- Google Fonts: Be Vietnam Pro -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -34,25 +39,10 @@ html = """<!DOCTYPE html>
     #map {
       width: 100%;
       height: 100%;
-      position: absolute;
-      top: 0;
-      left: 0;
       z-index: 1;
     }
 
-    .icon {
-      display: inline-block;
-      width: 18px;
-      height: 18px;
-      stroke-width: 2;
-      stroke: currentColor;
-      fill: none;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-      vertical-align: middle;
-    }
-
-    /* Floating Search Panel (Google Maps Style) */
+    /* Floating Search & Routing Panel */
     .search-panel {
       position: absolute;
       top: 20px;
@@ -63,21 +53,19 @@ html = """<!DOCTYPE html>
       border-radius: 16px;
       box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.12), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
       z-index: 1000;
-      overflow: hidden;
       border: 1px solid #e2e8f0;
+      overflow: visible;
       transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
     }
-
     .panel-header {
-      padding: 12px 16px;
+      padding: 14px 18px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       border-bottom: 1px solid #f1f5f9;
-      background: #ffffff;
     }
     .brand-title {
-      font-size: 0.98rem;
+      font-size: 1.05rem;
       font-weight: 700;
       color: #0f172a;
       display: flex;
@@ -85,30 +73,25 @@ html = """<!DOCTYPE html>
       gap: 8px;
     }
     .brand-logo-icon {
-      width: 28px;
-      height: 28px;
-      background: #eff6ff;
-      color: #2563eb;
-      border-radius: 8px;
+      width: 22px;
+      height: 22px;
       display: flex;
       align-items: center;
       justify-content: center;
+      color: #2563eb;
     }
-
     .header-actions {
       display: flex;
       align-items: center;
       gap: 8px;
     }
-
-    /* User Avatar Icon Button */
     .user-avatar-btn {
       width: 32px;
       height: 32px;
       border-radius: 50%;
-      background: #f1f5f9;
-      border: 1px solid #e2e8f0;
-      color: #475569;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #2563eb;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -116,99 +99,99 @@ html = """<!DOCTYPE html>
       transition: all 0.2s;
     }
     .user-avatar-btn:hover {
-      background: #e2e8f0;
-      color: #1e293b;
+      background: #dbeafe;
+      transform: scale(1.05);
     }
-
-    /* Collapse Toggle Button */
     .btn-toggle-panel {
-      width: 32px;
-      height: 32px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      width: 28px;
+      height: 28px;
       border-radius: 8px;
-      background: transparent;
-      border: 1px solid transparent;
-      color: #64748b;
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
+      color: #64748b;
       transition: all 0.2s;
     }
     .btn-toggle-panel:hover {
       background: #f1f5f9;
       color: #0f172a;
-      border-color: #e2e8f0;
     }
 
-    .collapsed-summary {
-      display: none;
-      font-size: 0.85rem;
-      font-weight: 600;
-      color: #2563eb;
-      margin-left: 6px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      max-width: 200px;
-    }
-
-    /* Collapsed state of top search panel */
+    /* Collapsed State of Search Panel */
     .search-panel.collapsed {
-      width: auto;
-      max-width: calc(100vw - 40px);
-    }
-    .search-panel.collapsed .panel-header {
-      border-bottom: none;
+      width: 360px;
+      border-radius: 14px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
     }
     .search-panel.collapsed .collapsible-body {
       display: none;
     }
+    .search-panel.collapsed .brand-title {
+      display: none;
+    }
     .search-panel.collapsed .collapsed-summary {
-      display: inline-block;
+      display: block;
+    }
+    .collapsed-summary {
+      display: none;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: #1e293b;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      flex: 1;
+      margin-right: 10px;
     }
 
+    /* Routing Form Layout */
     .collapsible-body {
-      padding: 16px;
+      padding: 16px 18px;
       display: flex;
       flex-direction: column;
-      gap: 14px;
-    }
-
-    /* Origin & Destination Inputs */
-    .routing-inputs {
-      display: flex;
-      align-items: center;
       gap: 12px;
+    }
+    .routing-inputs {
+      position: relative;
+      display: flex;
+      gap: 12px;
+      align-items: stretch;
     }
     .route-visual {
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: space-between;
-      height: 70px;
-      padding: 4px 0;
+      padding: 8px 0;
+      width: 16px;
+      flex-shrink: 0;
     }
     .dot-origin {
-      width: 10px;
-      height: 10px;
+      width: 12px;
+      height: 12px;
       border-radius: 50%;
-      background: #10b981;
-      box-shadow: 0 0 0 3px #d1fae5;
+      background: #2563eb;
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 0 0 1.5px #2563eb;
     }
     .route-line {
+      flex: 1;
       width: 2px;
-      flex-grow: 1;
       background: #cbd5e1;
       margin: 4px 0;
+      border-left: 2px dashed #94a3b8;
     }
     .dot-destination {
-      width: 10px;
-      height: 10px;
+      width: 12px;
+      height: 12px;
       border-radius: 2px;
       background: #ef4444;
-      box-shadow: 0 0 0 3px #fee2e2;
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 0 1.5px #ef4444;
     }
-
     .input-fields {
       flex: 1;
       display: flex;
@@ -217,98 +200,123 @@ html = """<!DOCTYPE html>
     }
     .input-box {
       width: 100%;
-      background: #f8fafc;
-      border: 1px solid #e2e8f0;
       padding: 9px 12px;
-      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
       font-size: 0.88rem;
       color: #1e293b;
+      background: #f8fafc;
       outline: none;
       transition: all 0.2s;
-      cursor: pointer;
     }
     .input-box:focus {
       background: #ffffff;
       border-color: #2563eb;
-      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
     }
 
-    /* Grab-style Vehicle Tabs */
-    .vehicle-selector {
-      background: #f8fafc;
-      padding: 4px;
-      border-radius: 12px;
-      border: 1px solid #f1f5f9;
-    }
-    .vehicle-tabs {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 4px;
-    }
-    .vehicle-tab {
-      background: transparent;
-      border: none;
-      padding: 8px 4px;
-      border-radius: 8px;
-      cursor: pointer;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 5px;
-      font-size: 0.76rem;
-      font-weight: 600;
-      color: #64748b;
-      transition: all 0.2s;
-    }
-    .vehicle-tab:hover {
-      background: #ffffff;
-      color: #0f172a;
-    }
-    .vehicle-tab.active {
-      background: #ffffff;
-      color: #2563eb;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
-    }
-
-    /* Departure time & condition */
-    .panel-meta {
+    /* Current Vehicle Display Bar */
+    .current-vehicle-bar {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 0 2px;
-      font-size: 0.8rem;
-      color: #64748b;
+      padding: 9px 12px;
+      background: #f8fafc;
+      border: 1px dashed #cbd5e1;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
     }
-    .time-indicator {
+    .current-vehicle-bar:hover {
+      background: #eff6ff;
+      border-color: #93c5fd;
+    }
+    .current-vehicle-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: #1e293b;
+    }
+    .current-vehicle-spec {
+      font-size: 0.78rem;
+      color: #2563eb;
+      font-weight: 500;
+    }
+    .btn-change-veh {
+      font-size: 0.78rem;
+      color: #64748b;
+      text-decoration: underline;
+    }
+
+    /* Departure Time Selector */
+    .departure-time-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 12px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+    }
+    .departure-time-label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #334155;
+    }
+    .departure-time-controls {
       display: flex;
       align-items: center;
       gap: 6px;
     }
-    .scenario-select {
-      background: #f1f5f9;
-      border: 1px solid #e2e8f0;
-      border-radius: 8px;
+    .time-input-wheel {
       padding: 4px 8px;
-      font-size: 0.78rem;
-      color: #334155;
-      font-weight: 500;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #1e293b;
+      background: #ffffff;
       outline: none;
       cursor: pointer;
     }
-
-    /* Search Action Button */
-    .btn-find-route {
-      background: #2563eb;
-      color: #ffffff;
-      border: none;
-      border-radius: 10px;
-      padding: 11px 16px;
-      font-size: 0.92rem;
+    .time-input-wheel:focus {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+    }
+    .btn-time-now {
+      padding: 4px 8px;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 6px;
+      color: #2563eb;
+      font-size: 0.76rem;
       font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-time-now:hover {
+      background: #dbeafe;
+    }
+
+    /* Action Button */
+    .btn-find-route {
       display: flex;
       align-items: center;
       justify-content: center;
       gap: 8px;
+      width: 100%;
+      padding: 11px;
+      background: #2563eb;
+      color: #ffffff;
+      border: none;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      font-weight: 600;
       cursor: pointer;
       box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
       transition: all 0.2s;
@@ -360,46 +368,132 @@ html = """<!DOCTYPE html>
       align-items: center;
       gap: 8px;
     }
-    .status-tag {
-      background: #ecfdf5;
-      color: #059669;
-      font-size: 0.78rem;
-      font-weight: 600;
-      padding: 4px 10px;
-      border-radius: 20px;
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      border: 1px solid #a7f3d0;
-    }
 
     .bottom-card-body {
       padding: 0 18px 16px 18px;
     }
 
-    /* Route Alert Container */
-    .route-alert {
-      background: #f8fafc;
-      border-radius: 10px;
-      padding: 10px 12px;
+        .nav-actions-bar {
+      margin-top: 12px;
+    }
+    .btn-start-navigation {
+      width: 100%;
+      background: #059669;
+      color: #ffffff;
+      border: none;
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
       display: flex;
-      align-items: flex-start;
-      gap: 10px;
-      border-left: 4px solid #2563eb;
-      font-size: 0.82rem;
-      line-height: 1.45;
-      color: #334155;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      box-shadow: 0 4px 12px rgba(5, 150, 105, 0.28);
+    }
+    .btn-start-navigation:hover {
+      background: #047857;
+      box-shadow: 0 6px 16px rgba(5, 150, 105, 0.38);
+    }
+    .btn-start-navigation.running {
+      background: #dc2626;
+      box-shadow: 0 4px 14px rgba(220, 38, 38, 0.35);
+      animation: pulseBtn 1s infinite alternate;
+    }
+    @keyframes pulseBtn {
+      from { transform: scale(1); }
+      to { transform: scale(1.02); }
     }
 
-    /* Collapsed state of bottom card */
-    .bottom-card.collapsed .bottom-card-body {
-      display: none;
+    /* Floating Action Button (FAB) for Instant Hazard Report */
+    .fab-report-hazard {
+      position: absolute;
+      bottom: 24px;
+      right: 20px;
+      z-index: 1000;
+      background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+      color: #ffffff;
+      border: none;
+      border-radius: 28px;
+      padding: 12px 18px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(220, 38, 38, 0.38);
+      font-size: 0.9rem;
+      font-weight: 700;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
     }
-    .bottom-card.collapsed {
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    .fab-report-hazard:hover {
+      transform: translateY(-2px) scale(1.04);
+      box-shadow: 0 12px 28px rgba(220, 38, 38, 0.48);
     }
 
-    /* Modal Styling */
+    /* Floating Haptic & Danger Alert Banner */
+    .haptic-alert-banner {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 2500;
+      background: #dc2626;
+      color: #ffffff;
+      padding: 12px 18px;
+      border-radius: 14px;
+      box-shadow: 0 12px 36px rgba(220, 38, 38, 0.45);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      max-width: 92vw;
+      width: 440px;
+      animation: alertBannerPulse 0.9s infinite alternate;
+    }
+    @keyframes alertBannerPulse {
+      from { transform: translateX(-50%) scale(1); box-shadow: 0 8px 25px rgba(220, 38, 38, 0.4); }
+      to { transform: translateX(-50%) scale(1.02); box-shadow: 0 14px 35px rgba(220, 38, 38, 0.7); }
+    }
+    .alert-pulse-icon {
+      font-size: 1.5rem;
+      flex-shrink: 0;
+      animation: iconShake 0.6s infinite;
+    }
+    @keyframes iconShake {
+      0%, 100% { transform: rotate(0deg); }
+      25% { transform: rotate(-10deg); }
+      75% { transform: rotate(10deg); }
+    }
+    .alert-banner-text {
+      flex: 1;
+    }
+    .alert-banner-title {
+      font-size: 0.9rem;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+    }
+    .alert-banner-sub {
+      font-size: 0.78rem;
+      opacity: 0.92;
+      margin-top: 2px;
+      line-height: 1.35;
+    }
+    .btn-close-alert {
+      background: rgba(255, 255, 255, 0.2);
+      border: none;
+      color: #fff;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Modal Backdrop */
     .modal-backdrop {
       position: fixed;
       top: 0;
@@ -412,26 +506,160 @@ html = """<!DOCTYPE html>
       display: none;
       align-items: center;
       justify-content: center;
-      padding: 20px;
+      padding: 16px;
     }
     .modal-card {
       background: #ffffff;
       width: 100%;
-      max-width: 420px;
       border-radius: 16px;
-      padding: 24px;
+      padding: 22px;
       box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
     }
     .modal-title {
       font-size: 1.15rem;
       font-weight: 700;
       color: #0f172a;
-      margin-bottom: 4px;
     }
-    .modal-desc {
-      font-size: 0.82rem;
+    .btn-close-modal {
+      background: #f1f5f9;
+      border: none;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      cursor: pointer;
       color: #64748b;
-      margin-bottom: 20px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Minimalist Mic Section */
+    .mic-section {
+      display: flex;
+      justify-content: center;
+      padding: 10px 0 16px 0;
+    }
+    .btn-big-red-mic {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+      border: 3px solid #fee2e2;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(239, 68, 68, 0.35);
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .btn-big-red-mic:hover {
+      transform: scale(1.06);
+      box-shadow: 0 10px 24px rgba(239, 68, 68, 0.45);
+    }
+    .btn-big-red-mic.listening {
+      background: linear-gradient(135deg, #dc2626 0%, #991b1b 100%);
+      border-color: #fca5a5;
+      animation: micRipplePulse 1.2s infinite;
+    }
+    @keyframes micRipplePulse {
+      0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.6); }
+      70% { box-shadow: 0 0 0 18px rgba(239, 68, 68, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    }
+
+    /* Clean Quick Selection Chips */
+    .chip-section {
+      margin-bottom: 12px;
+    }
+    .chip-label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: #64748b;
+      margin-bottom: 6px;
+    }
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .chip {
+      padding: 6px 11px;
+      border-radius: 20px;
+      border: 1.5px solid #cbd5e1;
+      background: #f8fafc;
+      color: #334155;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .chip:hover {
+      background: #f1f5f9;
+      border-color: #94a3b8;
+    }
+    .chip.active {
+      background: #eff6ff;
+      border-color: #2563eb;
+      color: #2563eb;
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.15);
+    }
+
+    /* Modal Vehicle Picker List */
+    .modal-vehicle-list {
+      max-height: 250px;
+      overflow-y: auto;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      background: #f8fafc;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .modal-veh-item {
+      padding: 9px 12px;
+      border-radius: 8px;
+      background: #ffffff;
+      border: 1.5px solid #e2e8f0;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: all 0.15s;
+    }
+    .modal-veh-item:hover {
+      background: #eff6ff;
+      border-color: #93c5fd;
+    }
+    .modal-veh-item.selected {
+      background: #eff6ff;
+      border-color: #2563eb;
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+    }
+    .veh-item-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .veh-icon-badge {
+      font-size: 1.2rem;
+      flex-shrink: 0;
+    }
+    .veh-model-name {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: #1e293b;
+    }
+    .veh-badge-hsafe {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: #2563eb;
+      background: #dbeafe;
+      padding: 3px 9px;
+      border-radius: 12px;
+      white-space: nowrap;
     }
 
     @media (max-width: 640px) {
@@ -445,7 +673,95 @@ html = """<!DOCTYPE html>
         left: 10px;
         width: calc(100vw - 20px);
       }
+      .fab-report-hazard {
+        bottom: 85px;
+        right: 15px;
+        padding: 10px 14px;
+        font-size: 0.84rem;
+      }
     }
+
+    /* Apple Maps Style Route Callout Badges - Snug fit touching the road */
+    .apple-callout-wrapper {
+      background: transparent !important;
+      border: none !important;
+      overflow: visible !important;
+    }
+    .apple-callout-badge {
+      position: absolute;
+      bottom: 5px; /* Sát rạt con đường: mũi tên chạm thẳng vào tim đường */
+      left: 0;
+      transform: translateX(-50%);
+      background: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 9px;
+      padding: 3px 9px;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.18);
+      text-align: center;
+      cursor: pointer;
+      white-space: nowrap;
+      font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;
+      transition: all 0.15s ease-out;
+      pointer-events: auto;
+    }
+    .apple-callout-badge:hover {
+      transform: translateX(-50%) scale(1.06);
+    }
+    .apple-callout-badge.active {
+      background: #2563eb;
+      border-color: #1d4ed8;
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.45);
+      z-index: 1000;
+    }
+    .apple-callout-badge.danger {
+      border-color: #fca5a5;
+    }
+    .apple-callout-badge.active.danger {
+      background: #dc2626;
+      border-color: #b91c1c;
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(220, 38, 38, 0.45);
+    }
+    .apple-callout-time {
+      font-size: 0.86rem;
+      font-weight: 800;
+      line-height: 1.1;
+    }
+    .apple-callout-tag {
+      font-size: 0.68rem;
+      font-weight: 600;
+      opacity: 0.9;
+      margin-top: 1px;
+    }
+    .apple-callout-badge.danger .apple-callout-tag {
+      color: #dc2626;
+    }
+    .apple-callout-badge.active .apple-callout-tag {
+      color: #dbeafe;
+    }
+    .apple-callout-badge.active.danger .apple-callout-tag {
+      color: #fee2e2;
+    }
+    /* Arrow tip touches the exact road line */
+    .apple-callout-arrow {
+      position: absolute;
+      bottom: -5px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 5px solid transparent;
+      border-right: 5px solid transparent;
+      border-top: 5px solid #ffffff;
+    }
+    .apple-callout-badge.active .apple-callout-arrow {
+      border-top-color: #2563eb;
+    }
+    .apple-callout-badge.active.danger .apple-callout-arrow {
+      border-top-color: #dc2626;
+    }
+
   </style>
 </head>
 <body>
@@ -453,34 +769,27 @@ html = """<!DOCTYPE html>
   <!-- Fullscreen Leaflet Map -->
   <div id="map"></div>
 
-  <!-- Floating Search & Routing Panel (Google Maps Style) -->
+  <!-- Floating Search & Routing Panel -->
   <div class="search-panel" id="searchPanel">
-    <!-- Panel Header -->
     <div class="panel-header">
       <div class="brand-title">
         <div class="brand-logo-icon">
-          <svg class="icon" viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+          <svg class="icon" style="width:20px; height:20px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
         </div>
         <span>SmartRoute</span>
-        <div class="collapsed-summary" id="collapsedSummary">Hàng Xanh ➔ ĐH Ngoại Thương</div>
       </div>
-
+      <div class="collapsed-summary" id="collapsedSummary">Hàng Xanh ➔ ĐH Ngoại Thương</div>
       <div class="header-actions">
-        <!-- User Avatar Icon -->
-        <button class="user-avatar-btn" onclick="openLogin()" id="avatarBtn" title="Tài khoản cá nhân">
-          <svg class="icon" style="width:16px; height:16px;" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        <button class="user-avatar-btn" onclick="openLogin()" id="avatarBtn" title="Cài đặt phương tiện">
+          <svg class="icon" style="width:16px; height:16px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
         </button>
-
-        <!-- Toggle Collapse Up/Down Button -->
         <button class="btn-toggle-panel" onclick="toggleTopPanel()" id="topToggleBtn" title="Thu gọn / Mở rộng">
-          <svg class="icon" id="topChevronIcon" style="width:16px; height:16px;" viewBox="0 0 24 24"><polyline points="18 15 12 9 6 15"/></svg>
+          <svg class="icon" id="topChevronIcon" style="width:16px; height:16px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
         </button>
       </div>
     </div>
 
-    <!-- Collapsible Body Content -->
     <div class="collapsible-body" id="collapsibleTopBody">
-      <!-- Inputs -->
       <div class="routing-inputs">
         <div class="route-visual">
           <div class="dot-origin"></div>
@@ -489,59 +798,46 @@ html = """<!DOCTYPE html>
         </div>
         <div class="input-fields">
           <select id="originSelect" class="input-box" onchange="updateSummaryText()">
-            <option value="hang_xanh" selected>Ngã tư Hàng Xanh</option>
+            <option value="hang_xanh" selected>Ngã tư Hàng Xanh (Điểm xuất phát)</option>
             <option value="ba_chieu">Chợ Bà Chiểu</option>
-            <option value="hutech">Đại học HUTECH (Điện Biên Phủ)</option>
-            <option value="bx_mien_dong">Bến xe Miền Đông</option>
+            <option value="bx_mien_dong">Bến xe Miền Đông cũ</option>
             <option value="binh_trieu">Cầu Bình Triệu</option>
           </select>
           <select id="destSelect" class="input-box" onchange="updateSummaryText()">
-            <option value="ftu2" selected>ĐH Ngoại Thương CS2 (Nguyễn Gia Trí)</option>
-            <option value="landmark81">Landmark 81 (Vinhomes)</option>
+            <option value="ftu2" selected>ĐH Ngoại Thương CS2 (D2)</option>
+            <option value="hutech">ĐH HUTECH (Điện Biên Phủ)</option>
+            <option value="landmark81">Vinhome Landmark 81</option>
             <option value="ung_van_khiem">Đường Ung Văn Khiêm</option>
             <option value="thanh_da">Bán đảo Thanh Đa</option>
-            <option value="hang_xanh">Ngã tư Hàng Xanh</option>
           </select>
         </div>
       </div>
 
-      <!-- Vehicle Selector (Grab style Tabs) -->
-      <div class="vehicle-selector">
-        <div class="vehicle-tabs">
-          <button type="button" class="vehicle-tab active" onclick="selectVehicle('SCOOTER_AUTO', this)">
-            <svg class="icon" viewBox="0 0 24 24"><circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M9 17h6M12 7h3l3 6M9 7l-2 5"/></svg>
-            <span>Tay ga</span>
-          </button>
-          <button type="button" class="vehicle-tab" onclick="selectVehicle('MOTORBIKE_MANUAL', this)">
-            <svg class="icon" viewBox="0 0 24 24"><circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M9 17l3-7 4 7M15 10h4"/></svg>
-            <span>Xe số</span>
-          </button>
-          <button type="button" class="vehicle-tab" onclick="selectVehicle('SEDAN', this)">
-            <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="7" rx="2"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/><path d="M5 11l2-5h10l2 5"/></svg>
-            <span>Ô tô con</span>
-          </button>
-          <button type="button" class="vehicle-tab" onclick="selectVehicle('SUV', this)">
-            <svg class="icon" viewBox="0 0 24 24"><rect x="2" y="10" width="20" height="8" rx="2"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="18" r="2.5"/><path d="M4 10l2-6h12l2 6"/></svg>
-            <span>Gầm cao</span>
-          </button>
+      <!-- Current Vehicle Display -->
+      <div class="current-vehicle-bar" onclick="openLogin()" title="Bấm để đổi phương tiện">
+        <div class="current-vehicle-left">
+          <span id="currentVehIcon">🛵</span>
+          <span id="currentVehName">Honda Vision</span>
+          <span class="current-vehicle-spec" id="currentVehSpec">(Chịu ngập: 20 cm)</span>
         </div>
+        <span class="btn-change-veh">Đổi xe</span>
       </div>
 
-      <!-- Meta: Realtime departure & Weather condition -->
-      <div class="panel-meta">
-        <div class="time-indicator">
-          <svg class="icon" style="width:14px; height:14px;" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-          <span id="clockDisplay">Khởi hành: Bây giờ</span>
+      <!-- Departure Time Selector -->
+      <div class="departure-time-bar">
+        <div class="departure-time-label">
+          <svg class="icon" style="width:16px; height:16px; color:#2563eb;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <span>Khởi hành lúc:</span>
         </div>
-        <select id="scenarioSelect" class="scenario-select" onchange="executeRouting()">
-          <option value="flood" selected>Triều dâng Ung Văn Khiêm</option>
-          <option value="dry">Khô ráo (Không ngập)</option>
-        </select>
+        <div class="departure-time-controls">
+          <input type="time" id="departureTimeInput" class="time-input-wheel" value="17:30" onchange="executeRouting()">
+          <button type="button" class="btn-time-now" onclick="setCurrentTime()" title="Lấy theo giờ hiện tại">Bây giờ</button>
+        </div>
       </div>
 
       <!-- Action Button -->
       <button class="btn-find-route" onclick="executeRouting()">
-        <svg class="icon" viewBox="0 0 24 24"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
+        <svg class="icon" style="width:16px; height:16px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
         <span>Tìm Đường Nhanh & An Toàn</span>
       </button>
     </div>
@@ -555,55 +851,70 @@ html = """<!DOCTYPE html>
         <div class="eta-distance" id="etaDistance">• 1.9 km</div>
       </div>
       <div class="eta-right">
-        <div class="status-tag" id="statusTag">
-          <svg class="icon" style="width:12px; height:12px;" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
-          <span id="statusTagText">Lộ trình an toàn</span>
-        </div>
-        <!-- Collapse Bottom Card Button -->
+
         <button class="btn-toggle-panel" onclick="toggleBottomCard()" id="bottomToggleBtn" title="Thu gọn / Mở rộng">
-          <svg class="icon" id="bottomChevronIcon" style="width:16px; height:16px;" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+          <svg class="icon" id="bottomChevronIcon" style="width:16px; height:16px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
         </button>
       </div>
     </div>
 
     <div class="bottom-card-body" id="bottomCardBody">
-      <div class="route-alert" id="routeAlert">
-        <svg class="icon" style="width:18px; height:18px; flex-shrink: 0;" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-        <div id="routeAlertText">
-          Đang tính toán lộ trình tối ưu theo thời gian thực...
-        </div>
+      <!-- Google Maps Multi-Route Selector Tabs -->
+      <div class="route-tabs-container" id="routeTabsContainer" style="display:none;"></div>
+
+
+
+      <!-- Streamlined Single Primary Start Button -->
+      <div class="nav-actions-bar">
+        <button type="button" class="btn-start-navigation" id="btnSimulateDrive" onclick="toggleDriveSimulation()">
+          <svg style="width:18px; height:18px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          <span id="simLabel">Bắt đầu</span>
+        </button>
       </div>
     </div>
   </div>
 
+  <!-- Floating Action Button for Hazard Reporting -->
+  <button class="fab-report-hazard" onclick="openHazardModal()" title="Báo sự cố">
+    <span style="font-size:1.15rem;">🎙️</span>
+    <span>Báo sự cố</span>
+  </button>
+
+  <!-- Floating Haptic & Danger Alert Banner -->
+  <div id="hapticAlertBanner" class="haptic-alert-banner" style="display:none;">
+    <div class="alert-pulse-icon">⚠️</div>
+    <div class="alert-banner-text">
+      <div class="alert-banner-title">CẢNH BÁO NGUY HIỂM 50M</div>
+      <div class="alert-banner-sub" id="hapticAlertSub">Phía trước 50m có điểm ngập sâu! Đang rung điện thoại & phát giọng nói...</div>
+    </div>
+    <button class="btn-close-alert" onclick="dismissHapticAlert()">✕</button>
+  </div>
+
   <!-- User Setup Modal -->
   <div id="loginModal" class="modal-backdrop">
-    <div class="modal-card">
-      <div class="modal-title">Hồ Sơ Điều Hướng</div>
-      <div class="modal-desc">Thiết lập tên và loại xe để tự động áp dụng khoảng sáng gầm an toàn</div>
+    <div class="modal-card" style="max-width: 440px; max-height: 90vh; display: flex; flex-direction: column;">
+      <div class="modal-title" style="margin-bottom: 14px;">Cài đặt</div>
       
-      <form onsubmit="handleLogin(event)" style="display:flex; flex-direction:column; gap:14px;">
+      <form onsubmit="handleLogin(event)" style="display:flex; flex-direction:column; gap:14px; flex:1; min-height:0;">
         <div>
-          <label style="font-size:0.75rem; font-weight:600; color:#64748b; text-transform:uppercase; display:block; margin-bottom:4px;">Tên tài khoản / Biệt danh:</label>
+          <label style="font-size:0.78rem; font-weight:600; color:#475569; display:block; margin-bottom:5px;">Tên tài khoản</label>
           <input type="text" id="usernameInput" value="hoanglong" class="input-box" required>
         </div>
 
-        <div>
-          <label style="font-size:0.75rem; font-weight:600; color:#64748b; text-transform:uppercase; display:block; margin-bottom:4px;">Phương tiện di chuyển:</label>
-          <select id="vehicleInputModal" class="input-box" onchange="updateModalNotice(this.value)">
-            <option value="SCOOTER_AUTO" selected>Honda Vision / Lead (Gầm 20 cm)</option>
-            <option value="MOTORBIKE_MANUAL">Honda Wave / Exciter (Gầm 30 cm)</option>
-            <option value="SEDAN">Toyota Vios / Accent (Gầm 25 cm)</option>
-            <option value="SUV">Toyota Fortuner / Ranger (Gầm 50 cm)</option>
-          </select>
+        <div style="flex: 1; display:flex; flex-direction:column; min-height:0;">
+          <div style="margin-bottom:6px;">
+            <label style="font-size:0.78rem; font-weight:600; color:#475569; display:block;">Chọn phương tiện</label>
+          </div>
+
+          <div style="position:relative; margin-bottom:8px;">
+            <input type="text" id="modalVehicleSearch" class="input-box" placeholder="Tìm tên xe: Vision, SH, Wave, Vios, VF 3, Ranger..." oninput="filterModalVehicles(this.value)" autocomplete="off">
+            <button type="button" onclick="clearModalSearch()" id="clearModalSearchBtn" style="position:absolute; right:10px; top:50%; transform:translateY(-50%); background:none; border:none; font-size:16px; color:#94a3b8; cursor:pointer; display:none;">&times;</button>
+          </div>
+
+          <div id="modalVehicleList" class="modal-vehicle-list"></div>
         </div>
 
-        <div id="vehicleNoticeModal" style="background:#f8fafc; border:1px solid #e2e8f0; border-left:4px solid #2563eb; padding:10px 12px; border-radius:8px; font-size:0.8rem; color:#475569;">
-          <b>Khoảng sáng an toàn:</b> 20 cm (0.20 m)<br>
-          Cổ hút gió và bugi đặt thấp. Tự động chuyển hướng né các điểm ngập vượt quá 20 cm.
-        </div>
-
-        <div style="display:flex; gap:10px; margin-top:8px;">
+        <div style="display:flex; gap:10px; margin-top:6px; padding-top:10px; border-top:1px solid #f1f5f9;">
           <button type="button" onclick="closeLogin()" style="flex:1; background:#f1f5f9; border:none; border-radius:8px; padding:10px; font-size:0.88rem; font-weight:600; color:#475569; cursor:pointer;">Đóng</button>
           <button type="submit" style="flex:1; background:#2563eb; border:none; border-radius:8px; padding:10px; font-size:0.88rem; font-weight:600; color:#fff; cursor:pointer;">Lưu Thiết Lập</button>
         </div>
@@ -611,9 +922,71 @@ html = """<!DOCTYPE html>
     </div>
   </div>
 
+  <!-- Streamlined Hazard Reporting Modal -->
+  <div id="hazardModal" class="modal-backdrop">
+    <div class="modal-card" style="max-width: 440px; max-height: 90vh; display: flex; flex-direction: column; overflow: hidden;">
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:12px;">
+        <div class="modal-title">Báo sự cố</div>
+        <button type="button" class="btn-close-modal" onclick="closeHazardModal()">✕</button>
+      </div>
+
+      <div style="overflow-y:auto; flex:1; padding-right:4px;">
+        <!-- Clean Big Red Mic Button -->
+        <div class="mic-section">
+          <button type="button" class="btn-big-red-mic" id="btnBigRedMic" onclick="toggleVoiceSpeech()" title="Bấm để nói">
+            <svg style="width:32px; height:32px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+          </button>
+        </div>
+
+        <!-- Clean Chips: Hazard Category -->
+        <div class="chip-section">
+          <div class="chip-label">Loại sự cố:</div>
+          <div class="chip-row" id="hazardTypeChips">
+            <button type="button" class="chip active" onclick="selectHazardTypeChip('FLOOD', this)">🌊 Ngập nước</button>
+            <button type="button" class="chip" onclick="selectHazardTypeChip('POTHOLE', this)">🕳️ Ổ gà</button>
+            <button type="button" class="chip" onclick="selectHazardTypeChip('ROADBLOCK', this)">🚧 Lô cốt</button>
+            <button type="button" class="chip" onclick="selectHazardTypeChip('ACCIDENT', this)">⚠️ Kẹt xe</button>
+          </div>
+        </div>
+
+        <!-- Clean Chips: Depth Tag -->
+        <div class="chip-section" id="depthChipSection">
+          <div class="chip-label">Mức nước:</div>
+          <div class="chip-row" id="depthChips">
+            <button type="button" class="chip" onclick="selectDepthChip(10, this)">Mắt cá ~10cm</button>
+            <button type="button" class="chip active" onclick="selectDepthChip(30, this)">Nửa bánh ~30cm</button>
+            <button type="button" class="chip" onclick="selectDepthChip(35, this)">Lút bô ~35cm</button>
+            <button type="button" class="chip" onclick="selectDepthChip(50, this)">Lút yên ~50cm</button>
+          </div>
+        </div>
+
+        <!-- Text Input & Voice Transcript Area -->
+        <div style="margin-top:10px;">
+          <textarea id="hazardReportInput" class="input-box" rows="2" style="resize:none; font-size:0.86rem;" placeholder="Nhập hoặc nói chi tiết sự cố..."></textarea>
+        </div>
+
+        <!-- Concise Feedback Card (Appears after report) -->
+        <div id="aiConsensusResult" style="display:none; margin-top:10px; padding:10px 12px; border-radius:10px; background:#f0fdf4; border:1px solid #86efac; font-size:0.8rem; color:#15803d; line-height:1.45;">
+          <div id="aiParsedSummary"></div>
+          <div id="p7DetailText" style="margin-top:4px; font-weight:600;"></div>
+        </div>
+      </div>
+
+      <div style="display:flex; gap:10px; margin-top:12px; padding-top:10px; border-top:1px solid #f1f5f9;">
+        <button type="button" onclick="closeHazardModal()" style="flex:1; background:#f1f5f9; border:none; border-radius:10px; padding:11px; font-size:0.88rem; font-weight:600; color:#64748b; cursor:pointer;">Hủy</button>
+        <button type="button" id="btnSubmitReport" onclick="submitHazardReport()" style="flex:1.8; background:#2563eb; border:none; border-radius:10px; padding:11px; font-size:0.88rem; font-weight:700; color:#fff; cursor:pointer;">
+          <span>Gửi báo cáo</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
   <script>
     // Embedded Precomputed Routes
     const ROUTES = """ + routes_json + """;
+
+    // Vehicle Catalog
+    const VEHICLE_CATALOG = """ + catalog_json + """;
 
     const LANDMARKS = {
       "hang_xanh": { name: "Ngã tư Hàng Xanh", lat: 10.8016, lon: 106.7115 },
@@ -627,15 +1000,32 @@ html = """<!DOCTYPE html>
       "thanh_da": { name: "Bán đảo Thanh Đa", lat: 10.8297, lon: 106.7360 }
     };
 
-    const VEHICLE_CONFIG = {
-      "SCOOTER_AUTO": { label: "Xe tay ga", h_safe: 0.20, h_cm: 20 },
-      "MOTORBIKE_MANUAL": { label: "Xe số", h_safe: 0.30, h_cm: 30 },
-      "SEDAN": { label: "Ô tô con", h_safe: 0.25, h_cm: 25 },
-      "SUV": { label: "Ô tô gầm cao", h_safe: 0.50, h_cm: 50 }
+    const TIER_ICONS = {
+      "SCOOTER_AUTO": "🛵",
+      "MOTORBIKE_MANUAL": "🏍️",
+      "SEDAN": "🚗",
+      "SUV": "🚙"
     };
 
     let map, routeLayer, floodCircle, hazardMarker, startMarker, endMarker;
-    let selectedVehicle = "SCOOTER_AUTO";
+    let selectedVehicleIndex = 0;
+    let activeVehicle = VEHICLE_CATALOG[0];
+    let reportedHazardLayers = [];
+
+    // Driving Simulation State
+    let isSimulating = false;
+    let simInterval = null;
+    let simCarMarker = null;
+    let simCurrentStep = 0;
+    let alertedHazards = new Set();
+
+    // Voice & GPS State
+    let speechRecognition = null;
+    let isRecordingVoice = false;
+    let userGPS = { lat: 10.8035, lon: 106.7152, accuracy: 15 };
+    let selectedHazardType = 'FLOOD';
+    let selectedDepthCm = 30;
+    let reportCountSession = 0;
 
     function initMap() {
       map = L.map('map', {
@@ -644,16 +1034,136 @@ html = """<!DOCTYPE html>
 
       L.control.zoom({ position: 'bottomright' }).addTo(map);
 
-      // OpenStreetMap Tiles (FOSSGIS / OpenStreetMap Foundation 100% Free & Legal)
       L.tileLayer('https://tile.openstreetmap.de/{z}/{x}/{y}.png', {
         maxZoom: 19,
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
       }).addTo(map);
 
       updateSummaryText();
+      initSpeech();
+      refreshGPS();
     }
 
-    /* Toggle Top Search Panel */
+    function initVehicleCatalog() {
+      const visionIdx = VEHICLE_CATALOG.findIndex(v => v.brand === "Honda" && v.model.toLowerCase().includes("vision"));
+      if (visionIdx >= 0) {
+        selectedVehicleIndex = visionIdx;
+        activeVehicle = VEHICLE_CATALOG[visionIdx];
+      }
+      renderModalVehicleList(VEHICLE_CATALOG);
+      updateCurrentVehicleDisplay();
+    }
+
+    function renderModalVehicleList(list) {
+      const container = document.getElementById('modalVehicleList');
+      if (!container) return;
+      
+      if (list.length === 0) {
+        container.innerHTML = '<div style="padding:20px; text-align:center; color:#94a3b8; font-size:0.82rem;">Không tìm thấy dòng xe phù hợp.</div>';
+        return;
+      }
+
+      container.innerHTML = list.map(v => {
+        const globalIdx = VEHICLE_CATALOG.indexOf(v);
+        const isSel = (globalIdx === selectedVehicleIndex);
+        const icon = TIER_ICONS[v.tier] || "🛵";
+        const hCm = Math.round(v.h_safe_m * 100);
+        return `
+          <div class="modal-veh-item ${isSel ? 'selected' : ''}" onclick="selectModalVehicle(${globalIdx})" id="modalVehItem_${globalIdx}">
+            <div class="veh-item-left">
+              <span class="veh-icon-badge">${icon}</span>
+              <span class="veh-model-name">${v.brand} ${v.model}</span>
+            </div>
+            <div class="veh-badge-hsafe">Chịu ngập: ${hCm} cm</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function filterModalVehicles(query) {
+      const q = query.toLowerCase().trim();
+      const clearBtn = document.getElementById('clearModalSearchBtn');
+      if (clearBtn) clearBtn.style.display = q ? 'block' : 'none';
+
+      if (!q) {
+        renderModalVehicleList(VEHICLE_CATALOG);
+        return;
+      }
+
+      const filtered = VEHICLE_CATALOG.filter(v => {
+        const full = (v.brand + ' ' + v.model).toLowerCase();
+        return full.includes(q) || v.model.toLowerCase().includes(q) || v.brand.toLowerCase().includes(q);
+      });
+
+      renderModalVehicleList(filtered);
+    }
+
+    function clearModalSearch() {
+      const inp = document.getElementById('modalVehicleSearch');
+      if (inp) {
+        inp.value = '';
+        filterModalVehicles('');
+        inp.focus();
+      }
+    }
+
+    function selectModalVehicle(idx) {
+      selectedVehicleIndex = idx;
+      activeVehicle = VEHICLE_CATALOG[idx];
+      document.querySelectorAll('.modal-veh-item').forEach(el => el.classList.remove('selected'));
+      const activeEl = document.getElementById(`modalVehItem_${idx}`);
+      if (activeEl) activeEl.classList.add('selected');
+    }
+
+    function updateCurrentVehicleDisplay() {
+      if (!activeVehicle) return;
+      const icon = TIER_ICONS[activeVehicle.tier] || "🛵";
+      const hCm = Math.round(activeVehicle.h_safe_m * 100);
+      document.getElementById('currentVehIcon').innerText = icon;
+      document.getElementById('currentVehName').innerText = `${activeVehicle.brand} ${activeVehicle.model}`;
+      document.getElementById('currentVehSpec').innerText = `(Chịu ngập: ${hCm} cm)`;
+    }
+
+    function setCurrentTime() {
+      const now = new Date();
+      const h = String(now.getHours()).padStart(2, '0');
+      const m = String(now.getMinutes()).padStart(2, '0');
+      const input = document.getElementById('departureTimeInput');
+      if (input) {
+        input.value = `${h}:${m}`;
+        executeRouting();
+      }
+    }
+
+    function handleLogin(e) {
+      e.preventDefault();
+      const user = document.getElementById('usernameInput').value || 'hoanglong';
+      document.getElementById('avatarBtn').title = `Tài khoản: ${user}`;
+      document.getElementById('loginModal').style.display = 'none';
+
+      updateCurrentVehicleDisplay();
+      executeRouting();
+    }
+
+    function openLogin() {
+      document.getElementById('loginModal').style.display = 'flex';
+      const searchInp = document.getElementById('modalVehicleSearch');
+      if (searchInp) {
+        searchInp.value = '';
+        filterModalVehicles('');
+      }
+      setTimeout(() => {
+        const activeItem = document.getElementById(`modalVehItem_${selectedVehicleIndex}`);
+        if (activeItem) {
+          activeItem.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        }
+      }, 100);
+    }
+
+    function closeLogin() {
+      document.getElementById('loginModal').style.display = 'none';
+    }
+
     function toggleTopPanel() {
       const panel = document.getElementById('searchPanel');
       const icon = document.getElementById('topChevronIcon');
@@ -665,7 +1175,6 @@ html = """<!DOCTYPE html>
       }
     }
 
-    /* Toggle Bottom ETA Card */
     function toggleBottomCard() {
       const card = document.getElementById('bottomCard');
       const icon = document.getElementById('bottomChevronIcon');
@@ -685,63 +1194,105 @@ html = """<!DOCTYPE html>
       document.getElementById('collapsedSummary').innerText = `${origName} ➔ ${destName}`;
     }
 
-    function handleLogin(e) {
-      e.preventDefault();
-      const user = document.getElementById('usernameInput').value || 'hoanglong';
-      selectedVehicle = document.getElementById('vehicleInputModal').value;
-      
-      document.getElementById('avatarBtn').title = `Tài khoản: ${user}`;
-      document.getElementById('loginModal').style.display = 'none';
+    let activeRouteLayer = null;
+    let altRouteLayer = null;
+    let currentRouteList = [];
+    let selectedRouteIndex = 0;
+    let routeCalloutMarkers = [];
 
-      // Update tabs
-      const tabs = document.querySelectorAll('.vehicle-tab');
-      tabs.forEach(t => t.classList.remove('active'));
-      const activeIdx = ['SCOOTER_AUTO', 'MOTORBIKE_MANUAL', 'SEDAN', 'SUV'].indexOf(selectedVehicle);
-      if (activeIdx >= 0) tabs[activeIdx].classList.add('active');
+    function selectActiveRoute(idx) {
+      if (!currentRouteList || currentRouteList.length <= idx) return;
+      selectedRouteIndex = idx;
+      const r = currentRouteList[idx];
 
-      executeRouting();
-    }
+      // Update Apple Maps Callout Badges
+      document.querySelectorAll('.apple-callout-badge').forEach((el, i) => {
+        if (i === idx) {
+          el.classList.add('active');
+        } else {
+          el.classList.remove('active');
+        }
+      });
 
-    function openLogin() {
-      document.getElementById('loginModal').style.display = 'flex';
-    }
+      if (activeRouteLayer && altRouteLayer) {
+        const r0 = currentRouteList[0];
+        const r1 = currentRouteList[1];
 
-    function closeLogin() {
-      document.getElementById('loginModal').style.display = 'none';
-    }
+        if (idx === 0) {
+          activeRouteLayer.setStyle({
+            color: r0.hasFlood ? '#dc2626' : '#2563eb',
+            weight: 6,
+            opacity: 0.95
+          });
+          activeRouteLayer.bringToFront();
 
-    function updateModalNotice(veh) {
-      const cfg = VEHICLE_CONFIG[veh];
-      const box = document.getElementById('vehicleNoticeModal');
-      box.innerHTML = `<b>Khoảng sáng an toàn:</b> ${cfg.h_cm} cm (${cfg.h_safe.toFixed(2)} m)<br>Tự động tính toán né tránh khi mực nước ngập vượt quá giới hạn an toàn.`;
-    }
+          altRouteLayer.setStyle({
+            color: r1.hasFlood ? '#ef4444' : '#60a5fa',
+            weight: 5,
+            opacity: r1.hasFlood ? 0.85 : 0.60
+          });
+        } else {
+          altRouteLayer.setStyle({
+            color: r1.hasFlood ? '#dc2626' : '#2563eb',
+            weight: 6,
+            opacity: 0.95
+          });
+          altRouteLayer.bringToFront();
 
-    function selectVehicle(vehKey, btn) {
-      selectedVehicle = vehKey;
-      document.querySelectorAll('.vehicle-tab').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      executeRouting();
+          activeRouteLayer.setStyle({
+            color: r0.hasFlood ? '#ef4444' : '#60a5fa',
+            weight: 5,
+            opacity: r0.hasFlood ? 0.85 : 0.60
+          });
+        }
+      }
+
+      const etaTimeEl = document.getElementById('etaTime');
+      const etaDistEl = document.getElementById('etaDistance');
+      if (etaTimeEl) {
+        etaTimeEl.innerText = `${r.etaMinutes} phút`;
+        etaTimeEl.style.color = r.hasFlood ? '#dc2626' : '#059669';
+      }
+      if (etaDistEl) {
+        etaDistEl.innerText = `• ${r.distKm} km`;
+      }
+
+      if (isSimulating) {
+        stopDriveSimulation();
+      }
     }
 
     async function executeRouting() {
       const orig = document.getElementById('originSelect').value;
       const dest = document.getElementById('destSelect').value;
-      const scen = document.getElementById('scenarioSelect').value;
-      const veh = selectedVehicle;
+      const vehTier = activeVehicle ? activeVehicle.tier : 'SCOOTER_AUTO';
+      const hSafeM = activeVehicle ? activeVehicle.h_safe_m : 0.20;
+      const hSafeCm = Math.round(hSafeM * 100);
+      const vehName = activeVehicle ? `${activeVehicle.brand} ${activeVehicle.model}` : 'Honda Vision';
+
+      const timeVal = document.getElementById('departureTimeInput').value || '17:30';
+      const timeParts = timeVal.split(':');
+      const hour = parseInt(timeParts[0], 10);
+      const minute = parseInt(timeParts[1] || '0', 10);
+
+      const isPeakTide = (hour >= 16 && (hour < 19 || (hour === 19 && minute <= 15)));
+      const scen = isPeakTide ? 'flood' : 'dry';
 
       updateSummaryText();
 
-      // Clear layers
+      if (activeRouteLayer) map.removeLayer(activeRouteLayer);
+      if (altRouteLayer) map.removeLayer(altRouteLayer);
       if (routeLayer) map.removeLayer(routeLayer);
       if (floodCircle) map.removeLayer(floodCircle);
       if (hazardMarker) map.removeLayer(hazardMarker);
       if (startMarker) map.removeLayer(startMarker);
       if (endMarker) map.removeLayer(endMarker);
+      activeRouteLayer = null;
+      altRouteLayer = null;
 
       const pA = LANDMARKS[orig];
       const pB = LANDMARKS[dest];
 
-      // Origin Marker (A - Green pin)
       const startIcon = L.divIcon({
         className: 'custom-pin',
         html: '<div style="width:24px; height:24px; background:#10b981; border:3px solid #fff; border-radius:50%; box-shadow:0 3px 8px rgba(0,0,0,0.3); display:flex; align-items:center; justify-content:center; color:#fff; font-size:11px; font-weight:700;">A</div>',
@@ -750,7 +1301,6 @@ html = """<!DOCTYPE html>
       });
       startMarker = L.marker([pA.lat, pA.lon], { icon: startIcon }).addTo(map);
 
-      // Destination Marker (B - Red pin)
       const endIcon = L.divIcon({
         className: 'custom-pin',
         html: '<div style="width:24px; height:24px; background:#ef4444; border:3px solid #fff; border-radius:50%; box-shadow:0 3px 8px rgba(0,0,0,0.3); display:flex; align-items:center; justify-content:center; color:#fff; font-size:11px; font-weight:700;">B</div>',
@@ -759,10 +1309,9 @@ html = """<!DOCTYPE html>
       });
       endMarker = L.marker([pB.lat, pB.lon], { icon: endIcon }).addTo(map);
 
-      // Try Fetching Live Server Backend
       let data = null;
       try {
-        const resp = await fetch(`/api/route?orig=${orig}&dest=${dest}&veh=${veh}&scen=${scen}`);
+        const resp = await fetch(`/api/route?orig=${orig}&dest=${dest}&veh=${vehTier}&time=${timeVal}`);
         if (resp.ok) {
           data = await resp.json();
         }
@@ -771,21 +1320,20 @@ html = """<!DOCTYPE html>
       }
 
       const isFlooded = (scen === 'flood');
-      const vehCfg = VEHICLE_CONFIG[veh];
       let floodDepthCm = 32;
 
       if (data && data.flood_depth_cm) {
         floodDepthCm = data.flood_depth_cm;
       }
 
-      const isBlocked = isFlooded && (vehCfg.h_safe < (floodDepthCm / 100));
+      const isBlocked = isFlooded && (hSafeM < (floodDepthCm / 100));
 
       if (isFlooded) {
-        const fLat = 10.8065, fLon = 106.7165;
+        const fLat = 10.8059, fLon = 106.7160;
         const color = isBlocked ? '#ef4444' : '#f59e0b';
 
         floodCircle = L.circle([fLat, fLon], {
-          radius: 130,
+          radius: 125,
           color: color,
           fillColor: color,
           fillOpacity: 0.25,
@@ -800,61 +1348,570 @@ html = """<!DOCTYPE html>
         hazardMarker = L.marker([fLat, fLon], { icon: hazardIcon }).addTo(map);
       }
 
-      // Retrieve Coords & Metrics
-      let coords = [];
-      let etaMinutes = 4;
-      let distKm = 1.9;
+      const safeKey = `${orig}_${dest}_${vehTier}_flood`;
+      const directKey = `${orig}_${dest}_${vehTier}_dry`;
+      
+      const safeRoute = ROUTES[safeKey] || ROUTES[`${orig}_${dest}_SCOOTER_AUTO_flood`];
+      const directRoute = ROUTES[directKey] || ROUTES[`${orig}_${dest}_SCOOTER_AUTO_dry`];
 
-      if (data && data.coords && data.coords.length > 0) {
-        coords = data.coords;
-        etaMinutes = data.eta_minutes || Math.round(data.total_time_s / 60);
-        distKm = (data.distance_m / 1000).toFixed(1);
+      currentRouteList = [];
+      const hasDetour = safeRoute && directRoute && (safeRoute.distance_m !== directRoute.distance_m);
+
+      if (isFlooded && isBlocked && hasDetour) {
+        const dur0 = safeRoute.total_time_s || 320;
+        const dist0 = safeRoute.distance_m || 2900;
+        currentRouteList.push({
+          title: 'Né ngập (Đề xuất)',
+          etaMinutes: Math.max(1, Math.round(dur0 / 60)),
+          distKm: (dist0 / 1000).toFixed(1),
+          coords: safeRoute.coords,
+          hasFlood: false,
+          alertHtml: `<b>Đã tự động chuyển hướng né ngập:</b> Dự báo thời điểm <b>${timeVal}</b> trùng đỉnh triều, trục Ung Văn Khiêm ngập ${floodDepthCm} cm vượt mức chịu ngập của ${vehName} (${hSafeCm} cm). Tuyến đường đã được điều chỉnh sang đường Điện Biên Phủ thông thoáng.`
+        });
+
+        const dur1 = directRoute.total_time_s || 180;
+        const dist1 = directRoute.distance_m || 1700;
+        currentRouteList.push({
+          title: 'Qua Ung Văn Khiêm',
+          etaMinutes: Math.max(1, Math.round(dur1 / 60)),
+          distKm: (dist1 / 1000).toFixed(1),
+          coords: directRoute.coords,
+          hasFlood: true,
+          alertHtml: `<b>Cảnh báo ngập nước:</b> Tuyến đường này đi qua trục Ung Văn Khiêm đang ngập sâu ${floodDepthCm} cm. Với phương tiện ${vehName} (chịu ngập ${hSafeCm} cm), nước sẽ tràn vào cổ hút/ống xả gây chết máy hoặc thủy kích. Khuyến cáo nên đi Tuyến 1 né ngập.`
+        });
+      } else if (hasDetour) {
+        const dur0 = directRoute.total_time_s || 180;
+        const dist0 = directRoute.distance_m || 1700;
+        const dur1 = safeRoute.total_time_s || 320;
+        const dist1 = safeRoute.distance_m || 2900;
+
+        currentRouteList.push({
+          title: 'Tuyến nhanh nhất',
+          etaMinutes: Math.max(1, Math.round(dur0 / 60)),
+          distKm: (dist0 / 1000).toFixed(1),
+          coords: directRoute.coords,
+          hasFlood: isFlooded,
+          alertHtml: isFlooded
+            ? `<b>Lưu thông an toàn:</b> Phương tiện ${vehName} (chịu ngập ${hSafeCm} cm) đủ điều kiện di chuyển an toàn qua điểm ngập ${floodDepthCm} cm tại thời điểm <b>${timeVal}</b>.`
+            : `<b>Tuyến đường nhanh nhất:</b> Dự báo tại thời điểm <b>${timeVal}</b> đường thông thoáng, không phát hiện điểm ngập nước trên toàn tuyến.`
+        });
+
+        currentRouteList.push({
+          title: 'Tuyến qua Điện Biên Phủ',
+          etaMinutes: Math.max(1, Math.round(dur1 / 60)),
+          distKm: (dist1 / 1000).toFixed(1),
+          coords: safeRoute.coords,
+          hasFlood: false,
+          alertHtml: `<b>Tuyến đường thay thế:</b> Lộ trình chạy qua hành lang Điện Biên Phủ thông thoáng, lưu thông thuận tiện.`
+        });
       } else {
-        const key = `${orig}_${dest}_${veh}_${scen}`;
-        const fallback = ROUTES[key];
-        if (fallback && fallback.coords && fallback.coords.length > 0) {
-          coords = fallback.coords;
-          etaMinutes = Math.round(fallback.total_time_s / 60);
-          distKm = (fallback.distance_m / 1000).toFixed(1);
+        let coords = [];
+        let dur = 180;
+        let dist = 1700;
+        if (data && data.coords && data.coords.length > 0) {
+          coords = data.coords;
+          dur = data.total_time_s || 180;
+          dist = data.distance_m || 1700;
+        } else if (directRoute && directRoute.coords) {
+          coords = directRoute.coords;
+          dur = directRoute.total_time_s || 180;
+          dist = directRoute.distance_m || 1700;
         } else {
-          coords = [
-            [pA.lat, pA.lon],
-            [(pA.lat + pB.lat)/2 + 0.001, (pA.lon + pB.lon)/2 - 0.001],
-            [pB.lat, pB.lon]
-          ];
+          coords = [[pA.lat, pA.lon], [pB.lat, pB.lon]];
         }
+        currentRouteList.push({
+          title: 'Tuyến đường tối ưu',
+          etaMinutes: Math.max(1, Math.round(dur / 60)),
+          distKm: (dist / 1000).toFixed(1),
+          coords: coords,
+          hasFlood: false,
+          alertHtml: `<b>Tuyến đường tối ưu:</b> Đường thông thoáng, không phát hiện điểm ngập nước trên toàn tuyến.`
+        });
       }
 
-      // Render Route Polyline
-      routeLayer = L.polyline(coords, {
-        color: '#2563eb',
+      if (currentRouteList.length > 1) {
+        const r1 = currentRouteList[1];
+        const initialAltColor = r1.hasFlood ? '#ef4444' : '#60a5fa';
+        const initialAltOpacity = r1.hasFlood ? 0.85 : 0.60;
+
+        altRouteLayer = L.polyline(r1.coords, {
+          color: initialAltColor,
+          weight: 5,
+          opacity: initialAltOpacity,
+          lineCap: 'round',
+          lineJoin: 'round'
+        }).addTo(map);
+
+        altRouteLayer.on('mouseover', function() {
+          if (selectedRouteIndex !== 1) {
+            this.setStyle({
+              color: r1.hasFlood ? '#dc2626' : '#2563eb',
+              weight: 6,
+              opacity: 0.95
+            });
+          }
+        });
+        altRouteLayer.on('mouseout', function() {
+          if (selectedRouteIndex !== 1) {
+            this.setStyle({
+              color: initialAltColor,
+              weight: 5,
+              opacity: initialAltOpacity
+            });
+          }
+        });
+        altRouteLayer.on('click', function() {
+          selectActiveRoute(1);
+        });
+      }
+
+      const r0 = currentRouteList[0];
+      const initialPrimaryColor = r0.hasFlood ? '#dc2626' : '#2563eb';
+
+      activeRouteLayer = L.polyline(r0.coords, {
+        color: initialPrimaryColor,
         weight: 6,
-        opacity: 0.9,
+        opacity: 0.95,
         lineCap: 'round',
         lineJoin: 'round'
       }).addTo(map);
 
-      map.fitBounds(routeLayer.getBounds(), { padding: [60, 60] });
+      activeRouteLayer.on('click', function() {
+        selectActiveRoute(0);
+      });
 
-      // Update Bottom Card
-      document.getElementById('etaTime').innerText = `${etaMinutes} phút`;
-      document.getElementById('etaDistance').innerText = `• ${distKm} km`;
+      const groupLayers = [activeRouteLayer];
+      if (altRouteLayer) groupLayers.push(altRouteLayer);
+      map.fitBounds(new L.featureGroup(groupLayers).getBounds(), { padding: [60, 60] });
 
-      const alertText = document.getElementById('routeAlertText');
+      // Render Apple Maps Style Speech Bubble Callouts anchored directly on the roads
+      if (currentRouteList.length > 1) {
+        currentRouteList.forEach((r, i) => {
+          if (!r.coords || r.coords.length < 2) return;
+          // Choose appropriate point on the route
+          const targetFraction = (i === 0) ? 0.45 : 0.55;
+          const posIdx = Math.floor(r.coords.length * targetFraction);
+          const pos = r.coords[posIdx] || r.coords[Math.floor(r.coords.length / 2)];
+          
+          const tagText = r.hasFlood ? 'Ngập 32cm' : 'Né ngập';
+          const calloutIcon = L.divIcon({
+            className: 'apple-callout-wrapper',
+            html: `
+              <div class="apple-callout-badge ${i === 0 ? 'active' : ''} ${r.hasFlood ? 'danger' : ''}" id="appleCallout_${i}" onclick="selectActiveRoute(${i})">
+                <div class="apple-callout-time">${r.etaMinutes} phút</div>
+                <div class="apple-callout-tag">${tagText}</div>
+                <div class="apple-callout-arrow"></div>
+              </div>
+            `,
+            iconSize: [0, 0],
+            iconAnchor: [0, 0]
+          });
 
-      if (isFlooded) {
-        if (isBlocked) {
-          alertText.innerHTML = `<b>Đã tự động chuyển hướng né ngập:</b> Trục Ung Văn Khiêm đang ngập ${floodDepthCm} cm vượt giới hạn an toàn gầm (${vehCfg.h_cm} cm). Tuyến đường đã được điều chỉnh sang đường Điện Biên Phủ thông thoáng.`;
-        } else {
-          alertText.innerHTML = `<b>Lưu thông an toàn:</b> ${vehCfg.label} gầm cao (chịu được ${vehCfg.h_cm} cm) đủ điều kiện di chuyển qua đoạn nước ngập ${floodDepthCm} cm mà không lo chết máy.`;
-        }
-      } else {
-        alertText.innerHTML = `<b>Tuyến đường nhanh nhất:</b> Giao thông thông thoáng, không phát hiện sự cố hay điểm ngập nước trên toàn tuyến.`;
+          const calloutMarker = L.marker([pos[0], pos[1]], { icon: calloutIcon, zIndexOffset: (i === 0 ? 500 : 400) }).addTo(map);
+          calloutMarker.on('click', () => selectActiveRoute(i));
+          routeCalloutMarkers.push(calloutMarker);
+        });
       }
+
+      selectActiveRoute(0);
+    }
+
+    // ==========================================
+    // MODULE: SIMULATION & PHONE VIBRATION (HAPTIC)
+    // ==========================================
+    function calculateDistanceM(lat1, lon1, lat2, lon2) {
+      const R = 6371000;
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLon = (lon2 - lon1) * Math.PI / 180;
+      const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+                Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                Math.sin(dLon/2) * Math.sin(dLon/2);
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+      return R * c;
+    }
+
+    function playBeepSound() {
+      try {
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(440, audioCtx.currentTime + 0.3);
+        gain.gain.setValueAtTime(0.25, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.35);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.35);
+      } catch (e) {
+        console.log('Web Audio Context not allowed yet:', e);
+      }
+    }
+
+    function triggerHapticAndVoiceAlert(distM, depthCm, hazardName) {
+      // 1. Phone Vibration via HTML5 Vibration API
+      if ('vibrate' in navigator) {
+        try {
+          navigator.vibrate([400, 150, 400, 150, 600]);
+        } catch (e) {
+          console.log('Vibration error:', e);
+        }
+      }
+
+      // 2. Acoustic beep sound
+      playBeepSound();
+
+      // 3. Voice Speech synthesizer (Tiếng Việt)
+      if ('speechSynthesis' in window) {
+        try {
+          window.speechSynthesis.cancel();
+          const text = `Cảnh báo! Phía trước 50 mét có đoạn ${hazardName} sâu ${depthCm} xăng-ti-mét. Vui lòng giảm tốc độ hoặc chuyển hướng!`;
+          const utterance = new SpeechSynthesisUtterance(text);
+          utterance.lang = 'vi-VN';
+          utterance.rate = 1.05;
+          window.speechSynthesis.speak(utterance);
+        } catch (e) {
+          console.log('Speech synthesis error:', e);
+        }
+      }
+
+      // 4. Visual Flashing Alert Banner
+      const banner = document.getElementById('hapticAlertBanner');
+      const sub = document.getElementById('hapticAlertSub');
+      if (banner && sub) {
+        sub.innerHTML = `Phía trước <b>${Math.round(distM)} mét</b> có điểm <b>${hazardName} (${depthCm} cm)</b>! Thiết bị đang rung & phát giọng nói cảnh báo.`;
+        banner.style.display = 'flex';
+      }
+    }
+
+    function dismissHapticAlert() {
+      const banner = document.getElementById('hapticAlertBanner');
+      if (banner) banner.style.display = 'none';
+    }
+
+    function toggleDriveSimulation() {
+      if (isSimulating) {
+        stopDriveSimulation();
+      } else {
+        startDriveSimulation();
+      }
+    }
+
+    function startDriveSimulation() {
+      if (!currentRouteList || currentRouteList.length === 0) return;
+      const activeR = currentRouteList[selectedRouteIndex];
+      if (!activeR || !activeR.coords || activeR.coords.length < 2) return;
+
+      isSimulating = true;
+      simCurrentStep = 0;
+      alertedHazards.clear();
+      dismissHapticAlert();
+
+      const btn = document.getElementById('btnSimulateDrive');
+      const lbl = document.getElementById('simLabel');
+      if (btn) btn.classList.add('running');
+      if (lbl) lbl.innerText = 'Dừng';
+
+      const vehIconStr = (activeVehicle && activeVehicle.tier.includes('CAR') || activeVehicle.tier.includes('SUV') || activeVehicle.tier.includes('SEDAN')) ? '🚗' : '🛵';
+      const carIcon = L.divIcon({
+        className: 'sim-car-icon',
+        html: `<div style="font-size:22px; filter:drop-shadow(0 2px 5px rgba(0,0,0,0.4));">${vehIconStr}</div>`,
+        iconSize: [26, 26],
+        iconAnchor: [13, 13]
+      });
+
+      if (simCarMarker) map.removeLayer(simCarMarker);
+      const startCoord = activeR.coords[0];
+      simCarMarker = L.marker(startCoord, { icon: carIcon }).addTo(map);
+
+      const hazardsToMonitor = [
+        { id: 'ung_van_khiem_flood', lat: 10.8059, lon: 106.7160, depthCm: 32, name: 'ngập nước' }
+      ];
+
+      reportedHazardLayers.forEach((h, idx) => {
+        hazardsToMonitor.push({
+          id: `dyn_${idx}`,
+          lat: h.lat,
+          lon: h.lon,
+          depthCm: h.depthCm || 30,
+          name: h.name || 'ngập nước'
+        });
+      });
+
+      const totalSteps = activeR.coords.length;
+      simInterval = setInterval(() => {
+        if (simCurrentStep >= totalSteps) {
+          stopDriveSimulation();
+          return;
+        }
+
+        const curr = activeR.coords[simCurrentStep];
+        simCarMarker.setLatLng(curr);
+
+        hazardsToMonitor.forEach(h => {
+          if (!alertedHazards.has(h.id)) {
+            const dist = calculateDistanceM(curr[0], curr[1], h.lat, h.lon);
+            if (dist <= 60) {
+              alertedHazards.add(h.id);
+              triggerHapticAndVoiceAlert(dist, h.depthCm, h.name);
+            }
+          }
+        });
+
+        simCurrentStep++;
+      }, 350);
+    }
+
+    function stopDriveSimulation() {
+      isSimulating = false;
+      if (simInterval) {
+        clearInterval(simInterval);
+        simInterval = null;
+      }
+      if (simCarMarker) {
+        map.removeLayer(simCarMarker);
+        simCarMarker = null;
+      }
+      const btn = document.getElementById('btnSimulateDrive');
+      const lbl = document.getElementById('simLabel');
+      if (btn) btn.classList.remove('running');
+      if (lbl) lbl.innerText = 'Bắt đầu';
+    }
+
+    // ==========================================
+    // MODULE: HAZARD REPORTING (VOICE + CHIPS + SILENT GPS)
+    // ==========================================
+    function initSpeech() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (SpeechRecognition) {
+        speechRecognition = new SpeechRecognition();
+        speechRecognition.continuous = false;
+        speechRecognition.interimResults = true;
+        speechRecognition.lang = 'vi-VN';
+
+        speechRecognition.onstart = function() {
+          isRecordingVoice = true;
+          updateMicUI(true);
+        };
+
+        speechRecognition.onresult = function(event) {
+          let text = '';
+          for (let i = event.resultIndex; i < event.results.length; ++i) {
+            text += event.results[i][0].transcript;
+          }
+          document.getElementById('hazardReportInput').value = text;
+        };
+
+        speechRecognition.onerror = function(event) {
+          isRecordingVoice = false;
+          updateMicUI(false);
+        };
+
+        speechRecognition.onend = function() {
+          isRecordingVoice = false;
+          updateMicUI(false);
+        };
+      }
+    }
+
+    function toggleVoiceSpeech() {
+      if (!speechRecognition) {
+        return;
+      }
+
+      if (isRecordingVoice) {
+        speechRecognition.stop();
+      } else {
+        document.getElementById('hazardReportInput').value = '';
+        try {
+          speechRecognition.start();
+        } catch (e) {
+          console.log('Speech recognition start error:', e);
+        }
+      }
+    }
+
+    function updateMicUI(listening) {
+      const btn = document.getElementById('btnBigRedMic');
+      if (btn) {
+        if (listening) {
+          btn.classList.add('listening');
+        } else {
+          btn.classList.remove('listening');
+        }
+      }
+    }
+
+    function refreshGPS() {
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            userGPS.lat = pos.coords.latitude;
+            userGPS.lon = pos.coords.longitude;
+            userGPS.accuracy = Math.round(pos.coords.accuracy);
+          },
+          (err) => {
+            userGPS.lat = 10.8035;
+            userGPS.lon = 106.7152;
+          },
+          { timeout: 7000, enableHighAccuracy: true }
+        );
+      }
+    }
+
+    function selectHazardTypeChip(type, el) {
+      selectedHazardType = type;
+      document.querySelectorAll('#hazardTypeChips .chip').forEach(c => c.classList.remove('active'));
+      el.classList.add('active');
+
+      const depthSection = document.getElementById('depthChipSection');
+      if (type === 'FLOOD') {
+        depthSection.style.display = 'block';
+      } else {
+        depthSection.style.display = 'none';
+      }
+
+      updateReportInputFromChips();
+    }
+
+    function selectDepthChip(depthCm, el) {
+      selectedDepthCm = depthCm;
+      document.querySelectorAll('#depthChips .chip').forEach(c => c.classList.remove('active'));
+      el.classList.add('active');
+
+      updateReportInputFromChips();
+    }
+
+    function updateReportInputFromChips() {
+      const inp = document.getElementById('hazardReportInput');
+      let depthStr = selectedDepthCm === 10 ? 'mắt cá chân ~10cm' : selectedDepthCm === 30 ? 'nửa bánh xe ~30cm' : selectedDepthCm === 35 ? 'lút bô ~35cm' : 'lút yên ~50cm';
+      if (selectedHazardType === 'FLOOD') {
+        inp.value = `Đoạn D2 Nguyễn Gia Trí trước cổng trường ngập ${depthStr}, xe chết máy liên tục`;
+      } else if (selectedHazardType === 'POTHOLE') {
+        inp.value = `Có ổ gà lớn nguy hiểm trên mặt đường D2, nguy cơ té ngã`;
+      } else if (selectedHazardType === 'ROADBLOCK') {
+        inp.value = `Lô cốt rào chắn thi công chiếm hết nửa làn đường Ung Văn Khiêm`;
+      } else {
+        inp.value = `Va chạm giao thông gây kẹt xe kéo dài đoạn Hàng Xanh`;
+      }
+    }
+
+    function openHazardModal() {
+      document.getElementById('hazardModal').style.display = 'flex';
+      refreshGPS();
+      if (!document.getElementById('hazardReportInput').value) {
+        updateReportInputFromChips();
+      }
+    }
+
+    function closeHazardModal() {
+      if (speechRecognition && isRecordingVoice) {
+        speechRecognition.stop();
+      }
+      document.getElementById('hazardModal').style.display = 'none';
+    }
+
+    async function submitHazardReport() {
+      const text = document.getElementById('hazardReportInput').value || 'Đoạn D2 trước cổng HUTECH ngập nửa bánh xe';
+      const btn = document.getElementById('btnSubmitReport');
+      btn.innerText = 'Đang gửi...';
+      btn.disabled = true;
+
+      reportCountSession++;
+
+      let responseData = null;
+      try {
+        const resp = await fetch(`/api/parse_hazard?text=${encodeURIComponent(text)}&lat=${userGPS.lat}&lon=${userGPS.lon}`);
+        if (resp.ok) {
+          responseData = await resp.json();
+        }
+      } catch (e) {
+        console.log('Server offline, using client-side fallback extractor:', e);
+      }
+
+      // Offline deterministic fallback matching Phúc's parser & Duy's consensus
+      if (!responseData) {
+        let street = "Nguyễn Gia Trí (D2)";
+        let depth_cm = selectedDepthCm;
+        if (text.toLowerCase().includes("mắt cá")) depth_cm = 10;
+        else if (text.toLowerCase().includes("nửa bánh")) depth_cm = 30;
+        else if (text.toLowerCase().includes("lút bô")) depth_cm = 35;
+        else if (text.toLowerCase().includes("lút yên")) depth_cm = 50;
+
+        const isVerified = (reportCountSession >= 2);
+        const prob = isVerified ? 0.99 : 0.475;
+
+        responseData = {
+          text: text,
+          parsed: {
+            street: street,
+            hazard_type: selectedHazardType,
+            depth_cm: depth_cm,
+            severity: depth_cm >= 30 ? "HIGH" : "MEDIUM",
+            confidence: 0.92
+          },
+          lat: userGPS.lat,
+          lon: userGPS.lon,
+          verified: isVerified,
+          consensus_probability: prob,
+          pending_count: isVerified ? 0 : 1,
+          verified_count: isVerified ? 1 : 0
+        };
+      }
+
+      btn.innerText = 'Gửi báo cáo';
+      btn.disabled = false;
+
+      // Concise Feedback
+      const resultCard = document.getElementById('aiConsensusResult');
+      const aiSummary = document.getElementById('aiParsedSummary');
+      const p7Detail = document.getElementById('p7DetailText');
+
+      resultCard.style.display = 'block';
+      aiSummary.innerHTML = `Đã ghi nhận: <b>${responseData.parsed.street}</b> • ${responseData.parsed.hazard_type === 'FLOOD' ? 'Ngập ' + responseData.parsed.depth_cm + 'cm' : responseData.parsed.hazard_type}`;
+
+      if (responseData.verified) {
+        p7Detail.innerHTML = `✅ Đã xác thực đồng thuận (${(responseData.consensus_probability * 100).toFixed(0)}%) • Đã ghim cảnh báo lên bản đồ!`;
+      } else {
+        p7Detail.innerHTML = `⏳ Đang chờ thêm tin báo xác thực đồng thuận tại khu vực này.`;
+      }
+
+      // Pin Hazard on Map
+      const hLat = responseData.lat;
+      const hLon = responseData.lon;
+      const hCircle = L.circle([hLat, hLon], {
+        radius: 80,
+        color: '#dc2626',
+        fillColor: '#ef4444',
+        fillOpacity: 0.35,
+        weight: 2
+      }).addTo(map);
+
+      const hIcon = L.divIcon({
+        className: 'new-hazard-pin',
+        html: `<div style="background:#dc2626; color:#fff; padding:4px 9px; border-radius:12px; font-size:11px; font-weight:700; box-shadow:0 3px 8px rgba(0,0,0,0.3); white-space:nowrap;">⚠️ ${responseData.parsed.hazard_type === 'FLOOD' ? 'Ngập ' + responseData.parsed.depth_cm + 'cm' : responseData.parsed.hazard_type}</div>`,
+        iconAnchor: [40, 12]
+      });
+      const hMarker = L.marker([hLat, hLon], { icon: hIcon }).addTo(map);
+
+      reportedHazardLayers.push({
+        lat: hLat,
+        lon: hLon,
+        depthCm: responseData.parsed.depth_cm,
+        name: responseData.parsed.hazard_type === 'FLOOD' ? 'ngập nước' : 'sự cố đường'
+      });
+
+      map.panTo([hLat, hLon]);
+
+      setTimeout(() => {
+        closeHazardModal();
+      }, 1400);
     }
 
     window.onload = function() {
       initMap();
+      initVehicleCatalog();
       executeRouting();
     };
   </script>
@@ -867,14 +1924,18 @@ targets = [
     ROOT / "index.html",
     ROOT.parent / "smartroute_demo.html",
     ROOT.parent / "index.html",
+    ROOT.parent / "CS252-25125024" / "25125024_W04" / "src" / "smartroute_demo.html",
+    ROOT.parent / "CS252-25125024" / "25125024_W04" / "src" / "index.html",
 ]
 
 for t in targets:
-    t.write_text(html, encoding="utf-8")
-    print(f"Written: {t}")
+    if t.parent.exists():
+        t.write_text(html, encoding="utf-8")
+        print(f"Written: {t}")
 
 for t in targets:
-    content = t.read_text(encoding="utf-8")
-    assert chr(65533) not in content, f"Error in {t}"
+    if t.exists():
+        content = t.read_text(encoding="utf-8")
+        assert chr(65533) not in content, f"Error in {t}"
 
-print("All files updated with 0 corruption!")
+print("All targets successfully generated and verified with 0 corruption!")

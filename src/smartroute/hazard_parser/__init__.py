@@ -14,7 +14,7 @@ from .delta_overlay import (
     PhysicsFloodLoader,
     get_global_overlay,
 )
-from .llm_extractor import LLMHazardParser, LLMReportExtractor
+from .llm_extractor import LLMHazardParser, LLMReportExtractor, parse_hazard_input
 from .models import (
     GeoPoint,
     HazardState,
@@ -40,6 +40,7 @@ __all__ = [
     "ResolvedLocation",
     "LLMHazardParser",
     "LLMReportExtractor",
+    "parse_hazard_input",
     "InMemoryDeltaOverlay",
     "PhysicsFloodLoader",
     "get_global_overlay",

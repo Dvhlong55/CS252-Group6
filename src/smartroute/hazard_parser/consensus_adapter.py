@@ -9,11 +9,39 @@ Provides the unified pipeline connecting:
 from __future__ import annotations
 
 import math
+import time
 from collections.abc import Callable
 from typing import Any
 
 from .delta_overlay import InMemoryDeltaOverlay
-from .models import GeoPoint, ParsedHazardReport
+from .models import GeoPoint, HazardType, ParsedHazardReport, SeverityLevel
+
+
+def _coerce_report(item: ParsedHazardReport | dict[str, Any]) -> ParsedHazardReport:
+    """Convert parse_hazard_input() dict into ParsedHazardReport when needed."""
+    if isinstance(item, ParsedHazardReport):
+        return item
+    coords = item.get("coordinates") or [None, None]
+    lat = item.get("latitude", item.get("lat", coords[0]))
+    lon = item.get("longitude", item.get("lon", coords[1]))
+    depth_m = item.get("depth_m")
+    if depth_m is None:
+        depth_m = float(item.get("depth_cm", 0.0)) / 100.0
+    return ParsedHazardReport(
+        street_name=str(item.get("street_name") or item.get("street") or "Không rõ"),
+        hazard_type=HazardType.from_string(str(item.get("hazard_type", "FLOOD"))),
+        depth_m=float(depth_m),
+        severity=SeverityLevel.from_string(str(item.get("severity", "MEDIUM"))),
+        location_desc=str(item.get("location_desc", "")),
+        latitude=float(lat) if lat is not None else None,
+        longitude=float(lon) if lon is not None else None,
+        timestamp=float(item.get("timestamp", time.time())),
+        confidence=float(item.get("confidence", 0.9)),
+        raw_text=str(item.get("raw_text", "")),
+        verified=bool(item.get("verified", False)),
+        is_official_bulletin=bool(item.get("is_official_bulletin", False)),
+        edge_ids=list(item.get("edge_ids") or []),
+    )
 
 
 def haversine_distance_m(
@@ -40,7 +68,16 @@ try:
     from smartroute.crowd_consensus.filter import MockDuyConsensusFilter
 except ImportError:
     class MockDuyConsensusFilter:
-        """Reference implementation of Trung Duy's P7 Spatiotemporal Consensus Filter."""
+        """Reference implementation of Trung Duy's P7 Spatiotemporal Consensus Filter.
+
+        Enforces:
+        - Spatiotemporal quorum: At least N >= 2 matching reports within radius <= 50m
+          in a rolling time window of <= 300s (5 minutes).
+        - Distance priority: If coordinates are present, distance check is strictly
+          enforced even on identical street names.
+        - Official authority bypass: Broadcast alerts (is_official_bulletin=True)
+          commit immediately without crowd consensus delay.
+        """
 
         def __init__(
             self,
@@ -54,36 +91,54 @@ except ImportError:
 
         def evaluate(
             self,
-            candidate: ParsedHazardReport,
-            history: list[ParsedHazardReport],
+            candidate: ParsedHazardReport | dict[str, Any],
+            history: list[ParsedHazardReport | dict[str, Any]],
         ) -> tuple[bool, float]:
-            if candidate.is_official_bulletin:
+            """Check if candidate report meets spatiotemporal consensus.
+
+            Returns (is_verified: bool, consensus_probability: float).
+            """
+            candidate_rep = _coerce_report(candidate)
+            # Official municipal bulletins bypass crowd quorum immediately
+            if candidate_rep.is_official_bulletin:
                 return True, 0.99
-            matching_count = 1
+
+            matching_count = 1  # includes candidate itself
+
             has_cand_geo = (
-                candidate.latitude is not None and candidate.longitude is not None
+                candidate_rep.latitude is not None and candidate_rep.longitude is not None
             )
-            for prior in history:
-                if abs(candidate.timestamp - prior.timestamp) > self.max_time_window_s:
+
+            for raw_prior in history:
+                prior = _coerce_report(raw_prior)
+                # Check temporal window (Report Sec 4.3: 5 minutes)
+                if abs(candidate_rep.timestamp - prior.timestamp) > self.max_time_window_s:
                     continue
+
                 has_prior_geo = (
                     prior.latitude is not None and prior.longitude is not None
                 )
+
+                # Spatial check: enforce physical distance <= 50m when GPS is available
                 if has_cand_geo and has_prior_geo:
                     dist = haversine_distance_m(
-                        candidate.latitude,
-                        candidate.longitude,
+                        candidate_rep.latitude,
+                        candidate_rep.longitude,
                         prior.latitude,
                         prior.longitude,
                     )
                     if dist <= self.max_distance_m:
                         matching_count += 1
-                elif candidate.street_name == prior.street_name:
+                elif candidate_rep.street_name == prior.street_name:
+                    # Fallback to street name match only when GPS coordinates are missing
                     matching_count += 1
+
                 if matching_count >= self.quorum_count:
-                    p = 1.0 - (1.0 - candidate.confidence) * (1.0 - prior.confidence)
+                    # Joint probability calculation: P = 1 - (1 - p1) * (1 - p2)
+                    p = 1.0 - (1.0 - candidate_rep.confidence) * (1.0 - prior.confidence)
                     return True, min(0.99, p)
-            return False, candidate.confidence * 0.5
+
+            return False, candidate_rep.confidence * 0.5
 
 
 class ConsensusBridge:
@@ -103,23 +158,24 @@ class ConsensusBridge:
         self.verified_reports: list[ParsedHazardReport] = []
 
     def ingest_report(
-        self, report: ParsedHazardReport
+        self, report: ParsedHazardReport | dict[str, Any]
     ) -> tuple[bool, ParsedHazardReport]:
         """Process incoming parsed report through Duy's filter and commit if verified."""
+        coerced = _coerce_report(report)
         history_pool = self.pending_reports + self.verified_reports
-        is_verified, prob = self.duy_filter(report, history_pool)
+        is_verified, prob = self.duy_filter(coerced, history_pool)
 
         if is_verified:
-            report.verified = True
-            report.confidence = prob
-            self.verified_reports.append(report)
+            coerced.verified = True
+            coerced.confidence = prob
+            self.verified_reports.append(coerced)
             # Commit to live overlay
-            self.overlay.register_hazard(report)
-            return True, report
+            self.overlay.register_hazard(coerced)
+            return True, coerced
 
         # Keep in pending history for future correlation within rolling window
-        self.pending_reports.append(report)
-        return False, report
+        self.pending_reports.append(coerced)
+        return False, coerced
 
 
 # Compatibility aliases

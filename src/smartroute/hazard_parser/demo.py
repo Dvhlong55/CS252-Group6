@@ -26,7 +26,10 @@ from smartroute.hazard_parser.models import (
     ParsedHazardReport,
     SeverityLevel,
 )
-from smartroute.hazard_parser.llm_extractor import LLMHazardParser
+from smartroute.hazard_parser.llm_extractor import (
+    LLMHazardParser,
+    parse_hazard_input,
+)
 from smartroute.hazard_parser.street_resolver import BinhThanhStreetResolver
 from smartroute.hazard_parser.delta_overlay import (
     InMemoryDeltaOverlay,
@@ -149,6 +152,20 @@ def run_demo() -> None:
     print("-" * 80)
 
     print("\n--- PHASE 1: RAW VIETNAMESE REPORT INGESTION & EXTRACTION (M4) ---")
+    week08_prompts = [
+        "Nguyễn Gia Trí trước HUTECH ngập gần nửa bánh xe",
+        "Ung Văn Khiêm có ổ gà to ở làn xe máy",
+        "Trời mưa to quá",
+    ]
+    print("[*] Week 08 Room I61 Intermediate API (parse_hazard_input) Smoke Check:")
+    for prompt in week08_prompts:
+        res = parse_hazard_input(prompt)
+        print(
+            f"    -> \"{prompt}\" => street={res['street']}, "
+            f"depth_cm={res['depth_cm']}, type={res['hazard_type']}, "
+            f"valid={res['is_valid']}"
+        )
+
     parsed_reports: list[ParsedHazardReport] = []
 
     for idx, sample in enumerate(SAMPLE_REPORTS, 1):
@@ -159,7 +176,9 @@ def run_demo() -> None:
         )
         print(f"  \"{sample['text']}\"")
 
-        parsed = parser.parse(text=sample["text"], timestamp=report_ts)
+        parsed = parser.parse(
+            text=sample["text"], timestamp=report_ts, offline_only=True
+        )
         parsed_reports.append(parsed)
 
         print(f"  -> Extracted Street : {parsed.street_name}")

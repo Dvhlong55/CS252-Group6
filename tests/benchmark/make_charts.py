@@ -51,10 +51,11 @@ def chart1():
             log.append(("1", f"{sc} {d} m {r['vehicle']} Before", b, f"{fname}:{r['_line']}:before_unsafe_edges", r["before_unsafe_edges"]))
             x = i + w/2 + 0.01
             if r["after_status"] == "NO_SAFE_ROUTE":
-                ax.plot([x], [ymax * 0.5], marker="X", ms=15, color=AFTER, mec=INK, mew=1.2,
-                        ls="none", label="After: NO_SAFE_ROUTE (no route returned)")
-                ax.text(x + 0.1, ymax * 0.5 + 0.7, "NO_SAFE_ROUTE\n(no route returned)", ha="center",
-                        va="bottom", fontsize=9, color=INK, fontweight="bold")
+                # Marker lives in a separate status band BELOW the zero line, so its height is not a count.
+                ax.plot([x], [-ymax * 0.12], marker="X", ms=15, color=AFTER, mec=INK, mew=1.2,
+                        ls="none", clip_on=False, label="After: NO_SAFE_ROUTE (no route returned; plotted in status band, not a count)")
+                ax.text(x, -ymax * 0.20, "NO_SAFE_\nROUTE", ha="center", va="top",
+                        fontsize=9, color=INK, fontweight="bold")
                 log.append(("1", f"{sc} {d} m {r['vehicle']} After", "marker NO_SAFE_ROUTE", f"{fname}:{r['_line']}:after_status", r["after_status"]))
             else:
                 a = num(r["after_unsafe_edges"])
@@ -64,7 +65,11 @@ def chart1():
         ax.set_xticks(range(len(rs)))
         ax.set_xticklabels([f"{r['vehicle']}\n(h_safe {r['h_safe_m']} m)" for r in rs], fontsize=10.5)
         ax.set_title(f"{sc} - hand-set depth {d:g} m", fontsize=13, color=INK, loc="left")
-        ax.set_ylim(0, ymax * 1.3); ax.yaxis.grid(True, color="#dddddd", lw=0.8); ax.set_axisbelow(True)
+        ax.set_ylim(-ymax * 0.42, ymax * 1.3); ax.set_yticks(range(0, int(ymax) + 1, 2))
+        ax.axhspan(-ymax * 0.42, 0, color="#f1f1f1", zorder=0); ax.axhline(0, color=MUTED, lw=1.0)
+        ax.text(0.01, 0.005, "status band: After result when no route is returned (marker height is not a count)",
+                transform=ax.transAxes, fontsize=8.5, color=MUTED, style="italic", va="bottom")
+        ax.yaxis.grid(True, color="#dddddd", lw=0.8); ax.set_axisbelow(True)
     axes[0].set_ylabel("Unsafe edges traversed (count)"); axes[2].set_ylabel("Unsafe edges traversed (count)")
     h, l = {}, []
     for ax in axes:
@@ -72,9 +77,10 @@ def chart1():
             h.setdefault(ll, hh)
     fig.legend(h.values(), h.keys(), loc="upper center", ncol=3, frameon=False, fontsize=12, bbox_to_anchor=(0.5, 1.0))
     fig.suptitle("", y=1)
-    fig.text(0.01, 0.005, "Unsafe edge = edge deeper than the vehicle's h_safe. Flood depths are hand-set assumptions, not measurements. "
-             "Worst-case depth variant shown first in each scenario.", fontsize=10, color=MUTED)
-    fig.tight_layout(rect=(0, 0.03, 1, 0.95))
+    fig.text(0.01, 0.004, "Unsafe edge = edge deeper than the vehicle's h_safe. Flood depths are hand-set assumptions, not measurements.\n"
+             "Worst-case depth variant shown first in each scenario. "
+             "X markers sit in the grey status band below zero: marker height is not a count.", fontsize=10, color=MUTED)
+    fig.tight_layout(rect=(0, 0.045, 1, 0.95))
     fig.savefig(OUT / "W8_unsafe_edges.png", dpi=200); plt.close(fig)
 
 # ---------- Chart 2: ETA ----------

@@ -1,0 +1,43 @@
+# SC2: Flooding on Nguyễn Gia Trí, Hàng Xanh -> NTU CS2 (stress case with a sourced and a hand-set depth).
+# Pre-registered: edit only before running; record any change in the git log.
+id: SC2
+title: "Ngập đường Nguyễn Gia Trí: Hàng Xanh -> NTU CS2"
+
+# Departure time is shared by Before and After. The date and the hour (18:00 ICT, evening peak tide
+# of 06/11/2025, same as S1) are ASSUMPTIONS.
+depart_at_ict: "2025-11-06T18:00:00"
+
+# Ground truth ("the real world"), hand-set. Depth applies to every edge whose OSM name is exactly
+# the street below (graph spelling "Nguyễn Gia Trí": 34 edges motorbike graph, 32 edges drive graph).
+ground_truth:
+  streets: ["Nguyễn Gia Trí", "Đường D5"]  # D5 added by orchestrator: the dry route uses D5, not Nguyễn Gia Trí; T1.1 article names both streets
+  depth_variants_m: [0.12, 0.32]
+  depth_basis:
+    - depth_m: 0.12
+      source: "https://tuoitre.vn/tu-hang-xanh-den-quoc-lo-13-vi-sao-nhieu-tuyen-duong-cu-mua-la-ngap-20260129133331259.htm"
+      note: "Sourced range 10-15 cm (rain flooding, Tuổi Trẻ 29/01/2026); 0.12 m is a hand-set value inside it. Per-street attribution of the range is unverified (T1.1)."
+    - depth_m: 0.32
+      assumption: true
+      note: "Sprint sheet 'peak tide 32 cm'. No source in T1.1; hand-set stress case, NOT sourced."
+  sources:
+    - "https://tuoitre.vn/tu-hang-xanh-den-quoc-lo-13-vi-sao-nhieu-tuyen-duong-cu-mua-la-ngap-20260129133331259.htm"
+
+# Origin-destination pairs (lat, lon), from plan/reports/T0.4_od.json.
+# WARNING: the destination is a street-level PROXY for NTU CS2, NOT the real campus coordinate.
+# It is the graph node 366436544 (junction Đường D5 / Nguyễn Gia Trí); the real coordinates of 15 D5 were not found.
+od_pairs:
+  - id: OD1
+    note: "Ngã tư Hàng Xanh -> NTU CS2 (destination = PROXY node D5 / Nguyễn Gia Trí, not the campus)"
+    origin: [10.8014, 106.7113]
+    destination: [10.8058487, 106.7159686]
+
+vehicles: [SCOOTER_AUTO, SEDAN, MOTORBIKE_MANUAL, SUV]
+
+# Signals: delay_s are HAND-SET DESIGN VALUES from the sprint sheet, NOT derived from a Webster model.
+# Only Hàng Xanh lies on this corridor (the dry route is Ngã tư Hàng Xanh -> Xô Viết Nghệ Tĩnh -> Đường D5).
+signals:
+  - {name: "Hàng Xanh", lat: 10.8014, lon: 106.7113, radius_m: 60, delay_s: 45}
+# Skipped for SC2:
+#  - D2-D5 (30 s): the graph's D2/D5 junction (10.790134, 106.720159) is ~1.6 km away from this route;
+#    the D5 / Nguyễn Gia Trí junction at the destination is a different intersection, not confirmed as the sheet's "D2-D5".
+#  - Đinh Bộ Lĩnh (40 s): the dry route does not touch any Đinh Bộ Lĩnh node.

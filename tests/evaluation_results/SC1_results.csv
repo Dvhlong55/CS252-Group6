@@ -1,0 +1,5 @@
+scenario,depth_m,graph,flooded_edges,vehicle,h_safe_m,od,before_status,before_unsafe_edges,before_max_depth_m,before_time_true_s,before_dist_m,after_status,after_unsafe_edges,after_max_depth_m,after_time_true_s,after_dist_m,pothole_modelled,before_signal_delay_s,before_eta_with_signal_s,after_signal_delay_s,after_eta_with_signal_s
+SC1,0.0,motorbike,0,SCOOTER_AUTO,0.2,OD1,OK,0,0.0,339.9,1672,OK,0,0.0,339.9,1672,,45.0,384.9,45.0,384.9
+SC1,0.0,drive,0,SEDAN,0.25,OD1,OK,0,0.0,305.8,1558,OK,0,0.0,305.8,1558,,45.0,350.8,45.0,350.8
+SC1,0.0,motorbike,0,MOTORBIKE_MANUAL,0.3,OD1,OK,0,0.0,339.9,1672,OK,0,0.0,339.9,1672,,45.0,384.9,45.0,384.9
+SC1,0.0,drive,0,SUV,0.5,OD1,OK,0,0.0,305.8,1558,OK,0,0.0,305.8,1558,,45.0,350.8,45.0,350.8

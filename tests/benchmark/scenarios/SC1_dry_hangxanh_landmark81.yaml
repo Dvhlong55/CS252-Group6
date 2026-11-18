@@ -1,0 +1,38 @@
+# SC1: Dry-road control. No flooding in the ground truth, so Before and After must agree.
+# Pre-registered: edit only before running; record any change in the git log.
+id: SC1
+title: "Đường khô: Hàng Xanh -> Landmark 81 (đối chứng, không ngập)"
+
+# Departure time is shared by Before and After. The date and the hour (07:00 ICT) are
+# ASSUMPTIONS (arbitrary morning, empty overlay); no event is being reproduced.
+depart_at_ict: "2026-06-15T07:00:00"
+
+# Ground truth: nothing is flooded. depth 0.0 m and no street selected, so the check is that
+# hazard-aware routing does not change a dry route (same status, same time).
+ground_truth:
+  streets: []
+  depth_variants_m: [0.0]
+  depth_basis:
+    - {depth_m: 0.0, assumption: true, note: "dry control, no depth source needed"}
+  sources: []
+
+# Origin-destination pairs (lat, lon), from plan/reports/T0.4_od.json.
+# Hàng Xanh = mean of graph nodes on edges named "Ngã tư Hàng Xanh".
+# Landmark 81 = tripomatic.com POI (taken from a previous agent, not re-opened in T0.4).
+od_pairs:
+  - id: OD1
+    note: "Ngã tư Hàng Xanh -> Landmark 81"
+    origin: [10.8014, 106.7113]
+    destination: [10.79481, 106.72178]
+
+vehicles: [SCOOTER_AUTO, SEDAN, MOTORBIKE_MANUAL, SUV]
+
+# Signals: delay_s are HAND-SET DESIGN VALUES from the sprint sheet (45/30/40 s table), NOT derived
+# from a Webster model (the Webster formula on the same red/green gives 33.75/18.00/27.83 s).
+# Only intersections that plausibly lie on this OD's corridor are listed (coordinates from the graph).
+signals:
+  - {name: "Hàng Xanh", lat: 10.8014, lon: 106.7113, radius_m: 60, delay_s: 45}
+# Skipped for SC1:
+#  - D2-D5 (30 s): the only graph node where Đường D2 and Đường D5 meet is the Vinhomes one at
+#    (10.790134, 106.720159), about 600 m beyond Landmark 81 and off the dry route, so it is not on this corridor.
+#  - Đinh Bộ Lĩnh (40 s): the dry route does not touch any Đinh Bộ Lĩnh node.

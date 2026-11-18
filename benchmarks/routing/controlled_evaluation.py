@@ -3,7 +3,6 @@
 import csv
 import hashlib
 import json
-import resource
 import subprocess
 import sys
 import tempfile
@@ -29,6 +28,8 @@ def fingerprint(graph):
 
 
 def worker(path, mode):
+    import resource
+
     if mode == "whole XML":
         builder._read_graphml_stream = lambda p: nx.read_graphml(
             p, node_type=int, force_multigraph=True

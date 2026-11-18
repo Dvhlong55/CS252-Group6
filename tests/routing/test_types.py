@@ -40,7 +40,12 @@ def test_result_json():
 def test_vehicle_and_config():
     assert [v.h_safe for v in Vehicle] == [0.20, 0.25, 0.30, 0.50]
     assert Vehicle.SUV.car_like and not Vehicle.SCOOTER_AUTO.car_like
-    assert 0 < min(CONFIG["congestion_by_hour"]) <= 1
+    assert (
+        0.4
+        <= min(CONFIG["congestion_by_hour"])
+        <= max(CONFIG["congestion_by_hour"])
+        <= 1
+    )
     assert CostBreakdown(1, 2, 3).total == 6
 
 

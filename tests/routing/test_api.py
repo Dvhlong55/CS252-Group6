@@ -6,6 +6,7 @@ import pytest
 from smartroute.routing import plan_route
 from smartroute.routing.graph_builder import load_graph
 from smartroute.routing.stubs import DictOverlay
+from smartroute.routing.temporal import ForecastOverlay
 from smartroute.routing.types import HazardState, RouteStatus, Vehicle
 
 V = Vehicle.SCOOTER_AUTO
@@ -32,6 +33,37 @@ def test_fixture_end_to_end(graph, model):
     assert geo["geometry"]["type"] == "LineString"
     assert geo["geometry"]["coordinates"][0] == list(reversed(origin))
     json.dumps(geo, allow_nan=False)
+
+
+@pytest.mark.parametrize("model", ["V3", "V3-TD"])
+def test_reported_pothole_changes_route_by_size(toy_graph, model):
+    departure = 17 * 3600  # Midnight in ICT.
+    edge = (0, 1, 0)
+    for diameter, expected_nodes in [(0.2, [0, 1, 3]), (0.8, [0, 2, 3])]:
+        state = HazardState(
+            flags=frozenset({"POTHOLE"}),
+            t_report=departure,
+            pothole_diameter_m=diameter,
+        )
+        overlay = (
+            ForecastOverlay({edge: [(departure, state)]})
+            if model == "V3-TD"
+            else DictOverlay({edge: state}, updated_at=departure)
+        )
+        route = plan_route(
+            0,
+            3,
+            departure,
+            V,
+            graph=toy_graph,
+            overlay=overlay,
+            cost_model=model,
+            k_alternatives=0,
+        )
+        assert route.status == RouteStatus.OK
+        assert route.nodes == expected_nodes
+        assert route.total_time_s == pytest.approx(route.breakdown.total)
+        assert route.breakdown.hazard_s == pytest.approx(0.6 if diameter == 0.2 else 0)
 
 
 @pytest.mark.parametrize(

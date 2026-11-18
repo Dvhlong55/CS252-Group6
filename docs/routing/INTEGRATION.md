@@ -60,12 +60,33 @@ critical encounters, but must never present these as verified public routes.
 
 Reference V3 is labelled `V3[reference,snapshot]`: costs frozen at departure,
 independent safety recheck at every actual arrival against the original overlay.
-TTL/decay and hourly jumps can be non-FIFO. The core callable search supports
+Its rolling speed is `V_base * C_traffic / Phi_water` in m/s. The traffic
+factor follows a daily Gaussian around the nearest ICT rush-hour peak.
+Peak times, width and minimum speed factor are configurable design assumptions.
+`drive_s` is rolling time on a dry road at the current traffic speed.
+`hazard_s` adds the extra rolling time from water drag and potholes. Signal waiting time
+is added once, after transit. Depth strictly above vehicle clearance forbids the edge.
+TTL/decay and changes in speed can be non-FIFO. The core callable search supports
 true arrival-time functions only when FIFO/lower-bound assumptions hold.
 Sampling is a diagnostic, not a mathematical proof for arbitrary functions.
 A changed feed can make verification return NO_SAFE_ROUTE; the UI may request a
 fresh route, but must not display the rejected candidate. No walking/waiting
 strategy is implied when a road is closed.
+
+### Pothole reports
+
+Pass a state such as
+`HazardState(depth_m=0, flags=frozenset({"POTHOLE"}), t_report=depart_at, pothole_diameter_m=0.50)`
+in the overlay for the reported OSM edge. On a passable edge V3 and V3-TD add
+`min(length_m, k * diameter_m) * max(0, 1 / crossing_speed_mps - 1 / real_speed_mps)`
+seconds. The rolling speed already accounts for traffic and water. A 0.50 m pothole
+on a 100 m edge at 10 m/s adds 1.5 s with the demo settings of k = 20 and
+crossing speed = 4 m/s. A dry pothole report remains active until its overlay expiry.
+
+The optional measured diameter takes precedence. For older reports, the configurable
+diameter estimates are 0.20 m for LOW, 0.50 m for MEDIUM and 0.80 m for HIGH or
+CRITICAL. Missing or unrecognized severity uses MEDIUM. These are simulation
+assumptions. Water depth stays in `depth_m`.
 
 ## Teammate bridges
 
@@ -92,6 +113,8 @@ validated gauge-datum conversion is still required; missing is never zero.
 ## Optional V3-TD forecast mode
 Use `cost_model="V3-TD"` and `temporal.ForecastOverlay({edge: [(epoch, HazardState(depth)), (later, None)]})`.
 Forecast steps are immutable and right-continuous; None removes the forecast state.
+Traffic is sampled at departure and at each subsequent whole hour to preserve
+the piecewise-constant model between traffic and flood forecast changes.
 The monotone upper envelope evaluates costs at estimated edge arrival. Its exact
 formula and FIFO proof are in temporal.py. A forbidden interval stays forbidden
 within the two-hour request horizon; a fresh request may reopen a receded edge.

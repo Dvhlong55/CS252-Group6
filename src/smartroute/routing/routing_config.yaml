@@ -11,10 +11,15 @@ signal: {red_s: 90, green_s: 30, congestion_multiplier: 1.2}
 signal_by_highway:
   primary: {red_s: 90, green_s: 30}
   secondary: {red_s: 60, green_s: 40}
-# Multiplicative speed factor (0,1], indexed by local ICT hour; snapshot per request.
-congestion_by_hour: [1, 1, 1, 1, 1, 0.9, 0.8, 0.65, 0.7, 0.85, 0.9, 0.85, 0.85, 0.9, 0.9, 0.85, 0.75, 0.6, 0.65, 0.8, 0.9, 1, 1, 1]
+# Gaussian speed reduction around the morning and evening peaks (local ICT hours).
+traffic: {peak_hours: [8.0, 17.75], sigma_hours: 1.0, min_speed_factor: 0.4}
 # Flood depths in metres; report's policy boundaries and dimensionless multiplier.
 flood: {threshold_m: 0.05, universal_limit_m: 0.50, tier_multiplier: 2.0}
+# Simulation assumptions. Use severity as a size proxy only for unmeasured potholes.
+pothole:
+  affected_length_factor: 20.0
+  crossing_speed_mps: 4.0
+  estimated_diameter_m: {LOW: 0.20, MEDIUM: 0.50, HIGH: 0.80, CRITICAL: 0.80}
 overlay: {decay_per_min: 0.018, ttl_s: 7200, stale_after_s: 900}
 alternatives: {penalty: 1.4, max_overlap: 0.7, max_eta_ratio: 1.5, attempts: 6}
 # metres; approximate Earth radius (IUGG mean), buffer and input tolerances.

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, replace
-from datetime import datetime
 from functools import lru_cache
 from time import perf_counter
 from typing import cast
@@ -15,7 +14,7 @@ import osmnx as ox
 from .adapters import load_integrations
 from .alternatives import alternatives
 from .config import CONFIG
-from .costs import ICT, ReferenceCost
+from .costs import ReferenceCost
 from .graph_builder import load_graph
 from .search import astar, dijkstra, great_circle_m
 from .temporal import FIFOEnvelopeCost, ForecastOverlay
@@ -123,9 +122,6 @@ def plan_route(
                 if state is not None:
                     states[edge] = state
             frozen = SnapshotOverlay(states, live_overlay.is_stale(depart_at))
-        cf = float(
-            CONFIG["congestion_by_hour"][datetime.fromtimestamp(depart_at, ICT).hour]
-        )
         cost: ReferenceCost | FIFOEnvelopeCost
         if cost_model == "V3-TD":
             if live_overlay is not None and type(live_overlay) is not ForecastOverlay:
@@ -140,7 +136,6 @@ def plan_route(
                 cost_model,
                 overlay=frozen,
                 snapshot_at=depart_at,
-                congestion_factor=cf,
                 integrations=bindings,
             )
         search = astar if algorithm == "astar" else dijkstra

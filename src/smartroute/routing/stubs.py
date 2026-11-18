@@ -2,6 +2,7 @@
 
 import math
 from collections.abc import Mapping
+from dataclasses import replace
 
 from .config import CONFIG
 from .types import EdgeId, HazardState
@@ -59,9 +60,9 @@ class DictOverlay:
         if age >= self.ttl_s:
             return None
         depth = state.depth_m * math.exp(-self.decay_per_min * age / 60)
-        if depth < CONFIG["flood"]["threshold_m"]:
+        if depth < CONFIG["flood"]["threshold_m"] and "POTHOLE" not in state.flags:
             return None
-        return HazardState(depth, state.flags, state.t_report)
+        return replace(state, depth_m=depth)
 
     def is_stale(self, now: float) -> bool:
         """Whether seconds since the feed update exceeds the configured limit."""

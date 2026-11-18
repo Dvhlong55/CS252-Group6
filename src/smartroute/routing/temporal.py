@@ -18,7 +18,7 @@ from types import MappingProxyType
 from typing import Any
 
 from .adapters import Integrations
-from .costs import ReferenceCost
+from .costs import ReferenceCost, traffic_speed_factor
 from .types import CostBreakdown, EdgeId, HazardState, Vehicle
 
 
@@ -87,12 +87,6 @@ class FIFOEnvelopeCost:
             )
         self.depart_at, self.end = depart_at, depart_at + horizon_s
         self.overlay = overlay
-        self.raw = ReferenceCost(
-            "V3",
-            overlay=overlay,
-            congestion_factor=congestion_factor,
-            integrations=integrations,
-        )
         self.hours = (
             tuple(
                 float(t)
@@ -103,6 +97,21 @@ class FIFOEnvelopeCost:
             if congestion_factor is None
             else ()
         )
+        # Sample traffic at departure and hourly. Water can change independently
+        # between samples. Each interval then has an exact step-cost FIFO envelope.
+        self.cost_by_interval = [
+            ReferenceCost(
+                "V3",
+                overlay=overlay,
+                congestion_factor=(
+                    traffic_speed_factor(t)
+                    if congestion_factor is None
+                    else congestion_factor
+                ),
+                integrations=integrations,
+            )
+            for t in (depart_at, *self.hours)
+        ]
         self.cache: dict[
             tuple[EdgeId, Vehicle],
             tuple[list[float], list[tuple[float, CostBreakdown]], list[float]],
@@ -126,7 +135,12 @@ class FIFOEnvelopeCost:
                     *(t for t in changes if self.depart_at < t < self.end),
                 }
             )
-            values = [self.raw(edge, data, t, vehicle) for t in times]
+            values = [
+                self.cost_by_interval[bisect_right(self.hours, t)](
+                    edge, data, t, vehicle
+                )
+                for t in times
+            ]
             prefix = [-math.inf]
             for i in range(1, len(times)):
                 prefix.append(max(prefix[-1], times[i] + values[i - 1][0]))

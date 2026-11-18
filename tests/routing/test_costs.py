@@ -6,9 +6,15 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from smartroute.routing.adapters import load_integrations
-from smartroute.routing.costs import ReferenceCost, flood_cost, speed_mps
+from smartroute.routing.costs import (
+    ReferenceCost,
+    flood_cost,
+    speed_mps,
+    traffic_speed_factor,
+)
 from smartroute.routing.search import check_fifo
 from smartroute.routing.stubs import DictOverlay
+from smartroute.routing.temporal import ForecastOverlay
 from smartroute.routing.types import HazardState, Vehicle
 
 EDGE = (0, 1, 0)
@@ -67,6 +73,90 @@ def test_hazards():
         EDGE, DATA, 0, Vehicle.SUV
     )
     assert w == pytest.approx(202.6666667) and b.total == w
+
+
+def test_gaussian_traffic_at_local_peaks():
+    # Epoch 0 is 07:00 ICT. Peaks are 08:00 and 17:45 with sigma = one hour.
+    for peak in (3600, 10.75 * 3600):
+        assert traffic_speed_factor(peak) == pytest.approx(0.4)
+        shoulder = 1 - 0.6 * math.exp(-0.5)
+        assert traffic_speed_factor(peak - 3600) == pytest.approx(shoulder)
+        assert traffic_speed_factor(peak + 3600) == pytest.approx(shoulder)
+        assert traffic_speed_factor(peak + 86400) == pytest.approx(0.4)
+
+
+def test_water_drag_only_slows_rolling_motion():
+    overlay = DictOverlay({EDGE: HazardState(0.30)}, decay_per_min=0, ttl_s=7200)
+    cost = ReferenceCost("V3", overlay=overlay)
+    w, parts = cost(EDGE, {**DATA, "signal": True}, 3600, Vehicle.SUV)
+    drag = 1 + 2 * (0.30 - 0.05) / (0.50 - 0.05)
+    transit = 960 / (10 * 0.4 / drag)
+    assert parts.drive_s == pytest.approx(240)
+    assert parts.hazard_s == pytest.approx(transit - 240)
+    assert parts.signal_s == pytest.approx(40.5)
+    assert w == pytest.approx(transit + 40.5)
+    assert parts.total == pytest.approx(w)
+
+
+@pytest.mark.parametrize(
+    "diameter,length,speed,delay",
+    [
+        (0.2, 100, 10, 0.6),
+        (0.5, 100, 10, 1.5),
+        (0.8, 100, 10, 2.4),
+        (0.8, 5, 10, 0.75),
+        (0.5, 100, 3, 0),
+        (0, 100, 10, 0),
+    ],
+)
+def test_pothole_delay(diameter, length, speed, delay):
+    state = HazardState(
+        flags=frozenset({"POTHOLE"}), pothole_diameter_m=diameter, severity="HIGH"
+    )
+    cost = ReferenceCost("V3", overlay=DictOverlay({EDGE: state}), congestion_factor=1)
+    data = dict(length=length, speed_base_mps=speed, signal=True)
+    value, parts = cost(EDGE, data, 0, Vehicle.SUV)
+    assert parts.drive_s == pytest.approx(length / speed)
+    assert parts.signal_s == pytest.approx(40.5)
+    assert parts.hazard_s == pytest.approx(delay)
+    assert value == pytest.approx(length / speed + 40.5 + delay)
+
+
+@pytest.mark.parametrize("severity,delay", [(None, 1.5), ("LOW", 0.6), ("HIGH", 2.4)])
+def test_legacy_unsized_pothole(severity, delay):
+    # External overlay states can predate the new diameter field.
+    state = SimpleNamespace(depth_m=0, flags={"POTHOLE"}, severity=severity)
+    cost = ReferenceCost(
+        "V3", overlay=ForecastOverlay({EDGE: [(0, state)]}), congestion_factor=1
+    )
+    assert cost(EDGE, DATA, 0, Vehicle.SUV)[1].hazard_s == pytest.approx(delay)
+
+
+def test_pothole_uses_wet_speed_and_obeys_closures_and_expiry():
+    flags = frozenset({"POTHOLE"})
+    state = HazardState(0.2, flags, pothole_diameter_m=0.5)
+    overlay = DictOverlay({EDGE: state}, decay_per_min=0, ttl_s=60)
+    cost = ReferenceCost("V3", overlay=overlay, congestion_factor=1)
+    # Scooter at clearance moves at 10/3 m/s; the pothole adds no further delay.
+    assert cost(EDGE, DATA, 0, Vehicle.SCOOTER_AUTO)[0] == pytest.approx(288)
+    # SUV at the same depth moves at 6 m/s, so only 10*(1/4 - 1/6) is added.
+    assert cost(EDGE, DATA, 0, Vehicle.SUV)[0] == pytest.approx(
+        160 + 10 * (1 / 4 - 1 / 6)
+    )
+    assert cost(EDGE, DATA, 60, Vehicle.SUV)[1].hazard_s == 0
+    for blocked in [HazardState(0.21, flags), HazardState(0, flags | {"CLOSED"})]:
+        cost = ReferenceCost(
+            "V3", overlay=DictOverlay({EDGE: blocked}), congestion_factor=1
+        )
+        assert math.isinf(cost(EDGE, DATA, 0, Vehicle.SCOOTER_AUTO)[0])
+
+
+@pytest.mark.parametrize("diameter", [-1, math.inf, math.nan])
+def test_invalid_pothole_diameter(diameter):
+    state = HazardState(flags=frozenset({"POTHOLE"}), pothole_diameter_m=diameter)
+    cost = ReferenceCost("V3", overlay=DictOverlay({EDGE: state}))
+    with pytest.raises(ValueError, match="diameter"):
+        cost(EDGE, DATA, 0, Vehicle.SUV)
 
 
 def test_invalid():

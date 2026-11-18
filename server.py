@@ -139,8 +139,8 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
             depth_m = parsed.depth_m or 0.30
             severity = parsed.severity.value if hasattr(parsed.severity, "value") else str(parsed.severity)
             conf = parsed.confidence or 0.85
-            lat = float(gps_lat) if gps_lat else (parsed.latitude or 10.8062)
-            lon = float(gps_lon) if gps_lon else (parsed.longitude or 106.7165)
+            lat = parsed.latitude if parsed.latitude else (float(gps_lat) if gps_lat else 10.8062)
+            lon = parsed.longitude if parsed.longitude else (float(gps_lon) if gps_lon else 106.7165)
         else:
             street_name = "Khu vực người dùng báo cáo"
             hazard_type = "FLOOD"

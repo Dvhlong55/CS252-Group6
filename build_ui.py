@@ -1832,27 +1832,96 @@ html = """<!DOCTYPE html>
 
       // Offline deterministic fallback matching Phúc's parser & Duy's consensus
       if (!responseData) {
-        let street = "Nguyễn Gia Trí (D2)";
+        const lower = text.toLowerCase();
+        let street = "Khu vực người dùng báo cáo";
+        let lat = userGPS.lat || 10.8035;
+        let lon = userGPS.lon || 106.7152;
+        let hazard_type = selectedHazardType;
         let depth_cm = selectedDepthCm;
-        if (text.toLowerCase().includes("mắt cá")) depth_cm = 10;
-        else if (text.toLowerCase().includes("nửa bánh")) depth_cm = 30;
-        else if (text.toLowerCase().includes("lút bô")) depth_cm = 35;
-        else if (text.toLowerCase().includes("lút yên")) depth_cm = 50;
 
-        const isVerified = (reportCountSession >= 2);
-        const prob = isVerified ? 0.99 : 0.475;
+        // 1. Street Detection
+        if (lower.includes("ung văn khiêm")) {
+          street = "Ung Văn Khiêm";
+          lat = 10.8062; lon = 106.7165;
+        } else if (lower.includes("hàng xanh")) {
+          street = "Ngã tư Hàng Xanh";
+          lat = 10.8016; lon = 106.7115;
+        } else if (lower.includes("điện biên phủ")) {
+          street = "Điện Biên Phủ";
+          lat = 10.7985; lon = 106.7185;
+        } else if (lower.includes("bà chiểu") || lower.includes("bạch đằng")) {
+          street = "Bạch Đằng (Bà Chiểu)";
+          lat = 10.8012; lon = 106.6995;
+        } else if (lower.includes("bình triệu") || lower.includes("cầu bình triệu")) {
+          street = "Cầu Bình Triệu";
+          lat = 10.8174; lon = 106.7126;
+        } else if (lower.includes("miền đông") || lower.includes("bến xe")) {
+          street = "Bến xe Miền Đông";
+          lat = 10.8139; lon = 106.7116;
+        } else if (lower.includes("d5") || lower.includes("đường d5")) {
+          street = "Đường D5";
+          lat = 10.8078; lon = 106.7145;
+        } else if (lower.includes("hutech") || lower.includes("d2") || lower.includes("nguyễn gia trí") || lower.includes("gia trí")) {
+          street = "Nguyễn Gia Trí (D2)";
+          lat = 10.8035; lon = 106.7152;
+        } else if (lower.includes("ftu") || lower.includes("ngoại thương")) {
+          street = "ĐH Ngoại Thương";
+          lat = 10.8048; lon = 106.7176;
+        } else if (lower.includes("đinh bộ lĩnh")) {
+          street = "Đinh Bộ Lĩnh";
+          lat = 10.8085; lon = 106.7105;
+        } else if (lower.includes("thanh đa") || lower.includes("bình quới")) {
+          street = "Bán đảo Thanh Đa";
+          lat = 10.8250; lon = 106.7250;
+        } else if (lower.includes("xô viết nghệ tĩnh")) {
+          street = "Xô Viết Nghệ Tĩnh";
+          lat = 10.8020; lon = 106.7130;
+        }
+
+        // 2. Hazard Type Detection
+        if (lower.includes("ổ gà") || lower.includes("hố")) {
+          hazard_type = "POTHOLE";
+          depth_cm = 0;
+        } else if (lower.includes("lô cốt") || lower.includes("rào") || lower.includes("thi công")) {
+          hazard_type = "ROADBLOCK";
+          depth_cm = 0;
+        } else if (lower.includes("kẹt xe") || lower.includes("ùn tắc") || lower.includes("tắc đường") || lower.includes("kẹt")) {
+          hazard_type = "CONGESTION";
+          depth_cm = 0;
+        } else if (lower.includes("ngập") || lower.includes("nước") || lower.includes("triều")) {
+          hazard_type = "FLOOD";
+        }
+
+        // 3. Depth Detection
+        const numMatch = lower.match(/(\\d+)\\s*(cm|phân|centimet)/);
+        if (numMatch) {
+          depth_cm = parseInt(numMatch[1], 10);
+        } else if (lower.includes("mắt cá")) {
+          depth_cm = 10;
+        } else if (lower.includes("nửa bánh")) {
+          depth_cm = 30;
+        } else if (lower.includes("lút bô")) {
+          depth_cm = 35;
+        } else if (lower.includes("lút yên")) {
+          depth_cm = 50;
+        } else if (lower.includes("ngập sâu")) {
+          depth_cm = 40;
+        }
+
+        const isVerified = (reportCountSession >= 2 || lower.includes("chính quyền") || lower.includes("công an"));
+        const prob = isVerified ? 0.99 : 0.85;
 
         responseData = {
           text: text,
           parsed: {
             street: street,
-            hazard_type: selectedHazardType,
+            hazard_type: hazard_type,
             depth_cm: depth_cm,
             severity: depth_cm >= 30 ? "HIGH" : "MEDIUM",
-            confidence: 0.92
+            confidence: 0.95
           },
-          lat: userGPS.lat,
-          lon: userGPS.lon,
+          lat: lat,
+          lon: lon,
           verified: isVerified,
           consensus_probability: prob,
           pending_count: isVerified ? 0 : 1,

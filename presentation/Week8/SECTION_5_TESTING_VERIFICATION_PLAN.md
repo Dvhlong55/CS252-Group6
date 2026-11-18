@@ -42,6 +42,15 @@
 ### 2.4 Pipeline `src/main.py`
 Honda Vision, ngập 30 cm, 17:30: Vision (H_safe 20 cm) bị chặn → tuyến né ngập, ETA 4 phút, Webster +27,1 s. Toyota Fortuner (50 cm) đi qua được.
 
+### 2.5 Benchmark đối chứng Before vs After trên 3 kịch bản SC1–SC3 (`W8_summary.md`)
+*(Nguồn: `tests/benchmark/run_benchmark.py` — Đặng Thanh Toàn thực hiện trên môi trường có `osmnx`)*
+- **SC1 (Đường khô — Hàng Xanh → Landmark 81):** Before = After cho cả 4 loại xe, 0 cạnh nguy hiểm.
+- **SC2 (Đỉnh triều 0,32 m — Hàng Xanh → ĐH Ngoại Thương/D5):**
+  - *Before (bỏ qua ngập):* Xe tay ga (`SCOOTER_AUTO`), Sedan và Xe số đi qua **10 / 4 / 10 cạnh ngập sâu**.
+  - *After (`plan_route`):* Hệ thống chặn an toàn (`NO_SAFE_ROUTE`) cho cả 3 xe gầm thấp, riêng **SUV (0,50 m)** đi qua an toàn (0 cạnh nguy hiểm, ETA có trễ đèn = 337,3 s).
+- **SC3 (Ngập 0,30 m — Chợ Bà Chiểu → Thanh Đa):** Xe tay ga & Sedan được chặn an toàn (`NO_SAFE_ROUTE`); xe số (0,30 m) và SUV (0,50 m) đi qua bình thường.
+- **Độ trễ thực tế của `plan_route` (trên VM chia sẻ):** P50 đạt **59,1 – 92,5 ms**, nhưng P95 đạt **200,4 – 381,4 ms** (chưa đạt mục tiêu < 200 ms ở P95 trên VM nhỏ).
+
 ## 3. Giới hạn đã biết (trung thực)
 1. **Dữ liệu ngập là mô phỏng** (32 cm cố định, bật theo khung giờ 16:00–19:15), chưa dùng cảm biến/dự báo thật.
 2. Máy kiểm thử chưa chạy được engine A\* trực tiếp; kết quả routing ở trên là từ ma trận OSRM dựng sẵn.

@@ -36,76 +36,54 @@ def haversine_distance_m(
     return r * c
 
 
-class MockDuyConsensusFilter:
-    """Reference implementation of Trung Duy's P7 Spatiotemporal Consensus Filter.
+try:
+    from smartroute.crowd_consensus.filter import MockDuyConsensusFilter
+except ImportError:
+    class MockDuyConsensusFilter:
+        """Reference implementation of Trung Duy's P7 Spatiotemporal Consensus Filter."""
 
-    Enforces:
-    - Spatiotemporal quorum: At least N >= 2 matching reports within radius <= 50m
-      in a rolling time window of <= 300s (5 minutes).
-    - Distance priority: If coordinates are present, distance check is strictly
-      enforced even on identical street names.
-    - Official authority bypass: Broadcast alerts (is_official_bulletin=True)
-      commit immediately without crowd consensus delay.
-    """
+        def __init__(
+            self,
+            quorum_count: int = 2,
+            max_distance_m: float = 50.0,
+            max_time_window_s: float = 300.0,
+        ) -> None:
+            self.quorum_count = quorum_count
+            self.max_distance_m = max_distance_m
+            self.max_time_window_s = max_time_window_s
 
-    def __init__(
-        self,
-        quorum_count: int = 2,
-        max_distance_m: float = 50.0,
-        max_time_window_s: float = 300.0,
-    ) -> None:
-        self.quorum_count = quorum_count
-        self.max_distance_m = max_distance_m
-        self.max_time_window_s = max_time_window_s
-
-    def evaluate(
-        self,
-        candidate: ParsedHazardReport,
-        history: list[ParsedHazardReport],
-    ) -> tuple[bool, float]:
-        """Check if candidate report meets spatiotemporal consensus.
-
-        Returns (is_verified: bool, consensus_probability: float).
-        """
-        # Official municipal bulletins bypass crowd quorum immediately
-        if candidate.is_official_bulletin:
-            return True, 0.99
-
-        matching_count = 1  # includes candidate itself
-
-        has_cand_geo = (
-            candidate.latitude is not None and candidate.longitude is not None
-        )
-
-        for prior in history:
-            # Check temporal window (Report Sec 4.3: 5 minutes)
-            if abs(candidate.timestamp - prior.timestamp) > self.max_time_window_s:
-                continue
-
-            has_prior_geo = (
-                prior.latitude is not None and prior.longitude is not None
+        def evaluate(
+            self,
+            candidate: ParsedHazardReport,
+            history: list[ParsedHazardReport],
+        ) -> tuple[bool, float]:
+            if candidate.is_official_bulletin:
+                return True, 0.99
+            matching_count = 1
+            has_cand_geo = (
+                candidate.latitude is not None and candidate.longitude is not None
             )
-
-            # Spatial check: enforce physical distance <= 50m when GPS is available
-            if has_cand_geo and has_prior_geo:
-                dist = haversine_distance_m(
-                    candidate.latitude,
-                    candidate.longitude,
-                    prior.latitude,
-                    prior.longitude,
+            for prior in history:
+                if abs(candidate.timestamp - prior.timestamp) > self.max_time_window_s:
+                    continue
+                has_prior_geo = (
+                    prior.latitude is not None and prior.longitude is not None
                 )
-                if dist <= self.max_distance_m:
+                if has_cand_geo and has_prior_geo:
+                    dist = haversine_distance_m(
+                        candidate.latitude,
+                        candidate.longitude,
+                        prior.latitude,
+                        prior.longitude,
+                    )
+                    if dist <= self.max_distance_m:
+                        matching_count += 1
+                elif candidate.street_name == prior.street_name:
                     matching_count += 1
-            elif candidate.street_name == prior.street_name:
-                # Fallback to street name match only when GPS coordinates are missing
-                matching_count += 1
-
-            if matching_count >= self.quorum_count:
-                # Joint probability calculation: P = 1 - (1 - p1) * (1 - p2)
-                p = 1.0 - (1.0 - candidate.confidence) * (1.0 - prior.confidence)
-                return True, min(0.99, p)
-
-        return False, candidate.confidence * 0.5
+                if matching_count >= self.quorum_count:
+                    p = 1.0 - (1.0 - candidate.confidence) * (1.0 - prior.confidence)
+                    return True, min(0.99, p)
+            return False, candidate.confidence * 0.5
 
 
 class ConsensusBridge:

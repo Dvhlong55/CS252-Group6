@@ -129,6 +129,20 @@ class TestCrowdConsensusFilter(unittest.TestCase):
         self.assertTrue(ok2)
         self.assertGreater(prob2, 0.85)
 
+    def test_verify_crowd_consensus_top_level_function(self):
+        """Top-level verify_crowd_consensus function matches task.md contract."""
+        from smartroute.crowd_consensus import verify_crowd_consensus
+
+        rep1 = {"street": "D2", "timestamp": 100.0, "coordinates": [10.8035, 106.7152], "confidence": 0.8}
+        rep2 = {"street": "D2", "timestamp": 120.0, "coordinates": [10.8036, 106.7153], "confidence": 0.8}
+
+        verified1, _ = verify_crowd_consensus(rep1, [])
+        self.assertFalse(verified1)
+
+        verified2, prob2 = verify_crowd_consensus(rep2, [rep1])
+        self.assertTrue(verified2)
+        self.assertGreater(prob2, 0.85)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,31 @@
+{
+  "node": "v24.22.2",
+  "passed": 13,
+  "cases": [
+    "NO_SAFE_ROUTE clears stale route",
+    "NO_SAFE_ROUTE wins over coordinates",
+    "ROUTING_UNAVAILABLE draws no line",
+    "ROUTING_UNAVAILABLE wins over coordinates",
+    "empty API route does not use embedded data",
+    "fetch failure draws no line",
+    "HTTP failure draws no line",
+    "API coordinates beat embedded detour",
+    "degraded A-star shows badge and literal warning",
+    "precomputed fallback shows badge",
+    "live degraded fallback shows badge",
+    "invalid coordinates do not draw",
+    "late older response cannot undo newer refusal"
+  ],
+  "base_commit": "73f85a155e4fd712c6c6037841f25976f5e6cadc",
+  "patch_sha256": "bc9fe4d65ddb7f5936775a71f4870648fce7d5b087b4fc068aa46bc657d4444e",
+  "commands": [
+    "git show origin/feat/streamlit-demo:build_ui.py > TEMP/build_ui.py",
+    "git apply --check PATCH (cwd=TEMP)",
+    "git apply PATCH (cwd=TEMP only)",
+    "$PY ast.parse of patched temporary build_ui.py; static HTML expression with empty catalogs",
+    "node --check TEMP/inline.js",
+    "node TEMP/check.cjs (actual executeRouting with mocked DOM/Leaflet/fetch; no network)"
+  ],
+  "tracked_ui_unchanged": true,
+  "limit": "Syntax and behavior verified offline in a temporary copy; visual browser rendering and Long integration are not tested/applied."
+}

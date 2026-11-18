@@ -1,0 +1,700 @@
+{
+  "command": "/Users/bao/Documents/ChatGPT/CS252/CS252-Group6-demo/.venv/bin/python scripts/week8_graph_cut.py",
+  "snapshot_ict": "2026-11-16T17:30:00+07:00",
+  "simulated_depth_m": 0.32,
+  "method": "Remove only demo_flood_edges, find all directed ancestors of the snapped target, inspect every original incoming boundary edge and its actual ReferenceCost hard gate; then plan to the identical G-A target node on G-B.",
+  "coverage_note": "Each coverage percentage uses its own eligibility filter and denominator; same committed acquisition mask, not a smaller geographic boundary for G-A.",
+  "graphs": {
+    "G-A": {
+      "path": "data/graphs/binh_thanh_drive.graphml.gz",
+      "sha256": "9246b9d56f9d2bc2ae63cd5f180514f39c2985a8a8bafaee8e603157a0cf09cf",
+      "nodes": 3160,
+      "edges": 6979,
+      "buffer_m": 400,
+      "road_coverage": {
+        "track": "G-A",
+        "nodes": 3160,
+        "edges": 6979,
+        "thanh_da_nodes": 147,
+        "far_east_nodes": 71,
+        "eligible_ways_in_district": 2189,
+        "covered_length_m": 255249.71654704324,
+        "eligible_length_m": 266726.60410636134,
+        "missing_length_m": 11476.8875593181,
+        "coverage_pct": 95.69713430058087,
+        "metric_crs": "EPSG:32648",
+        "geometric_tolerance_m": 0.05
+      },
+      "eligibility_filter": "[\"highway\"][\"area\"!~\"yes\"][\"access\"!~\"private\"][\"highway\"!~\"abandoned|bridleway|bus_guideway|construction|corridor|cycleway|elevator|escalator|footway|no|path|pedestrian|planned|platform|proposed|raceway|razed|rest_area|service|services|steps|track\"][\"motor_vehicle\"!~\"no\"][\"motorcar\"!~\"no\"][\"service\"!~\"alley|driveway|emergency_access|parking|parking_aisle|private\"]",
+      "source_node": 1497276525,
+      "target_node": 5110358420,
+      "target_coords": [
+        10.8055524,
+        106.7180356
+      ],
+      "snap_distance_m": 96.24539259589214,
+      "dry_status": "OK",
+      "refused_cases": [
+        "hang_xanh_ftu2_SCOOTER_AUTO_flood",
+        "hang_xanh_ftu2_MOTORBIKE_MANUAL_flood",
+        "hang_xanh_ftu2_SEDAN_flood",
+        "ba_chieu_ftu2_SCOOTER_AUTO_flood",
+        "ba_chieu_ftu2_MOTORBIKE_MANUAL_flood",
+        "ba_chieu_ftu2_SEDAN_flood",
+        "bx_mien_dong_ftu2_SCOOTER_AUTO_flood",
+        "bx_mien_dong_ftu2_MOTORBIKE_MANUAL_flood",
+        "bx_mien_dong_ftu2_SEDAN_flood",
+        "binh_trieu_ftu2_SCOOTER_AUTO_flood",
+        "binh_trieu_ftu2_MOTORBIKE_MANUAL_flood",
+        "binh_trieu_ftu2_SEDAN_flood"
+      ],
+      "flood_edge_count": 20,
+      "nodes_reaching_target_after_flood_removal": 7,
+      "target_component_nodes": [
+        2692283106,
+        2692283108,
+        2692283110,
+        2692283112,
+        4089515445,
+        5110358420,
+        5778236304
+      ],
+      "source_reaches_target_after_flood_removal": false,
+      "incoming_cut": [
+        {
+          "edge": [
+            366436544,
+            2692283106,
+            0
+          ],
+          "name": "Nguyễn Gia Trí",
+          "osmid": 1227102752,
+          "highway": "tertiary",
+          "service": null,
+          "access": null,
+          "motorcar": null,
+          "car_ok": true,
+          "length": 50.30959597288732,
+          "in_flood_overlay": true,
+          "blocked_at_departure_for": [
+            "SCOOTER_AUTO",
+            "SEDAN",
+            "MOTORBIKE_MANUAL"
+          ]
+        },
+        {
+          "edge": [
+            366436544,
+            4089515445,
+            0
+          ],
+          "name": "Đường D5",
+          "osmid": 1227102753,
+          "highway": "tertiary",
+          "service": null,
+          "access": null,
+          "motorcar": null,
+          "car_ok": true,
+          "length": 128.83317243493363,
+          "in_flood_overlay": true,
+          "blocked_at_departure_for": [
+            "SCOOTER_AUTO",
+            "SEDAN",
+            "MOTORBIKE_MANUAL"
+          ]
+        },
+        {
+          "edge": [
+            1276696942,
+            2692283106,
+            0
+          ],
+          "name": "Nguyễn Gia Trí",
+          "osmid": 1227102752,
+          "highway": "tertiary",
+          "service": null,
+          "access": null,
+          "motorcar": null,
+          "car_ok": true,
+          "length": 58.25422788067154,
+          "in_flood_overlay": true,
+          "blocked_at_departure_for": [
+            "SCOOTER_AUTO",
+            "SEDAN",
+            "MOTORBIKE_MANUAL"
+          ]
+        }
+      ]
+    },
+    "G-B": {
+      "path": "data/graphs/binh_thanh.graphml.gz",
+      "sha256": "65efafd1f3c4181929175d3e50c640597ef274d85906b5a968c036f6126f4e7a",
+      "nodes": 9654,
+      "edges": 21928,
+      "buffer_m": 400,
+      "road_coverage": {
+        "track": "G-B",
+        "nodes": 9654,
+        "edges": 21928,
+        "thanh_da_nodes": 221,
+        "far_east_nodes": 191,
+        "eligible_ways_in_district": 5161,
+        "covered_length_m": 452179.11692948063,
+        "eligible_length_m": 464394.30046386475,
+        "missing_length_m": 12215.183534384123,
+        "coverage_pct": 97.36965257278506,
+        "metric_crs": "EPSG:32648",
+        "geometric_tolerance_m": 0.05
+      },
+      "eligibility_filter": "[\"highway\"~\"^(trunk|primary|secondary|tertiary|unclassified|residential|living_street|service)(_link)?$\"][\"area\"!=\"yes\"][\"access\"!~\"private|no\"][\"motor_vehicle\"!=\"no\"]",
+      "source_node": 1497276525,
+      "target_node": 14302699915,
+      "target_coords": [
+        10.8052719,
+        106.7173719
+      ],
+      "snap_distance_m": 58.0871312355649,
+      "dry_status": "OK",
+      "refused_cases": [],
+      "flood_edge_count": 26,
+      "nodes_reaching_target_after_flood_removal": 9648,
+      "target_component_nodes": null,
+      "source_reaches_target_after_flood_removal": true,
+      "incoming_cut": [
+        {
+          "edge": [
+            366436544,
+            2030639437,
+            0
+          ],
+          "name": "Nguyễn Gia Trí",
+          "osmid": 1227102772,
+          "highway": "tertiary",
+          "service": null,
+          "access": null,
+          "motorcar": null,
+          "car_ok": true,
+          "length": 51.10562949079349,
+          "in_flood_overlay": true,
+          "blocked_at_departure_for": [
+            "SCOOTER_AUTO",
+            "SEDAN",
+            "MOTORBIKE_MANUAL"
+          ]
+        },
+        {
+          "edge": [
+            366436544,
+            2692283106,
+            0
+          ],
+          "name": "Nguyễn Gia Trí",
+          "osmid": 1227102752,
+          "highway": "tertiary",
+          "service": null,
+          "access": null,
+          "motorcar": null,
+          "car_ok": true,
+          "length": 50.30959597288732,
+          "in_flood_overlay": true,
+          "blocked_at_departure_for": [
+            "SCOOTER_AUTO",
+            "SEDAN",
+            "MOTORBIKE_MANUAL"
+          ]
+        },
+        {
+          "edge": [
+            366436544,
+            4089515445,
+            0
+          ],
+          "name": "Đường D5",
+          "osmid": 1227102753,
+          "highway": "tertiary",
+          "service": null,
+          "access": null,
+          "motorcar": null,
+          "car_ok": true,
+          "length": 128.83317243493363,
+          "in_flood_overlay": true,
+          "blocked_at_departure_for": [
+            "SCOOTER_AUTO",
+            "SEDAN",
+            "MOTORBIKE_MANUAL"
+          ]
+        },
+        {
+          "edge": [
+            7787980717,
+            366474902,
+            0
+          ],
+          "name": "Đường D5",
+          "osmid": 1227103609,
+          "highway": "tertiary",
+          "service": null,
+          "access": null,
+          "motorcar": null,
+          "car_ok": true,
+          "length": 9.083096773634123,
+          "in_flood_overlay": true,
+          "blocked_at_departure_for": [
+            "SCOOTER_AUTO",
+            "SEDAN",
+            "MOTORBIKE_MANUAL"
+          ]
+        },
+        {
+          "edge": [
+            7787980717,
+            5733035608,
+            0
+          ],
+          "name": "Đường D5",
+          "osmid": 1227103609,
+          "highway": "tertiary",
+          "service": null,
+          "access": null,
+          "motorcar": null,
+          "car_ok": true,
+          "length": 50.81928381528086,
+          "in_flood_overlay": true,
+          "blocked_at_departure_for": [
+            "SCOOTER_AUTO",
+            "SEDAN",
+            "MOTORBIKE_MANUAL"
+          ]
+        },
+        {
+          "edge": [
+            10291484410,
+            366474902,
+            0
+          ],
+          "name": "Đường D5",
+          "osmid": 1227103609,
+          "highway": "tertiary",
+          "service": null,
+          "access": null,
+          "motorcar": null,
+          "car_ok": true,
+          "length": 47.9951334577983,
+          "in_flood_overlay": true,
+          "blocked_at_departure_for": [
+            "SCOOTER_AUTO",
+            "SEDAN",
+            "MOTORBIKE_MANUAL"
+          ]
+        },
+        {
+          "edge": [
+            11427848153,
+            5110361174,
+            0
+          ],
+          "name": "Nguyễn Gia Trí",
+          "osmid": 1227102752,
+          "highway": "tertiary",
+          "service": null,
+          "access": null,
+          "motorcar": null,
+          "car_ok": true,
+          "length": 19.665570024426092,
+          "in_flood_overlay": true,
+          "blocked_at_departure_for": [
+            "SCOOTER_AUTO",
+            "SEDAN",
+            "MOTORBIKE_MANUAL"
+          ]
+        },
+        {
+          "edge": [
+            11427848153,
+            11427848154,
+            0
+          ],
+          "name": "Nguyễn Gia Trí",
+          "osmid": 1265743194,
+          "highway": "tertiary",
+          "service": null,
+          "access": null,
+          "motorcar": null,
+          "car_ok": true,
+          "length": 64.891190010291,
+          "in_flood_overlay": true,
+          "blocked_at_departure_for": [
+            "SCOOTER_AUTO",
+            "SEDAN",
+            "MOTORBIKE_MANUAL"
+          ]
+        }
+      ]
+    }
+  },
+  "connection_witness": {
+    "same_GA_target_on_GB_status": "OK",
+    "same_GA_target_on_GB_flood_edges_used": [],
+    "path_edges": [
+      [
+        1497276525,
+        1497276531,
+        0
+      ],
+      [
+        1497276531,
+        9415490893,
+        0
+      ],
+      [
+        9415490893,
+        729523390,
+        0
+      ],
+      [
+        729523390,
+        5733448384,
+        0
+      ],
+      [
+        5733448384,
+        12307718619,
+        0
+      ],
+      [
+        12307718619,
+        12437015526,
+        0
+      ],
+      [
+        12437015526,
+        13966760795,
+        0
+      ],
+      [
+        13966760795,
+        366418620,
+        0
+      ],
+      [
+        366418620,
+        5733301065,
+        0
+      ],
+      [
+        5733301065,
+        5733301040,
+        0
+      ],
+      [
+        5733301040,
+        5778363087,
+        0
+      ],
+      [
+        5778363087,
+        366468735,
+        0
+      ],
+      [
+        366468735,
+        8366626746,
+        0
+      ],
+      [
+        8366626746,
+        14166348443,
+        0
+      ],
+      [
+        14166348443,
+        4667530610,
+        0
+      ],
+      [
+        4667530610,
+        12313135297,
+        0
+      ],
+      [
+        12313135297,
+        366438352,
+        0
+      ],
+      [
+        366438352,
+        10910534491,
+        0
+      ],
+      [
+        10910534491,
+        12298284084,
+        0
+      ],
+      [
+        12298284084,
+        13995093506,
+        0
+      ],
+      [
+        13995093506,
+        3631245428,
+        0
+      ],
+      [
+        3631245428,
+        3631245427,
+        0
+      ],
+      [
+        3631245427,
+        3631245426,
+        0
+      ],
+      [
+        3631245426,
+        5733035592,
+        0
+      ],
+      [
+        5733035592,
+        5733035596,
+        0
+      ],
+      [
+        5733035596,
+        5733055230,
+        0
+      ],
+      [
+        5733055230,
+        8360592513,
+        0
+      ],
+      [
+        8360592513,
+        5733055248,
+        0
+      ],
+      [
+        5733055248,
+        1276696904,
+        0
+      ],
+      [
+        1276696904,
+        366376129,
+        0
+      ],
+      [
+        366376129,
+        14302736777,
+        0
+      ],
+      [
+        14302736777,
+        366420858,
+        0
+      ],
+      [
+        366420858,
+        5778236310,
+        0
+      ],
+      [
+        5778236310,
+        366368684,
+        0
+      ],
+      [
+        366368684,
+        13269798556,
+        0
+      ],
+      [
+        13269798556,
+        14302741662,
+        0
+      ],
+      [
+        14302741662,
+        14302826694,
+        0
+      ],
+      [
+        14302826694,
+        366404239,
+        0
+      ],
+      [
+        366404239,
+        5778236305,
+        0
+      ],
+      [
+        5778236305,
+        11393903678,
+        0
+      ],
+      [
+        11393903678,
+        5110358420,
+        0
+      ]
+    ],
+    "entries_to_GA_island": [
+      {
+        "edge": [
+          11393903678,
+          5110358420,
+          0
+        ],
+        "name": [
+          "Hẻm 148 Ung Văn Khiêm",
+          "Đường D5"
+        ],
+        "osmid": [
+          1227102753,
+          610082063
+        ],
+        "highway": [
+          "service",
+          "tertiary"
+        ],
+        "service": "alley",
+        "access": null,
+        "motorcar": "no",
+        "car_ok": false,
+        "length": 96.44078237384593
+      }
+    ],
+    "GB_snap_node_present_in_GA": false,
+    "connecting_way_610082063_edges": {
+      "G-A": [],
+      "G-B": [
+        {
+          "edge": [
+            366404239,
+            5778236305,
+            0
+          ],
+          "name": "Hẻm 148 Ung Văn Khiêm",
+          "osmid": 610082063,
+          "highway": "service",
+          "service": "alley",
+          "access": null,
+          "motorcar": "no",
+          "car_ok": false,
+          "length": 89.37019702591223
+        },
+        {
+          "edge": [
+            5110358420,
+            11393903678,
+            0
+          ],
+          "name": [
+            "Hẻm 148 Ung Văn Khiêm",
+            "Đường D5"
+          ],
+          "osmid": [
+            1227102753,
+            610082063
+          ],
+          "highway": [
+            "service",
+            "tertiary"
+          ],
+          "service": "alley",
+          "access": null,
+          "motorcar": "no",
+          "car_ok": false,
+          "length": 96.44078237384592
+        },
+        {
+          "edge": [
+            5778236305,
+            11393903678,
+            0
+          ],
+          "name": "Hẻm 148 Ung Văn Khiêm",
+          "osmid": 610082063,
+          "highway": "service",
+          "service": "alley",
+          "access": null,
+          "motorcar": "no",
+          "car_ok": false,
+          "length": 68.59989194045615
+        },
+        {
+          "edge": [
+            5778236305,
+            366404239,
+            0
+          ],
+          "name": "Hẻm 148 Ung Văn Khiêm",
+          "osmid": 610082063,
+          "highway": "service",
+          "service": "alley",
+          "access": null,
+          "motorcar": "no",
+          "car_ok": false,
+          "length": 89.37019702591223
+        },
+        {
+          "edge": [
+            11393903678,
+            5778236305,
+            0
+          ],
+          "name": "Hẻm 148 Ung Văn Khiêm",
+          "osmid": 610082063,
+          "highway": "service",
+          "service": "alley",
+          "access": null,
+          "motorcar": "no",
+          "car_ok": false,
+          "length": 68.59989194045615
+        },
+        {
+          "edge": [
+            11393903678,
+            5110358420,
+            0
+          ],
+          "name": [
+            "Hẻm 148 Ung Văn Khiêm",
+            "Đường D5"
+          ],
+          "osmid": [
+            1227102753,
+            610082063
+          ],
+          "highway": [
+            "service",
+            "tertiary"
+          ],
+          "service": "alley",
+          "access": null,
+          "motorcar": "no",
+          "car_ok": false,
+          "length": 96.44078237384593
+        }
+      ]
+    }
+  },
+  "raw_connecting_way": {
+    "path": "data/graphs/osm_20261102/tile_2_1.osm.gz",
+    "sha256": "aa1c267b3eb98e4ca8f2afa9dafec2116a8a1cad5d574ec7b9e1b152c028f99c",
+    "osmid": 610082063,
+    "tags": {
+      "highway": "service",
+      "motorcar": "no",
+      "motorcycle": "yes",
+      "name": "Hẻm 148 Ung Văn Khiêm",
+      "service": "alley"
+    },
+    "note": "motorcar=no; the same-target connection witness is for SCOOTER_AUTO only. G-B's normal FTU2 snap is a different service entrance, and car_ok still applies to cars."
+  },
+  "conclusion": "G-A has a real flood cut in its represented drive network, with missing service/alley connectivity relative to G-B; this does not prove every physical approach to FTU2 is flooded. Different nearest-node snaps contribute but do not fully explain it: G-B also reaches G-A's exact target without flood edges."
+}

@@ -37,7 +37,9 @@ from smartroute.routing.costs import ReferenceCost  # noqa: E402
 from smartroute.routing.stubs import DictOverlay  # noqa: E402
 from smartroute.routing.types import HazardState, Vehicle  # noqa: E402
 
-# Bao's README: binh_thanh = motorbike graph (G-B), binh_thanh_drive = car graph (G-A).
+# Graph files: binh_thanh = motorbike graph, binh_thanh_drive = car graph.
+# (Bao's README labels them G-B / G-A; those labels are about road filters and are
+# unrelated to the report's G-A / G-B 'graph state' tracks, so we avoid them here.)
 GRAPHS = {
     False: ROOT / "data/graphs/elevation/binh_thanh.graphml.gz",
     True: ROOT / "data/graphs/elevation/binh_thanh_drive.graphml.gz",

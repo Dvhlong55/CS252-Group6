@@ -407,29 +407,85 @@ html = """<!DOCTYPE html>
       to { transform: scale(1.02); }
     }
 
-    /* Floating Action Button (FAB) for Instant Hazard Report */
+    /* Floating Action Button (FAB) - Clean Rounded Mic Only */
     .fab-report-hazard {
       position: absolute;
       bottom: 24px;
       right: 20px;
       z-index: 1000;
+      width: 56px;
+      height: 56px;
       background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
       color: #ffffff;
-      border: none;
-      border-radius: 28px;
-      padding: 12px 18px;
+      border: 3px solid #ffffff;
+      border-radius: 50%;
+      padding: 0;
       display: flex;
       align-items: center;
-      gap: 8px;
+      justify-content: center;
       cursor: pointer;
       box-shadow: 0 8px 24px rgba(220, 38, 38, 0.38);
-      font-size: 0.9rem;
-      font-weight: 700;
       transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
     }
     .fab-report-hazard:hover {
-      transform: translateY(-2px) scale(1.04);
+      transform: translateY(-2px) scale(1.06);
       box-shadow: 0 12px 28px rgba(220, 38, 38, 0.48);
+    }
+    .fab-report-hazard.holding {
+      transform: scale(1.12);
+      box-shadow: 0 0 0 8px rgba(239, 68, 68, 0.35), 0 8px 24px rgba(220, 38, 38, 0.5);
+    }
+    .fab-report-hazard.listening-quick {
+      background: #991b1b;
+      animation: micPulse 1.2s infinite;
+    }
+    @keyframes micPulse {
+      0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+      70% { box-shadow: 0 0 0 16px rgba(239, 68, 68, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    }
+    .fab-hold-toast {
+      position: absolute;
+      bottom: 88px;
+      right: 20px;
+      z-index: 1001;
+      background: rgba(15, 23, 42, 0.92);
+      color: #ffffff;
+      padding: 8px 14px;
+      border-radius: 12px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+      display: none;
+      max-width: 280px;
+      backdrop-filter: blur(8px);
+    }
+
+    /* Apple Maps Navigation Puck (Circle with directional arrow) */
+    .apple-nav-puck-wrapper {
+      background: transparent !important;
+      border: none !important;
+      overflow: visible !important;
+    }
+    .apple-nav-puck {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 4px 12px rgba(0, 122, 255, 0.45), 0 0 0 6px rgba(0, 122, 255, 0.16);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.25s linear;
+    }
+    .apple-nav-puck svg {
+      width: 18px;
+      height: 18px;
+      fill: #007AFF;
     }
 
     /* Floating Haptic & Danger Alert Banner */
@@ -676,8 +732,12 @@ html = """<!DOCTYPE html>
       .fab-report-hazard {
         bottom: 85px;
         right: 15px;
-        padding: 10px 14px;
-        font-size: 0.84rem;
+        width: 52px;
+        height: 52px;
+      }
+      .fab-hold-toast {
+        bottom: 145px;
+        right: 15px;
       }
     }
 
@@ -813,16 +873,6 @@ html = """<!DOCTYPE html>
         </div>
       </div>
 
-      <!-- Current Vehicle Display -->
-      <div class="current-vehicle-bar" onclick="openLogin()" title="Bấm để đổi phương tiện">
-        <div class="current-vehicle-left">
-          <span id="currentVehIcon">🛵</span>
-          <span id="currentVehName">Honda Vision</span>
-          <span class="current-vehicle-spec" id="currentVehSpec">(Chịu ngập: 20 cm)</span>
-        </div>
-        <span class="btn-change-veh">Đổi xe</span>
-      </div>
-
       <!-- Departure Time Selector -->
       <div class="departure-time-bar">
         <div class="departure-time-label">
@@ -874,10 +924,17 @@ html = """<!DOCTYPE html>
     </div>
   </div>
 
-  <!-- Floating Action Button for Hazard Reporting -->
-  <button class="fab-report-hazard" onclick="openHazardModal()" title="Báo sự cố">
-    <span style="font-size:1.15rem;">🎙️</span>
-    <span>Báo sự cố</span>
+  <!-- Floating Quick Voice Toast -->
+  <div id="fabHoldToast" class="fab-hold-toast"></div>
+
+  <!-- Floating Action Button for Hazard Reporting (Rounded Mic Only) -->
+  <button id="fabReportBtn" class="fab-report-hazard" title="1 chạm: Mở báo cáo | Giữ 3s: Ghi âm ngay">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+      <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+      <line x1="12" y1="19" x2="12" y2="23"/>
+      <line x1="8" y1="23" x2="16" y2="23"/>
+    </svg>
   </button>
 
   <!-- Floating Haptic & Danger Alert Banner -->
@@ -1022,6 +1079,8 @@ html = """<!DOCTYPE html>
     // Voice & GPS State
     let speechRecognition = null;
     let isRecordingVoice = false;
+    let quickHoldMode = false;
+    let quickVoiceTranscript = '';
     let userGPS = { lat: 10.8035, lon: 106.7152, accuracy: 15 };
     let selectedHazardType = 'FLOOD';
     let selectedDepthCm = 30;
@@ -1041,6 +1100,7 @@ html = """<!DOCTYPE html>
 
       updateSummaryText();
       initSpeech();
+      initFabLongPress();
       refreshGPS();
     }
 
@@ -1119,9 +1179,12 @@ html = """<!DOCTYPE html>
       if (!activeVehicle) return;
       const icon = TIER_ICONS[activeVehicle.tier] || "🛵";
       const hCm = Math.round(activeVehicle.h_safe_m * 100);
-      document.getElementById('currentVehIcon').innerText = icon;
-      document.getElementById('currentVehName').innerText = `${activeVehicle.brand} ${activeVehicle.model}`;
-      document.getElementById('currentVehSpec').innerText = `(Chịu ngập: ${hCm} cm)`;
+      const iconEl = document.getElementById('currentVehIcon');
+      const nameEl = document.getElementById('currentVehName');
+      const specEl = document.getElementById('currentVehSpec');
+      if (iconEl) iconEl.innerText = icon;
+      if (nameEl) nameEl.innerText = `${activeVehicle.brand} ${activeVehicle.model}`;
+      if (specEl) specEl.innerText = `(Chịu ngập: ${hCm} cm)`;
     }
 
     function setCurrentTime() {
@@ -1598,6 +1661,16 @@ html = """<!DOCTYPE html>
       }
     }
 
+    function calculateBearingDeg(lat1, lon1, lat2, lon2) {
+      const phi1 = lat1 * Math.PI / 180;
+      const phi2 = lat2 * Math.PI / 180;
+      const dLambda = (lon2 - lon1) * Math.PI / 180;
+      const y = Math.sin(dLambda) * Math.cos(phi2);
+      const x = Math.cos(phi1) * Math.sin(phi2) - Math.sin(phi1) * Math.cos(phi2) * Math.cos(dLambda);
+      const theta = Math.atan2(y, x);
+      return ((theta * 180 / Math.PI) + 360) % 360;
+    }
+
     function startDriveSimulation() {
       if (!currentRouteList || currentRouteList.length === 0) return;
       const activeR = currentRouteList[selectedRouteIndex];
@@ -1613,17 +1686,21 @@ html = """<!DOCTYPE html>
       if (btn) btn.classList.add('running');
       if (lbl) lbl.innerText = 'Dừng';
 
-      const vehIconStr = (activeVehicle && activeVehicle.tier.includes('CAR') || activeVehicle.tier.includes('SUV') || activeVehicle.tier.includes('SEDAN')) ? '🚗' : '🛵';
-      const carIcon = L.divIcon({
-        className: 'sim-car-icon',
-        html: `<div style="font-size:22px; filter:drop-shadow(0 2px 5px rgba(0,0,0,0.4));">${vehIconStr}</div>`,
-        iconSize: [26, 26],
-        iconAnchor: [13, 13]
+      const startCoord = activeR.coords[0];
+      const nextCoord = activeR.coords[1] || startCoord;
+      const initBearing = calculateBearingDeg(startCoord[0], startCoord[1], nextCoord[0], nextCoord[1]);
+
+      const navPuckIcon = L.divIcon({
+        className: 'apple-nav-puck-wrapper',
+        html: `<div class="apple-nav-puck" id="appleNavPuck" style="transform: rotate(${initBearing}deg);">
+                 <svg viewBox="0 0 24 24"><path d="M12 2L4.5 20.29l.71.71L12 18l6.79 3 .71-.71z"/></svg>
+               </div>`,
+        iconSize: [34, 34],
+        iconAnchor: [17, 17]
       });
 
       if (simCarMarker) map.removeLayer(simCarMarker);
-      const startCoord = activeR.coords[0];
-      simCarMarker = L.marker(startCoord, { icon: carIcon }).addTo(map);
+      simCarMarker = L.marker(startCoord, { icon: navPuckIcon, zIndexOffset: 1000 }).addTo(map);
 
       const hazardsToMonitor = [
         { id: 'ung_van_khiem_flood', lat: 10.8059, lon: 106.7160, depthCm: 32, name: 'ngập nước' }
@@ -1648,6 +1725,17 @@ html = """<!DOCTYPE html>
 
         const curr = activeR.coords[simCurrentStep];
         simCarMarker.setLatLng(curr);
+
+        if (simCurrentStep + 1 < totalSteps) {
+          const next = activeR.coords[simCurrentStep + 1];
+          if (curr[0] !== next[0] || curr[1] !== next[1]) {
+            const bearing = calculateBearingDeg(curr[0], curr[1], next[0], next[1]);
+            const puckEl = document.getElementById('appleNavPuck');
+            if (puckEl) {
+              puckEl.style.transform = `rotate(${bearing}deg)`;
+            }
+          }
+        }
 
         hazardsToMonitor.forEach(h => {
           if (!alertedHazards.has(h.id)) {
@@ -1682,6 +1770,126 @@ html = """<!DOCTYPE html>
     // ==========================================
     // MODULE: HAZARD REPORTING (VOICE + CHIPS + SILENT GPS)
     // ==========================================
+    function showFabToast(msg, durationMs = 0) {
+      const toast = document.getElementById('fabHoldToast');
+      if (!toast) return;
+      toast.innerText = msg;
+      toast.style.display = 'block';
+      if (durationMs > 0) {
+        setTimeout(() => {
+          if (toast.innerText === msg) toast.style.display = 'none';
+        }, durationMs);
+      }
+    }
+
+    function hideFabToast() {
+      const toast = document.getElementById('fabHoldToast');
+      if (toast) toast.style.display = 'none';
+    }
+
+    function initFabLongPress() {
+      const fab = document.getElementById('fabReportBtn');
+      if (!fab) return;
+
+      let holdStartTimer = null;
+      let holdTriggerTimer = null;
+      let countdownTimer = null;
+      let holdTriggered = false;
+      let isPointerDown = false;
+
+      const clearTimers = () => {
+        if (holdStartTimer) clearTimeout(holdStartTimer);
+        if (holdTriggerTimer) clearTimeout(holdTriggerTimer);
+        if (countdownTimer) clearInterval(countdownTimer);
+        holdStartTimer = null;
+        holdTriggerTimer = null;
+        countdownTimer = null;
+        fab.classList.remove('holding');
+      };
+
+      fab.addEventListener('pointerdown', (e) => {
+        if (e.button !== undefined && e.button !== 0) return;
+        isPointerDown = true;
+        holdTriggered = false;
+
+        let remainingSec = 3;
+        holdStartTimer = setTimeout(() => {
+          if (!isPointerDown) return;
+          fab.classList.add('holding');
+          showFabToast(`Giữ thêm ${remainingSec}s để ghi âm nhanh...`);
+          countdownTimer = setInterval(() => {
+            remainingSec--;
+            if (remainingSec > 0 && isPointerDown && !holdTriggered) {
+              showFabToast(`Giữ thêm ${remainingSec}s để ghi âm nhanh...`);
+            }
+          }, 1000);
+        }, 350);
+
+        holdTriggerTimer = setTimeout(() => {
+          if (!isPointerDown) return;
+          holdTriggered = true;
+          clearTimers();
+          if (navigator.vibrate) navigator.vibrate(50);
+          startQuickVoiceRecording();
+        }, 3000);
+      });
+
+      const handleRelease = (isInside) => {
+        if (!isPointerDown) return;
+        isPointerDown = false;
+        clearTimers();
+
+        if (!holdTriggered) {
+          hideFabToast();
+          if (isInside) {
+            openHazardModal();
+          }
+        } else {
+          // If quick voice already captured text on hold release, stop and submit
+          if (speechRecognition && isRecordingVoice && quickVoiceTranscript.trim().length > 0) {
+            speechRecognition.stop();
+          }
+        }
+      };
+
+      fab.addEventListener('pointerup', () => handleRelease(true));
+      fab.addEventListener('pointerleave', () => {
+        if (!holdTriggered) {
+          isPointerDown = false;
+          clearTimers();
+          hideFabToast();
+        }
+      });
+      fab.addEventListener('pointercancel', () => handleRelease(false));
+    }
+
+    function startQuickVoiceRecording() {
+      const fab = document.getElementById('fabReportBtn');
+      if (!speechRecognition) {
+        showFabToast('Trình duyệt không hỗ trợ ghi âm trực tiếp, đang mở bảng báo cáo...', 2000);
+        openHazardModal();
+        return;
+      }
+
+      quickHoldMode = true;
+      quickVoiceTranscript = '';
+      if (fab) fab.classList.add('listening-quick');
+      showFabToast('🔴 Đang nghe... Hãy nói sự cố!');
+
+      try {
+        if (isRecordingVoice) {
+          speechRecognition.stop();
+        }
+        speechRecognition.start();
+      } catch (e) {
+        console.log('Quick voice start error:', e);
+        quickHoldMode = false;
+        if (fab) fab.classList.remove('listening-quick');
+        hideFabToast();
+        openHazardModal();
+      }
+    }
+
     function initSpeech() {
       const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (SpeechRecognition) {
@@ -1700,17 +1908,41 @@ html = """<!DOCTYPE html>
           for (let i = event.resultIndex; i < event.results.length; ++i) {
             text += event.results[i][0].transcript;
           }
-          document.getElementById('hazardReportInput').value = text;
+          if (quickHoldMode) {
+            quickVoiceTranscript = text;
+            showFabToast(`🔴 Đang nghe: "${text}"`);
+          } else {
+            document.getElementById('hazardReportInput').value = text;
+          }
         };
 
         speechRecognition.onerror = function(event) {
           isRecordingVoice = false;
           updateMicUI(false);
+          const fab = document.getElementById('fabReportBtn');
+          if (fab) fab.classList.remove('listening-quick');
+          if (quickHoldMode) {
+            quickHoldMode = false;
+            showFabToast('Không nghe rõ, vui lòng thử lại hoặc 1 chạm để nhập.', 2500);
+          }
         };
 
         speechRecognition.onend = function() {
           isRecordingVoice = false;
           updateMicUI(false);
+          const fab = document.getElementById('fabReportBtn');
+          if (fab) fab.classList.remove('listening-quick');
+
+          if (quickHoldMode) {
+            const spoken = quickVoiceTranscript.trim();
+            quickHoldMode = false;
+            if (spoken) {
+              document.getElementById('hazardReportInput').value = spoken;
+              submitHazardReport(true);
+            } else {
+              showFabToast('Chưa ghi nhận giọng nói. Hãy giữ nút mic và nói sự cố!', 2500);
+            }
+          }
         };
       }
     }
@@ -1719,6 +1951,7 @@ html = """<!DOCTYPE html>
       if (!speechRecognition) {
         return;
       }
+      quickHoldMode = false;
 
       if (isRecordingVoice) {
         speechRecognition.stop();
@@ -1812,11 +2045,13 @@ html = """<!DOCTYPE html>
       document.getElementById('hazardModal').style.display = 'none';
     }
 
-    async function submitHazardReport() {
+    async function submitHazardReport(silentQuickMode = false) {
       const text = document.getElementById('hazardReportInput').value || 'Đoạn D2 trước cổng HUTECH ngập nửa bánh xe';
       const btn = document.getElementById('btnSubmitReport');
-      btn.innerText = 'Đang gửi...';
-      btn.disabled = true;
+      if (!silentQuickMode && btn) {
+        btn.innerText = 'Đang gửi...';
+        btn.disabled = true;
+      }
 
       reportCountSession++;
 
@@ -1939,21 +2174,29 @@ html = """<!DOCTYPE html>
         };
       }
 
-      btn.innerText = 'Gửi báo cáo';
-      btn.disabled = false;
+      if (btn) {
+        btn.innerText = 'Gửi báo cáo';
+        btn.disabled = false;
+      }
 
       // Concise Feedback
-      const resultCard = document.getElementById('aiConsensusResult');
-      const aiSummary = document.getElementById('aiParsedSummary');
-      const p7Detail = document.getElementById('p7DetailText');
-
-      resultCard.style.display = 'block';
-      aiSummary.innerHTML = `Đã ghi nhận: <b>${responseData.parsed.street}</b> • ${responseData.parsed.hazard_type === 'FLOOD' ? 'Ngập ' + responseData.parsed.depth_cm + 'cm' : responseData.parsed.hazard_type}`;
-
-      if (responseData.verified) {
-        p7Detail.innerHTML = `✅ Đã xác thực đồng thuận (${(responseData.consensus_probability * 100).toFixed(0)}%) • Đã ghim cảnh báo lên bản đồ!`;
+      const summaryLabel = `${responseData.parsed.street} • ${responseData.parsed.hazard_type === 'FLOOD' ? 'Ngập ' + responseData.parsed.depth_cm + 'cm' : responseData.parsed.hazard_type}`;
+      if (silentQuickMode) {
+        showFabToast(`✅ Đã ghi nhận: ${summaryLabel}`, 3500);
       } else {
-        p7Detail.innerHTML = `⏳ Đang chờ thêm tin báo xác thực đồng thuận tại khu vực này.`;
+        const resultCard = document.getElementById('aiConsensusResult');
+        const aiSummary = document.getElementById('aiParsedSummary');
+        const p7Detail = document.getElementById('p7DetailText');
+        if (resultCard && aiSummary && p7Detail) {
+          resultCard.style.display = 'block';
+          aiSummary.innerHTML = `Đã ghi nhận: <b>${responseData.parsed.street}</b> • ${responseData.parsed.hazard_type === 'FLOOD' ? 'Ngập ' + responseData.parsed.depth_cm + 'cm' : responseData.parsed.hazard_type}`;
+
+          if (responseData.verified) {
+            p7Detail.innerHTML = `✅ Đã xác thực đồng thuận (${(responseData.consensus_probability * 100).toFixed(0)}%) • Đã ghim cảnh báo lên bản đồ!`;
+          } else {
+            p7Detail.innerHTML = `⏳ Đang chờ thêm tin báo xác thực đồng thuận tại khu vực này.`;
+          }
+        }
       }
 
       // Pin Hazard on Map
@@ -1983,9 +2226,11 @@ html = """<!DOCTYPE html>
 
       map.panTo([hLat, hLon]);
 
-      setTimeout(() => {
-        closeHazardModal();
-      }, 1400);
+      if (!silentQuickMode) {
+        setTimeout(() => {
+          closeHazardModal();
+        }, 1400);
+      }
     }
 
     window.onload = function() {

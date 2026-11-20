@@ -1,4 +1,4 @@
-"""CLI: python -m smartroute.underpass {list,refresh,route} --help."""
+"""CLI: python run_underpass.py {list,refresh,route} --help (or python -m smartroute.underpass)."""
 
 from __future__ import annotations
 
@@ -10,15 +10,28 @@ from pathlib import Path
 from .client import DEFAULT_CACHE, OverpassError, fetch_underpasses, read_cache
 from .graph_source import GRAPH_FILES, extract_from_graph, load_underpass_edges, unique_underpasses
 from .map_writer import write_map
-from .matcher import ADVICE_TEMPLATE, BASIS, _label, match_overpass_to_graph, warnings_for_route
+from .matcher import BASIS, _label, advice_for_record, match_overpass_to_graph, warnings_for_route
 
 
-def _latlon(text: str) -> tuple[float, float]:
-    try:
-        lat, lon = (float(x) for x in text.split(","))
-    except ValueError as error:
-        raise argparse.ArgumentTypeError("expected LAT,LON, e.g. 10.8012,106.7101") from error
-    return lat, lon
+def parse_latlon(values: list[str]) -> tuple[float, float]:
+    """Accept '10.78,106.71' (one argument, quoted) or '10.78 106.71' (two arguments).
+
+    PowerShell turns an unquoted 10.78,106.71 into two arguments, so both must work.
+    """
+    parts = " ".join(values).replace(",", " ").split()
+    if len(parts) != 2:
+        raise ValueError("expected LAT,LON")
+    return float(parts[0]), float(parts[1])
+
+
+class LatLonAction(argparse.Action):
+    def __call__(self, parser, namespace, values, option_string=None):
+        try:
+            setattr(namespace, self.dest, parse_latlon(values))
+        except ValueError as error:
+            raise argparse.ArgumentError(
+                self, "expected LAT LON, e.g. 10.8012 106.7101 or '10.8012,106.7101'"
+            ) from error
 
 
 def cmd_list(args: argparse.Namespace) -> int:
@@ -73,16 +86,32 @@ def cmd_route(args: argparse.Namespace) -> int:
         print("; ".join(result.explanation), file=sys.stderr)
         return 1
 
-    ways = None if args.source == "graph" else read_cache(args.cache)
+    ways = None
+    notice = None
+    if args.source != "graph":
+        try:
+            ways = read_cache(args.cache)
+        except OverpassError as error:
+            if args.source == "cache":
+                print(f"CACHE UNUSABLE: {error}", file=sys.stderr)
+                return 2
+            notice = f"cache ignored ({error})"
+        if ways is not None and len(ways) == 0:
+            if args.source == "cache":
+                print(f"Cache {args.cache} has 0 ways; run `python run_underpass.py refresh`",
+                      file=sys.stderr)
+                return 2
+            notice = f"cache {args.cache} has 0 ways, ignored"
+            ways = None
     if ways is not None:
         underpasses = match_overpass_to_graph(ways, graph)
         source = f"live Overpass cache ({args.cache}, {len(ways)} ways)"
     elif args.source == "cache":
-        print(f"No cache at {args.cache}; run `python -m smartroute.underpass refresh`", file=sys.stderr)
+        print(f"No cache at {args.cache}; run `python run_underpass.py refresh`", file=sys.stderr)
         return 2
     else:
         underpasses = extract_from_graph(graph)
-        source = "OSM tags stored in graph file (offline; no live cache found)"
+        source = "OSM tags stored in graph file (offline; " + (notice or "no live cache found") + ")"
     print(f"Underpass source: {source}; {len(underpasses)} underpass edges in graph")
     warnings = warnings_for_route(result.edges, underpasses, source=source)
     if not warnings:
@@ -95,7 +124,7 @@ def cmd_route(args: argparse.Namespace) -> int:
     if args.map:
         def advice_for(rec):
             label = _label(rec)
-            return label, ADVICE_TEMPLATE.format(label=label)
+            return label, advice_for_record(rec, label)
         summary = f"{result.distance_m:.0f} m, ETA {result.total_time_s:.0f} s, {args.vehicle}"
         out = write_map(args.map, underpasses, warnings, result.coords,
                         basis=BASIS, advice_for=advice_for, route_summary=summary)
@@ -104,7 +133,7 @@ def cmd_route(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="python -m smartroute.underpass", description=__doc__)
+    parser = argparse.ArgumentParser(prog="python run_underpass.py", description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
     p = sub.add_parser("list", help="underpass edges from OSM tags in the graph files (offline)")
     p.add_argument("--graph", choices=sorted(GRAPH_FILES), default="motorbike")
@@ -113,13 +142,17 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--cache", type=Path, default=DEFAULT_CACHE)
     p.set_defaults(func=cmd_refresh)
     p = sub.add_parser("route", help="plan a route and warn about underpasses on it")
-    p.add_argument("--from", dest="origin", type=_latlon, required=True, metavar="LAT,LON")
-    p.add_argument("--to", dest="destination", type=_latlon, required=True, metavar="LAT,LON")
+    p.add_argument("--from", dest="origin", action=LatLonAction, nargs="+", required=True,
+                   metavar="LAT[,LON]", help="start: --from 10.78935 106.71114 "
+                   "or --from '10.78935,106.71114' (both forms work in PowerShell)")
+    p.add_argument("--to", dest="destination", action=LatLonAction, nargs="+", required=True,
+                   metavar="LAT[,LON]", help="end: --to 10.79191 106.71958 "
+                   "or --to '10.79191,106.71958'")
     p.add_argument("--vehicle", choices=["SCOOTER_AUTO", "SEDAN", "MOTORBIKE_MANUAL", "SUV"],
                    default="SCOOTER_AUTO")
     p.add_argument("--graph", choices=sorted(GRAPH_FILES), default="motorbike")
     p.add_argument("--source", choices=["auto", "cache", "graph"], default="auto",
-                   help="auto: live cache if present else graph tags")
+                   help="auto: live cache only if it has >= 1 way, else graph tags (source is printed)")
     p.add_argument("--cache", type=Path, default=DEFAULT_CACHE)
     p.add_argument("--depart", default="2026-11-12T17:30:00+07:00")
     p.add_argument("--map", type=Path, help="write a Leaflet HTML map here")
@@ -128,6 +161,12 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    for stream in (sys.stdout, sys.stderr):  # Windows redirects default to cp1252/cp1258
+        if hasattr(stream, "reconfigure"):
+            try:
+                stream.reconfigure(encoding="utf-8", errors="replace")
+            except (ValueError, OSError):
+                pass
     args = build_parser().parse_args(argv)
     return args.func(args)
 

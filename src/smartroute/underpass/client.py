@@ -25,7 +25,9 @@ MIRRORS = (
 DEFAULT_BBOX = (106.6802773, 10.7842773, 106.7501274, 10.8376348)
 TIMEOUT_S = 60
 RETRIES = 2
-USER_AGENT = "smartroute-underpass/0.1 (university coursework; contact via repo)"
+USER_AGENT = "SmartRoute-CS252-Group06/1.0 (university project)"
+# Overpass answers HTTP 200 with a "remark" when the query failed server-side.
+REMARK_ERROR_MARKERS = ("error", "timed out", "out of memory")
 
 
 class OverpassError(RuntimeError):
@@ -55,7 +57,12 @@ def build_query(bbox: tuple[float, float, float, float] = DEFAULT_BBOX) -> str:
 
 def parse_elements(payload: dict[str, Any]) -> list[dict[str, Any]]:
     """Convert an Overpass JSON payload into the module's way dicts."""
-    if not isinstance(payload, dict) or "elements" not in payload:
+    if not isinstance(payload, dict):
+        raise OverpassError("Overpass response is not a JSON object")
+    remark = str(payload.get("remark") or "")
+    if any(marker in remark.lower() for marker in REMARK_ERROR_MARKERS):
+        raise OverpassError(f"Overpass remark (HTTP 200 but query failed): {remark.strip()}")
+    if "elements" not in payload:
         raise OverpassError("Overpass response has no 'elements' key")
     ways = []
     for element in payload["elements"]:
@@ -80,7 +87,12 @@ def write_cache(
     *,
     meta: dict[str, Any] | None = None,
 ) -> Path:
-    """Write ways (+ provenance) as JSON; atomic via a temp file."""
+    """Write ways (+ provenance) as JSON; atomic via a temp file.
+
+    Refuses an empty list: an empty/failed result must never replace a good cache.
+    """
+    if not ways:
+        raise OverpassError("refusing to write an empty underpass cache")
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     document = {
@@ -147,7 +159,10 @@ def fetch_underpasses(
                     ways = parse_elements(response.json())
                 except (ValueError, OverpassError) as error:
                     attempts.append(f"{url}: HTTP 200 but bad body: {error}")
-                else:
+                    ways = None
+                if ways is not None and not ways:
+                    attempts.append(f"{url}: HTTP 200 but 0 ways (not cached)")
+                elif ways:
                     meta = {
                         "url": url,
                         "http_status": status,

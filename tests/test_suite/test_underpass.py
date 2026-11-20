@@ -5,8 +5,12 @@ tested ONLY with mocked HTTP: no live Overpass call is made or claimed here.
 Fixtures marked SYNTHETIC are invented test data, not OSM data.
 """
 
+import ast
 import json
+import os
+import subprocess
 import sys
+import unicodedata
 from datetime import datetime
 from pathlib import Path
 
@@ -33,6 +37,7 @@ from smartroute.underpass.map_writer import write_map  # noqa: E402
 from smartroute.underpass.matcher import (  # noqa: E402
     BASIS,
     _label,
+    advice_for_record,
     match_overpass_to_graph,
     warnings_for_route,
 )
@@ -102,9 +107,74 @@ def test_route_without_underpass_has_no_warning(graph, underpasses):
     assert warnings_for_route(result.edges, underpasses) == []
 
 
-def test_advisory_does_not_change_route(graph):
-    a, b = route(graph, OD_NHC), route(graph, OD_NHC)
-    assert a.edges == b.edges  # warnings are computed afterwards, never fed back
+def test_advisory_does_not_change_route(graph, underpasses):
+    """Plan with and without the warning step: route nodes, edges and cost are identical."""
+    baseline = route(graph, OD_NHC)
+    with_warning = route(graph, OD_NHC)
+    assert warnings_for_route(with_warning.edges, underpasses)  # the warning step really ran
+    assert with_warning.edges == baseline.edges
+    assert with_warning.coords == baseline.coords
+    assert with_warning.distance_m == baseline.distance_m
+    assert with_warning.total_time_s == baseline.total_time_s
+    # the warning step must not mutate the graph weights either
+    again = route(graph, OD_NHC)
+    assert again.edges == baseline.edges and again.total_time_s == baseline.total_time_s
+
+
+def test_package_does_not_import_or_touch_routing_modules():
+    """Importing the package pulls in no smartroute.routing module (CLI imports it lazily),
+    and no package source file references routing cost internals."""
+    code = (
+        "import sys; sys.path.insert(0, %r); import smartroute.underpass as u; "
+        "print(sorted(m for m in sys.modules if m.startswith('smartroute.routing')))"
+        % str(ROOT / "src")
+    )
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)
+    assert out.stdout.strip() == "[]"
+    package = ROOT / "src" / "smartroute" / "underpass"
+    allowed = {"smartroute.routing.api", "smartroute.routing.costs", "smartroute.routing.graph_builder",
+               "smartroute.routing.stubs", "smartroute.routing.types"}
+    for source in package.glob("*.py"):
+        tree = ast.parse(source.read_text(encoding="utf-8"))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.ImportFrom) and (node.module or "").startswith("smartroute.routing"):
+                assert source.name == "__main__.py" and node.module in allowed, (source.name, node.module)
+            # nothing in the package assigns to an attribute of an imported routing object
+            if isinstance(node, ast.Assign):
+                for target in node.targets:
+                    assert not (isinstance(target, ast.Attribute) and isinstance(target.value, ast.Name)
+                                and target.value.id in {"graph", "result", "overlay"}), source.name
+
+
+def test_label_not_hamchui_for_non_ham_names():
+    tunnel = {"kind": "tunnel", "name": "Trường Sa", "osm_ids": [1]}
+    assert _label(tunnel) == "Đoạn hầm trên Trường Sa"
+    assert not _label(tunnel).startswith("Hầm chui")
+    passage = {"kind": "building_passage", "name": "Phú Mỹ", "osm_ids": [2]}
+    assert "hầm chui" not in _label(passage).lower()
+    assert _label({"kind": "tunnel", "name": "Hầm chui Nguyễn Hữu Cảnh"}) == "Hầm chui Nguyễn Hữu Cảnh"
+    # NFD-encoded name still recognised as starting with 'Hầm'
+    nfd = unicodedata.normalize("NFD", "Hầm chui Test")
+    assert _label({"kind": "tunnel", "name": nfd}) == "Hầm chui Test"
+
+
+def test_advice_text_by_kind():
+    for kind in ("building_passage", "culvert", "layer<0"):
+        advice = advice_for_record({"kind": kind, "name": "X", "osm_ids": [1]})
+        assert "địa hình thấp" not in advice
+        assert "đoạn đi dưới mặt đất/qua hầm theo dữ liệu OSM" in advice
+    assert "địa hình thấp" in advice_for_record({"kind": "tunnel", "name": "Hầm A", "osm_ids": [1]})
+
+
+def test_run_grouping_merges_contiguous_edges():
+    # SYNTHETIC records: two contiguous edges of one tunnel, then a gap, then the same tunnel again
+    def rec(i):
+        return {"edge": (i, i + 1, 0), "edge_id": f"{i}:{i+1}:0", "osm_ids": [9], "name": "Hầm S",
+                "kind": "tunnel", "length_m": 10.0, "geometry": [(0, 0)]}
+    records = [rec(1), rec(2), rec(4)]
+    route_edges = [(1, 2, 0), (2, 3, 0), (3, 4, 0), (4, 5, 0)]
+    warnings = warnings_for_route(route_edges, records)
+    assert [w["length_m"] for w in warnings] == [20.0, 10.0]
 
 
 # overpass -> graph matching (SYNTHETIC way list, real graph) ----------------------------
@@ -162,7 +232,7 @@ def test_client_success_and_cache_roundtrip(tmp_path):
     assert "out tags geom;" in http.calls[0][1]["data"]["data"]
     assert http.calls[0][1]["timeout"] > 0
     assert client.read_cache(cache) == ways
-    assert json.loads(cache.read_text())["ways"][0]["osm_id"] == 111
+    assert json.loads(cache.read_text(encoding="utf-8"))["ways"][0]["osm_id"] == 111
     assert client.read_cache(tmp_path / "missing.json") is None
 
 
@@ -201,6 +271,53 @@ def test_query_text():
     assert "yes|building_passage|culvert" in query and 'layer"~"^-' in query
 
 
+REMARK_BODIES = [
+    {"elements": [], "remark": "runtime error: Query timed out in \"query\" at line 3 after 61 seconds."},
+    {"elements": SYNTHETIC_PAYLOAD["elements"], "remark": "runtime error: out of memory"},
+    {"version": 0.6, "remark": "something error"},  # no 'elements' key at all
+]
+
+
+@pytest.mark.parametrize("body", REMARK_BODIES)
+def test_client_200_with_remark_error_is_failure_and_never_cached(tmp_path, body):
+    cache = tmp_path / "c.json"
+    http = FakeHTTP([FakeResponse(200, body)] * 3)
+    with pytest.raises(client.OverpassError) as error:
+        client.fetch_underpasses(cache_path=cache, session=http, backoff_s=0)
+    assert len(http.calls) == 3  # retried on the other mirror, then gave up
+    assert http.calls[0][0] != http.calls[1][0]
+    assert "HTTP 200 but bad body" in str(error.value)
+    assert not cache.exists()
+
+
+def test_client_remark_then_good_mirror_succeeds(tmp_path):
+    http = FakeHTTP([FakeResponse(200, REMARK_BODIES[0]), FakeResponse(200, SYNTHETIC_PAYLOAD)])
+    cache = tmp_path / "c.json"
+    ways = client.fetch_underpasses(cache_path=cache, session=http, backoff_s=0)
+    assert len(ways) == 1 and cache.exists()
+
+
+def test_client_empty_result_not_cached_and_good_cache_not_overwritten(tmp_path):
+    cache = tmp_path / "c.json"
+    client.write_cache(client.parse_elements(SYNTHETIC_PAYLOAD), cache)
+    before = cache.read_bytes()
+    http = FakeHTTP([FakeResponse(200, {"elements": []})] * 3)
+    with pytest.raises(client.OverpassError, match="0 ways"):
+        client.fetch_underpasses(cache_path=cache, session=http, backoff_s=0)
+    assert cache.read_bytes() == before
+    with pytest.raises(client.OverpassError):
+        client.write_cache([], tmp_path / "empty.json")
+    assert not (tmp_path / "empty.json").exists()
+
+
+def test_client_user_agent_and_post_form():
+    http = FakeHTTP([FakeResponse(200, SYNTHETIC_PAYLOAD)])
+    client.fetch_underpasses(cache_path=None, session=http, backoff_s=0)
+    kwargs = http.calls[0][1]
+    assert kwargs["headers"]["User-Agent"].startswith("SmartRoute-CS252-Group06/1.0")
+    assert list(kwargs["data"]) == ["data"]
+
+
 # (d) CLI -------------------------------------------------------------------------------
 
 def test_cli_list_runs(capsys):
@@ -222,3 +339,73 @@ def test_map_html_created_with_underpass_name(graph, underpasses, tmp_path):
     assert "Hầm chui Nguyễn Hữu Cảnh" in text
     assert "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" in text
     assert "tile.openstreetmap.org" in text and BASIS in text
+
+
+# (f) Windows / PowerShell behaviour --------------------------------------------------------
+
+def run_cli(*args, env_extra=None):
+    env = dict(os.environ, PYTHONPATH=str(ROOT / "src"), **(env_extra or {}))
+    return subprocess.run(
+        [sys.executable, str(ROOT / "run_underpass.py"), *args],
+        capture_output=True, env=env, cwd=ROOT,
+    )
+
+
+def test_cli_output_is_utf8_even_when_console_encoding_is_cp1252():
+    proc = run_cli("list", env_extra={"PYTHONIOENCODING": "cp1252"})
+    assert proc.returncode == 0, proc.stderr.decode("utf-8", "replace")
+    assert "Hầm chui Nguyễn Hữu Cảnh" in proc.stdout.decode("utf-8")
+
+
+@pytest.mark.parametrize(
+    "frm, to",
+    [
+        (["10.78935,106.71114"], ["10.79191,106.71958"]),   # quoted 'lat,lon'
+        (["10.78935", "106.71114"], ["10.79191", "106.71958"]),  # PowerShell array / two numbers
+    ],
+)
+def test_cli_route_accepts_both_latlon_forms(frm, to, tmp_path):
+    map_file = tmp_path / "m.html"
+    proc = run_cli("route", "--from", *frm, "--to", *to, "--source", "graph",
+                   "--map", str(map_file), env_extra={"PYTHONIOENCODING": "cp1252"})
+    out = proc.stdout.decode("utf-8")
+    assert proc.returncode == 0, proc.stderr.decode("utf-8", "replace")
+    assert "distance_m=1085" in out and "Hầm chui Nguyễn Hữu Cảnh" in out
+    assert "OSM tags stored in graph file" in out  # the source used is printed
+    assert "Hầm chui Nguyễn Hữu Cảnh" in map_file.read_text(encoding="utf-8")  # utf-8 map
+
+
+def test_cli_bad_latlon_is_a_clear_error():
+    proc = run_cli("route", "--from", "10.78", "--to", "10.79,106.71")
+    assert proc.returncode == 2 and b"expected LAT LON" in proc.stderr
+
+
+def test_cli_help_shows_both_forms():
+    text = run_cli("route", "--help").stdout.decode("utf-8")
+    assert "--from 10.78935 106.71114" in text.replace("\n", " ").replace("  ", " ") or "106.71114" in text
+
+
+def test_route_auto_ignores_empty_cache_and_prints_source(tmp_path):
+    cache = tmp_path / "empty.json"
+    cache.write_text(json.dumps({"ways": []}), encoding="utf-8")
+    proc = run_cli("route", "--from", "10.78935", "106.71114", "--to", "10.79191", "106.71958",
+                   "--cache", str(cache))
+    out = proc.stdout.decode("utf-8")
+    assert proc.returncode == 0 and "has 0 ways, ignored" in out
+    assert "OSM tags stored in graph file" in out and "Hầm chui Nguyễn Hữu Cảnh" in out
+    proc = run_cli("route", "--from", "10.78935", "106.71114", "--to", "10.79191", "106.71958",
+                   "--cache", str(cache), "--source", "cache")
+    assert proc.returncode == 2
+
+
+def test_route_auto_prefers_non_empty_cache(tmp_path):
+    cache = tmp_path / "c.json"
+    # SYNTHETIC cache that reuses a real OSM way id from the graph (166002621, Nguyen Huu Canh tunnel)
+    client.write_cache(
+        [{"osm_id": 166002621, "name": "Hầm chui Nguyễn Hữu Cảnh", "tags": {"tunnel": "yes"}, "geometry": []}],
+        cache,
+    )
+    proc = run_cli("route", "--from", "10.78935", "106.71114", "--to", "10.79191", "106.71958",
+                   "--cache", str(cache))
+    out = proc.stdout.decode("utf-8")
+    assert proc.returncode == 0 and "live Overpass cache" in out and "1 ways" in out

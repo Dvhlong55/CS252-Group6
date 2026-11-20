@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import unicodedata
 from collections.abc import Iterable, Sequence
 from typing import Any
 
@@ -10,10 +11,18 @@ import networkx as nx
 from .graph_source import clean_name, edge_coords, osm_ids, tunnel_kind
 
 BASIS = "OSM tag (tunnel/layer), not a measured water depth"
-ADVICE_TEMPLATE = (
-    "{label}: địa hình thấp, nước dễ dồn khi mưa lớn/triều cường; "
-    "nên kiểm tra tình trạng trước khi đi"
+SAFETY_TAIL = "nên kiểm tra tình trạng trước khi đi"
+ADVICE_TUNNEL = "{label}: địa hình thấp, nước dễ dồn khi mưa lớn/triều cường; " + SAFETY_TAIL
+ADVICE_OTHER = (
+    "{label}: đoạn đi dưới mặt đất/qua hầm theo dữ liệu OSM "
+    "(chưa có số đo độ sâu hay mức ngập); " + SAFETY_TAIL
 )
+KIND_PREFIX = {
+    "tunnel": "Đoạn hầm",
+    "building_passage": "Đoạn lối đi xuyên tòa nhà",
+    "culvert": "Đoạn cống",
+    "layer<0": "Đoạn dưới mặt đất (layer<0)",
+}
 
 
 def match_overpass_to_graph(
@@ -50,13 +59,23 @@ def match_overpass_to_graph(
 
 
 def _label(record: dict[str, Any]) -> str:
-    name = record.get("name")
+    """'Hầm ...' only when the OSM name itself starts with 'Hầm'; else a neutral prefix."""
+    kind = record.get("kind") or "tunnel"
+    prefix = KIND_PREFIX.get(kind, "Đoạn dưới mặt đất")
+    name = unicodedata.normalize("NFC", record.get("name") or "")
     if not name:
         ids = record.get("osm_ids") or []
-        return "Đoạn hầm không tên" + (f" (OSM way {ids[0]})" if ids else "")
+        return f"{prefix} không tên" + (f" (OSM way {ids[0]})" if ids else "")
     if name.lower().startswith("hầm"):
         return name
-    return f"Đoạn hầm trên {name}"
+    return f"{prefix} trên {name}"
+
+
+def advice_for_record(record: dict[str, Any], label: str | None = None) -> str:
+    """Advice text: the 'low terrain' wording only for kind == 'tunnel'."""
+    label = label or _label(record)
+    template = ADVICE_TUNNEL if record.get("kind", "tunnel") == "tunnel" else ADVICE_OTHER
+    return template.format(label=label)
 
 
 def _group_key(record: dict[str, Any]) -> Any:
@@ -99,7 +118,7 @@ def warnings_for_route(
                 "length_m": round(sum(r["length_m"] for r in run), 1),
                 "edge_ids": [r["edge_id"] for r in run],
                 "osm_ids": sorted({i for r in run for i in r.get("osm_ids", [])}),
-                "advice": ADVICE_TEMPLATE.format(label=label),
+                "advice": advice_for_record(first, label),
                 "basis": BASIS,
                 "source": source,
                 "geometry": [p for r in run for p in r["geometry"]],

@@ -1,10 +1,17 @@
 import json
 import math
+import sys
 import time
 import urllib.request
 from pathlib import Path
 
 root = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(root / "src"))
+from smartroute.geo import point_to_segment_distance, retraces_segment
+
+# A through waypoint on the southbound carriageway of Đinh Bộ Lĩnh. The old
+# via snapped to the end of a service alley off Chu Văn An, forcing a U-turn.
+WEST_THROUGH_VIA = (10.809552, 106.709220)
 
 LANDMARKS = {
     "hang_xanh": (10.8016, 106.7115),
@@ -36,10 +43,16 @@ def dist_m(p1, p2):
     return math.hypot((p1[0] - p2[0]) * 111139.0, (p1[1] - p2[1]) * 111139.0 * math.cos(math.radians(10.8)))
 
 def passes_flood_zone(coords):
-    for pt in coords:
-        if dist_m(pt, (FLOOD_LAT, FLOOD_LON)) < FLOOD_RADIUS_M:
-            return True
-    return False
+    if len(coords) == 1:
+        return dist_m(coords[0], (FLOOD_LAT, FLOOD_LON)) <= FLOOD_RADIUS_M
+    return any(
+        point_to_segment_distance(FLOOD_LAT, FLOOD_LON, *a, *b)[0] <= FLOOD_RADIUS_M
+        for a, b in zip(coords, coords[1:])
+    )
+
+
+def usable_detour(coords):
+    return bool(coords and len(coords) >= 2 and not passes_flood_zone(coords) and not retraces_segment(coords))
 
 def fetch_osrm(c1, c2, via=None):
     if c1 == c2:
@@ -84,8 +97,7 @@ def main():
             coords_direct, dist_direct, dur_direct = fetch_osrm(c1, c2)
             time.sleep(0.2)
             if not coords_direct:
-                print(f"Failed direct route for {pair}")
-                continue
+                raise RuntimeError(f"OSRM failed for {pair}; matrix was not written")
 
             cache_dry[pair] = (coords_direct, dist_direct, dur_direct)
             is_flooded = passes_flood_zone(coords_direct)
@@ -100,20 +112,19 @@ def main():
                 coords_safe, dist_safe, dur_safe = fetch_osrm(start_pt, c2, via=via_pt)
                 time.sleep(0.2)
 
-                if coords_safe and not passes_flood_zone(coords_safe):
+                if usable_detour(coords_safe):
                     cache_flood[pair] = (coords_safe, dist_safe, dur_safe)
                     print(f"    -> [SAFE BYPASS DBP]  : {len(coords_safe):3d} pts, {dist_safe:6.1f}m (Bypassed flood!)")
                 else:
                     # Alternate bypass via Bach Dang / Dinh Bo Linh
-                    via_pt2 = (10.8115, 106.7095)
+                    via_pt2 = WEST_THROUGH_VIA
                     coords_safe2, dist_safe2, dur_safe2 = fetch_osrm(c1, c2, via=via_pt2)
                     time.sleep(0.2)
-                    if coords_safe2 and not passes_flood_zone(coords_safe2):
+                    if usable_detour(coords_safe2):
                         cache_flood[pair] = (coords_safe2, dist_safe2, dur_safe2)
                         print(f"    -> [SAFE BYPASS BD]   : {len(coords_safe2):3d} pts, {dist_safe2:6.1f}m (Bypassed flood!)")
                     else:
-                        # Fallback to direct route with penalty if no detour physically needed
-                        cache_flood[pair] = (coords_direct, dist_direct, dur_direct)
+                        raise RuntimeError(f"No through route avoids the flood for {pair}; matrix was not written")
             else:
                 cache_flood[pair] = (coords_direct, dist_direct, dur_direct)
 
@@ -178,7 +189,10 @@ def main():
                     }
 
     out_file = root / "data" / "precomputed_routes.json"
-    out_file.write_text(json.dumps(results, ensure_ascii=False, indent=2), encoding="utf-8")
+    # HUTECH entries added by complete_osrm_matrix are outside this builder's coverage.
+    matrix = json.loads(out_file.read_text(encoding="utf-8")) if out_file.exists() else {}
+    matrix.update(results)
+    out_file.write_text(json.dumps(matrix, ensure_ascii=False, indent=2), encoding="utf-8")
     print("==================================================================")
     print(f"[SUCCESS] Wrote {len(results)} high-precision OSRM routes to {out_file}")
     print("==================================================================")

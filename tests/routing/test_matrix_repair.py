@@ -71,3 +71,42 @@ def test_failed_repair_leaves_entire_matrix_byte_identical():
     assert updated.encode() == original.encode()
     assert report["crossings_before"] == report["crossings_after"]
     assert not report["changed_keys"]
+
+
+def test_no_waypoint_spurs_in_shipped_routes():
+    matrix = json.loads(repair.MATRIX.read_text())
+    for key, route in matrix.items():
+        assert not repair.retraces_segment(route["coords"]), key
+    for origin in ("bx_mien_dong", "binh_trieu"):
+        for tier in repair.LOW_TIERS:
+            key = f"{origin}_hutech_{tier}"
+            wet = matrix[key + "_flood"]
+            dry = matrix[key + "_dry"]
+            assert wet["status"] == "REROUTED"
+            assert wet["coords"][0] == dry["coords"][0] and wet["coords"][-1] == dry["coords"][-1]
+            assert repair.is_continuous(wet["coords"])
+            assert not repair.intersects_report(
+                wet["coords"], repair.FLOOD_ZONE_LAT, repair.FLOOD_ZONE_LON, repair.FLOOD_ZONE_RADIUS_M
+            )
+
+
+def test_via_detour_rejects_out_and_back_but_allows_duplicate_leg_end(monkeypatch):
+    gen = repair._builder()
+    a, b, c = SAFE
+    assert gen.usable_detour([a, b, b, c])
+    assert not gen.usable_detour([a, b, c, c, b, a])
+    attempts = []
+
+    def fetch(start, end, via=None):
+        attempts.append(via)
+        if via is None:
+            return FLOODED, 100, 30
+        if via != gen.WEST_THROUGH_VIA:
+            return [a, b, c, c, b, a], 900, 280
+        return SAFE, 600, 160
+
+    monkeypatch.setattr(gen, "fetch_osrm", fetch)
+    entries = repair._entries(gen, "bx_mien_dong", "hutech")
+    wet = entries["bx_mien_dong_hutech_SCOOTER_AUTO_flood"]
+    assert attempts[-1] == gen.WEST_THROUGH_VIA
+    assert wet["coords"] == SAFE and wet["distance_m"] == 600 and wet["total_time_s"] == 160

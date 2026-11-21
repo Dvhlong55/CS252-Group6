@@ -1036,6 +1036,10 @@ html = """<!DOCTYPE html>
         </div>
 
         <!-- Text Input & Voice Transcript Area -->
+        <div style="display:flex;gap:8px;align-items:center;margin-top:8px">
+          <button type="button" class="chip" onclick="refreshGPS(true)">Dùng vị trí của tôi</button>
+          <span id="gpsStatus" role="status" style="font-size:12px"></span>
+        </div>
         <div style="margin-top:10px;">
           <textarea id="hazardReportInput" class="input-box" rows="2" style="resize:none; font-size:0.86rem;" placeholder="Nhập hoặc nói chi tiết sự cố..."></textarea>
         </div>
@@ -1313,6 +1317,19 @@ html = """<!DOCTYPE html>
       if (!currentRouteList || currentRouteList.length <= idx) return;
       selectedRouteIndex = idx;
       const r = currentRouteList[idx];
+      // Mark the drivable endpoints, which can be some distance from the POI centroid.
+      if (r.coords.length) {
+        startMarker.setLatLng(r.coords[0]);
+        endMarker.setLatLng(r.coords[r.coords.length - 1]);
+      }
+      document.getElementById('btnSimulateDrive').disabled = r.hasFlood;
+      const notice = document.getElementById('routingNotice');
+      if (r.hasFlood) {
+        notice.textContent = 'Tuyến so sánh đi qua đoạn ngập vượt ngưỡng xe. Hãy chọn tuyến né ngập.';
+        notice.hidden = false;
+      } else if (!lastVerifiedFloodCount) {
+        notice.hidden = true;
+      }
 
       // Update Apple Maps Callout Badges
       document.querySelectorAll('.apple-callout-badge').forEach((el, i) => {
@@ -1582,6 +1599,20 @@ html = """<!DOCTYPE html>
         });
       }
 
+      // The primary route, distance and ETA must all come from the same engine.
+      // Cached alternatives may still be shown for comparison in the preset demo.
+      if (data && !lastVerifiedFloodCount) {
+        const primary = currentRouteList[0];
+        primary.coords = data.coords;
+        primary.etaMinutes = data.eta_minutes;
+        primary.distKm = (data.distance_m / 1000).toFixed(1);
+        primary.hasFlood = isBlocked && data.crosses_flood_zone === true;
+        const alt = currentRouteList[1];
+        if (alt && alt.coords.length === primary.coords.length && alt.coords.every((p, i) =>
+          calculateDistanceM(p[0], p[1], primary.coords[i][0], primary.coords[i][1]) < 1)) {
+          currentRouteList.pop();
+        }
+      }
       // Standalone HTML has only stored candidates. Keep only checked geometry.
       const now = Date.now();
       const offlineBlockers = reportedHazardLayers.filter(h => h.offline && h.verified && h.type === 'FLOOD'
@@ -1783,7 +1814,7 @@ html = """<!DOCTYPE html>
     function startDriveSimulation() {
       if (!currentRouteList || currentRouteList.length === 0) return;
       const activeR = currentRouteList[selectedRouteIndex];
-      if (!activeR || !activeR.coords || activeR.coords.length < 2) return;
+      if (!activeR || activeR.hasFlood || !activeR.coords || activeR.coords.length < 2) return;
 
       isSimulating = true;
       simCurrentStep = 0;
@@ -2040,23 +2071,33 @@ html = """<!DOCTYPE html>
       }
     }
 
-    function refreshGPS() {
+    async function refreshGPS(requestPermission = false) {
+      const status = document.getElementById('gpsStatus');
+      if (!requestPermission) {
+        // A page load or opening the report form must not trigger a browser prompt.
+        try {
+          const permission = await navigator.permissions.query({name: 'geolocation'});
+          if (permission.state !== 'granted') return;
+        } catch { return; }
+      }
       if (navigator.geolocation) {
+        if (requestPermission) status.textContent = 'Đang lấy tọa độ…';
         navigator.geolocation.getCurrentPosition(
           (pos) => {
             userGPS.lat = pos.coords.latitude;
             userGPS.lon = pos.coords.longitude;
             userGPS.accuracy = Math.round(pos.coords.accuracy);
             userGPS.isReal = true;
+            status.textContent = 'Đã có tọa độ GPS';
           },
           (err) => {
-            if (!userGPS.isReal) {
-              userGPS.lat = 10.8035;
-              userGPS.lon = 106.7152;
-            }
+            userGPS.isReal = false;
+            status.textContent = 'Chưa có GPS. Bạn có thể nhập tên đường.';
           },
           { timeout: 7000, enableHighAccuracy: true }
         );
+      } else if (requestPermission) {
+        status.textContent = 'Trình duyệt chưa hỗ trợ GPS. Hãy nhập tên đường.';
       }
     }
 
@@ -2121,9 +2162,15 @@ html = """<!DOCTYPE html>
       }
 
       let responseData = null;
+      const here = /chỗ tôi|chỗ này|ở đây|ngay đây|vị trí hiện tại|vị trí của tôi|chỗ mình/i.test(text);
+      const reportBody = new URLSearchParams({text});
+      if (userGPS.isReal) {
+        reportBody.set('lat', userGPS.lat);
+        reportBody.set('lon', userGPS.lon);
+      }
       try {
         const resp = await fetch('/api/parse_hazard', {
-          method: 'POST', body: new URLSearchParams({text, lat: userGPS.lat, lon: userGPS.lon}),
+          method: 'POST', body: reportBody,
         });
         if (resp.ok) {
           responseData = await resp.json();
@@ -2134,6 +2181,9 @@ html = """<!DOCTYPE html>
 
       // Spam / unrecognised report: do not pin anything on the map
       const rejectIgnored = () => {
+        if (here && !userGPS.isReal) {
+          document.getElementById('gpsStatus').textContent = 'Hãy nhập tên đường hoặc bấm Dùng vị trí của tôi.';
+        }
         if (!silentQuickMode && btn) {
           btn.innerText = 'Gửi báo cáo';
           btn.disabled = false;
@@ -2167,7 +2217,7 @@ html = """<!DOCTYPE html>
         let depth_cm = selectedDepthCm;
 
         // 1. Street Detection
-        if (lower.includes("chỗ tôi") || lower.includes("chỗ này") || lower.includes("ở đây") || lower.includes("vị trí hiện tại") || lower.includes("ngay đây") || lower.includes("chỗ mình")) {
+        if (here && userGPS.isReal) {
           street = "Vị trí hiện tại của bạn";
           lat = userGPS.lat;
           lon = userGPS.lon;
@@ -2250,7 +2300,7 @@ html = """<!DOCTYPE html>
         }
 
         const hasHazardKeyword = /ngập|lụt|lũ|nước|triều|ổ gà|hố|lô cốt|rào|thi công|kẹt|ùn tắc|tắc đường|tai nạn|va chạm/.test(lower);
-        if (street === "Khu vực người dùng báo cáo" && !hasHazardKeyword) {
+        if (street === "Khu vực người dùng báo cáo" && (!hasHazardKeyword || !userGPS.isReal)) {
           rejectIgnored();
           return;
         }

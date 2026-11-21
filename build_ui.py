@@ -1767,10 +1767,12 @@ html = """<!DOCTYPE html>
       if (data) {
         routeServerSeen = true;
         lastVerifiedFloodCount = data.verified_flood_count || 0;
-        if (data.status === 'NO_SAFE_ROUTE' || data.status === 'ROUTING_UNAVAILABLE' || !data.coords?.length) {
-          showNoRoute(data.status === 'NO_SAFE_ROUTE'
-            ? 'Không tìm được đường phù hợp với ngưỡng ngập của xe này.'
-            : 'Chưa xác minh được tuyến đường. Vui lòng thử lại.');
+        if (data.status === 'NO_SAFE_ROUTE') {
+          showNoRoute('Không tìm được đường phù hợp với ngưỡng ngập của xe này.');
+          return;
+        }
+        if ((data.status === 'ROUTING_UNAVAILABLE' || !data.coords?.length) && typeof BINH_THANH_GRAPH === 'undefined') {
+          showNoRoute('Chưa xác minh được tuyến đường. Vui lòng thử lại.');
           return;
         }
       }
@@ -1817,11 +1819,11 @@ html = """<!DOCTYPE html>
       }
       reportedHazardLayers.forEach(h => {
         if (h.depthCm > 0) {
-          activeFloodZones.push({ lat: h.lat, lon: h.lon, radiusM: 120, depthCm: h.depthCm });
+          activeFloodZones.push({ lat: h.lat, lon: h.lon, radiusM: 85, depthCm: h.depthCm });
         }
       });
 
-      const useClientAStar = (reportedHazardLayers.length > 0) || (!safeRoute && !directRoute);
+      const useClientAStar = (reportedHazardLayers.length > 0) || (!safeRoute && !directRoute) || (data && (data.status === 'ROUTING_UNAVAILABLE' || !data.coords?.length));
       if (useClientAStar && typeof BINH_THANH_GRAPH !== 'undefined') {
         const astarSafe = runClientAStar(pA.lat, pA.lon, pB.lat, pB.lon, hSafeCm, carLike, activeFloodZones, true);
         const astarDirect = runClientAStar(pA.lat, pA.lon, pB.lat, pB.lon, hSafeCm, carLike, activeFloodZones, false);
@@ -1845,16 +1847,9 @@ html = """<!DOCTYPE html>
               alertHtml: `<b>Cảnh báo ngập nước:</b> Tuyến đường đi qua vùng ngập ${astarDirect.max_hit_depth_cm} cm vượt gầm xe (${hSafeCm} cm).`
             });
           }
-        } else if (astarDirect) {
-          currentRouteList.push({
-            title: 'NO_SAFE_ROUTE',
-            etaMinutes: Math.max(1, Math.round(astarDirect.total_time_s / 60)),
-            distKm: (astarDirect.distance_m / 1000).toFixed(1),
-            coords: astarDirect.coords,
-            hasFlood: true,
-            dynamicDepthCm: astarDirect.max_hit_depth_cm,
-            alertHtml: `<b>⛔ NO_SAFE_ROUTE:</b> Mọi ngả đường đều ngập ${astarDirect.max_hit_depth_cm} cm vượt ngưỡng chịu ngập của xe (${hSafeCm} cm).`
-          });
+        } else {
+          showNoRoute('Không tìm được đường phù hợp với ngưỡng ngập của xe này.');
+          return;
         }
       }
 

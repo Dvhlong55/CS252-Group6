@@ -998,9 +998,9 @@ html = """<!DOCTYPE html>
 
           <!-- Always-visible Add Custom Vehicle & Clearance Box -->
           <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:8px 10px; margin-bottom:8px;">
-            <div style="font-size:0.75rem; font-weight:600; color:#334155; margin-bottom:6px;">➕ Thêm dòng xe mới & mức chịu ngập (gầm xe):</div>
-            <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
-              <input type="text" id="customVehNameInput" class="input-box" placeholder="Tên xe (VD: SH 350i, Cybertruck...)" style="flex:1; min-width:130px; padding:6px 8px; font-size:0.8rem;">
+            <div style="font-size:0.75rem; font-weight:600; color:#334155; margin-bottom:6px;">Thêm xe mới</div>
+            <div style="display:flex; gap:6px; align-items:center; flex-wrap:nowrap;">
+              <input type="text" id="customVehNameInput" class="input-box" placeholder="Tên xe" style="flex:1; min-width:75px; padding:6px 8px; font-size:0.8rem;">
               <select id="customVehTierSelect" onchange="syncCustomTierDefaultCm(this.value)" style="padding:6px 6px; font-size:0.78rem; border-radius:8px; border:1px solid #cbd5e1; background:#fff;">
                 <option value="SCOOTER_AUTO">🛵 Tay ga</option>
                 <option value="MOTORBIKE_MANUAL">🏍️ Xe số</option>
@@ -1008,10 +1008,10 @@ html = """<!DOCTYPE html>
                 <option value="SUV">🚙 SUV/Bán tải</option>
               </select>
               <div style="display:flex; align-items:center; gap:3px;">
-                <input type="number" id="customVehCmInput" value="20" min="5" max="150" step="1" class="input-box" style="width:62px; padding:6px 6px; font-size:0.8rem; text-align:center;" title="Độ cao chịu ngập an toàn (cm)">
+                <input type="number" id="customVehCmInput" value="20" min="5" max="150" step="1" class="input-box" style="width:54px; padding:6px 4px; font-size:0.8rem; text-align:center;" title="Độ cao chịu ngập an toàn (cm)">
                 <span style="font-size:0.76rem; color:#475569; font-weight:600;">cm</span>
               </div>
-              <button type="button" onclick="addCustomVehicleFromBar()" style="background:#059669; color:#fff; border:none; border-radius:8px; padding:6px 11px; font-size:0.78rem; font-weight:700; cursor:pointer; white-space:nowrap;">+ Thêm</button>
+              <button type="button" onclick="addCustomVehicleFromBar()" style="background:#059669; color:#fff; border:none; border-radius:8px; padding:6px 10px; font-size:0.78rem; font-weight:700; cursor:pointer; white-space:nowrap;">+ Thêm</button>
             </div>
           </div>
 

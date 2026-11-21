@@ -900,12 +900,6 @@ html = """<!DOCTYPE html>
         <div class="eta-time" id="etaTime">4 phút</div>
         <div class="eta-distance" id="etaDistance">• 1.9 km</div>
       </div>
-      <div class="eta-right">
-
-        <button class="btn-toggle-panel" onclick="toggleBottomCard()" id="bottomToggleBtn" title="Thu gọn / Mở rộng">
-          <svg class="icon" id="bottomChevronIcon" style="width:16px; height:16px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
-        </button>
-      </div>
     </div>
 
     <div class="bottom-card-body" id="bottomCardBody">

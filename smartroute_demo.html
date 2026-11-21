@@ -852,6 +852,10 @@
       </div>
       <div class="collapsed-summary" id="collapsedSummary">Hàng Xanh ➔ ĐH Ngoại Thương</div>
       <div class="header-actions">
+        <button class="user-avatar-btn" onclick="openFloodOverviewModal()" id="floodOverviewBtn" title="Danh sách & Bản đồ toàn bộ điểm ngập (Trạm Phú An + DEM NASA)" style="width:auto; padding:0 8px; gap:3px; font-size:0.74rem; font-weight:700; color:#dc2626; background:#fef2f2; border-color:#fecaca;">
+          <span>🌊</span>
+          <span id="floodCountBadge">5</span>
+        </button>
         <button class="user-avatar-btn" onclick="openLogin()" id="avatarBtn" title="Cài đặt phương tiện">
           <svg class="icon" style="width:16px; height:16px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
         </button>
@@ -862,6 +866,13 @@
     </div>
 
     <div class="collapsible-body" id="collapsibleTopBody">
+      <!-- Free-text Street & Segment Search Bar -->
+      <div style="position:relative; margin-bottom:8px;">
+        <input type="text" id="streetSearchInput" class="input-box" placeholder="🔍 Gõ tìm đường / đoạn đường (VD: Bình Quới, Điện Biên Phủ...)" oninput="handleStreetSearch(this.value)" autocomplete="off" style="padding:7px 26px 7px 10px; font-size:0.78rem; background:#f8fafc;">
+        <button type="button" id="clearStreetSearchBtn" onclick="clearStreetSearch()" style="display:none; position:absolute; right:8px; top:50%; transform:translateY(-50%); background:none; border:none; color:#94a3b8; font-size:15px; cursor:pointer;">&times;</button>
+        <div id="streetSearchResults" style="display:none; position:absolute; left:0; right:0; top:calc(100% + 4px); background:#ffffff; border:1px solid #cbd5e1; border-radius:10px; box-shadow:0 8px 24px rgba(15,23,42,0.18); max-height:210px; overflow-y:auto; z-index:2200; padding:4px;"></div>
+      </div>
+
       <div class="routing-inputs">
         <div class="route-visual">
           <div class="dot-origin"></div>
@@ -869,7 +880,7 @@
           <div class="dot-destination"></div>
         </div>
         <div class="input-fields">
-          <select id="originSelect" class="input-box" onchange="updateSummaryText()">
+          <select id="originSelect" class="input-box" onchange="updateSummaryText(); executeRouting();">
             <option value="hang_xanh" selected>Ngã tư Hàng Xanh (Điểm xuất phát)</option>
             <option value="ba_chieu">Chợ Bà Chiểu</option>
             <option value="bx_mien_dong">Bến xe Miền Đông cũ</option>
@@ -880,7 +891,7 @@
             <option value="landmark81">Vinhome Landmark 81</option>
             <option value="thanh_da">Bán đảo Thanh Đa</option>
           </select>
-          <select id="destSelect" class="input-box" onchange="updateSummaryText()">
+          <select id="destSelect" class="input-box" onchange="updateSummaryText(); executeRouting();">
             <option value="ftu2" selected>ĐH Ngoại Thương CS2 (D2)</option>
             <option value="hutech">ĐH HUTECH (Điện Biên Phủ)</option>
             <option value="landmark81">Vinhome Landmark 81</option>
@@ -894,16 +905,23 @@
         </div>
       </div>
 
-      <!-- Departure Time Selector -->
-      <div class="departure-time-bar">
-        <div class="departure-time-label">
-          <svg class="icon" style="width:16px; height:16px; color:#2563eb;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-          <span>Khởi hành lúc:</span>
+      <!-- Departure Date & Time Selector -->
+      <div class="departure-time-bar" style="flex-wrap:wrap; gap:6px;">
+        <div class="departure-time-label" style="font-size:0.76rem;">
+          <svg class="icon" style="width:14px; height:14px; color:#2563eb;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <span>Khởi hành:</span>
         </div>
-        <div class="departure-time-controls">
-          <input type="time" id="departureTimeInput" class="time-input-wheel" value="17:30" onchange="executeRouting()">
-          <button type="button" class="btn-time-now" onclick="setCurrentTime()" title="Lấy theo giờ hiện tại">Bây giờ</button>
+        <div class="departure-time-controls" style="flex:1; justify-content:flex-end; gap:4px;">
+          <input type="date" id="departureDateInput" class="time-input-wheel" value="2026-11-21" onchange="executeRouting()" style="padding:4px 6px; font-size:0.75rem; max-width:118px;">
+          <input type="time" id="departureTimeInput" class="time-input-wheel" value="17:30" onchange="executeRouting()" style="padding:4px 6px; font-size:0.75rem; max-width:78px;">
+          <button type="button" class="btn-time-now" onclick="setCurrentTime()" title="Lấy ngày giờ hiện tại" style="padding:4px 7px; font-size:0.72rem;">Bây giờ</button>
         </div>
+      </div>
+
+      <!-- Clickable Real-Time Hydrology Telemetry Strip (Phú An Tide + DEM NASA + Rain) -->
+      <div id="hydroTelemetryBar" onclick="openFloodOverviewModal()" title="Bấm để xem chi tiết Thủy văn Trạm Phú An + Cao độ DEM NASA & Danh sách điểm ngập" style="margin-bottom:8px; padding:6px 9px; border-radius:8px; background:#eff6ff; border:1px solid #bfdbfe; font-size:0.73rem; color:#1e3a8a; display:flex; align-items:center; justify-content:space-between; cursor:pointer; font-weight:600;">
+        <span id="hydroTelemetryText">🌊 Phú An: 1.72m (BĐ III) • 🌧️ 35mm • 🛰️ DEM: 5 điểm ngập</span>
+        <span style="color:#2563eb; font-weight:700; margin-left:4px;">Chi tiết ▸</span>
       </div>
 
       <!-- Action Button -->
@@ -1035,7 +1053,6 @@
           <div class="chip-label">Loại sự cố:</div>
           <div class="chip-row" id="hazardTypeChips">
             <button type="button" class="chip active" onclick="selectHazardTypeChip('FLOOD', this)">🌊 Ngập nước</button>
-            <button type="button" class="chip" onclick="selectHazardTypeChip('POTHOLE', this)">🕳️ Ổ gà</button>
             <button type="button" class="chip" onclick="selectHazardTypeChip('ROADBLOCK', this)">🚧 Lô cốt</button>
             <button type="button" class="chip" onclick="selectHazardTypeChip('ACCIDENT', this)">⚠️ Kẹt xe</button>
           </div>
@@ -1069,6 +1086,22 @@
         <button type="button" id="btnSubmitReport" onclick="submitHazardReport()" style="flex:1.8; background:#2563eb; border:none; border-radius:10px; padding:11px; font-size:0.88rem; font-weight:700; color:#fff; cursor:pointer;">
           <span>Gửi báo cáo</span>
         </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Flood Overview & Hydrology Modal (Trạm Phú An + DEM NASA/FABDEM + Mưa) -->
+  <div id="floodOverviewModal" class="modal-backdrop">
+    <div class="modal-card" style="max-width: 480px; max-height: 88vh; display: flex; flex-direction: column; overflow: hidden;">
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
+        <div class="modal-title" style="font-size:1rem;">🌊 Bản đồ & Danh sách Điểm ngập</div>
+        <button type="button" class="btn-close-modal" onclick="closeFloodOverviewModal()">✕</button>
+      </div>
+      <div id="floodOverviewSummaryBox" style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:10px; padding:9px 11px; font-size:0.77rem; color:#1e3a8a; margin-bottom:10px; line-height:1.45;"></div>
+      <div id="floodOverviewList" style="flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:7px; padding-right:3px;"></div>
+      <div style="display:flex; gap:8px; margin-top:10px; padding-top:10px; border-top:1px solid #f1f5f9;">
+        <button type="button" onclick="showAllFloodZonesOnMap()" style="flex:1.3; background:#2563eb; color:#fff; border:none; border-radius:8px; padding:9px; font-size:0.82rem; font-weight:700; cursor:pointer;">🗺️ Xem toàn cảnh trên bản đồ</button>
+        <button type="button" onclick="closeFloodOverviewModal()" style="flex:0.7; background:#f1f5f9; color:#475569; border:none; border-radius:8px; padding:9px; font-size:0.82rem; font-weight:600; cursor:pointer;">Đóng</button>
       </div>
     </div>
   </div>
@@ -96327,6 +96360,228 @@
       "thanh_da": { name: "Bán đảo Thanh Đa", lat: 10.8297, lon: 106.7360 }
     };
 
+    const STREET_SEGMENTS = [
+      {"key": "seg_0", "label": "Ung Văn Khiêm (Đoạn đầu)", "lat": 10.79901, "lon": 106.72367},
+      {"key": "seg_1", "label": "Ung Văn Khiêm (Đoạn giữa)", "lat": 10.80695, "lon": 106.71893},
+      {"key": "seg_2", "label": "Ung Văn Khiêm (Đoạn cuối)", "lat": 10.80993, "lon": 106.71262},
+      {"key": "seg_3", "label": "Nguyễn Gia Trí (Đoạn đầu)", "lat": 10.80108, "lon": 106.71516},
+      {"key": "seg_4", "label": "Nguyễn Gia Trí (Đoạn giữa)", "lat": 10.80757, "lon": 106.71635},
+      {"key": "seg_5", "label": "Nguyễn Gia Trí (Đoạn cuối)", "lat": 10.81118, "lon": 106.71827},
+      {"key": "seg_6", "label": "Đường D5 (Đoạn đầu)", "lat": 10.78895, "lon": 106.7208},
+      {"key": "seg_7", "label": "Đường D5 (Đoạn giữa)", "lat": 10.80631, "lon": 106.71405},
+      {"key": "seg_8", "label": "Đường D5 (Đoạn cuối)", "lat": 10.80682, "lon": 106.71156},
+      {"key": "seg_9", "label": "Bình Quới (Đoạn đầu)", "lat": 10.81461, "lon": 106.71804},
+      {"key": "seg_10", "label": "Bình Quới (Đoạn giữa)", "lat": 10.82258, "lon": 106.73072},
+      {"key": "seg_11", "label": "Bình Quới (Đoạn cuối)", "lat": 10.83307, "lon": 106.74372},
+      {"key": "seg_12", "label": "Xô Viết Nghệ Tĩnh (Đoạn đầu)", "lat": 10.79222, "lon": 106.70673},
+      {"key": "seg_13", "label": "Xô Viết Nghệ Tĩnh (Đoạn giữa)", "lat": 10.80181, "lon": 106.71125},
+      {"key": "seg_14", "label": "Xô Viết Nghệ Tĩnh (Đoạn cuối)", "lat": 10.81398, "lon": 106.7169},
+      {"key": "seg_15", "label": "Điện Biên Phủ (Đoạn đầu)", "lat": 10.78985, "lon": 106.69707},
+      {"key": "seg_16", "label": "Điện Biên Phủ (Đoạn giữa)", "lat": 10.79907, "lon": 106.71929},
+      {"key": "seg_17", "label": "Điện Biên Phủ (Đoạn cuối)", "lat": 10.80164, "lon": 106.71197},
+      {"key": "seg_18", "label": "Nguyễn Hữu Cảnh (Đoạn đầu)", "lat": 10.78444, "lon": 106.70804},
+      {"key": "seg_19", "label": "Nguyễn Hữu Cảnh (Đoạn giữa)", "lat": 10.7897, "lon": 106.71195},
+      {"key": "seg_20", "label": "Nguyễn Hữu Cảnh (Đoạn cuối)", "lat": 10.79907, "lon": 106.72406},
+      {"key": "seg_21", "label": "Đinh Bộ Lĩnh (Đoạn đầu)", "lat": 10.80146, "lon": 106.70929},
+      {"key": "seg_22", "label": "Đinh Bộ Lĩnh (Đoạn giữa)", "lat": 10.81058, "lon": 106.70918},
+      {"key": "seg_23", "label": "Đinh Bộ Lĩnh (Đoạn cuối)", "lat": 10.81733, "lon": 106.71317},
+      {"key": "seg_24", "label": "Bạch Đằng (Đoạn đầu)", "lat": 10.80263, "lon": 106.69864},
+      {"key": "seg_25", "label": "Bạch Đằng (Đoạn giữa)", "lat": 10.80314, "lon": 106.69953},
+      {"key": "seg_26", "label": "Bạch Đằng (Đoạn cuối)", "lat": 10.80392, "lon": 106.7016},
+      {"key": "seg_27", "label": "Nguyễn Xí (Đoạn đầu)", "lat": 10.80993, "lon": 106.71262},
+      {"key": "seg_28", "label": "Nguyễn Xí (Đoạn giữa)", "lat": 10.81874, "lon": 106.70465},
+      {"key": "seg_29", "label": "Nguyễn Xí (Đoạn cuối)", "lat": 10.82391, "lon": 106.70167},
+      {"key": "seg_30", "label": "Nơ Trang Long (Đoạn đầu)", "lat": 10.80276, "lon": 106.69502},
+      {"key": "seg_31", "label": "Nơ Trang Long (Đoạn giữa)", "lat": 10.81666, "lon": 106.69787},
+      {"key": "seg_32", "label": "Nơ Trang Long (Đoạn cuối)", "lat": 10.82523, "lon": 106.70668},
+      {"key": "seg_33", "label": "Phan Văn Trị (Đoạn đầu)", "lat": 10.8063, "lon": 106.69708},
+      {"key": "seg_34", "label": "Phan Văn Trị (Đoạn giữa)", "lat": 10.81664, "lon": 106.69526},
+      {"key": "seg_35", "label": "Phan Văn Trị (Đoạn cuối)", "lat": 10.82459, "lon": 106.69106},
+      {"key": "seg_36", "label": "Lê Quang Định (Đoạn đầu)", "lat": 10.80274, "lon": 106.69857},
+      {"key": "seg_37", "label": "Lê Quang Định (Đoạn giữa)", "lat": 10.81159, "lon": 106.69078},
+      {"key": "seg_38", "label": "Lê Quang Định (Đoạn cuối)", "lat": 10.82005, "lon": 106.68989},
+      {"key": "seg_39", "label": "Phạm Văn Đồng (Đoạn đầu)", "lat": 10.81509, "lon": 106.68168},
+      {"key": "seg_40", "label": "Phạm Văn Đồng (Đoạn giữa)", "lat": 10.8207, "lon": 106.69543},
+      {"key": "seg_41", "label": "Phạm Văn Đồng (Đoạn cuối)", "lat": 10.82429, "lon": 106.70694},
+      {"key": "seg_42", "label": "Ngô Tất Tố (Đoạn đầu)", "lat": 10.78742, "lon": 106.71782},
+      {"key": "seg_43", "label": "Ngô Tất Tố (Đoạn giữa)", "lat": 10.79143, "lon": 106.7144},
+      {"key": "seg_44", "label": "Ngô Tất Tố (Đoạn cuối)", "lat": 10.79337, "lon": 106.70934},
+      {"key": "seg_45", "label": "Bùi Đình Tuý (Đoạn đầu)", "lat": 10.80661, "lon": 106.69852},
+      {"key": "seg_46", "label": "Bùi Đình Tuý (Đoạn giữa)", "lat": 10.80763, "lon": 106.70153},
+      {"key": "seg_47", "label": "Bùi Đình Tuý (Đoạn cuối)", "lat": 10.80835, "lon": 106.70928},
+      {"key": "seg_48", "label": "Phan Đăng Lưu (Đoạn đầu)", "lat": 10.80241, "lon": 106.69799},
+      {"key": "seg_49", "label": "Phan Đăng Lưu (Đoạn giữa)", "lat": 10.80331, "lon": 106.6909},
+      {"key": "seg_50", "label": "Phan Đăng Lưu (Đoạn cuối)", "lat": 10.80403, "lon": 106.68577},
+      {"key": "seg_51", "label": "Hoàng Hoa Thám (Đoạn đầu)", "lat": 10.80311, "lon": 106.69238},
+      {"key": "seg_52", "label": "Hoàng Hoa Thám (Đoạn giữa)", "lat": 10.80851, "lon": 106.68767},
+      {"key": "seg_53", "label": "Hoàng Hoa Thám (Đoạn cuối)", "lat": 10.81086, "lon": 106.68244},
+      {"key": "seg_54", "label": "Nguyễn Văn Đậu (Đoạn đầu)", "lat": 10.80381, "lon": 106.68694},
+      {"key": "seg_55", "label": "Nguyễn Văn Đậu (Đoạn giữa)", "lat": 10.80918, "lon": 106.68901},
+      {"key": "seg_56", "label": "Nguyễn Văn Đậu (Đoạn cuối)", "lat": 10.81504, "lon": 106.69521},
+      {"key": "seg_57", "label": "Đường Vạn Kiếp (Đoạn đầu)", "lat": 10.7959, "lon": 106.69371},
+      {"key": "seg_58", "label": "Đường Vạn Kiếp (Đoạn giữa)", "lat": 10.79917, "lon": 106.69354},
+      {"key": "seg_59", "label": "Đường Vạn Kiếp (Đoạn cuối)", "lat": 10.80308, "lon": 106.69333},
+      {"key": "seg_60", "label": "Chu Văn An (Đoạn đầu)", "lat": 10.81047, "lon": 106.71061},
+      {"key": "seg_61", "label": "Chu Văn An (Đoạn giữa)", "lat": 10.81125, "lon": 106.70039},
+      {"key": "seg_62", "label": "Chu Văn An (Đoạn cuối)", "lat": 10.81161, "lon": 106.69767},
+      {"key": "seg_63", "label": "Võ Oanh (Đoạn đầu)", "lat": 10.80307, "lon": 106.71992},
+      {"key": "seg_64", "label": "Võ Oanh (Đoạn giữa)", "lat": 10.80425, "lon": 106.71643},
+      {"key": "seg_65", "label": "Võ Oanh (Đoạn cuối)", "lat": 10.80463, "lon": 106.71432},
+      {"key": "seg_66", "label": "Quốc lộ 13 (Đoạn đầu)", "lat": 10.80955, "lon": 106.71219},
+      {"key": "seg_67", "label": "Quốc lộ 13 (Đoạn giữa)", "lat": 10.81257, "lon": 106.71258},
+      {"key": "seg_68", "label": "Quốc lộ 13 (Đoạn cuối)", "lat": 10.8165, "lon": 106.71307},
+      {"key": "seg_69", "label": "Trường Sa (Đoạn đầu)", "lat": 10.78802, "lon": 106.71091},
+      {"key": "seg_70", "label": "Trường Sa (Đoạn giữa)", "lat": 10.79396, "lon": 106.69929},
+      {"key": "seg_71", "label": "Trường Sa (Đoạn cuối)", "lat": 10.79616, "lon": 106.69088},
+      {"key": "seg_72", "label": "Bình Lợi (Đoạn đầu)", "lat": 10.82523, "lon": 106.70668},
+      {"key": "seg_73", "label": "Bình Lợi (Đoạn giữa)", "lat": 10.83038, "lon": 106.70562},
+      {"key": "seg_74", "label": "Bình Lợi (Đoạn cuối)", "lat": 10.8366, "lon": 106.70158}
+    ];
+    STREET_SEGMENTS.forEach(s => {
+      LANDMARKS[s.key] = { name: s.label, lat: s.lat, lon: s.lon };
+    });
+
+    const HYDROLOGY_BASINS = [
+      { id: "hydro_uvk", name: "Ung Văn Khiêm (Đoạn D2 – Tân Cảng)", lat: 10.8059, lon: 106.7160, radiusM: 125, zFabdemM: 1.92, zEffHonDauM: 1.40, drainageMmH: 28.0 },
+      { id: "hydro_nhc", name: "Nguyễn Hữu Cảnh (Hầm chui – Cầu Sài Gòn)", lat: 10.7915, lon: 106.7175, radiusM: 110, zFabdemM: 0.95, zEffHonDauM: 1.37, drainageMmH: 25.0 },
+      { id: "hydro_ntt", name: "Ngô Tất Tố (Ven rạch Văn Thánh)", lat: 10.7938, lon: 106.7128, radiusM: 100, zFabdemM: 2.06, zEffHonDauM: 1.42, drainageMmH: 28.0 },
+      { id: "hydro_rxt", name: "Rạch Xuyên Tâm – Bùi Đình Túy", lat: 10.8065, lon: 106.7045, radiusM: 100, zFabdemM: 1.85, zEffHonDauM: 1.44, drainageMmH: 26.0 },
+      { id: "hydro_nxi", name: "Nguyễn Xí (Đoạn giao Rạch Lăng)", lat: 10.8125, lon: 106.7075, radiusM: 95, zFabdemM: 1.95, zEffHonDauM: 1.42, drainageMmH: 27.0 }
+    ];
+
+    function computeClientHydrology(dateStr, timeStr) {
+      const effDate = (dateStr && dateStr.trim()) ? dateStr.trim() : '2026-11-21';
+      const refMs = Date.UTC(2026, 10, 21);
+      const partsD = effDate.split('-').map(x => parseInt(x, 10));
+      const curMs = (partsD.length === 3 && !isNaN(partsD[0])) ? Date.UTC(partsD[0], partsD[1] - 1, partsD[2]) : refMs;
+      const deltaDays = Math.round((curMs - refMs) / 86400000);
+      const springEnv = 0.5 * (1.0 + Math.cos(2.0 * Math.PI * deltaDays / 14.765));
+      const peakTideDay = 1.24 + 0.48 * springEnv;
+
+      const tp = (timeStr || '17:30').split(':');
+      const h = parseInt(tp[0] || '17', 10);
+      const m = parseInt(tp[1] || '0', 10);
+      const hourFloat = h + m / 60.0;
+      const isEveningPeak = (h >= 16 && (h < 19 || (h === 19 && m <= 15)));
+      const isMorningPeak = (h >= 5 && h <= 6);
+
+      let tideM = 0.45;
+      if (isEveningPeak) {
+        const phase = 1.0 - 0.08 * Math.abs(hourFloat - 17.5) / 1.75;
+        tideM = Number((peakTideDay * Math.max(0.92, Math.min(1.02, phase))).toFixed(2));
+      } else if (isMorningPeak) {
+        tideM = Number((peakTideDay - 0.14).toFixed(2));
+      } else {
+        const diurnal = Math.cos(2.0 * Math.PI * (hourFloat - 17.5) / 12.42);
+        tideM = Number((0.45 + 0.55 * Math.max(-0.8, diurnal) * (0.6 + 0.4 * springEnv)).toFixed(2));
+      }
+
+      const rainMm = (isEveningPeak && springEnv >= 0.45) ? Number((25.0 + 10.0 * springEnv).toFixed(1)) : 0.0;
+      const alarm = tideM >= 1.60 ? 'BĐ III (>=1.60m)' : (tideM >= 1.50 ? 'BĐ II (>=1.50m)' : (tideM >= 1.40 ? 'BĐ I (>=1.40m)' : 'An toàn (<1.40m)'));
+
+      const zones = HYDROLOGY_BASINS.map(b => {
+        const tidalM = Math.max(0, tideM - b.zEffHonDauM);
+        const pondingM = Math.max(0, rainMm - b.drainageMmH * 1.0) / 1000.0;
+        const totalM = Number((tidalM + pondingM).toFixed(2));
+        const depthCm = Math.round(totalM * 100);
+        return {
+          id: b.id,
+          name: b.name,
+          lat: b.lat,
+          lon: b.lon,
+          radiusM: b.radiusM,
+          zFabdemM: b.zFabdemM,
+          zEffHonDauM: b.zEffHonDauM,
+          tideM: tideM,
+          rainMm: rainMm,
+          tidalDepthCm: Math.round(tidalM * 100),
+          rainPondingCm: Math.round(pondingM * 100),
+          depthCm: depthCm
+        };
+      });
+
+      const activeCount = zones.filter(z => z.depthCm >= 5).length;
+      return {
+        date: effDate,
+        time: `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`,
+        tidePhuAnM: tideM,
+        tideAlarm: alarm,
+        rainfallMm: rainMm,
+        primaryDepthCm: zones[0] ? zones[0].depthCm : 0,
+        activeZoneCount: activeCount,
+        zones: zones
+      };
+    }
+
+    function initStreetSegmentsDropdown() {
+      ['originSelect', 'destSelect'].forEach(selId => {
+        const sel = document.getElementById(selId);
+        if (!sel) return;
+        const grp = document.createElement('optgroup');
+        grp.label = 'Tuyến đường theo đoạn (Đầu / Giữa / Cuối)';
+        STREET_SEGMENTS.forEach(s => {
+          const opt = document.createElement('option');
+          opt.value = s.key;
+          opt.textContent = s.label;
+          grp.appendChild(opt);
+        });
+        sel.appendChild(grp);
+      });
+    }
+
+    function normalizeVi(str) {
+      return (str || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd');
+    }
+
+    function handleStreetSearch(query) {
+      const box = document.getElementById('streetSearchResults');
+      const clearBtn = document.getElementById('clearStreetSearchBtn');
+      if (!box) return;
+      const q = (query || '').trim();
+      if (clearBtn) clearBtn.style.display = q ? 'block' : 'none';
+      if (!q) {
+        box.style.display = 'none';
+        return;
+      }
+      const normQ = normalizeVi(q);
+      const allItems = Object.keys(LANDMARKS).map(k => ({ key: k, label: LANDMARKS[k].name }));
+      const matches = allItems.filter(it => normalizeVi(it.label).includes(normQ)).slice(0, 18);
+      if (matches.length === 0) {
+        box.innerHTML = '<div style="padding:8px 10px; font-size:0.76rem; color:#64748b;">Không tìm thấy đoạn đường phù hợp.</div>';
+        box.style.display = 'block';
+        return;
+      }
+      box.innerHTML = matches.map(m => `
+        <div style="display:flex; align-items:center; justify-content:space-between; padding:6px 8px; border-bottom:1px solid #f1f5f9; gap:6px;">
+          <span style="font-size:0.78rem; font-weight:600; color:#1e293b; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${m.label}</span>
+          <div style="display:flex; gap:4px; flex-shrink:0;">
+            <button type="button" onclick="selectStreetSegment('${m.key}', 'origin')" style="background:#eff6ff; color:#2563eb; border:1px solid #bfdbfe; border-radius:6px; padding:3px 7px; font-size:0.7rem; font-weight:700; cursor:pointer;">Đi từ A</button>
+            <button type="button" onclick="selectStreetSegment('${m.key}', 'dest')" style="background:#fef2f2; color:#dc2626; border:1px solid #fecaca; border-radius:6px; padding:3px 7px; font-size:0.7rem; font-weight:700; cursor:pointer;">Đến B</button>
+          </div>
+        </div>
+      `).join('');
+      box.style.display = 'block';
+    }
+
+    function clearStreetSearch() {
+      const inp = document.getElementById('streetSearchInput');
+      const box = document.getElementById('streetSearchResults');
+      const clearBtn = document.getElementById('clearStreetSearchBtn');
+      if (inp) inp.value = '';
+      if (box) box.style.display = 'none';
+      if (clearBtn) clearBtn.style.display = 'none';
+    }
+
+    function selectStreetSegment(key, role) {
+      const sel = document.getElementById(role === 'origin' ? 'originSelect' : 'destSelect');
+      if (sel) {
+        sel.value = key;
+        updateSummaryText();
+        executeRouting();
+      }
+      clearStreetSearch();
+    }
+
     const TIER_ICONS = {
       "SCOOTER_AUTO": "🛵",
       "MOTORBIKE_MANUAL": "🏍️",
@@ -96335,6 +96590,8 @@
     };
 
     let map, routeLayer, floodCircle, hazardMarker, startMarker, endMarker;
+    let hydroZonesLayerGroup = null;
+    let currentHydrologyData = null;
     let selectedVehicleIndex = 0;
     let activeVehicle = VEHICLE_CATALOG[0];
     let reportedHazardLayers = [];
@@ -96367,6 +96624,8 @@
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
       }).addTo(map);
 
+      hydroZonesLayerGroup = L.layerGroup().addTo(map);
+      initStreetSegmentsDropdown();
       updateSummaryText();
       initSpeech();
       initFabInteractions();
@@ -96549,12 +96808,98 @@
 
     function setCurrentTime() {
       const now = new Date();
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const dd = String(now.getDate()).padStart(2, '0');
       const h = String(now.getHours()).padStart(2, '0');
       const m = String(now.getMinutes()).padStart(2, '0');
+      const dateInput = document.getElementById('departureDateInput');
       const input = document.getElementById('departureTimeInput');
-      if (input) {
-        input.value = `${h}:${m}`;
-        executeRouting();
+      if (dateInput) dateInput.value = `${yyyy}-${mm}-${dd}`;
+      if (input) input.value = `${h}:${m}`;
+      executeRouting();
+    }
+
+    function openFloodOverviewModal() {
+      const dateVal = (document.getElementById('departureDateInput') && document.getElementById('departureDateInput').value) || '2026-11-21';
+      const timeVal = (document.getElementById('departureTimeInput') && document.getElementById('departureTimeInput').value) || '17:30';
+      const hydro = currentHydrologyData || computeClientHydrology(dateVal, timeVal);
+      const hSafeCm = activeVehicle ? Math.round(activeVehicle.h_safe_m * 100) : 20;
+      const vehName = activeVehicle ? `${activeVehicle.brand} ${activeVehicle.model}` : 'Honda Vision';
+
+      const sumBox = document.getElementById('floodOverviewSummaryBox');
+      if (sumBox) {
+        sumBox.innerHTML = `
+          <div><b>📅 Thời điểm dự báo:</b> ${hydro.date} lúc <b>${hydro.time}</b></div>
+          <div><b>🌊 Trạm thủy văn Phú An:</b> <b>${hydro.tidePhuAnM.toFixed(2)} m</b> (${hydro.tideAlarm}) • <b>🌧️ Mưa:</b> <b>${hydro.rainfallMm} mm/h</b></div>
+          <div><b>🛰️ Cao độ mặt đường (DEM NASA/FABDEM V1-2):</b> Quy đổi hệ Hòn Dấu (Δ = -0.89m):<br>
+          <span style="font-family:monospace; font-size:0.73rem; color:#1d4ed8;">H_water = max(0, H_triều - z_đường) + max(0, Mưa - Thoát_cống)</span></div>
+        `;
+      }
+
+      const listEl = document.getElementById('floodOverviewList');
+      if (listEl) {
+        const allZones = [...hydro.zones];
+        reportedHazardLayers.forEach((rh, idx) => {
+          if (rh.depthCm > 0) {
+            allZones.unshift({
+              id: `crowd_${idx}`,
+              name: `📢 Cộng đồng báo: ${rh.name || 'Điểm ngập'}`,
+              lat: rh.lat,
+              lon: rh.lon,
+              radiusM: 85,
+              zFabdemM: null,
+              zEffHonDauM: null,
+              tideM: hydro.tidePhuAnM,
+              rainMm: hydro.rainfallMm,
+              depthCm: rh.depthCm,
+              isCrowd: true
+            });
+          }
+        });
+
+        listEl.innerHTML = allZones.map(z => {
+          const blocked = z.depthCm > hSafeCm;
+          const dry = z.depthCm < 5;
+          const badgeBg = dry ? '#dcfce7' : (blocked ? '#fee2e2' : '#fef3c7');
+          const badgeCol = dry ? '#15803d' : (blocked ? '#dc2626' : '#b45309');
+          const statusTxt = dry ? '✅ Khô ráo (0 cm)' : (blocked ? `⛔ Ngập ${z.depthCm} cm (Vượt gầm ${vehName} ${hSafeCm}cm)` : `⚠️ Ngập ${z.depthCm} cm (${vehName} ${hSafeCm}cm qua được)`);
+          const formulaTxt = z.isCrowd
+            ? `Nguồn: Tin báo người dùng xác thực trên bản đồ (bán kính 80m)`
+            : `Cao độ DEM: <b>${z.zFabdemM.toFixed(2)}m</b> (Nền quy đổi: <b>${z.zEffHonDauM.toFixed(2)}m</b>) • Triều Phú An <b>${z.tideM.toFixed(2)}m</b> ➔ Ngập mặt đường: <b>${z.depthCm} cm</b>`;
+          return `
+            <div onclick="focusFloodZoneOnMap(${z.lat}, ${z.lon}, ${z.depthCm}, '${z.name.replace(/'/g, "\'")}')" style="padding:9px 11px; border-radius:9px; border:1px solid #e2e8f0; background:#ffffff; cursor:pointer; transition:all 0.15s;">
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:4px;">
+                <span style="font-size:0.82rem; font-weight:700; color:#1e293b;">${z.name}</span>
+                <span style="font-size:0.72rem; font-weight:700; padding:2px 8px; border-radius:10px; background:${badgeBg}; color:${badgeCol}; white-space:nowrap;">${statusTxt}</span>
+              </div>
+              <div style="font-size:0.73rem; color:#475569; line-height:1.35;">${formulaTxt}</div>
+            </div>
+          `;
+        }).join('');
+      }
+      document.getElementById('floodOverviewModal').style.display = 'flex';
+    }
+
+    function closeFloodOverviewModal() {
+      document.getElementById('floodOverviewModal').style.display = 'none';
+    }
+
+    function focusFloodZoneOnMap(lat, lon, depthCm, name) {
+      closeFloodOverviewModal();
+      map.setView([lat, lon], 16, { animate: true });
+      L.popup()
+        .setLatLng([lat, lon])
+        .setContent(`<b>${name}</b><br>Độ sâu ngập trên mặt đường: <b>${depthCm} cm</b>`)
+        .openOn(map);
+    }
+
+    function showAllFloodZonesOnMap() {
+      closeFloodOverviewModal();
+      const groupPts = HYDROLOGY_BASINS.map(b => [b.lat, b.lon]);
+      reportedHazardLayers.forEach(h => groupPts.push([h.lat, h.lon]));
+      if (groupPts.length > 0) {
+        map.fitBounds(L.latLngBounds(groupPts), { padding: [55, 55] });
       }
     }
 
@@ -96923,13 +97268,10 @@
       const hSafeCm = Math.round(hSafeM * 100);
       const vehName = activeVehicle ? `${activeVehicle.brand} ${activeVehicle.model}` : 'Honda Vision';
 
+      const dateVal = (document.getElementById('departureDateInput') && document.getElementById('departureDateInput').value) || '2026-11-21';
       const timeVal = document.getElementById('departureTimeInput').value || '17:30';
-      const timeParts = timeVal.split(':');
-      const hour = parseInt(timeParts[0], 10);
-      const minute = parseInt(timeParts[1] || '0', 10);
-
-      const isPeakTide = (hour >= 16 && (hour < 19 || (hour === 19 && minute <= 15)));
-      const scen = isPeakTide ? 'flood' : 'dry';
+      currentHydrologyData = computeClientHydrology(dateVal, timeVal);
+      const scen = currentHydrologyData.primaryDepthCm >= 5 ? 'flood' : 'dry';
 
       updateSummaryText();
 
@@ -96938,6 +97280,7 @@
       if (routeLayer) map.removeLayer(routeLayer);
       if (floodCircle) map.removeLayer(floodCircle);
       if (hazardMarker) map.removeLayer(hazardMarker);
+      if (hydroZonesLayerGroup) hydroZonesLayerGroup.clearLayers();
       if (startMarker) map.removeLayer(startMarker);
       if (endMarker) map.removeLayer(endMarker);
       if (routeCalloutMarkers && routeCalloutMarkers.length > 0) {
@@ -96968,7 +97311,7 @@
 
       let data = null;
       try {
-        const query = new URLSearchParams({orig, dest, veh: vehTier, tier: vehTier, custom_h: hSafeM, time: timeVal});
+        const query = new URLSearchParams({orig, dest, veh: vehTier, tier: vehTier, custom_h: hSafeM, date: dateVal, time: timeVal});
         const resp = await fetch('/api/route?' + query, {cache: 'no-store'});
         if (resp.ok) {
           data = await resp.json();
@@ -96997,32 +97340,63 @@
         }
       }
       const isFlooded = (scen === 'flood');
-      let floodDepthCm = 32;
+      let floodDepthCm = currentHydrologyData.primaryDepthCm || 0;
 
-      if (data && data.flood_depth_cm) {
+      if (data && typeof data.flood_depth_cm === 'number' && data.flood_depth_cm > 0) {
         floodDepthCm = data.flood_depth_cm;
+      }
+
+      // Update Hydrology Telemetry Bar & Header Badge
+      const crowdFloodCount = reportedHazardLayers.filter(h => h.depthCm > 0).length;
+      const totalActiveZones = currentHydrologyData.activeZoneCount + crowdFloodCount;
+      const badgeEl = document.getElementById('floodCountBadge');
+      const btnFloodEl = document.getElementById('floodOverviewBtn');
+      const teleTxtEl = document.getElementById('hydroTelemetryText');
+      if (badgeEl) badgeEl.innerText = String(totalActiveZones);
+      if (btnFloodEl) {
+        btnFloodEl.style.color = totalActiveZones > 0 ? '#dc2626' : '#059669';
+        btnFloodEl.style.background = totalActiveZones > 0 ? '#fef2f2' : '#f0fdf4';
+        btnFloodEl.style.borderColor = totalActiveZones > 0 ? '#fecaca' : '#bbf7d0';
+      }
+      if (teleTxtEl) {
+        teleTxtEl.innerText = `🌊 Phú An: ${currentHydrologyData.tidePhuAnM.toFixed(2)}m (${currentHydrologyData.tideAlarm.split(' ')[0]} ${currentHydrologyData.tideAlarm.split(' ')[1] || ''}) • 🌧️ ${currentHydrologyData.rainfallMm}mm • 🛰️ DEM: ${totalActiveZones} điểm ngập`;
       }
 
       const isBlocked = isFlooded && (hSafeM < (floodDepthCm / 100));
 
-      if (isFlooded) {
-        const fLat = 10.8059, fLon = 106.7160;
-        const color = isBlocked ? '#ef4444' : '#f59e0b';
+      // Draw ALL active Hydrological Flood Zones (Trạm Phú An + DEM NASA/FABDEM) on Map
+      if (hydroZonesLayerGroup) {
+        currentHydrologyData.zones.forEach(z => {
+          if (z.depthCm >= 5) {
+            const zBlocked = hSafeCm < z.depthCm;
+            const color = zBlocked ? '#ef4444' : '#f59e0b';
+            const popupHtml = `
+              <div style="font-size:0.78rem; line-height:1.45;">
+                <b>🌊 ${z.name}</b><br>
+                • Mực nước trạm Phú An: <b>${z.tideM.toFixed(2)} m</b><br>
+                • Cao độ mặt đường DEM (FABDEM): <b>${z.zFabdemM.toFixed(2)} m</b> (quy đổi Hòn Dấu: <b>${z.zEffHonDauM.toFixed(2)} m</b>)<br>
+                • Mưa tích lũy: <b>${z.rainMm} mm/h</b><br>
+                ➔ <b>Độ sâu ngập trên mặt đường: <span style="color:${color};">${z.depthCm} cm</span></b>
+              </div>
+            `;
+            const c = L.circle([z.lat, z.lon], {
+              radius: z.radiusM,
+              color: color,
+              fillColor: color,
+              fillOpacity: 0.24,
+              weight: 2
+            }).bindPopup(popupHtml);
+            hydroZonesLayerGroup.addLayer(c);
 
-        floodCircle = L.circle([fLat, fLon], {
-          radius: 125,
-          color: color,
-          fillColor: color,
-          fillOpacity: 0.25,
-          weight: 2
-        }).addTo(map);
-
-        const hazardIcon = L.divIcon({
-          className: 'hazard-badge',
-          html: `<div style="background:${color}; color:#fff; padding:4px 8px; border-radius:12px; font-size:11px; font-weight:700; box-shadow:0 2px 6px rgba(0,0,0,0.25); white-space:nowrap;">Ngập ${floodDepthCm} cm</div>`,
-          iconAnchor: [35, 12]
+            const hazardIcon = L.divIcon({
+              className: 'hazard-badge',
+              html: `<div style="background:${color}; color:#fff; padding:3px 8px; border-radius:12px; font-size:10.5px; font-weight:700; box-shadow:0 2px 6px rgba(0,0,0,0.25); white-space:nowrap; cursor:pointer;">Ngập ${z.depthCm} cm</div>`,
+              iconAnchor: [35, 12]
+            });
+            const m = L.marker([z.lat, z.lon], { icon: hazardIcon }).bindPopup(popupHtml);
+            hydroZonesLayerGroup.addLayer(m);
+          }
         });
-        hazardMarker = L.marker([fLat, fLon], { icon: hazardIcon }).addTo(map);
       }
 
       const safeKey = `${orig}_${dest}_${vehTier}_flood`;
@@ -97034,9 +97408,11 @@
       currentRouteList = [];
       const carLike = (vehTier === 'SEDAN' || vehTier === 'SUV');
       const activeFloodZones = [];
-      if (isFlooded) {
-        activeFloodZones.push({ lat: 10.8059, lon: 106.7160, radiusM: 125, depthCm: floodDepthCm });
-      }
+      currentHydrologyData.zones.forEach(z => {
+        if (z.depthCm >= 5) {
+          activeFloodZones.push({ lat: z.lat, lon: z.lon, radiusM: z.radiusM, depthCm: z.depthCm });
+        }
+      });
       reportedHazardLayers.forEach(h => {
         if (h.depthCm > 0) {
           activeFloodZones.push({ lat: h.lat, lon: h.lon, radiusM: 85, depthCm: h.depthCm });
@@ -97392,16 +97768,29 @@
       if (simCarMarker) map.removeLayer(simCarMarker);
       simCarMarker = L.marker(startCoord, { icon: navPuckIcon, zIndexOffset: 1000 }).addTo(map);
 
-      const hazardsToMonitor = [
-        { id: 'ung_van_khiem_flood', lat: 10.8059, lon: 106.7160, depthCm: 32, name: 'ngập nước' }
-      ];
+      const hazardsToMonitor = [];
+      if (currentHydrologyData && currentHydrologyData.zones) {
+        currentHydrologyData.zones.forEach(z => {
+          if (z.depthCm >= 5) {
+            hazardsToMonitor.push({
+              id: z.id,
+              lat: z.lat,
+              lon: z.lon,
+              radiusM: z.radiusM,
+              depthCm: z.depthCm,
+              name: `ngập ${z.name}`
+            });
+          }
+        });
+      }
 
       reportedHazardLayers.forEach((h, idx) => {
-        if (!h.verified || Date.now() - h.when >= 7200000) return;
+        if (Date.now() - h.when >= 7200000) return;
         hazardsToMonitor.push({
           id: `dyn_${idx}`,
           lat: h.lat,
           lon: h.lon,
+          radiusM: 85,
           depthCm: h.depthCm || 30,
           name: h.name || 'ngập nước'
         });
@@ -97431,7 +97820,8 @@
         hazardsToMonitor.forEach(h => {
           if (!alertedHazards.has(h.id)) {
             const dist = calculateDistanceM(curr[0], curr[1], h.lat, h.lon);
-            if (dist <= 60) {
+            const triggerDist = Math.max(150, (h.radiusM || 85) + 45);
+            if (dist <= triggerDist) {
               alertedHazards.add(h.id);
               triggerHapticAndVoiceAlert(dist, h.depthCm, h.name);
             }

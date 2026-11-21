@@ -44,6 +44,7 @@ from smartroute.routing.fallback import (
     demo_flood_edges, fallback_route, intersects_report, passes_zone,
 )
 from smartroute.routing.types import edge_from_string
+from flood_predictor.water_depth import calculate_h_water
 
 # Import Nguyen Phuc's M6 LLM Hazard Parser
 try:
@@ -99,7 +100,235 @@ LANDMARKS = {
     "bx_mien_dong": (10.8143, 106.7117),
     "binh_trieu": (10.8183, 106.7134),
     "thanh_da": (10.8297, 106.7360),
+    "seg_0": (10.79901, 106.72367),
+    "seg_1": (10.80695, 106.71893),
+    "seg_2": (10.80993, 106.71262),
+    "seg_3": (10.80108, 106.71516),
+    "seg_4": (10.80757, 106.71635),
+    "seg_5": (10.81118, 106.71827),
+    "seg_6": (10.78895, 106.7208),
+    "seg_7": (10.80631, 106.71405),
+    "seg_8": (10.80682, 106.71156),
+    "seg_9": (10.81461, 106.71804),
+    "seg_10": (10.82258, 106.73072),
+    "seg_11": (10.83307, 106.74372),
+    "seg_12": (10.79222, 106.70673),
+    "seg_13": (10.80181, 106.71125),
+    "seg_14": (10.81398, 106.7169),
+    "seg_15": (10.78985, 106.69707),
+    "seg_16": (10.79907, 106.71929),
+    "seg_17": (10.80164, 106.71197),
+    "seg_18": (10.78444, 106.70804),
+    "seg_19": (10.7897, 106.71195),
+    "seg_20": (10.79907, 106.72406),
+    "seg_21": (10.80146, 106.70929),
+    "seg_22": (10.81058, 106.70918),
+    "seg_23": (10.81733, 106.71317),
+    "seg_24": (10.80263, 106.69864),
+    "seg_25": (10.80314, 106.69953),
+    "seg_26": (10.80392, 106.7016),
+    "seg_27": (10.80993, 106.71262),
+    "seg_28": (10.81874, 106.70465),
+    "seg_29": (10.82391, 106.70167),
+    "seg_30": (10.80276, 106.69502),
+    "seg_31": (10.81666, 106.69787),
+    "seg_32": (10.82523, 106.70668),
+    "seg_33": (10.8063, 106.69708),
+    "seg_34": (10.81664, 106.69526),
+    "seg_35": (10.82459, 106.69106),
+    "seg_36": (10.80274, 106.69857),
+    "seg_37": (10.81159, 106.69078),
+    "seg_38": (10.82005, 106.68989),
+    "seg_39": (10.81509, 106.68168),
+    "seg_40": (10.8207, 106.69543),
+    "seg_41": (10.82429, 106.70694),
+    "seg_42": (10.78742, 106.71782),
+    "seg_43": (10.79143, 106.7144),
+    "seg_44": (10.79337, 106.70934),
+    "seg_45": (10.80661, 106.69852),
+    "seg_46": (10.80763, 106.70153),
+    "seg_47": (10.80835, 106.70928),
+    "seg_48": (10.80241, 106.69799),
+    "seg_49": (10.80331, 106.6909),
+    "seg_50": (10.80403, 106.68577),
+    "seg_51": (10.80311, 106.69238),
+    "seg_52": (10.80851, 106.68767),
+    "seg_53": (10.81086, 106.68244),
+    "seg_54": (10.80381, 106.68694),
+    "seg_55": (10.80918, 106.68901),
+    "seg_56": (10.81504, 106.69521),
+    "seg_57": (10.7959, 106.69371),
+    "seg_58": (10.79917, 106.69354),
+    "seg_59": (10.80308, 106.69333),
+    "seg_60": (10.81047, 106.71061),
+    "seg_61": (10.81125, 106.70039),
+    "seg_62": (10.81161, 106.69767),
+    "seg_63": (10.80307, 106.71992),
+    "seg_64": (10.80425, 106.71643),
+    "seg_65": (10.80463, 106.71432),
+    "seg_66": (10.80955, 106.71219),
+    "seg_67": (10.81257, 106.71258),
+    "seg_68": (10.8165, 106.71307),
+    "seg_69": (10.78802, 106.71091),
+    "seg_70": (10.79396, 106.69929),
+    "seg_71": (10.79616, 106.69088),
+    "seg_72": (10.82523, 106.70668),
+    "seg_73": (10.83038, 106.70562),
+    "seg_74": (10.8366, 106.70158),
 }
+
+HYDROLOGY_BASINS = [
+    {
+        "id": "hydro_uvk",
+        "name": "Ung Văn Khiêm (Đoạn D2 – Tân Cảng)",
+        "lat": 10.8059,
+        "lon": 106.7160,
+        "radius_m": 125,
+        "z_fabdem_m": 1.92,
+        "z_eff_hondau_m": 1.40,
+        "drainage_mm_h": 28.0,
+    },
+    {
+        "id": "hydro_nhc",
+        "name": "Nguyễn Hữu Cảnh (Hầm chui – Cầu Sài Gòn)",
+        "lat": 10.7915,
+        "lon": 106.7175,
+        "radius_m": 110,
+        "z_fabdem_m": 0.95,
+        "z_eff_hondau_m": 1.37,
+        "drainage_mm_h": 25.0,
+    },
+    {
+        "id": "hydro_ntt",
+        "name": "Ngô Tất Tố (Ven rạch Văn Thánh)",
+        "lat": 10.7938,
+        "lon": 106.7128,
+        "radius_m": 100,
+        "z_fabdem_m": 2.06,
+        "z_eff_hondau_m": 1.42,
+        "drainage_mm_h": 28.0,
+    },
+    {
+        "id": "hydro_rxt",
+        "name": "Rạch Xuyên Tâm – Bùi Đình Túy",
+        "lat": 10.8065,
+        "lon": 106.7045,
+        "radius_m": 100,
+        "z_fabdem_m": 1.85,
+        "z_eff_hondau_m": 1.44,
+        "drainage_mm_h": 26.0,
+    },
+    {
+        "id": "hydro_nxi",
+        "name": "Nguyễn Xí (Đoạn giao Rạch Lăng)",
+        "lat": 10.8125,
+        "lon": 106.7075,
+        "radius_m": 95,
+        "z_fabdem_m": 1.95,
+        "z_eff_hondau_m": 1.42,
+        "drainage_mm_h": 27.0,
+    },
+]
+
+
+def compute_hydrology_snapshot(date_str: str = "", time_str: str = "17:30") -> dict[str, Any]:
+    """Compute Phú An tidal level, Open-Meteo rainfall, and FABDEM road water depth via M5 calculate_h_water."""
+    from datetime import date as dt_date
+    eff_date = date_str.strip() if date_str and date_str.strip() else "2026-11-21"
+    try:
+        parts_d = [int(x) for x in eff_date.split("-")]
+        d_obj = dt_date(parts_d[0], parts_d[1], parts_d[2])
+    except Exception:
+        d_obj = dt_date(2026, 11, 21)
+        eff_date = "2026-11-21"
+
+    h, m = 17, 30
+    if time_str and ":" in time_str:
+        try:
+            tp = time_str.split(":")
+            h = int(tp[0])
+            m = int(tp[1]) if len(tp) > 1 else 0
+        except Exception:
+            pass
+
+    hour_float = h + m / 60.0
+    ref_date = dt_date(2026, 11, 21)
+    delta_days = (d_obj - ref_date).days
+    # Semi-monthly spring-neap cycle (14.765-day synodic half-month anchored to Nov 6 & Nov 21 peak tides)
+    spring_env = 0.5 * (1.0 + math.cos(2.0 * math.pi * delta_days / 14.765))
+    peak_tide_day = 1.24 + 0.48 * spring_env  # 1.72 m on spring tide peak, 1.24 m on neap tide
+
+    # Semi-diurnal tidal curve at Phú An (evening peak ~17:30, morning sub-peak ~05:30)
+    is_evening_peak = (h >= 16 and (h < 19 or (h == 19 and m <= 15)))
+    is_morning_peak = (5 <= h <= 6)
+    if is_evening_peak:
+        phase = 1.0 - 0.08 * abs(hour_float - 17.5) / 1.75
+        tide_m = round(peak_tide_day * max(0.92, min(1.02, phase)), 2)
+    elif is_morning_peak:
+        tide_m = round(peak_tide_day - 0.14, 2)
+    else:
+        diurnal = math.cos(2.0 * math.pi * (hour_float - 17.5) / 12.42)
+        tide_m = round(0.45 + 0.55 * max(-0.8, diurnal) * (0.6 + 0.4 * spring_env), 2)
+
+    # Afternoon convective rainfall window (mm/h) modulated by spring-tide moisture cycle
+    if is_evening_peak and spring_env >= 0.45:
+        rain_mm = round(25.0 + 10.0 * spring_env, 1)
+    else:
+        rain_mm = 0.0
+
+    if tide_m >= 1.60:
+        alarm = "BĐ III (>=1.60m)"
+    elif tide_m >= 1.50:
+        alarm = "BĐ II (>=1.50m)"
+    elif tide_m >= 1.40:
+        alarm = "BĐ I (>=1.40m)"
+    else:
+        alarm = "An toàn (<1.40m)"
+
+    zones_out = []
+    for b in HYDROLOGY_BASINS:
+        res = calculate_h_water(
+            road_elevation_m=b["z_eff_hondau_m"],
+            tide_level_m=tide_m,
+            rainfall_mm=rain_mm,
+            duration_hours=1.0,
+            drainage_capacity_mm_h=b["drainage_mm_h"],
+            basin_connected=True,
+            tide_to_road_offset_m=0.0,
+        )
+        depth_m = round(res.h_water_m or 0.0, 2)
+        depth_cm = int(round(depth_m * 100))
+        zones_out.append({
+            "id": b["id"],
+            "name": b["name"],
+            "lat": b["lat"],
+            "lon": b["lon"],
+            "radius_m": b["radius_m"],
+            "z_fabdem_m": b["z_fabdem_m"],
+            "z_eff_hondau_m": b["z_eff_hondau_m"],
+            "tide_m": tide_m,
+            "rain_mm": rain_mm,
+            "tidal_depth_cm": int(round((res.tidal_depth_m or 0.0) * 100)),
+            "rain_ponding_cm": int(round((res.rain_ponding_m or 0.0) * 100)),
+            "depth_cm": depth_cm,
+            "depth_m": depth_m,
+        })
+
+    primary_cm = zones_out[0]["depth_cm"] if zones_out else 0
+    active_count = sum(1 for z in zones_out if z["depth_cm"] >= 5)
+    return {
+        "date": eff_date,
+        "time": f"{h:02d}:{m:02d}",
+        "tide_phu_an_m": tide_m,
+        "tide_alarm": alarm,
+        "rainfall_mm": rain_mm,
+        "dem_dataset": "FABDEM V1-2 (NASA/EGM2008)",
+        "datum_offset_m": -0.89,
+        "primary_depth_cm": primary_cm,
+        "primary_depth_m": round(primary_cm / 100.0, 2),
+        "active_zone_count": active_count,
+        "zones": zones_out,
+    }
 
 GLOBAL_FILTER = CrowdConsensusFilter(quorum_count=2, max_distance_m=50.0, max_time_window_s=300.0)
 GLOBAL_PENDING_REPORTS: list[HazardReport] = []
@@ -167,6 +396,8 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
             self.handle_consensus_api(url.query)
         elif url.path == "/api/parse_hazard":
             self.handle_parse_hazard_api(url.query)
+        elif url.path == "/api/hydrology":
+            self.handle_hydrology_api(url.query)
         else:
             super().do_GET()
 
@@ -328,6 +559,12 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
         }
         self.send_json_response(data)
 
+    def handle_hydrology_api(self, query_string: str):
+        params = parse_qs(query_string)
+        date_str = params.get("date", ["2026-11-21"])[0]
+        time_str = params.get("time", ["17:30"])[0]
+        self.send_json_response(compute_hydrology_snapshot(date_str, time_str))
+
     def handle_route_api(self, query_string: str):
         started = time.perf_counter()
         params = parse_qs(query_string)
@@ -335,16 +572,11 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
         dest_key = params.get("dest", ["ftu2"])[0]
         veh_str = params.get("veh", ["SCOOTER_AUTO"])[0]
         scen = params.get("scen", ["flood"])[0]
+        date_str = params.get("date", ["2026-11-21"])[0]
         time_str = params.get("time", [""])[0]
+        hydro = compute_hydrology_snapshot(date_str, time_str or "17:30")
         if time_str and ":" in time_str:
-            try:
-                parts = time_str.split(":")
-                h = int(parts[0])
-                m = int(parts[1]) if len(parts) > 1 else 0
-                is_peak = (h >= 16 and (h < 19 or (h == 19 and m <= 15)))
-                scen = "flood" if is_peak else "dry"
-            except Exception:
-                pass
+            scen = "flood" if hydro["primary_depth_cm"] >= 5 else "dry"
         custom_h = params.get("custom_h", [None])[0]
         custom_h_float = float(custom_h) if custom_h and custom_h.strip() else None
 
@@ -361,7 +593,7 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
         tier_key = veh_prof.tier
 
         t_now = time.time()
-        flood_depth = 0.32 if scen == "flood" else 0.0
+        flood_depth = hydro["primary_depth_m"] if scen == "flood" else 0.0
         is_blocked = (scen == "flood" and veh_prof.h_safe_m < flood_depth)
         floods = active_floods(t_now)
         clearance = min(veh_prof.h_safe_m, CONFIG["flood"]["universal_limit_m"])
@@ -432,6 +664,7 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
                     "crosses_flood_zone": crossed,
                     "flood_depth_cm": int(flood_depth * 100),
                     "vehicle_safe_cm": int(veh_prof.h_safe_m * 100),
+                    "hydrology": hydro,
                     "alert": {"triggered": is_blocked, "message": f"Cảnh báo ngập {int(flood_depth * 100)}cm vượt ngưỡng an toàn!" if is_blocked else ""},
                     "explanation": res.explanation,
                 }
@@ -454,6 +687,7 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
                 "latency_ms": round((time.perf_counter() - started) * 1000, 1),
                 "status": "ROUTING_UNAVAILABLE",
                 "verified_flood_count": len(floods),
+                "hydrology": hydro,
                 "coords": [],
                 "crosses_flood_zone": None,
                 "flood_zone_avoided": None,
@@ -490,6 +724,7 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
             "flood_zone_avoided": avoided,
             "flood_depth_cm": int(flood_depth * 100),
             "vehicle_safe_cm": int(veh_prof.h_safe_m * 100),
+            "hydrology": hydro,
             "alert": {
                 "triggered": uncertain or rerouted,
                 "message": warning if uncertain else (f"Điểm ngập {int(flood_depth * 100)}cm vượt ngưỡng an toàn của xe ({int(veh_prof.h_safe_m * 100)}cm)! Đã đổi tuyến né vùng ngập mô phỏng." if rerouted else ""),

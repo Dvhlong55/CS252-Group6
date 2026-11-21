@@ -842,25 +842,21 @@ html = """<!DOCTYPE html>
       border-top-color: #dc2626;
     }
 
-    .point-tools { display:flex; gap:7px; margin:0 0 8px 22px; }
-    .point-tools button { border:1px solid #cbd5e1; border-radius:7px; background:white; color:#334155; padding:5px 10px; font-weight:600; cursor:pointer; }
-    .point-tools button[aria-pressed=true] { background:#e3edff; border-color:#2563eb; color:#1649ad; }
+    .point-tools { display:none !important; }
+    .pin-inline-btn[aria-pressed=true] { background:#dbeafe !important; border-radius:6px; opacity:1 !important; }
     #map.picking-point, #map.picking-point .leaflet-interactive {cursor:crosshair;}
     #map.picking-point .leaflet-overlay-pane *,
     #map.picking-point .leaflet-marker-pane * {pointer-events:none !important;}
-    #pickHint {font-size:12px; color:#1649ad;}
-    #pickHint:not(:empty) {margin-bottom:7px;}
-    #routeDetails {margin-top:9px; border-top:1px solid #e2e8f0; padding-top:7px; font-size:13px;}
-    #routeDetails summary {cursor:pointer; color:#1e4786; font-weight:650;}
-    #routeMetrics {display:grid; grid-template-columns:auto 1fr; gap:6px 12px; margin:9px 0 2px; max-height:22vh; overflow:auto;}
-    #routeMetrics dt {color:#475569;} #routeMetrics dd {margin:0; text-align:right; font-weight:600;}
+    #pickHint {font-size:11.5px; color:#1649ad;}
+    #pickHint:not(:empty) {margin-bottom:6px;}
+    #routeDetails, #hydroReading {display:none !important;}
     .bottom-card {display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 12px; width:min(390px,calc(100vw - 80px)); min-width:0;}
     .bottom-card .eta-header {grid-row:1; grid-column:1;}
     .bottom-card .bottom-card-body {grid-row:1; grid-column:2;}
     #routingNotice {grid-column:1 / -1; grid-row:2; color:#475569; line-height:1.35;}
-    .flood-row {display:flex; align-items:center; justify-content:space-between; gap:10px; border:1px solid #dbe3ed; border-radius:8px; background:white; padding:9px 10px; text-align:left; color:#1f334a; cursor:pointer;}
-    .flood-row span {font-size:11px; color:#24624c; flex-shrink:0;} .flood-row[data-blocked=true] span {color:#aa382c;}
-    #hydroReading {font-size:13px; line-height:1.55; background:#f1f5f9; padding:9px 12px; margin:6px 0; border-radius:8px;}
+    .flood-row {display:flex; align-items:center; justify-content:space-between; gap:10px; border:1px solid #e2e8f0; border-radius:9px; background:white; padding:10px 12px; text-align:left; color:#1e293b; font-size:0.82rem; font-weight:600; cursor:pointer;}
+    .flood-row span {font-size:0.74rem; font-weight:700; padding:3px 9px; border-radius:10px; background:#fef3c7; color:#b45309; flex-shrink:0;}
+    .flood-row[data-blocked=true] span {background:#fee2e2; color:#dc2626;}
   </style>
 </head>
 <body>
@@ -903,31 +899,29 @@ html = """<!DOCTYPE html>
           <!-- Google Maps style Origin Search Combobox -->
           <div style="position:relative;">
             <input type="hidden" id="originSelect" value="hang_xanh">
-            <input type="text" id="originSearchBox" class="input-box" value="Ngã tư Hàng Xanh" aria-label="Điểm đi" placeholder="Tên đường hoặc vĩ độ, kinh độ" autocomplete="off"
+            <input type="text" id="originSearchBox" class="input-box" value="Ngã tư Hàng Xanh" aria-label="Điểm đi" placeholder="Nhập điểm xuất phát..." autocomplete="off"
               onfocus="openPlaceDropdown('origin', this.value, true)"
               oninput="openPlaceDropdown('origin', this.value, false)"
-              style="padding-right:28px;">
-            <button type="button" onclick="clearPlaceInput('origin')" title="Xóa để gõ mới" style="position:absolute; right:8px; top:50%; transform:translateY(-50%); background:none; border:none; color:#94a3b8; font-size:15px; cursor:pointer; padding:2px 4px;">&times;</button>
+              style="padding-right:48px;">
+            <button id="originPick" class="pin-inline-btn" type="button" aria-pressed="false" onclick="pickMapPoint('origin')" title="Chấm chọn điểm đi trên bản đồ" style="position:absolute; right:25px; top:50%; transform:translateY(-50%); background:none; border:none; font-size:12.5px; cursor:pointer; padding:2px 4px; opacity:0.7;">📍</button>
+            <button type="button" onclick="clearPlaceInput('origin')" title="Xóa để gõ mới" style="position:absolute; right:6px; top:50%; transform:translateY(-50%); background:none; border:none; color:#94a3b8; font-size:15px; cursor:pointer; padding:2px 4px;">&times;</button>
             <div id="originDropdown" style="display:none; position:absolute; left:0; right:0; top:calc(100% + 3px); background:#ffffff; border:1px solid #cbd5e1; border-radius:10px; box-shadow:0 8px 24px rgba(15,23,42,0.18); max-height:210px; overflow-y:auto; z-index:2300; padding:4px;"></div>
           </div>
 
           <!-- Google Maps style Destination Search Combobox -->
           <div style="position:relative;">
             <input type="hidden" id="destSelect" value="ftu2">
-            <input type="text" id="destSearchBox" class="input-box" value="ĐH Ngoại Thương CS2" aria-label="Điểm đến" placeholder="Tên đường hoặc vĩ độ, kinh độ" autocomplete="off"
+            <input type="text" id="destSearchBox" class="input-box" value="ĐH Ngoại Thương CS2" aria-label="Điểm đến" placeholder="Nhập điểm đến..." autocomplete="off"
               onfocus="openPlaceDropdown('dest', this.value, true)"
               oninput="openPlaceDropdown('dest', this.value, false)"
-              style="padding-right:28px;">
-            <button type="button" onclick="clearPlaceInput('dest')" title="Xóa để gõ mới" style="position:absolute; right:8px; top:50%; transform:translateY(-50%); background:none; border:none; color:#94a3b8; font-size:15px; cursor:pointer; padding:2px 4px;">&times;</button>
+              style="padding-right:48px;">
+            <button id="destPick" class="pin-inline-btn" type="button" aria-pressed="false" onclick="pickMapPoint('dest')" title="Chấm chọn điểm đến trên bản đồ" style="position:absolute; right:25px; top:50%; transform:translateY(-50%); background:none; border:none; font-size:12.5px; cursor:pointer; padding:2px 4px; opacity:0.7;">📍</button>
+            <button type="button" onclick="clearPlaceInput('dest')" title="Xóa để gõ mới" style="position:absolute; right:6px; top:50%; transform:translateY(-50%); background:none; border:none; color:#94a3b8; font-size:15px; cursor:pointer; padding:2px 4px;">&times;</button>
             <div id="destDropdown" style="display:none; position:absolute; left:0; right:0; top:calc(100% + 3px); background:#ffffff; border:1px solid #cbd5e1; border-radius:10px; box-shadow:0 8px 24px rgba(15,23,42,0.18); max-height:210px; overflow-y:auto; z-index:2300; padding:4px;"></div>
           </div>
         </div>
       </div>
 
-      <div class="point-tools" aria-label="Chọn vị trí trên bản đồ">
-        <button id="originPick" type="button" aria-pressed="false" onclick="pickMapPoint('origin')">Ghim điểm đi</button>
-        <button id="destPick" type="button" aria-pressed="false" onclick="pickMapPoint('dest')">Ghim điểm đến</button>
-      </div>
       <div id="pickHint" role="status" aria-live="polite"></div>
       <!-- Departure Date & Time Selector -->
       <div class="departure-time-bar" style="gap:8px; justify-content:space-between;">
@@ -1748,7 +1742,7 @@ html = """<!DOCTYPE html>
         button.type = 'button'; button.className = 'flood-row';
         const label = document.createElement('strong'), detail = document.createElement('span');
         label.textContent = z.name;
-        detail.textContent = z.source + ' · ' + Math.round(z.depthCm) + ' cm';
+        detail.textContent = 'Ngập ' + Math.round(z.depthCm) + ' cm';
         button.dataset.blocked = String(z.depthCm > Math.min(hSafeCm, 50));
         button.append(label, detail);
         button.onclick = () => focusFloodZoneOnMap(z.lat, z.lon);
@@ -1762,14 +1756,15 @@ html = """<!DOCTYPE html>
       for (const [i, z] of hydro.zones.entries()) {
         if (z.depthCm <= 0) continue;
         const color = z.depthCm > limit ? '#e5484d' : '#cb770a';
+        L.circle([z.lat, z.lon], {radius: z.radiusM || 110, color, fillColor: color, fillOpacity: 0.18, weight: 1.5, interactive: false}).addTo(hydroZonesLayerGroup);
         const ids = i ? BINH_THANH_GRAPH.basin_edges[z.id] : null;
         const affected = ids ? ids.map(id => BINH_THANH_GRAPH.edges[id]) : BINH_THANH_GRAPH.edges.filter(e => e[7]);
         for (const e of affected) {
           const points = [BINH_THANH_GRAPH.nodes[e[0]], ...(e[6] || []), BINH_THANH_GRAPH.nodes[e[1]]];
           L.polyline(points, {color, weight:8, opacity:0.42, interactive:false}).addTo(hydroZonesLayerGroup);
         }
-        const icon = L.divIcon({className:'hazard-badge', iconAnchor:[28,11],
-          html:`<span style="display:inline-block;background:${color};color:white;padding:3px 7px;border-radius:12px;white-space:nowrap">${z.depthCm} cm</span>`});
+        const icon = L.divIcon({className:'hazard-badge', iconAnchor:[32,11],
+          html:`<span style="display:inline-block;background:${color};color:white;padding:3px 8px;border-radius:12px;font-size:11px;font-weight:700;white-space:nowrap">Ngập ${z.depthCm} cm</span>`});
         L.marker([z.lat,z.lon], {icon, interactive:false}).addTo(hydroZonesLayerGroup);
       }
     }

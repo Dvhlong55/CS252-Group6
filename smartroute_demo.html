@@ -96335,12 +96335,34 @@
       updateCurrentVehicleDisplay();
     }
 
-    function renderModalVehicleList(list) {
+    function renderModalVehicleList(list, currentQuery = '') {
       const container = document.getElementById('modalVehicleList');
       if (!container) return;
       
       if (list.length === 0) {
-        container.innerHTML = '<div style="padding:20px; text-align:center; color:#94a3b8; font-size:0.82rem;">Không tìm thấy dòng xe phù hợp.</div>';
+        const safeQ = (currentQuery || '').trim();
+        if (safeQ) {
+          const escQ = safeQ.replace(/"/g, '&quot;').replace(/'/g, "\\'");
+          container.innerHTML = `
+            <div style="padding:14px; text-align:center; background:#f8fafc; border-radius:10px; border:1px dashed #cbd5e1; margin:6px 0;">
+              <div style="font-size:0.84rem; font-weight:600; color:#334155; margin-bottom:4px;">Chưa có xe "${safeQ}"</div>
+              <div style="font-size:0.75rem; color:#64748b; margin-bottom:10px;">Chọn nhóm xe phù hợp. Hệ thống sẽ lưu vào Outbox tự học:</div>
+              <div style="display:flex; justify-content:center; align-items:center; gap:8px; margin-bottom:12px;">
+                <select id="unlistedTierSelect" style="padding:5px 8px; font-size:0.8rem; border-radius:6px; border:1px solid #cbd5e1; background:#fff;">
+                  <option value="SCOOTER_AUTO">🛵 Tay ga (20 cm)</option>
+                  <option value="MOTORBIKE_MANUAL">🏍️ Xe số / Côn (30 cm)</option>
+                  <option value="SEDAN">🚗 Sedan (25 cm)</option>
+                  <option value="SUV">🚙 SUV / Bán tải (50 cm)</option>
+                </select>
+              </div>
+              <button type="button" onclick="addAndSelectUnlistedVehicle('${escQ}')" style="background:#2563eb; color:#fff; border:none; border-radius:8px; padding:7px 16px; font-size:0.8rem; font-weight:700; color:#fff; cursor:pointer;">
+                ➕ Thêm xe & Lưu vào Outbox
+              </button>
+            </div>
+          `;
+        } else {
+          container.innerHTML = '<div style="padding:20px; text-align:center; color:#94a3b8; font-size:0.82rem;">Không tìm thấy dòng xe phù hợp.</div>';
+        }
         return;
       }
 
@@ -96361,6 +96383,39 @@
       }).join('');
     }
 
+    async function addAndSelectUnlistedVehicle(query) {
+      const tierSelect = document.getElementById('unlistedTierSelect');
+      const tier = tierSelect ? tierSelect.value : 'SCOOTER_AUTO';
+      const tierHeights = { SCOOTER_AUTO: 0.20, MOTORBIKE_MANUAL: 0.30, SEDAN: 0.25, SUV: 0.50 };
+      const hSafeM = tierHeights[tier] || 0.20;
+
+      const newVeh = {
+        brand: "Tự nhập",
+        model: query,
+        tier: tier,
+        h_safe_m: hSafeM,
+        ground_clearance_mm: Math.round(hSafeM * 600),
+        air_intake_mm: Math.round(hSafeM * 1000),
+        is_custom: true
+      };
+
+      VEHICLE_CATALOG.unshift(newVeh);
+      selectModalVehicle(0);
+      renderModalVehicleList(VEHICLE_CATALOG);
+      updateCurrentVehicleDisplay();
+
+      const searchInp = document.getElementById('modalVehicleSearch');
+      if (searchInp) searchInp.value = '';
+
+      try {
+        await fetch(`/api/vehicles?q=${encodeURIComponent(query)}&chosen_tier=${tier}&tier=${tier}&h_safe=${hSafeM}`);
+      } catch (err) {
+        console.log("Server offline, vehicle saved locally in memory:", err);
+      }
+
+      showFabToast(`✅ Đã thêm "${query}" (${Math.round(hSafeM * 100)}cm) và ghi vào Outbox!`, 3500);
+    }
+
     function filterModalVehicles(query) {
       const q = query.toLowerCase().trim();
       const clearBtn = document.getElementById('clearModalSearchBtn');
@@ -96376,7 +96431,7 @@
         return full.includes(q) || v.model.toLowerCase().includes(q) || v.brand.toLowerCase().includes(q);
       });
 
-      renderModalVehicleList(filtered);
+      renderModalVehicleList(filtered, query);
     }
 
     function clearModalSearch() {

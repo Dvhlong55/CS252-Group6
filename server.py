@@ -198,9 +198,9 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
     def handle_vehicles_api(self, query_string: str):
         params = parse_qs(query_string)
         q = params.get("q", [""])[0]
-        chosen_tier = params.get("chosen_tier", ["SCOOTER_AUTO"])[0]
+        chosen_tier = params.get("chosen_tier", params.get("tier", ["SCOOTER_AUTO"]))[0]
         h_safe = params.get("h_safe", [None])[0]
-        h_safe_float = float(h_safe) if h_safe else 0.20
+        h_safe_float = float(h_safe) if h_safe else DEFAULT_TIER_H_SAFE.get(chosen_tier, 0.20)
         db = VehicleDatabase()
         if q:
             prof, sugg = db.search(q)

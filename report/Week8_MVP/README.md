@@ -5,7 +5,8 @@
 > **Institution:** Faculty of Information Technology — VNUHCM - University of Science (HCMUS)  
 > **Group:** Group 06 (APCS Program)  
 > **Live Demo Session:** 13:30 – 15:30, Saturday, November 21, 2026 — **Room I61**  
-> **Active Branch:** `demo_fix` (Synchronized post-presentation deliverable)
+> **GitHub Repository:** [https://github.com/Dvhlong55/CS252-Group6](https://github.com/Dvhlong55/CS252-Group6)  
+> **Active Branch (Post-Presentation MVP):** [`demo_fix`](https://github.com/Dvhlong55/CS252-Group6/tree/demo_fix)
 
 ---
 

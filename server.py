@@ -13,8 +13,11 @@ from __future__ import annotations
 import json
 import math
 import os
+import re
 import sys
+import threading
 import time
+from functools import lru_cache
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
@@ -35,7 +38,12 @@ from smartroute.crowd_consensus.clearance import (
 )
 from smartroute.crowd_consensus.filter import CrowdConsensusFilter, HazardReport
 # Thai Bao's demo-safe routing chain (stdlib only, always importable)
-from smartroute.routing.fallback import astar_usable, demo_flood_edges, fallback_route, passes_zone
+from smartroute.routing.config import CONFIG
+from smartroute.routing.fallback import (
+    FLOOD_ZONE_LAT, FLOOD_ZONE_LON, FLOOD_ZONE_RADIUS_M, astar_usable,
+    demo_flood_edges, fallback_route, intersects_report, passes_zone,
+)
+from smartroute.routing.types import edge_from_string
 
 # Import Nguyen Phuc's M6 LLM Hazard Parser
 try:
@@ -49,6 +57,7 @@ except Exception as e:
 # Optional router & flood calculation imports
 try:
     from smartroute.routing.api import default_graph, plan_route, Vehicle
+    from smartroute.routing.edge_lookup import EdgeLookup
     from smartroute.signals.webster import signal_delay
     from smartroute.alerts.proximity import check_route_proximity_alerts
     from smartroute.hazard_parser.delta_overlay import InMemoryDeltaOverlay
@@ -95,6 +104,50 @@ LANDMARKS = {
 GLOBAL_FILTER = CrowdConsensusFilter(quorum_count=2, max_distance_m=50.0, max_time_window_s=300.0)
 GLOBAL_PENDING_REPORTS: list[HazardReport] = []
 GLOBAL_VERIFIED_REPORTS: list[HazardReport] = []
+REPORT_LOCK = threading.Lock()
+REPORT_RADIUS_M = 80.0  # the disk shown for a community report on the map
+
+
+def ingest_report(report):
+    with REPORT_LOCK:
+        now = report.timestamp
+        GLOBAL_PENDING_REPORTS[:] = [
+            r for r in GLOBAL_PENDING_REPORTS if now - r.timestamp <= GLOBAL_FILTER.max_time_window_s
+        ]
+        GLOBAL_VERIFIED_REPORTS[:] = [
+            r for r in GLOBAL_VERIFIED_REPORTS if now - r.timestamp < CONFIG["overlay"]["ttl_s"]
+        ]
+        committed, updated = GLOBAL_FILTER.ingest_report(report, GLOBAL_PENDING_REPORTS, GLOBAL_VERIFIED_REPORTS)
+        return committed, updated, len(GLOBAL_PENDING_REPORTS), len(GLOBAL_VERIFIED_REPORTS)
+
+
+def active_floods(now):
+    """One consistent snapshot for search, verification and fallback."""
+    with REPORT_LOCK:
+        reports = tuple(GLOBAL_VERIFIED_REPORTS)
+    depths = {}
+    for report in reports:
+        age = now - report.timestamp
+        if report.hazard_type != "FLOOD" or not 0 <= age < CONFIG["overlay"]["ttl_s"]:
+            continue
+        point = (report.latitude, report.longitude)
+        if (None in point or not -90 <= point[0] <= 90 or not -180 <= point[1] <= 180
+                or not math.isfinite(report.depth_m) or report.depth_m <= 0):
+            continue
+        depth = report.depth_m * math.exp(-CONFIG["overlay"]["decay_per_min"] * age / 60)
+        depths[point] = max(depths.get(point, 0.0), depth)
+    return depths
+
+
+@lru_cache(maxsize=1)
+def flood_edge_index(graph):
+    return EdgeLookup(graph, graph_version="demo-runtime")
+
+
+@lru_cache(maxsize=256)
+def report_edges(graph, lat, lon):
+    ids = flood_edge_index(graph).within_radius(lat, lon, REPORT_RADIUS_M)
+    return tuple(edge_from_string(edge_id) for edge_id in ids)
 
 
 class SmartRouteHandler(SimpleHTTPRequestHandler):
@@ -138,7 +191,7 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
             hazard_type = parsed.hazard_type.value if hasattr(parsed.hazard_type, "value") else str(parsed.hazard_type)
             lower_text = (text or "").lower()
             is_here_phrase = any(p in lower_text for p in ("chỗ tôi", "chỗ này", "ở đây", "vị trí hiện tại", "ngay đây", "vị trí của tôi", "chỗ mình"))
-            has_hazard_kw = any(k in lower_text for k in ("ngập", "nước", "triều", "ổ gà", "hố", "lô cốt", "rào", "kẹt", "tắc", "tai nạn"))
+            has_hazard_kw = any(k in lower_text for k in ("ngập", "lụt", "lũ", "nước", "triều", "ổ gà", "hố", "lô cốt", "rào", "kẹt", "tắc", "tai nạn"))
 
             if is_here_phrase and has_hazard_kw and gps_lat and gps_lon:
                 street_name = "Vị trí hiện tại của bạn"
@@ -155,11 +208,14 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
                         hazard_type = "FLOOD"
                 depth_m = parsed.depth_m if (parsed.depth_m and parsed.depth_m > 0) else 0.30
                 if hazard_type == "FLOOD":
-                    import re as _re
-                    m_num = _re.search(r"(\d+(?:\.\d+)?)\s*(cm|phân|centimet|mét|m)?", lower_text)
-                    if m_num:
-                        val = float(m_num.group(1))
-                        depth_m = val if val <= 2.0 else val / 100.0
+                    metric = re.search(r"(\d+(?:[.,]\d+)?)\s*(cm|phân|centimet|mét|m)\b", lower_text)
+                    number = metric or re.search(r"(?:ngập|lụt|lũ|sâu)\s*(\d+(?:[.,]\d+)?)", lower_text)
+                    if number:
+                        val = float(number.group(1).replace(",", "."))
+                        in_cm = metric and metric.group(2) in ("cm", "phân", "centimet")
+                        depth_m = val / 100 if in_cm or val > 2 else val
+                else:
+                    depth_m = 0.0
                 severity = "CRITICAL" if depth_m >= 0.40 else ("HIGH" if depth_m >= 0.25 else "MEDIUM")
                 conf = 0.95
             elif (
@@ -200,15 +256,16 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
             longitude=lon,
             confidence=conf,
             is_official_bulletin=False,
+            hazard_type=hazard_type.upper(),
         )
 
-        committed, updated = GLOBAL_FILTER.ingest_report(rep, GLOBAL_PENDING_REPORTS, GLOBAL_VERIFIED_REPORTS)
+        committed, updated, pending_count, verified_count = ingest_report(rep)
         data = {
             "text": text,
             "parsed": {
                 "street": street_name,
                 "hazard_type": hazard_type,
-                "depth_cm": round(depth_m * 100, 1),
+                "depth_cm": round(updated.depth_m * 100, 1),
                 "severity": severity,
                 "confidence": round(conf, 2),
             },
@@ -216,8 +273,8 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
             "lon": lon,
             "verified": committed,
             "consensus_probability": round(updated.consensus_probability, 3),
-            "pending_count": len(GLOBAL_PENDING_REPORTS),
-            "verified_count": len(GLOBAL_VERIFIED_REPORTS),
+            "pending_count": pending_count,
+            "verified_count": verified_count,
         }
         self.send_json_response(data)
 
@@ -261,13 +318,13 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
             is_official_bulletin=is_official,
         )
 
-        committed, updated = GLOBAL_FILTER.ingest_report(rep, GLOBAL_PENDING_REPORTS, GLOBAL_VERIFIED_REPORTS)
+        committed, updated, pending_count, verified_count = ingest_report(rep)
         data = {
             "verified": committed,
             "consensus_probability": round(updated.consensus_probability, 3),
             "depth_m": updated.depth_m,
-            "pending_count": len(GLOBAL_PENDING_REPORTS),
-            "verified_count": len(GLOBAL_VERIFIED_REPORTS),
+            "pending_count": pending_count,
+            "verified_count": verified_count,
         }
         self.send_json_response(data)
 
@@ -306,21 +363,36 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
         t_now = time.time()
         flood_depth = 0.32 if scen == "flood" else 0.0
         is_blocked = (scen == "flood" and veh_prof.h_safe_m < flood_depth)
+        floods = active_floods(t_now)
+        clearance = min(veh_prof.h_safe_m, CONFIG["flood"]["universal_limit_m"])
+        blocked_points = [point for point, depth in floods.items() if depth > clearance]
+
+        def avoids_reports(coords):
+            return not any(intersects_report(coords, lat, lon, REPORT_RADIUS_M) for lat, lon in blocked_points)
+
+        def depth_on_route(coords):
+            return max((depth for (lat, lon), depth in floods.items()
+                        if intersects_report(coords, lat, lon, REPORT_RADIUS_M)), default=0.0)
 
         # 3. If live OSMnx router is available, execute dynamic A*
         if ROUTER_AVAILABLE and GRAPH is not None:
             try:
                 vehicle_enum = Vehicle(tier_key)
+                depths = dict.fromkeys(FLOOD_EDGES, flood_depth) if scen == "flood" else {}
+                for (lat, lon), depth in floods.items():
+                    for edge in report_edges(GRAPH, lat, lon):
+                        depths[edge] = max(depths.get(edge, 0.0), depth)
                 overlay = None
-                if scen == "flood":
+                if depths:
                     overlay = InMemoryDeltaOverlay()
-                    for flood_edge in FLOOD_EDGES:
+                    for edge, depth in depths.items():
                         overlay.add_hazard(
-                            edge=flood_edge,
+                            edge=edge,
                             hazard_type="FLOOD",
-                            depth_m=flood_depth,
+                            depth_m=depth,
                             severity="HIGH",
                             t_report=t_now,
+                            closed_for_vehicle=depth > clearance,
                         )
 
                 res = plan_route(
@@ -335,16 +407,21 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
 
                 if not astar_usable(res):
                     raise RuntimeError(f"A* unusable: {res.status.value} {res.explanation[:1]}")
-                crossed = bool(set(res.edges) & set(FLOOD_EDGES))
+                reported_depth = depth_on_route(res.coords)
+                if reported_depth > clearance:
+                    raise RuntimeError("Route geometry intersects an impassable verified report")
+                crossed = bool(set(res.edges).intersection(depths if floods else FLOOD_EDGES))
                 rerouted = False
-                if is_blocked and res.coords:
+                if (is_blocked or blocked_points) and res.coords:
                     dry = plan_route(orig_coord, dest_coord, t_now, vehicle_enum,
                                      graph=GRAPH, k_alternatives=0)
-                    rerouted = bool(set(dry.edges) & set(FLOOD_EDGES))
+                    rerouted = any(depths.get(edge, 0) > clearance for edge in dry.edges)
                 response_data = {
                     "engine": "astar_offline",
                     "latency_ms": round((time.perf_counter() - started) * 1000, 1),
                     "status": res.status.value,
+                    "verified_flood_count": len(floods),
+                    "reported_depth_on_route_cm": round(reported_depth * 100, 1),
                     "distance_m": round(res.distance_m, 1),
                     "total_time_s": round(res.total_time_s, 1) if math.isfinite(res.total_time_s) else None,
                     "eta_minutes": max(1, int(round(res.total_time_s / 60))) if math.isfinite(res.total_time_s) else None,
@@ -363,25 +440,34 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
                 print(f"Router error: {exc}, falling back to precomputed data.")
 
         # 4. Fallback chain: precomputed OSRM matrix -> live OSRM (2 s timeout)
-        fb = fallback_route(PRECOMPUTED, orig_key, dest_key, orig_coord, dest_coord, tier_key, scen)
+        def accepts_fallback(coords):
+            return avoids_reports(coords) and not (
+                is_blocked and intersects_report(coords, FLOOD_ZONE_LAT, FLOOD_ZONE_LON, FLOOD_ZONE_RADIUS_M)
+            )
+
+        fb = fallback_route(PRECOMPUTED, orig_key, dest_key, orig_coord, dest_coord, tier_key, scen,
+                            accept=accepts_fallback if blocked_points else None)
         print(f"[routing] fallback engine={fb.engine} for {orig_key}->{dest_key} {tier_key} {scen}")
         if fb.route is None:
             return self.send_json_response({
                 "engine": "unavailable",
                 "latency_ms": round((time.perf_counter() - started) * 1000, 1),
                 "status": "ROUTING_UNAVAILABLE",
+                "verified_flood_count": len(floods),
                 "coords": [],
                 "crosses_flood_zone": None,
                 "flood_zone_avoided": None,
-                "explanation": "Không tải được đồ thị offline và không kết nối được OSRM.",
+                "explanation": ("Chưa tìm được tuyến dự phòng tránh các điểm ngập đã xác thực."
+                                if blocked_points else "Không tải được đồ thị offline và không kết nối được OSRM."),
             })
         pre = fb.route
         coords = pre["coords"]
+        reported_depth = depth_on_route(coords)
         dist = pre.get("distance_m", 0.0)
         time_s = pre.get("total_time_s", 0.0)
         crossed = passes_zone(coords)
         avoided = pre.get("flood_zone_avoided", not crossed)
-        uncertain = scen == "flood" and (fb.engine == "osrm_live" or (is_blocked and not avoided))
+        uncertain = ((scen == "flood" or bool(floods)) and fb.engine == "osrm_live") or (is_blocked and not avoided)
         rerouted = is_blocked and avoided and (
             pre.get("status") == "REROUTED" or fb.engine == "osrm_live"
         )
@@ -389,6 +475,8 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
 
         response_data = {
             "engine": fb.engine,
+            "verified_flood_count": len(floods),
+            "reported_depth_on_route_cm": round(reported_depth * 100, 1),
             "latency_ms": round((time.perf_counter() - started) * 1000, 1),
             "status": "DEGRADED_DATA" if uncertain else ("REROUTED" if rerouted else "SAFE"),
             "distance_m": round(dist, 1),
@@ -398,7 +486,7 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
             "max_depth_m": pre.get("max_depth_m"),
             "margin_m": pre.get("margin_m"),
             "is_rerouted": rerouted,
-            "crosses_flood_zone": crossed,
+            "crosses_flood_zone": crossed or reported_depth > 0,
             "flood_zone_avoided": avoided,
             "flood_depth_cm": int(flood_depth * 100),
             "vehicle_safe_cm": int(veh_prof.h_safe_m * 100),
@@ -414,6 +502,7 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
         encoded = json.dumps(data, ensure_ascii=False).encode("utf-8")
         self.send_response(200)
         self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Length", str(len(encoded)))
         self.send_header("Access-Control-Allow-Origin", "*")
         self.end_headers()

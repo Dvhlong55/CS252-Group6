@@ -178,6 +178,15 @@ class EdgeLookup:
         graph = load_graph(path)
         return cls(graph, graph_version="sha256:" + hashlib.sha256(path.read_bytes()).hexdigest())
 
+    def within_radius(self, latitude: float, longitude: float, radius_m: float) -> tuple[str, ...]:
+        """All directed edges whose full road geometry intersects the report disk."""
+        lat, lon = _coordinate(latitude, longitude)
+        if not math.isfinite(radius_m) or radius_m < 0:
+            raise ValueError("Radius must be finite and nonnegative")
+        point = Point(*self._forward.transform(lon, lat))
+        hits = self._tree.query(point, predicate="dwithin", distance=radius_m)
+        return tuple(self._ids[i] for i in sorted(hits))
+
     def nearest(
         self,
         latitude: float,

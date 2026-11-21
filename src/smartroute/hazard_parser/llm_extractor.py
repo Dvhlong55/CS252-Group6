@@ -278,7 +278,7 @@ class LLMHazardParser:
             h_type = "CONSTRUCTION"
         elif any(w in norm for w in ("tai nan", "va cham", "lat xe", "nga xe")):
             h_type = "ACCIDENT"
-        elif any(
+        elif re.search(r"\b(?:lụt|lũ)\b", text, re.IGNORECASE) or any(
             w in norm
             for w in (
                 "ngap",
@@ -314,7 +314,7 @@ class LLMHazardParser:
                 r"(\d+(?:\.\d+)?)\s*(?:m|met|meter)(?:\s|$)", norm
             )
             raw_num_match = re.search(
-                r"(?:ngap|sau)\s*(\d+(?:\.\d+)?)", norm
+                r"(?:ngap|lut|sau)\s*(\d+(?:\.\d+)?)", norm
             )
 
             if cm_match:

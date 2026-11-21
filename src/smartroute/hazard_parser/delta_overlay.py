@@ -184,6 +184,8 @@ class InMemoryDeltaOverlay:
         decay_rate: float | None = None,
         confidence: float = 0.95,
         ttl_s: float | None = None,
+        *,
+        closed_for_vehicle: bool = False,
     ) -> None:
         """Convenience method to register a single edge hazard into the live overlay."""
         now = t_report if t_report is not None else time.time()
@@ -194,7 +196,7 @@ class InMemoryDeltaOverlay:
         norm_type = (hazard_type or "FLOOD").upper()
         if "FLOOD" in norm_type or "NGAP" in norm_type:
             flags_set.add("FLOOD")
-            if depth_m > 0.50:
+            if depth_m > 0.50 or closed_for_vehicle:
                 flags_set.add("CLOSED")
         elif "CONSTRUCTION" in norm_type or "LO_COT" in norm_type:
             flags_set.add("CONSTRUCTION")

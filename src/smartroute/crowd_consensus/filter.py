@@ -69,6 +69,7 @@ class HazardReport:
     verified: bool = False
     consensus_probability: float = 0.0
     edge_ids: list[Any] = field(default_factory=list)
+    hazard_type: str = "FLOOD"
 
     @classmethod
     def from_source(cls, obj: Any) -> HazardReport:
@@ -95,6 +96,7 @@ class HazardReport:
             is_off = bool(obj.get("is_official_bulletin", obj.get("is_official", False)))
             conf = float(obj.get("confidence", 0.95 if is_off else 0.80))
 
+            kind = obj.get("hazard_type", "FLOOD")
             return cls(
                 street=str(obj.get("street", obj.get("street_name", ""))),
                 depth_m=depth,
@@ -106,6 +108,7 @@ class HazardReport:
                 is_official_bulletin=is_off,
                 verified=bool(obj.get("verified", False)),
                 edge_ids=list(obj.get("edge_ids", [])),
+                hazard_type=str(getattr(kind, "value", kind)).upper(),
             )
 
         # Object duck-typing (e.g. Phuc's ParsedHazardReport)
@@ -120,6 +123,7 @@ class HazardReport:
         is_off = getattr(obj, "is_official_bulletin", False)
         conf = float(getattr(obj, "confidence", 0.95 if is_off else 0.80))
         edges = getattr(obj, "edge_ids", [])
+        kind = getattr(obj, "hazard_type", "FLOOD")
 
         return cls(
             street=street,
@@ -132,6 +136,7 @@ class HazardReport:
             is_official_bulletin=bool(is_off),
             verified=bool(getattr(obj, "verified", False)),
             edge_ids=list(edges),
+            hazard_type=str(getattr(kind, "value", kind)).upper(),
         )
 
 
@@ -169,6 +174,8 @@ class CrowdConsensusFilter:
 
         for item in history_objs:
             prior = HazardReport.from_source(item)
+            if prior.hazard_type != candidate.hazard_type:
+                continue
 
             # Check temporal window (Report Sec 4.3: <= 300s / 5 minutes)
             if abs(candidate.timestamp - prior.timestamp) > self.max_time_window_s:

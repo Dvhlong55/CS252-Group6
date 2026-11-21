@@ -27,6 +27,8 @@ from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from typing import Any
 
+from smartroute.geo import point_to_segment_distance
+
 Coord = Sequence[float]  # (lat, lon)
 
 # D5 / Nguyen Gia Tri / Ung Van Khiem flood corridor used by the demo story,
@@ -74,6 +76,14 @@ def passes_zone(
     radius_m: float = FLOOD_ZONE_RADIUS_M,
 ) -> bool:
     return any(haversine_m(p, (lat, lon)) < radius_m for p in coords)
+
+
+def intersects_report(coords: Sequence[Coord], lat: float, lon: float, radius_m: float) -> bool:
+    """Check full segments, including crossings between two outside vertices."""
+    return any(
+        point_to_segment_distance(lat, lon, a[0], a[1], b[0], b[1])[0] <= radius_m
+        for a, b in zip(coords, coords[1:])
+    )
 
 
 def edges_in_zone(
@@ -150,6 +160,7 @@ def _fetch_osrm_live(
     destination: Coord,
     *,
     avoid_flood: bool,
+    accept: Callable[[Sequence[Coord]], bool] | None = None,
     timeout_s: float = OSRM_TIMEOUT_S,
     opener: Callable[..., Any] = urllib.request.urlopen,
 ) -> dict | None:
@@ -169,7 +180,7 @@ def _fetch_osrm_live(
     candidates = []
     for route in payload["routes"]:
         coords = [[p[1], p[0]] for p in route["geometry"]["coordinates"]]
-        if is_continuous(coords):
+        if is_continuous(coords) and (accept is None or accept(coords)):
             candidates.append((route, coords))
     if not candidates:
         return None
@@ -193,6 +204,7 @@ def fetch_osrm_live(
     destination: Coord,
     *,
     avoid_flood: bool,
+    accept: Callable[[Sequence[Coord]], bool] | None = None,
     timeout_s: float = OSRM_TIMEOUT_S,
     opener: Callable[..., Any] = urllib.request.urlopen,
 ) -> dict | None:
@@ -216,6 +228,7 @@ def fetch_osrm_live(
                 origin,
                 destination,
                 avoid_flood=avoid_flood,
+                accept=accept,
                 timeout_s=timeout_s,
                 opener=opener,
             )
@@ -250,12 +263,20 @@ def fallback_route(
     scen: str,
     *,
     live: Callable[..., dict | None] = fetch_osrm_live,
+    accept: Callable[[Sequence[Coord]], bool] | None = None,
 ) -> FallbackResult:
     """Second and third layers of the chain (called only when A* is unusable)."""
     pre = lookup_precomputed(matrix, orig_key, dest_key, tier, scen)
-    if pre is not None:
+    if pre is not None and (accept is None or accept(pre["coords"])):
         return FallbackResult("osrm_precomputed", pre)
-    online = live(origin, destination, avoid_flood=(scen == "flood"))
-    if online is not None:
+    if accept is not None:
+        other = "dry" if scen == "flood" else "flood"
+        alternate = matrix.get(f"{orig_key}_{dest_key}_{tier}_{other}")
+        if alternate and is_continuous(alternate.get("coords", [])) and accept(alternate["coords"]):
+            return FallbackResult("osrm_precomputed", alternate)
+        online = live(origin, destination, avoid_flood=(scen == "flood"), accept=accept)
+    else:
+        online = live(origin, destination, avoid_flood=(scen == "flood"))
+    if online is not None and (accept is None or accept(online["coords"])):
         return FallbackResult("osrm_live", online)
     return FallbackResult("unavailable", None)

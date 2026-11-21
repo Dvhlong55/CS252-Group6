@@ -984,6 +984,25 @@
             <button type="button" onclick="clearModalSearch()" id="clearModalSearchBtn" style="position:absolute; right:10px; top:50%; transform:translateY(-50%); background:none; border:none; font-size:16px; color:#94a3b8; cursor:pointer; display:none;">&times;</button>
           </div>
 
+          <!-- Always-visible Add Custom Vehicle & Clearance Box -->
+          <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:8px 10px; margin-bottom:8px;">
+            <div style="font-size:0.75rem; font-weight:600; color:#334155; margin-bottom:6px;">➕ Thêm dòng xe mới & mức chịu ngập (gầm xe):</div>
+            <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+              <input type="text" id="customVehNameInput" class="input-box" placeholder="Tên xe (VD: SH 350i, Cybertruck...)" style="flex:1; min-width:130px; padding:6px 8px; font-size:0.8rem;">
+              <select id="customVehTierSelect" onchange="syncCustomTierDefaultCm(this.value)" style="padding:6px 6px; font-size:0.78rem; border-radius:8px; border:1px solid #cbd5e1; background:#fff;">
+                <option value="SCOOTER_AUTO">🛵 Tay ga</option>
+                <option value="MOTORBIKE_MANUAL">🏍️ Xe số</option>
+                <option value="SEDAN">🚗 Sedan</option>
+                <option value="SUV">🚙 SUV/Bán tải</option>
+              </select>
+              <div style="display:flex; align-items:center; gap:3px;">
+                <input type="number" id="customVehCmInput" value="20" min="5" max="150" step="1" class="input-box" style="width:62px; padding:6px 6px; font-size:0.8rem; text-align:center;" title="Độ cao chịu ngập an toàn (cm)">
+                <span style="font-size:0.76rem; color:#475569; font-weight:600;">cm</span>
+              </div>
+              <button type="button" onclick="addCustomVehicleFromBar()" style="background:#059669; color:#fff; border:none; border-radius:8px; padding:6px 11px; font-size:0.78rem; font-weight:700; cursor:pointer; white-space:nowrap;">+ Thêm</button>
+            </div>
+          </div>
+
           <div id="modalVehicleList" class="modal-vehicle-list"></div>
         </div>
 
@@ -96364,12 +96383,38 @@
       updateCurrentVehicleDisplay();
     }
 
-    function renderModalVehicleList(list) {
+    function renderModalVehicleList(list, currentQuery = '') {
       const container = document.getElementById('modalVehicleList');
       if (!container) return;
       
       if (list.length === 0) {
-        container.innerHTML = '<div style="padding:20px; text-align:center; color:#94a3b8; font-size:0.82rem;">Không tìm thấy dòng xe phù hợp.</div>';
+        const safeQ = (currentQuery || '').trim();
+        if (safeQ) {
+          const escQ = safeQ.replace(/"/g, '&quot;').replace(/'/g, "\'");
+          container.innerHTML = `
+            <div style="padding:14px; text-align:center; background:#f8fafc; border-radius:10px; border:1px dashed #cbd5e1; margin:6px 0;">
+              <div style="font-size:0.84rem; font-weight:600; color:#334155; margin-bottom:4px;">Chưa có xe "${safeQ}" trong danh mục</div>
+              <div style="font-size:0.75rem; color:#64748b; margin-bottom:10px;">Nhập loại xe & độ cao chịu ngập (cm) để thêm ngay:</div>
+              <div style="display:flex; justify-content:center; align-items:center; gap:8px; margin-bottom:12px; flex-wrap:wrap;">
+                <select id="unlistedTierSelect" onchange="const el=document.getElementById('unlistedCmInput'); if(el){const m={SCOOTER_AUTO:20,MOTORBIKE_MANUAL:30,SEDAN:25,SUV:50}; el.value=m[this.value]||20;}" style="padding:5px 8px; font-size:0.8rem; border-radius:6px; border:1px solid #cbd5e1; background:#fff;">
+                  <option value="SCOOTER_AUTO">🛵 Tay ga</option>
+                  <option value="MOTORBIKE_MANUAL">🏍️ Xe số / Côn</option>
+                  <option value="SEDAN">🚗 Sedan</option>
+                  <option value="SUV">🚙 SUV / Bán tải</option>
+                </select>
+                <div style="display:flex; align-items:center; gap:4px;">
+                  <input type="number" id="unlistedCmInput" value="20" min="5" max="150" style="width:64px; padding:5px 6px; font-size:0.8rem; border-radius:6px; border:1px solid #cbd5e1; text-align:center;">
+                  <span style="font-size:0.78rem; font-weight:600; color:#475569;">cm</span>
+                </div>
+              </div>
+              <button type="button" onclick="addAndSelectUnlistedVehicle('${escQ}')" style="background:#2563eb; color:#fff; border:none; border-radius:8px; padding:7px 16px; font-size:0.8rem; font-weight:700; cursor:pointer;">
+                ➕ Thêm xe "${safeQ}" & Lưu
+              </button>
+            </div>
+          `;
+        } else {
+          container.innerHTML = '<div style="padding:20px; text-align:center; color:#94a3b8; font-size:0.82rem;">Không tìm thấy dòng xe phù hợp.</div>';
+        }
         return;
       }
 
@@ -96382,12 +96427,77 @@
           <div class="modal-veh-item ${isSel ? 'selected' : ''}" onclick="selectModalVehicle(${globalIdx})" id="modalVehItem_${globalIdx}">
             <div class="veh-item-left">
               <span class="veh-icon-badge">${icon}</span>
-              <span class="veh-model-name">${v.brand} ${v.model}</span>
+              <span class="veh-model-name">${v.brand ? (v.brand + ' ' + v.model) : v.model}</span>
             </div>
             <div class="veh-badge-hsafe">Chịu ngập: ${hCm} cm</div>
           </div>
         `;
       }).join('');
+    }
+
+    function syncCustomTierDefaultCm(tier) {
+      const el = document.getElementById('customVehCmInput');
+      if (!el) return;
+      const defaults = { SCOOTER_AUTO: 20, MOTORBIKE_MANUAL: 30, SEDAN: 25, SUV: 50 };
+      el.value = defaults[tier] || 20;
+    }
+
+    async function registerNewCustomVehicle(nameStr, tier, depthCm) {
+      const cleanName = (nameStr || '').trim();
+      if (!cleanName) {
+        showFabToast('⚠️ Vui lòng nhập tên dòng xe!', 2500);
+        return;
+      }
+      const cmVal = Math.max(5, Math.min(150, parseFloat(depthCm) || 20));
+      const hSafeM = cmVal / 100.0;
+
+      const newVeh = {
+        brand: "Tự nhập",
+        model: cleanName,
+        tier: tier || 'SCOOTER_AUTO',
+        h_safe_m: hSafeM,
+        ground_clearance_mm: Math.round(hSafeM * 600),
+        air_intake_mm: Math.round(hSafeM * 1000),
+        is_custom: true
+      };
+
+      VEHICLE_CATALOG.unshift(newVeh);
+      selectModalVehicle(0);
+      renderModalVehicleList(VEHICLE_CATALOG);
+      updateCurrentVehicleDisplay();
+
+      const searchInp = document.getElementById('modalVehicleSearch');
+      if (searchInp) searchInp.value = '';
+      const customNameInp = document.getElementById('customVehNameInput');
+      if (customNameInp) customNameInp.value = '';
+
+      try {
+        await fetch(`/api/vehicles?q=${encodeURIComponent(cleanName)}&chosen_tier=${tier}&tier=${tier}&h_safe=${hSafeM}`);
+      } catch (err) {
+        console.log("Server offline, vehicle saved locally in memory:", err);
+      }
+
+      showFabToast(`✅ Đã thêm xe "${cleanName}" (Chịu ngập: ${Math.round(cmVal)} cm)!`, 3500);
+    }
+
+    async function addCustomVehicleFromBar() {
+      const nameInp = document.getElementById('customVehNameInput');
+      const searchInp = document.getElementById('modalVehicleSearch');
+      const tierSel = document.getElementById('customVehTierSelect');
+      const cmInp = document.getElementById('customVehCmInput');
+      const nameVal = (nameInp && nameInp.value.trim()) ? nameInp.value.trim() : (searchInp ? searchInp.value.trim() : '');
+      const tierVal = tierSel ? tierSel.value : 'SCOOTER_AUTO';
+      const cmVal = cmInp ? cmInp.value : 20;
+      await registerNewCustomVehicle(nameVal, tierVal, cmVal);
+    }
+
+    async function addAndSelectUnlistedVehicle(query) {
+      const tierSelect = document.getElementById('unlistedTierSelect');
+      const cmInput = document.getElementById('unlistedCmInput');
+      const tier = tierSelect ? tierSelect.value : 'SCOOTER_AUTO';
+      const tierHeightsCm = { SCOOTER_AUTO: 20, MOTORBIKE_MANUAL: 30, SEDAN: 25, SUV: 50 };
+      const cmVal = cmInput ? parseFloat(cmInput.value) : (tierHeightsCm[tier] || 20);
+      await registerNewCustomVehicle(query, tier, cmVal);
     }
 
     function filterModalVehicles(query) {
@@ -96405,7 +96515,7 @@
         return full.includes(q) || v.model.toLowerCase().includes(q) || v.brand.toLowerCase().includes(q);
       });
 
-      renderModalVehicleList(filtered);
+      renderModalVehicleList(filtered, query);
     }
 
     function clearModalSearch() {

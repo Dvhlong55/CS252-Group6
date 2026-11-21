@@ -1931,10 +1931,13 @@ html = """<!DOCTYPE html>
             userGPS.lat = pos.coords.latitude;
             userGPS.lon = pos.coords.longitude;
             userGPS.accuracy = Math.round(pos.coords.accuracy);
+            userGPS.isReal = true;
           },
           (err) => {
-            userGPS.lat = 10.8035;
-            userGPS.lon = 106.7152;
+            if (!userGPS.isReal) {
+              userGPS.lat = 10.8035;
+              userGPS.lon = 106.7152;
+            }
           },
           { timeout: 7000, enableHighAccuracy: true }
         );
@@ -2048,7 +2051,11 @@ html = """<!DOCTYPE html>
         let depth_cm = selectedDepthCm;
 
         // 1. Street Detection
-        if (lower.includes("ung văn khiêm")) {
+        if (lower.includes("chỗ tôi") || lower.includes("chỗ này") || lower.includes("ở đây") || lower.includes("vị trí hiện tại") || lower.includes("ngay đây") || lower.includes("chỗ mình")) {
+          street = "Vị trí hiện tại của bạn";
+          lat = userGPS.lat;
+          lon = userGPS.lon;
+        } else if (lower.includes("ung văn khiêm")) {
           street = "Ung Văn Khiêm";
           lat = 10.8062; lon = 106.7165;
         } else if (lower.includes("hàng xanh")) {

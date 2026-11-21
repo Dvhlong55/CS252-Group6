@@ -136,8 +136,33 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
             parsed = PARSER.parse(text)
             street_name = parsed.street_name
             hazard_type = parsed.hazard_type.value if hasattr(parsed.hazard_type, "value") else str(parsed.hazard_type)
-            # Reject spam / reports without a recognisable place or hazard (e.g. "Trời mưa to quá")
-            if (
+            lower_text = (text or "").lower()
+            is_here_phrase = any(p in lower_text for p in ("chỗ tôi", "chỗ này", "ở đây", "vị trí hiện tại", "ngay đây", "vị trí của tôi", "chỗ mình"))
+            has_hazard_kw = any(k in lower_text for k in ("ngập", "nước", "triều", "ổ gà", "hố", "lô cốt", "rào", "kẹt", "tắc", "tai nạn"))
+
+            if is_here_phrase and has_hazard_kw and gps_lat and gps_lon:
+                street_name = "Vị trí hiện tại của bạn"
+                lat = float(gps_lat)
+                lon = float(gps_lon)
+                if hazard_type.upper() in ("OTHER", "NONE"):
+                    if any(k in lower_text for k in ("ổ gà", "hố")):
+                        hazard_type = "POTHOLE"
+                    elif any(k in lower_text for k in ("kẹt", "tắc")):
+                        hazard_type = "CONGESTION"
+                    elif any(k in lower_text for k in ("lô cốt", "rào")):
+                        hazard_type = "ROADBLOCK"
+                    else:
+                        hazard_type = "FLOOD"
+                depth_m = parsed.depth_m if (parsed.depth_m and parsed.depth_m > 0) else 0.30
+                if hazard_type == "FLOOD":
+                    import re as _re
+                    m_num = _re.search(r"(\d+(?:\.\d+)?)\s*(cm|phân|centimet|mét|m)?", lower_text)
+                    if m_num:
+                        val = float(m_num.group(1))
+                        depth_m = val if val <= 2.0 else val / 100.0
+                severity = "CRITICAL" if depth_m >= 0.40 else ("HIGH" if depth_m >= 0.25 else "MEDIUM")
+                conf = 0.95
+            elif (
                 not (parsed.confidence and parsed.confidence > 0)
                 or hazard_type.upper() in ("OTHER", "NONE")
                 or street_name in (None, "", "Không rõ")
@@ -151,12 +176,13 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
                     "verified": False,
                 })
                 return
-            depth_m = parsed.depth_m if hazard_type.upper() == "FLOOD" else 0.0
-            depth_m = depth_m or (0.30 if hazard_type.upper() == "FLOOD" else 0.0)
-            severity = parsed.severity.value if hasattr(parsed.severity, "value") else str(parsed.severity)
-            conf = parsed.confidence or 0.85
-            lat = parsed.latitude if parsed.latitude else (float(gps_lat) if gps_lat else 10.8062)
-            lon = parsed.longitude if parsed.longitude else (float(gps_lon) if gps_lon else 106.7165)
+            else:
+                depth_m = parsed.depth_m if hazard_type.upper() == "FLOOD" else 0.0
+                depth_m = depth_m or (0.30 if hazard_type.upper() == "FLOOD" else 0.0)
+                severity = parsed.severity.value if hasattr(parsed.severity, "value") else str(parsed.severity)
+                conf = parsed.confidence or 0.85
+                lat = parsed.latitude if parsed.latitude else (float(gps_lat) if gps_lat else 10.8062)
+                lon = parsed.longitude if parsed.longitude else (float(gps_lon) if gps_lon else 106.7165)
         else:
             street_name = "Khu vực người dùng báo cáo"
             hazard_type = "FLOOD"

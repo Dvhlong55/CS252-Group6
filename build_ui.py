@@ -8,6 +8,7 @@ from smartroute.crowd_consensus.dataset import VEHICLE_CATALOG
 
 catalog_json = json.dumps(VEHICLE_CATALOG, ensure_ascii=False)
 routes_json = (ROOT / "data" / "precomputed_routes.json").read_text(encoding="utf-8")
+graph_compact_json = (ROOT / "data" / "graph_compact.json").read_text(encoding="utf-8")
 
 html = """<!DOCTYPE html>
 <html lang="vi">
@@ -884,6 +885,11 @@ html = """<!DOCTYPE html>
             <option value="ba_chieu">Chợ Bà Chiểu</option>
             <option value="bx_mien_dong">Bến xe Miền Đông cũ</option>
             <option value="binh_trieu">Cầu Bình Triệu</option>
+            <option value="hutech">ĐH HUTECH (Điện Biên Phủ)</option>
+            <option value="ftu2">ĐH Ngoại Thương CS2 (D2)</option>
+            <option value="ung_van_khiem">Đường Ung Văn Khiêm</option>
+            <option value="landmark81">Vinhome Landmark 81</option>
+            <option value="thanh_da">Bán đảo Thanh Đa</option>
           </select>
           <select id="destSelect" class="input-box" onchange="updateSummaryText()">
             <option value="ftu2" selected>ĐH Ngoại Thương CS2 (D2)</option>
@@ -891,6 +897,10 @@ html = """<!DOCTYPE html>
             <option value="landmark81">Vinhome Landmark 81</option>
             <option value="ung_van_khiem">Đường Ung Văn Khiêm</option>
             <option value="thanh_da">Bán đảo Thanh Đa</option>
+            <option value="hang_xanh">Ngã tư Hàng Xanh</option>
+            <option value="ba_chieu">Chợ Bà Chiểu</option>
+            <option value="bx_mien_dong">Bến xe Miền Đông cũ</option>
+            <option value="binh_trieu">Cầu Bình Triệu</option>
           </select>
         </div>
       </div>
@@ -1057,6 +1067,9 @@ html = """<!DOCTYPE html>
   <script>
     // Embedded Precomputed Routes
     const ROUTES = """ + routes_json + """;
+
+    // Embedded Full Binh Thanh Road Graph (9,654 nodes, 21,928 edges)
+    const BINH_THANH_GRAPH = """ + graph_compact_json + """;
 
     // Vehicle Catalog
     const VEHICLE_CATALOG = """ + catalog_json + """;
@@ -1341,6 +1354,170 @@ html = """<!DOCTYPE html>
       }
     }
 
+    let GRAPH_ADJ = null;
+    function ensureGraphBuilt() {
+      if (GRAPH_ADJ || !BINH_THANH_GRAPH || !BINH_THANH_GRAPH.nodes) return;
+      const nCount = BINH_THANH_GRAPH.nodes.length;
+      GRAPH_ADJ = Array.from({ length: nCount }, () => []);
+      const edges = BINH_THANH_GRAPH.edges;
+      for (let i = 0; i < edges.length; i++) {
+        const e = edges[i];
+        GRAPH_ADJ[e[0]].push(e); // [u, v, time_s, len_m, car_ok, has_sig]
+      }
+    }
+
+    function snapToGraphNode(lat, lon) {
+      const nodes = BINH_THANH_GRAPH.nodes;
+      let bestIdx = 0;
+      let bestDist2 = Infinity;
+      const cosLat = Math.cos(lat * Math.PI / 180);
+      for (let i = 0; i < nodes.length; i++) {
+        const dy = nodes[i][0] - lat;
+        const dx = (nodes[i][1] - lon) * cosLat;
+        const d2 = dy * dy + dx * dx;
+        if (d2 < bestDist2) {
+          bestDist2 = d2;
+          bestIdx = i;
+        }
+      }
+      return bestIdx;
+    }
+
+    function runClientAStar(origLat, origLon, destLat, destLon, hSafeCm, carLike, floodZones, avoidFlood) {
+      ensureGraphBuilt();
+      if (!GRAPH_ADJ) return null;
+      const nodes = BINH_THANH_GRAPH.nodes;
+      const N = nodes.length;
+      const startIdx = snapToGraphNode(origLat, origLon);
+      const goalIdx = snapToGraphNode(destLat, destLon);
+      if (startIdx === goalIdx) return null;
+
+      const gScore = new Float64Array(N);
+      gScore.fill(Infinity);
+      const parent = new Int32Array(N);
+      parent.fill(-1);
+      const parentEdgeLen = new Float64Array(N);
+      const parentHitDepth = new Float64Array(N);
+      const closed = new Uint8Array(N);
+
+      const gLat = nodes[goalIdx][0];
+      const gLon = nodes[goalIdx][1];
+      const heuristic = (idx) => calculateDistanceM(nodes[idx][0], nodes[idx][1], gLat, gLon) / 16.7;
+
+      // Binary Min-Heap of [f, nodeIdx]
+      const heap = [];
+      const pushHeap = (f, idx) => {
+        heap.push([f, idx]);
+        let c = heap.length - 1;
+        while (c > 0) {
+          const p = (c - 1) >> 1;
+          if (heap[p][0] <= heap[c][0]) break;
+          const tmp = heap[p]; heap[p] = heap[c]; heap[c] = tmp;
+          c = p;
+        }
+      };
+      const popHeap = () => {
+        const top = heap[0];
+        const last = heap.pop();
+        if (heap.length > 0) {
+          heap[0] = last;
+          let i = 0;
+          const len = heap.length;
+          while (true) {
+            let l = 2 * i + 1, r = 2 * i + 2, s = i;
+            if (l < len && heap[l][0] < heap[s][0]) s = l;
+            if (r < len && heap[r][0] < heap[s][0]) s = r;
+            if (s === i) break;
+            const tmp = heap[i]; heap[i] = heap[s]; heap[s] = tmp;
+            i = s;
+          }
+        }
+        return top;
+      };
+
+      gScore[startIdx] = 0;
+      pushHeap(heuristic(startIdx), startIdx);
+
+      let found = false;
+      while (heap.length > 0) {
+        const [, u] = popHeap();
+        if (closed[u]) continue;
+        if (u === goalIdx) {
+          found = true;
+          break;
+        }
+        closed[u] = 1;
+
+        const uLat = nodes[u][0];
+        const uLon = nodes[u][1];
+        const adj = GRAPH_ADJ[u];
+        for (let k = 0; k < adj.length; k++) {
+          const e = adj[k];
+          const v = e[1];
+          if (closed[v]) continue;
+          if (carLike && e[4] === 0) continue;
+
+          const vLat = nodes[v][0];
+          const vLon = nodes[v][1];
+          const mLat = (uLat + vLat) * 0.5;
+          const mLon = (uLon + vLon) * 0.5;
+
+          let maxDepthCm = 0;
+          for (let z = 0; z < floodZones.length; z++) {
+            const fz = floodZones[z];
+            const dU = calculateDistanceM(uLat, uLon, fz.lat, fz.lon);
+            const dV = calculateDistanceM(vLat, vLon, fz.lat, fz.lon);
+            const dM = calculateDistanceM(mLat, mLon, fz.lat, fz.lon);
+            if (dU <= fz.radiusM || dV <= fz.radiusM || dM <= fz.radiusM) {
+              if (fz.depthCm > maxDepthCm) maxDepthCm = fz.depthCm;
+            }
+          }
+
+          if (avoidFlood && maxDepthCm > hSafeCm) continue;
+
+          let cost = e[2] + (e[5] ? 12.0 : 0.0);
+          if (maxDepthCm >= 5) {
+            if (maxDepthCm > hSafeCm) {
+              cost *= 4.0; // Heavy penalty for unsafe baseline trace
+            } else {
+              const drag = 1.0 + 2.0 * (maxDepthCm - 5.0) / Math.max(1.0, hSafeCm - 5.0);
+              cost = e[2] * drag + (e[5] ? 12.0 : 0.0);
+            }
+          }
+
+          const tentG = gScore[u] + cost;
+          if (tentG < gScore[v]) {
+            gScore[v] = tentG;
+            parent[v] = u;
+            parentEdgeLen[v] = e[3];
+            parentHitDepth[v] = maxDepthCm;
+            pushHeap(tentG + heuristic(v), v);
+          }
+        }
+      }
+
+      if (!found) return null;
+
+      const coords = [];
+      let totalDistM = 0;
+      let maxHitDepthCm = 0;
+      let cur = goalIdx;
+      while (cur !== -1) {
+        coords.push(nodes[cur]);
+        totalDistM += parentEdgeLen[cur];
+        if (parentHitDepth[cur] > maxHitDepthCm) maxHitDepthCm = parentHitDepth[cur];
+        cur = parent[cur];
+      }
+      coords.reverse();
+      return {
+        coords: coords,
+        total_time_s: gScore[goalIdx],
+        distance_m: totalDistM,
+        max_hit_depth_cm: maxHitDepthCm,
+        is_blocked_path: maxHitDepthCm > hSafeCm
+      };
+    }
+
     async function executeRouting() {
       const orig = document.getElementById('originSelect').value;
       const dest = document.getElementById('destSelect').value;
@@ -1438,9 +1615,57 @@ html = """<!DOCTYPE html>
       const directRoute = ROUTES[directKey] || ROUTES[`${orig}_${dest}_SCOOTER_AUTO_dry`];
 
       currentRouteList = [];
+      const carLike = (vehTier === 'SEDAN' || vehTier === 'SUV');
+      const activeFloodZones = [];
+      if (isFlooded) {
+        activeFloodZones.push({ lat: 10.8059, lon: 106.7160, radiusM: 125, depthCm: floodDepthCm });
+      }
+      reportedHazardLayers.forEach(h => {
+        if (h.depthCm > 0) {
+          activeFloodZones.push({ lat: h.lat, lon: h.lon, radiusM: 120, depthCm: h.depthCm });
+        }
+      });
+
+      const useClientAStar = (reportedHazardLayers.length > 0) || (!safeRoute && !directRoute);
+      if (useClientAStar && typeof BINH_THANH_GRAPH !== 'undefined') {
+        const astarSafe = runClientAStar(pA.lat, pA.lon, pB.lat, pB.lon, hSafeCm, carLike, activeFloodZones, true);
+        const astarDirect = runClientAStar(pA.lat, pA.lon, pB.lat, pB.lon, hSafeCm, carLike, activeFloodZones, false);
+        if (astarSafe) {
+          currentRouteList.push({
+            title: (astarDirect && astarDirect.is_blocked_path) ? 'Né ngập (A*)' : 'Tuyến tối ưu (A*)',
+            etaMinutes: Math.max(1, Math.round(astarSafe.total_time_s / 60)),
+            distKm: (astarSafe.distance_m / 1000).toFixed(1),
+            coords: astarSafe.coords,
+            hasFlood: false,
+            alertHtml: `<b>Định tuyến A* trực tiếp trên đồ thị 21.928 cạnh:</b> Đã né toàn bộ điểm ngập vượt gầm xe (${hSafeCm} cm).`
+          });
+          if (astarDirect && astarDirect.is_blocked_path && Math.abs(astarSafe.distance_m - astarDirect.distance_m) > 30) {
+            currentRouteList.push({
+              title: 'Tuyến đi thẳng qua ngập',
+              etaMinutes: Math.max(1, Math.round(astarDirect.total_time_s / 60)),
+              distKm: (astarDirect.distance_m / 1000).toFixed(1),
+              coords: astarDirect.coords,
+              hasFlood: true,
+              dynamicDepthCm: astarDirect.max_hit_depth_cm,
+              alertHtml: `<b>Cảnh báo ngập nước:</b> Tuyến đường đi qua vùng ngập ${astarDirect.max_hit_depth_cm} cm vượt gầm xe (${hSafeCm} cm).`
+            });
+          }
+        } else if (astarDirect) {
+          currentRouteList.push({
+            title: 'NO_SAFE_ROUTE',
+            etaMinutes: Math.max(1, Math.round(astarDirect.total_time_s / 60)),
+            distKm: (astarDirect.distance_m / 1000).toFixed(1),
+            coords: astarDirect.coords,
+            hasFlood: true,
+            dynamicDepthCm: astarDirect.max_hit_depth_cm,
+            alertHtml: `<b>⛔ NO_SAFE_ROUTE:</b> Mọi ngả đường đều ngập ${astarDirect.max_hit_depth_cm} cm vượt ngưỡng chịu ngập của xe (${hSafeCm} cm).`
+          });
+        }
+      }
+
       const hasDetour = safeRoute && directRoute && (safeRoute.distance_m !== directRoute.distance_m);
 
-      if (isFlooded && isBlocked && hasDetour) {
+      if (currentRouteList.length === 0 && isFlooded && isBlocked && hasDetour) {
         const dur0 = safeRoute.total_time_s || 320;
         const dist0 = safeRoute.distance_m || 2900;
         currentRouteList.push({
@@ -1462,7 +1687,7 @@ html = """<!DOCTYPE html>
           hasFlood: true,
           alertHtml: `<b>Cảnh báo ngập nước:</b> Tuyến đường này đi qua trục Ung Văn Khiêm đang ngập sâu ${floodDepthCm} cm. Với phương tiện ${vehName} (chịu ngập ${hSafeCm} cm), nước sẽ tràn vào cổ hút/ống xả gây chết máy hoặc thủy kích. Khuyến cáo nên đi Tuyến 1 né ngập.`
         });
-      } else if (hasDetour) {
+      } else if (currentRouteList.length === 0 && hasDetour) {
         const dur0 = directRoute.total_time_s || 180;
         const dist0 = directRoute.distance_m || 1700;
         const dur1 = safeRoute.total_time_s || 320;
@@ -1487,7 +1712,7 @@ html = """<!DOCTYPE html>
           hasFlood: false,
           alertHtml: `<b>Tuyến đường thay thế:</b> Lộ trình chạy qua hành lang Điện Biên Phủ thông thoáng, lưu thông thuận tiện.`
         });
-      } else {
+      } else if (currentRouteList.length === 0) {
         let coords = [];
         let dur = 180;
         let dist = 1700;

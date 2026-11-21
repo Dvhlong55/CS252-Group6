@@ -96565,6 +96565,10 @@
       if (hazardMarker) map.removeLayer(hazardMarker);
       if (startMarker) map.removeLayer(startMarker);
       if (endMarker) map.removeLayer(endMarker);
+      if (routeCalloutMarkers && routeCalloutMarkers.length > 0) {
+        routeCalloutMarkers.forEach(m => map.removeLayer(m));
+        routeCalloutMarkers = [];
+      }
       activeRouteLayer = null;
       altRouteLayer = null;
 
@@ -96668,7 +96672,7 @@
           etaMinutes: Math.max(1, Math.round(dur0 / 60)),
           distKm: (dist0 / 1000).toFixed(1),
           coords: directRoute.coords,
-          hasFlood: isFlooded,
+          hasFlood: isBlocked,
           alertHtml: isFlooded
             ? `<b>Lưu thông an toàn:</b> Phương tiện ${vehName} (chịu ngập ${hSafeCm} cm) đủ điều kiện di chuyển an toàn qua điểm ngập ${floodDepthCm} cm tại thời điểm <b>${timeVal}</b>.`
             : `<b>Tuyến đường nhanh nhất:</b> Dự báo tại thời điểm <b>${timeVal}</b> đường thông thoáng, không phát hiện điểm ngập nước trên toàn tuyến.`
@@ -96788,7 +96792,7 @@
           const posIdx = Math.floor(r.coords.length * targetFraction);
           const pos = r.coords[posIdx] || r.coords[Math.floor(r.coords.length / 2)];
           
-          const tagText = r.hasFlood ? `Ngập ${r.dynamicDepthCm || floodDepthCm}cm` : 'Né ngập';
+          const tagText = r.hasFlood ? `Ngập ${r.dynamicDepthCm || floodDepthCm}cm` : ((isFlooded && !isBlocked && i === 0) ? 'Nhanh nhất' : 'Né ngập');
           const calloutIcon = L.divIcon({
             className: 'apple-callout-wrapper',
             html: `
@@ -97434,19 +97438,31 @@
         weight: 2
       }).addTo(map);
 
+      const dynId = `dyn_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
       const hIcon = L.divIcon({
         className: 'new-hazard-pin',
-        html: `<div style="background:#dc2626; color:#fff; padding:4px 9px; border-radius:12px; font-size:11px; font-weight:700; box-shadow:0 3px 8px rgba(0,0,0,0.3); white-space:nowrap;">⚠️ ${responseData.parsed.hazard_type === 'FLOOD' ? 'Ngập ' + responseData.parsed.depth_cm + 'cm' : responseData.parsed.hazard_type}</div>`,
-        iconAnchor: [40, 12]
+        html: `<div style="background:#dc2626; color:#fff; padding:4px 9px; border-radius:12px; font-size:11px; font-weight:700; box-shadow:0 3px 8px rgba(0,0,0,0.3); white-space:nowrap; cursor:pointer;" title="Bấm để xóa điểm ngập này">⚠️ ${responseData.parsed.hazard_type === 'FLOOD' ? 'Ngập ' + responseData.parsed.depth_cm + 'cm' : responseData.parsed.hazard_type} ✕</div>`,
+        iconAnchor: [45, 12]
       });
       const hMarker = L.marker([hLat, hLon], { icon: hIcon }).addTo(map);
 
-      reportedHazardLayers.push({
+      const dynEntry = {
+        id: dynId,
         lat: hLat,
         lon: hLon,
         depthCm: responseData.parsed.depth_cm,
         name: responseData.parsed.hazard_type === 'FLOOD' ? 'ngập nước' : 'sự cố đường'
-      });
+      };
+      reportedHazardLayers.push(dynEntry);
+
+      const removeDynHazard = () => {
+        map.removeLayer(hCircle);
+        map.removeLayer(hMarker);
+        reportedHazardLayers = reportedHazardLayers.filter(item => item.id !== dynId);
+        executeRouting();
+      };
+      hMarker.on('click', removeDynHazard);
+      hCircle.on('click', removeDynHazard);
 
       executeRouting();
       map.panTo([hLat, hLon]);

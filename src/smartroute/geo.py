@@ -1,8 +1,16 @@
 """Local road geometry in geographic degrees and metres."""
 
 import math
+from collections.abc import Sequence
+from itertools import groupby
 
 EARTH_RADIUS_M = 6371000.0
+
+
+def retraces_segment(coords: Sequence[Sequence[float]]) -> bool:
+    """Detect an immediate return over the same segment, ignoring duplicate leg endpoints."""
+    points = [point for point, _ in groupby(coords)]
+    return any(a == c for a, c in zip(points, points[2:]))
 
 
 def point_to_segment_distance(

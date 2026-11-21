@@ -5,7 +5,7 @@ The OSRM matrix is the second layer of the routing fallback chain
 ftu2 / landmark81 / ung_van_khiem / thanh_da / hang_xanh but not HUTECH, which the
 UI offers, so those pairs used to collapse to a straight origin-destination line.
 
-Only missing keys are fetched and added; existing entries are left untouched.
+Only missing keys and cached flood detours with a retraced segment are rebuilt.
 With --repair-flood, only the six known unsafe FTU2 flood entries may change;
 all bytes outside their JSON values are preserved, including on failed fetches.
 Needs network access to router.project-osrm.org once, at build time.
@@ -24,7 +24,11 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-from smartroute.routing.fallback import is_continuous, max_gap_m, passes_zone
+from smartroute.geo import retraces_segment
+from smartroute.routing.fallback import (
+    FLOOD_ZONE_LAT, FLOOD_ZONE_LON, FLOOD_ZONE_RADIUS_M, intersects_report,
+    is_continuous, max_gap_m, passes_zone,
+)
 
 ROOT = Path(__file__).resolve().parent.parent
 MATRIX = ROOT / "data" / "precomputed_routes.json"
@@ -84,7 +88,7 @@ def replace_values(raw: str, replacements: dict[str, dict]) -> str:
 def repair_vias(gen, origin):
     """Try known waypoints, then nodes on the actual G-B flood detour lazily."""
     yield "existing_south", (10.8010, 106.7160)
-    yield "existing_west", (10.8115, 106.7095)
+    yield "dinh_bo_linh_through", gen.WEST_THROUGH_VIA
 
     from smartroute.hazard_parser.delta_overlay import InMemoryDeltaOverlay
     from smartroute.routing.api import default_graph, plan_route
@@ -151,7 +155,8 @@ def repair_flood(raw: str, gen, vias=repair_vias) -> tuple[str, dict]:
                 gen.LANDMARKS[origin], gen.LANDMARKS["ftu2"], via=via
             )
             accepted = (
-                bool(coords) and not passes_zone(coords) and is_continuous(coords)
+                bool(coords) and is_continuous(coords) and not retraces_segment(coords)
+                and not intersects_report(coords, FLOOD_ZONE_LAT, FLOOD_ZONE_LON, FLOOD_ZONE_RADIUS_M)
             )
             attempt = {
                 "origin": origin,
@@ -229,12 +234,14 @@ def _entries(gen, orig: str, dest: str) -> dict[str, dict]:
     if gen.passes_flood_zone(direct):
         for start, via in (
             (gen.ORIGIN_SNAPPED.get(f"{orig}_dbp", c1), (10.8010, 106.7160)),
-            (c1, (10.8115, 106.7095)),
+            (c1, gen.WEST_THROUGH_VIA),
         ):
             cand, d_c, t_c = gen.fetch_osrm(start, c2, via=via)
-            if cand and not gen.passes_flood_zone(cand):
+            if gen.usable_detour(cand):
                 safe, d_safe, t_safe = cand, d_c, t_c
                 break
+        else:
+            raise RuntimeError(f"No through route avoids the flood for {orig}->{dest}; matrix was not written")
     has_detour = safe is not direct
     out = {}
     for tier in gen.TIERS:
@@ -305,23 +312,27 @@ def main() -> None:
         )
         return
     matrix = json.loads(MATRIX.read_text(encoding="utf-8"))
-    added = 0
+    rebuilt = 0
     for orig in UI_ORIGINS:
         for dest in UI_DESTS:
             keys = [
                 f"{orig}_{dest}_{t}_{s}" for t in gen.TIERS for s in ("dry", "flood")
             ]
-            if all(k in matrix for k in keys):
+            needed = {
+                k for k in keys
+                if k not in matrix or (k.endswith("_flood") and retraces_segment(matrix[k]["coords"]))
+            }
+            if not needed:
                 continue
             for key, value in _entries(gen, orig, dest).items():
-                if key not in matrix:
+                if key in needed:
                     matrix[key] = value
-                    added += 1
+                    rebuilt += 1
             print(f"filled {orig} -> {dest}")
     MATRIX.write_text(
         json.dumps(matrix, ensure_ascii=False, indent=2), encoding="utf-8"
     )
-    print(f"added {added} entries; matrix now has {len(matrix)}")
+    print(f"built {rebuilt} entries; matrix now has {len(matrix)}")
 
 
 if __name__ == "__main__":

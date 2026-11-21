@@ -100,6 +100,10 @@ class LLMHazardParser:
         text: str,
         timestamp: float | None = None,
         offline_only: bool = False,
+        *,
+        lat: float | None = None,
+        lon: float | None = None,
+        use_geocoder: bool = False,
     ) -> ParsedHazardReport:
         """Parse raw text report into verified/standardized ParsedHazardReport."""
         ts = timestamp if timestamp is not None else time.time()
@@ -115,6 +119,11 @@ class LLMHazardParser:
             )
 
         extracted: dict[str, Any] | None = None
+        pin_loc = (
+            self.resolver.resolve_from_coords(lat, lon)
+            if (lat is not None and lon is not None)
+            else None
+        )
 
         # 1. Try Live LLM API if configured and not bypassed for offline fallback
         if self.api_key and not offline_only:
@@ -129,13 +138,18 @@ class LLMHazardParser:
 
         # 2. Resilient Deterministic NLP Extractor (Offline / Fallback / Testing)
         if not extracted:
-            extracted = self._extract_rule_based(clean_text)
+            extracted = self._extract_rule_based(
+                clean_text, resolved_override=pin_loc, use_geocoder=use_geocoder
+            )
 
-        # 3. Geo-resolve with Binh Thanh Pilot database & filter spam/noise reports
+        # 3. Geo-resolve with local DB, optional teammate geocoder, or GPS pin reverse OSM
         h_type_raw = str(extracted.get("hazard_type", "NONE")).strip().upper()
         conf_val = float(extracted.get("confidence", 0.0))
         full_mention = f"{extracted.get('street_name', '')} {clean_text}".strip()
-        resolved_loc = self.resolver.resolve(full_mention)
+        resolved_loc = (
+            self.resolver.resolve(full_mention, use_geocoder=use_geocoder)
+            or pin_loc
+        )
 
         if h_type_raw in ("NONE", "OTHER", "") or not resolved_loc or conf_val <= 0.0:
             return ParsedHazardReport(
@@ -262,10 +276,19 @@ class LLMHazardParser:
         parsed = json.loads(raw_out)
         return LLMExtractionResult(**parsed).model_dump()
 
-    def _extract_rule_based(self, text: str) -> dict[str, Any]:
+    def _extract_rule_based(
+        self,
+        text: str,
+        *,
+        resolved_override: Any | None = None,
+        use_geocoder: bool = False,
+    ) -> dict[str, Any]:
         """Deterministic rule-based Vietnamese parser with spam rejection."""
         norm = remove_accents(text)
-        resolved = self.resolver.resolve(text)
+        resolved = (
+            self.resolver.resolve(text, use_geocoder=use_geocoder)
+            or resolved_override
+        )
 
         # 1. Detect Hazard Type strictly (no blind flood default)
         h_type = "NONE"
@@ -381,19 +404,32 @@ def parse_hazard_input(
     *,
     use_llm: bool = False,
     parser: LLMHazardParser | None = None,
+    lat: float | None = None,
+    lon: float | None = None,
+    use_geocoder: bool = False,
 ) -> dict[str, Any]:
     """Lightweight intermediate API for Week 08 UI & P7 Consensus integration.
 
     Accepts raw Vietnamese text from UI Textbox and returns a standardized dict:
         {street, depth_cm, hazard_type, lat, lon, ...}
-    Automatically ignores spam/noise reports lacking a valid Binh Thanh address
-    or hazard keyword (e.g., 'Trời mưa to quá') within < 0.2 seconds.
+    Supports optional GPS pin (lat, lon) via OpenStreetMap Nominatim Reverse API
+    and optional forward geocoding via teammate's Photon/OSM geocoder.
+    Automatically ignores spam/noise reports lacking a valid address or hazard
+    keyword (e.g., 'Trời mưa to quá') within < 0.2 seconds.
     """
     active_parser = parser if parser is not None else _DEFAULT_PARSER
     if parser is not None:
-        report = active_parser.parse(text)
+        report = active_parser.parse(
+            text, lat=lat, lon=lon, use_geocoder=use_geocoder
+        )
     else:
-        report = active_parser.parse(text, offline_only=not use_llm)
+        report = active_parser.parse(
+            text,
+            offline_only=not use_llm,
+            lat=lat,
+            lon=lon,
+            use_geocoder=use_geocoder,
+        )
 
     if (
         report.confidence <= 0.0

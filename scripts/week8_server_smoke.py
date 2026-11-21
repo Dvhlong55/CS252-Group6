@@ -145,7 +145,8 @@ def fault_probes(module):
     outcomes = {}
     with (
         patch.object(module, "ROUTER_AVAILABLE", True),
-        patch.object(module, "GRAPH", object()),
+        patch.object(module, "GRAPH", module.GRAPH or object()),
+        patch.object(module, "basin_edges", return_value={b["id"]: [] for b in module.HYDROLOGY_BASINS[1:]}),
     ):
         with (
             patch.object(
@@ -211,6 +212,10 @@ def fault_probes(module):
                 return_value=FallbackResult("osrm_live", route),
             ):
                 result = direct_call(module, query)
+                if not avoided:
+                    assert result["status"] == "ROUTING_UNAVAILABLE" and result["coords"] == []
+                    outcomes["live_blocked_geometry_rejected"] = True
+                    continue
                 assert (
                     result["status"] == "DEGRADED_DATA" and result["alert"]["triggered"]
                 )

@@ -11,6 +11,7 @@ from typing import cast
 import networkx as nx
 import osmnx as ox
 
+from .access import road_access
 from .adapters import load_integrations
 from .alternatives import alternatives
 from .config import CONFIG
@@ -44,7 +45,10 @@ def default_graph() -> nx.MultiDiGraph:
     return load_graph()
 
 
-def _snap(value: tuple[float, float] | int, graph: nx.MultiDiGraph) -> int:
+def _snap(
+    value: tuple[float, float] | int, graph: nx.MultiDiGraph,
+    *, vehicle: Vehicle = Vehicle.SCOOTER_AUTO, destination: bool = False,
+) -> int:
     if isinstance(value, int) and not isinstance(value, bool):
         if value not in graph:
             raise ValueError("Unknown OSM node")
@@ -67,7 +71,19 @@ def _snap(value: tuple[float, float] | int, graph: nx.MultiDiGraph) -> int:
             CONFIG["bbox_tolerance_m"]
         ):
             raise ValueError("Coordinates outside pilot area")
-    node, distance = ox.distance.nearest_nodes(graph, X=lon, Y=lat, return_dist=True)
+    nearest_node, nearest_distance = ox.distance.nearest_nodes(graph, X=lon, Y=lat, return_dist=True)
+    node, distance = int(nearest_node), float(nearest_distance)
+    incident = graph.in_edges if destination else graph.out_edges
+
+    def eligible(n: int) -> bool:
+        return any(road_access(d, vehicle) for _, _, d in incident(n, data=True))
+
+    if not eligible(int(node)):
+        distance, node = min(
+            ((great_circle_m(lat, lon, d["y"], d["x"]), n)
+             for n, d in graph.nodes(data=True) if eligible(n)),
+            default=(math.inf, -1),
+        )
     if float(distance) > float(CONFIG["snap_limit_m"]):
         raise ValueError("Nearest road node is more than 300 m away")
     return int(node)
@@ -84,6 +100,7 @@ def plan_route(
     overlay: HazardOverlay | None = None,
     k_alternatives: int = 2,
     graph: nx.MultiDiGraph | None = None,
+    clearance_m: float | None = None,
 ) -> RouteResult:
     """Plan a verified route. Coordinates degrees; departure epoch s; costs s.
 
@@ -111,11 +128,16 @@ def plan_route(
         if not isinstance(k_alternatives, int) or k_alternatives < 0:
             raise ValueError("Alternative count must be a nonnegative integer")
         graph = default_graph() if graph is None else graph
-        source, target = _snap(origin, graph), _snap(destination, graph)
+        if clearance_m is not None and cost_model == "V3-TD":
+            raise ValueError("Custom clearance is supported by the departure snapshot")
+        source = _snap(origin, graph, vehicle=vehicle)
+        target = source if origin == destination else _snap(destination, graph, vehicle=vehicle, destination=True)
         bindings = load_integrations()
         live_overlay = overlay if overlay is not None else bindings.overlay
         frozen = None
-        if live_overlay is not None and cost_model != "V3-TD":
+        if isinstance(live_overlay, SnapshotOverlay):
+            frozen = live_overlay
+        elif live_overlay is not None and cost_model != "V3-TD":
             states = {}
             for edge in sorted(graph.edges(keys=True)):
                 state = live_overlay.get(edge, depart_at)
@@ -137,6 +159,7 @@ def plan_route(
                 overlay=frozen,
                 snapshot_at=depart_at,
                 integrations=bindings,
+                clearance_m=clearance_m,
             )
         search = astar if algorithm == "astar" else dijkstra
         result = search(graph, source, target, cost, depart_at, vehicle)
@@ -166,12 +189,13 @@ def plan_route(
             )
             if frozen is not None:
                 for edge, state in sorted(frozen.states.items()):
-                    if state.depth_m > vehicle.h_safe or "CLOSED" in state.flags:
+                    limit = min(clearance_m or vehicle.h_safe, CONFIG["flood"]["universal_limit_m"])
+                    if state.depth_m > limit or "CLOSED" in state.flags:
                         name = graph.get_edge_data(*edge).get("name", str(edge))
                         reason = (
                             "CLOSED"
                             if "CLOSED" in state.flags
-                            else f"estimated depth {state.depth_m:.2f} m > {vehicle.value} clearance {vehicle.h_safe:.2f} m"
+                            else f"estimated depth {state.depth_m:.2f} m > {vehicle.value} limit {limit:.2f} m"
                         )
                         reasons.append(f"Excluded {name}: {reason}.")
                         if len(reasons) >= 6:

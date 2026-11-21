@@ -19,6 +19,7 @@ class CompiledSnapshot:
     vehicle: Vehicle
     objective_unit: str
     label: str
+    clearance_m: float | None = None
 
     def __call__(
         self, edge: EdgeId, data: Mapping[str, Any], t_arrival: float, vehicle: Vehicle
@@ -40,5 +41,5 @@ def compile_snapshot(
         for edge in sorted(graph.edges(keys=True))
     }
     return CompiledSnapshot(
-        MappingProxyType(values), vehicle, cost.objective_unit, cost.label + ",compiled"
+        MappingProxyType(values), vehicle, cost.objective_unit, cost.label + ",compiled", cost.clearance_m
     )

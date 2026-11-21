@@ -22,6 +22,12 @@ from .models import (
     ParsedHazardReport,
     SeverityLevel,
 )
+from .osm_reverse import (
+    OSMReverseGeocoder,
+    ReverseGeocodedLocation,
+    reverse_geocode_coords,
+    teammate_forward_geocode,
+)
 from .spatial_matcher import (
     EdgeMatch,
     SpatialHazardMatcher,
@@ -47,6 +53,10 @@ __all__ = [
     "ConsensusBridge",
     "ConsensusFilterAdapter",
     "MockDuyConsensusFilter",
+    "OSMReverseGeocoder",
+    "ReverseGeocodedLocation",
+    "reverse_geocode_coords",
+    "teammate_forward_geocode",
     "EdgeMatch",
     "SpatialHazardMatcher",
     "haversine_distance",

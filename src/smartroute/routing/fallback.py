@@ -75,7 +75,9 @@ def passes_zone(
     lon: float = FLOOD_ZONE_LON,
     radius_m: float = FLOOD_ZONE_RADIUS_M,
 ) -> bool:
-    return any(haversine_m(p, (lat, lon)) < radius_m for p in coords)
+    points = list(coords)
+    return (len(points) == 1 and haversine_m(points[0], (lat, lon)) <= radius_m
+            or intersects_report(points, lat, lon, radius_m))
 
 
 def intersects_report(coords: Sequence[Coord], lat: float, lon: float, radius_m: float) -> bool:
@@ -92,7 +94,7 @@ def edges_in_zone(
     lon: float = FLOOD_ZONE_LON,
     radius_m: float = FLOOD_ZONE_RADIUS_M,
 ) -> list[tuple[int, int, int]]:
-    """Graph edges with an endpoint or geometry vertex inside the zone."""
+    """Directed edges whose full geometry touches the zone, including crossings."""
     inside = {
         n
         for n, d in graph.nodes(data=True)
@@ -104,9 +106,9 @@ def edges_in_zone(
             hits.append((u, v, k))
             continue
         geom = d.get("geometry")
-        if geom is not None and passes_zone(
-            ((y, x) for x, y in geom.coords), lat, lon, radius_m
-        ):
+        coords = (((y, x) for x, y in geom.coords) if geom is not None else
+                  [(graph.nodes[n]["y"], graph.nodes[n]["x"]) for n in (u, v)])
+        if passes_zone(coords, lat, lon, radius_m):
             hits.append((u, v, k))
     return sorted(hits)
 
@@ -138,6 +140,9 @@ def astar_usable(result: Any) -> bool:
         return "Offline graph unavailable" not in reasons
     if value not in ("OK", "DEGRADED_DATA"):
         return False
+    if (len(getattr(result, "nodes", [])) == 1 and not result.edges
+            and result.distance_m == result.total_time_s == 0 and len(result.coords) == 1):
+        return True
     return is_continuous(getattr(result, "coords", []) or [])
 
 

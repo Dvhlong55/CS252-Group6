@@ -7,8 +7,9 @@ sys.path.insert(0, str(ROOT / "src"))
 from smartroute.crowd_consensus.dataset import VEHICLE_CATALOG
 
 catalog_json = json.dumps(VEHICLE_CATALOG, ensure_ascii=False)
-routes_json = (ROOT / "data" / "precomputed_routes.json").read_text(encoding="utf-8")
+browser_router = (ROOT / "src/smartroute/routing/browser.js").read_text(encoding="utf-8")
 graph_compact_json = (ROOT / "data" / "graph_compact.json").read_text(encoding="utf-8")
+leaflet = ROOT / "assets/leaflet-1.9.4"
 
 html = """<!DOCTYPE html>
 <html lang="vi">
@@ -17,8 +18,8 @@ html = """<!DOCTYPE html>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>SmartRoute - Điều Hướng & Cảnh Báo Ngập Đô Thị</title>
   <!-- Leaflet CSS & JS -->
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>""" + (leaflet / "leaflet.css").read_text(encoding="utf-8") + """</style>
+  <script>""" + (leaflet / "leaflet.js").read_text(encoding="utf-8") + """</script>
   <!-- Google Fonts: Be Vietnam Pro -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -409,11 +410,6 @@ html = """<!DOCTYPE html>
     .btn-start-navigation.running {
       background: #dc2626;
       box-shadow: 0 4px 14px rgba(220, 38, 38, 0.35);
-      animation: pulseBtn 1s infinite alternate;
-    }
-    @keyframes pulseBtn {
-      from { transform: scale(1); }
-      to { transform: scale(1.02); }
     }
 
     /* Floating Action Button (FAB) - Clean Rounded Mic Only */
@@ -846,6 +842,25 @@ html = """<!DOCTYPE html>
       border-top-color: #dc2626;
     }
 
+    .point-tools { display:flex; gap:7px; margin:0 0 8px 22px; }
+    .point-tools button { border:1px solid #cbd5e1; border-radius:7px; background:white; color:#334155; padding:5px 10px; font-weight:600; cursor:pointer; }
+    .point-tools button[aria-pressed=true] { background:#e3edff; border-color:#2563eb; color:#1649ad; }
+    #map.picking-point, #map.picking-point .leaflet-interactive {cursor:crosshair;}
+    #map.picking-point .leaflet-overlay-pane *,
+    #map.picking-point .leaflet-marker-pane * {pointer-events:none !important;}
+    #pickHint {font-size:12px; color:#1649ad;}
+    #pickHint:not(:empty) {margin-bottom:7px;}
+    #routeDetails {margin-top:9px; border-top:1px solid #e2e8f0; padding-top:7px; font-size:13px;}
+    #routeDetails summary {cursor:pointer; color:#1e4786; font-weight:650;}
+    #routeMetrics {display:grid; grid-template-columns:auto 1fr; gap:6px 12px; margin:9px 0 2px; max-height:22vh; overflow:auto;}
+    #routeMetrics dt {color:#475569;} #routeMetrics dd {margin:0; text-align:right; font-weight:600;}
+    .bottom-card {display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 12px; width:min(390px,calc(100vw - 80px)); min-width:0;}
+    .bottom-card .eta-header {grid-row:1; grid-column:1;}
+    .bottom-card .bottom-card-body {grid-row:1; grid-column:2;}
+    #routingNotice {grid-column:1 / -1; grid-row:2; color:#475569; line-height:1.35;}
+    .flood-row {display:flex; align-items:center; justify-content:space-between; gap:10px; border:1px solid #dbe3ed; border-radius:8px; background:white; padding:9px 10px; text-align:left; color:#1f334a; cursor:pointer;}
+    .flood-row span {font-size:11px; color:#24624c; flex-shrink:0;} .flood-row[data-blocked=true] span {color:#aa382c;}
+    #hydroReading {font-size:13px; line-height:1.55; background:#f1f5f9; padding:9px 12px; margin:6px 0; border-radius:8px;}
   </style>
 </head>
 <body>
@@ -864,9 +879,9 @@ html = """<!DOCTYPE html>
       </div>
       <div class="collapsed-summary" id="collapsedSummary">Hàng Xanh ➔ ĐH Ngoại Thương</div>
       <div class="header-actions">
-        <button class="user-avatar-btn" onclick="openFloodOverviewModal()" id="floodOverviewBtn" title="Danh sách & Bản đồ toàn bộ điểm ngập (Trạm Phú An + DEM NASA)" style="width:auto; padding:0 8px; gap:3px; font-size:0.74rem; font-weight:700; color:#dc2626; background:#fef2f2; border-color:#fecaca;">
+        <button class="user-avatar-btn" onclick="openFloodOverviewModal()" id="floodOverviewBtn" title="Vùng ngập mô phỏng và báo cáo cộng đồng" style="width:auto; padding:0 8px; gap:3px; font-size:0.74rem; font-weight:700; color:#dc2626; background:#fef2f2; border-color:#fecaca;">
           <span>🌊</span>
-          <span id="floodCountBadge">5</span>
+          <span id="floodCountBadge">0</span>
         </button>
         <button class="user-avatar-btn" onclick="openLogin()" id="avatarBtn" title="Cài đặt phương tiện">
           <svg class="icon" style="width:16px; height:16px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
@@ -888,7 +903,7 @@ html = """<!DOCTYPE html>
           <!-- Google Maps style Origin Search Combobox -->
           <div style="position:relative;">
             <input type="hidden" id="originSelect" value="hang_xanh">
-            <input type="text" id="originSearchBox" class="input-box" value="Ngã tư Hàng Xanh" placeholder="Nhập điểm xuất phát..." autocomplete="off"
+            <input type="text" id="originSearchBox" class="input-box" value="Ngã tư Hàng Xanh" aria-label="Điểm đi" placeholder="Tên đường hoặc vĩ độ, kinh độ" autocomplete="off"
               onfocus="openPlaceDropdown('origin', this.value, true)"
               oninput="openPlaceDropdown('origin', this.value, false)"
               style="padding-right:28px;">
@@ -899,7 +914,7 @@ html = """<!DOCTYPE html>
           <!-- Google Maps style Destination Search Combobox -->
           <div style="position:relative;">
             <input type="hidden" id="destSelect" value="ftu2">
-            <input type="text" id="destSearchBox" class="input-box" value="ĐH Ngoại Thương CS2" placeholder="Nhập điểm đến..." autocomplete="off"
+            <input type="text" id="destSearchBox" class="input-box" value="ĐH Ngoại Thương CS2" aria-label="Điểm đến" placeholder="Tên đường hoặc vĩ độ, kinh độ" autocomplete="off"
               onfocus="openPlaceDropdown('dest', this.value, true)"
               oninput="openPlaceDropdown('dest', this.value, false)"
               style="padding-right:28px;">
@@ -909,6 +924,11 @@ html = """<!DOCTYPE html>
         </div>
       </div>
 
+      <div class="point-tools" aria-label="Chọn vị trí trên bản đồ">
+        <button id="originPick" type="button" aria-pressed="false" onclick="pickMapPoint('origin')">Ghim điểm đi</button>
+        <button id="destPick" type="button" aria-pressed="false" onclick="pickMapPoint('dest')">Ghim điểm đến</button>
+      </div>
+      <div id="pickHint" role="status" aria-live="polite"></div>
       <!-- Departure Date & Time Selector -->
       <div class="departure-time-bar" style="gap:8px; justify-content:space-between;">
         <button type="button" onclick="setCurrentTime()" title="Lấy ngày giờ hiện tại" style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:8px; width:30px; height:30px; display:flex; align-items:center; justify-content:center; color:#2563eb; cursor:pointer; flex-shrink:0; padding:0;">
@@ -919,10 +939,11 @@ html = """<!DOCTYPE html>
       </div>
 
       <!-- Action Button -->
-      <button class="btn-find-route" onclick="executeRouting()">
+      <button class="btn-find-route" onclick="submitPlaces()">
         <svg class="icon" style="width:16px; height:16px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
         <span>Tìm Đường Nhanh & An Toàn</span>
       </button>
+      <details id="routeDetails" hidden><summary>Chi tiết tuyến</summary><dl id="routeMetrics"></dl></details>
     </div>
   </div>
 
@@ -1064,6 +1085,10 @@ html = """<!DOCTYPE html>
         </div>
 
         <!-- Text Input & Voice Transcript Area -->
+        <div style="display:flex;gap:8px;align-items:center;margin-top:8px">
+          <button type="button" class="chip" onclick="refreshGPS(true)">Dùng vị trí của tôi</button>
+          <span id="gpsStatus" role="status" style="font-size:12px"></span>
+        </div>
         <div style="margin-top:10px;">
           <textarea id="hazardReportInput" class="input-box" rows="2" style="resize:none; font-size:0.86rem;" placeholder="Nhập hoặc nói chi tiết sự cố..."></textarea>
         </div>
@@ -1091,6 +1116,7 @@ html = """<!DOCTYPE html>
         <div class="modal-title" style="font-size:0.96rem;">🌊 Danh sách điểm ngập</div>
         <button type="button" class="btn-close-modal" onclick="closeFloodOverviewModal()">✕</button>
       </div>
+      <div id="hydroReading"></div>
       <div id="floodOverviewList" style="flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:6px; padding-right:2px;"></div>
       <div style="display:flex; gap:8px; margin-top:10px; padding-top:10px; border-top:1px solid #f1f5f9;">
         <button type="button" onclick="showAllFloodZonesOnMap()" style="flex:1.2; background:#2563eb; color:#fff; border:none; border-radius:8px; padding:8px; font-size:0.8rem; font-weight:700; cursor:pointer;">Xem trên bản đồ</button>
@@ -1100,9 +1126,6 @@ html = """<!DOCTYPE html>
   </div>
 
   <script>
-    // Embedded Precomputed Routes
-    const ROUTES = """ + routes_json + """;
-
     // Embedded Full Binh Thanh Road Graph (9,654 nodes, 21,928 edges)
     const BINH_THANH_GRAPH = """ + graph_compact_json + """;
 
@@ -1274,6 +1297,57 @@ html = """<!DOCTYPE html>
       };
     }
 
+    let pickingRole = null;
+    const mapPoints = {origin:null, dest:null};
+    function selectedPlace(role, key) {
+      return key === 'map' ? mapPoints[role] : LANDMARKS[key];
+    }
+    function pickMapPoint(role) {
+      pickingRole = pickingRole === role ? null : role;
+      document.getElementById('map').classList.toggle('picking-point', !!pickingRole);
+      for (const mode of ['origin', 'dest']) {
+        const button = document.getElementById(mode + 'Pick');
+        button.setAttribute('aria-pressed', String(mode === pickingRole));
+        document.getElementById(mode + 'Dropdown').style.display = 'none';
+      }
+      document.getElementById('pickHint').textContent = pickingRole
+        ? 'Chạm bản đồ để đặt ' + (role === 'origin' ? 'điểm đi' : 'điểm đến') + '. Nhấn Esc để hủy.' : '';
+    }
+    function setMapPoint(role, lat, lon) {
+      if (pickingRole) pickMapPoint(pickingRole);
+      mapPoints[role] = {lat, lon, name:lat.toFixed(5) + ', ' + lon.toFixed(5)};
+      selectPlaceOption(role, 'map');
+    }
+    function submitPlaces() {
+      for (const role of ['origin', 'dest']) {
+        const box = document.getElementById(role + 'SearchBox'), selected = document.getElementById(role + 'Select');
+        const text = box.value.trim();
+        const point = coordinateInput(text);
+        if (point) {
+          mapPoints[role] = {...point, name:text};
+          selected.value = 'map';
+        } else if (text !== selectedPlace(role, selected.value)?.name) {
+          const key = Object.keys(LANDMARKS).find(k => normalizeVi(LANDMARKS[k].name) === normalizeVi(text));
+          if (!key) {
+            ++routingRequest;
+            if (isSimulating) stopDriveSimulation();
+            showNoRoute('Hãy chọn địa điểm trong danh sách, ghim trên bản đồ hoặc nhập vĩ độ, kinh độ.');
+            box.focus();
+            return;
+          }
+          selected.value = key;
+        }
+      }
+      executeRouting();
+    }
+    function coordinateInput(text) {
+      const match = text.trim().match(/^(-?\\d+(?:\\.\\d+)?)\\s*[,;]\\s*(-?\\d+(?:\\.\\d+)?)$/);
+      if (!match) return null;
+      const lat = Number(match[1]), lon = Number(match[2]);
+      return Math.abs(lat) <= 90 && Math.abs(lon) <= 180 ? {lat, lon} : null;
+    }
+
+
     function initStreetSegmentsDropdown() {
       document.addEventListener('click', (e) => {
         const oBox = document.getElementById('originSearchBox');
@@ -1282,13 +1356,9 @@ html = """<!DOCTYPE html>
         const dDrop = document.getElementById('destDropdown');
         if (oDrop && oBox && !oBox.parentElement.contains(e.target)) {
           oDrop.style.display = 'none';
-          const curK = document.getElementById('originSelect').value;
-          if (LANDMARKS[curK]) oBox.value = LANDMARKS[curK].name;
         }
         if (dDrop && dBox && !dBox.parentElement.contains(e.target)) {
           dDrop.style.display = 'none';
-          const curK = document.getElementById('destSelect').value;
-          if (LANDMARKS[curK]) dBox.value = LANDMARKS[curK].name;
         }
       });
     }
@@ -1306,7 +1376,7 @@ html = """<!DOCTYPE html>
       if (!drop) return;
 
       const curKey = document.getElementById(role === 'origin' ? 'originSelect' : 'destSelect').value;
-      const curLabel = LANDMARKS[curKey] ? LANDMARKS[curKey].name : '';
+      const curLabel = selectedPlace(role, curKey)?.name || '';
       const q = (query || '').trim();
       const normQ = (showAllOnFocus && q === curLabel) ? '' : normalizeVi(q);
 
@@ -1315,6 +1385,13 @@ html = """<!DOCTYPE html>
         ? allItems.filter(it => normalizeVi(it.label).includes(normQ)).slice(0, 25)
         : allItems.slice(0, 30);
 
+      const coordinate = coordinateInput(q);
+      if (coordinate) {
+        const choice = document.createElement('button');
+        choice.className = 'chip'; choice.type = 'button'; choice.textContent = 'Dùng tọa độ ' + q;
+        choice.onclick = () => setMapPoint(role, coordinate.lat, coordinate.lon);
+        drop.replaceChildren(choice); drop.style.display = 'block'; return;
+      }
       if (matches.length === 0) {
         drop.innerHTML = '<div style="padding:8px 10px; font-size:0.78rem; color:#64748b;">Không tìm thấy địa điểm phù hợp.</div>';
         drop.style.display = 'block';
@@ -1344,7 +1421,7 @@ html = """<!DOCTYPE html>
       const inp = document.getElementById(role === 'origin' ? 'originSearchBox' : 'destSearchBox');
       const drop = document.getElementById(role === 'origin' ? 'originDropdown' : 'destDropdown');
       if (sel) sel.value = key;
-      if (inp && LANDMARKS[key]) inp.value = LANDMARKS[key].name;
+      if (inp && selectedPlace(role, key)) inp.value = selectedPlace(role, key).name;
       if (drop) drop.style.display = 'none';
       updateSummaryText();
       executeRouting();
@@ -1380,6 +1457,50 @@ html = """<!DOCTYPE html>
     let selectedHazardType = 'FLOOD';
     let selectedDepthCm = 30;
 
+    // A local street base remains visible wherever a raster tile has not loaded.
+    function addRoadBackground() {
+      const zoom = 15, project = p => L.CRS.EPSG3857.latLngToPoint(L.latLng(p), zoom);
+      const points = BINH_THANH_GRAPH.nodes.map(project);
+      const cells = new Map(), lines = [];
+      const bounds = L.bounds(points);
+      const grid = p => Math.floor(p / 256);
+      for (const edge of BINH_THANH_GRAPH.edges) {
+        const line = [points[edge[0]], ...(edge[6] || []).map(project), points[edge[1]]];
+        const box = L.bounds(line), id = lines.push(line) - 1;
+        for (let x = grid(box.min.x); x <= grid(box.max.x); x++) {
+          for (let y = grid(box.min.y); y <= grid(box.max.y); y++) {
+            const key = x + ',' + y;
+            if (!cells.has(key)) cells.set(key, []);
+            cells.get(key).push(id);
+          }
+        }
+      }
+      const base = L.gridLayer({zIndex:0, attribution:'Mạng đường OSM Bình Thạnh'});
+      base.createTile = ({x, y, z}) => {
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = 256;
+        const ctx = canvas.getContext('2d'), scale = 2 ** (z - zoom);
+        ctx.fillStyle = '#f1f3ee'; ctx.fillRect(0,0,256,256);
+        const ids = new Set();
+        for (let i = Math.max(grid(bounds.min.x), Math.floor(x/scale)); i <= Math.min(grid(bounds.max.x), Math.floor((x+1)/scale)); i++) {
+          for (let j = Math.max(grid(bounds.min.y), Math.floor(y/scale)); j <= Math.min(grid(bounds.max.y), Math.floor((y+1)/scale)); j++) {
+            for (const id of cells.get(i + ',' + j) || []) ids.add(id);
+          }
+        }
+        ctx.strokeStyle = '#b9c2bc'; ctx.lineWidth = Math.min(3, Math.max(0.7, scale * 0.7));
+        ctx.beginPath();
+        for (const id of ids) {
+          const line = lines[id];
+          ctx.moveTo(line[0].x * scale - x*256, line[0].y * scale - y*256);
+          for (let i = 1; i < line.length; i++) ctx.lineTo(line[i].x * scale - x*256, line[i].y * scale - y*256);
+        }
+        ctx.stroke();
+        return canvas;
+      };
+      base.addTo(map);
+    }
+
+
     function initMap() {
       map = L.map('map', {
         zoomControl: false
@@ -1387,12 +1508,22 @@ html = """<!DOCTYPE html>
 
       L.control.zoom({ position: 'bottomright' }).addTo(map);
 
+      addRoadBackground();
       L.tileLayer('https://tile.openstreetmap.de/{z}/{x}/{y}.png', {
         maxZoom: 19,
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
       }).addTo(map);
 
       hydroZonesLayerGroup = L.layerGroup().addTo(map);
+      map.on('click', ({latlng}) => { if (pickingRole) setMapPoint(pickingRole, latlng.lat, latlng.lng); });
+      document.addEventListener('keydown', e => { if (e.key === 'Escape' && pickingRole) pickMapPoint(pickingRole); });
+      for (const role of ['origin', 'dest']) {
+        document.getElementById(role + 'SearchBox').addEventListener('keydown', e => {
+          const p = coordinateInput(e.target.value);
+          if (p && e.key === 'Enter') { e.preventDefault(); setMapPoint(role, p.lat, p.lon); }
+        });
+      }
+      document.getElementById('routeDetails').addEventListener('toggle', fitRouteInView);
       initStreetSegmentsDropdown();
       updateSummaryText();
       initSpeech();
@@ -1575,12 +1706,11 @@ html = """<!DOCTYPE html>
     }
 
     function setCurrentTime() {
-      const now = new Date();
-      const yyyy = now.getFullYear();
-      const mm = String(now.getMonth() + 1).padStart(2, '0');
-      const dd = String(now.getDate()).padStart(2, '0');
-      const h = String(now.getHours()).padStart(2, '0');
-      const m = String(now.getMinutes()).padStart(2, '0');
+      const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {
+        timeZone:'Asia/Ho_Chi_Minh', year:'numeric', month:'2-digit', day:'2-digit',
+        hour:'2-digit', minute:'2-digit', hourCycle:'h23'
+      }).formatToParts(new Date()).map(p => [p.type, p.value]));
+      const {year:yyyy, month:mm, day:dd, hour:h, minute:m} = parts;
       const dateInput = document.getElementById('departureDateInput');
       const input = document.getElementById('departureTimeInput');
       if (dateInput) dateInput.value = `${yyyy}-${mm}-${dd}`;
@@ -1594,44 +1724,80 @@ html = """<!DOCTYPE html>
       const hydro = currentHydrologyData || computeClientHydrology(dateVal, timeVal);
       const hSafeCm = activeVehicle ? Math.round(activeVehicle.h_safe_m * 100) : 20;
 
+      document.getElementById('hydroReading').textContent =
+        `Mô phỏng ${hydro.date} · ${hydro.time} (UTC+7) · Triều Phú An ${hydro.tidePhuAnM.toFixed(2)} m · Mưa ${hydro.rainfallMm} mm trong 1 giờ.`;
       const listEl = document.getElementById('floodOverviewList');
       if (!listEl) return;
 
-      const allZones = [];
-      reportedHazardLayers.forEach((rh, idx) => {
-        if (rh.depthCm > 0) {
-          allZones.push({
-            id: `crowd_${idx}`,
-            name: rh.street || rh.name || 'Điểm ngập mới báo',
-            lat: rh.lat,
-            lon: rh.lon,
-            depthCm: rh.depthCm
-          });
-        }
-      });
-      hydro.zones.forEach(z => {
-        if (z.depthCm >= 5) {
-          allZones.push(z);
-        }
-      });
-
-      if (allZones.length === 0) {
-        listEl.innerHTML = `<div style="padding:18px 12px; text-align:center; color:#059669; background:#f0fdf4; border-radius:10px; font-size:0.84rem; font-weight:600;">✅ Không có điểm ngập nào vào khung giờ này.</div>`;
-        return;
+      const now = Date.now(), ttl = BINH_THANH_GRAPH.overlay.ttl_s * 1000;
+      const zones = hydro.zones.filter(z => z.depthCm > 0).map(z => ({...z, source:'Mô hình'}));
+      for (const r of communitySnapshot) {
+        const local = reportedHazardLayers.find(h => h.verified && Math.abs(h.lat-r.lat) < 0.00001 && Math.abs(h.lon-r.lon) < 0.00001);
+        zones.push({...r, name:local?.street || (r.lat.toFixed(5) + ', ' + r.lon.toFixed(5)), source:'Đã xác thực'});
       }
-
-      listEl.innerHTML = allZones.map(z => {
-        const blocked = z.depthCm > hSafeCm;
-        const badgeBg = blocked ? '#fee2e2' : '#fef3c7';
-        const badgeCol = blocked ? '#dc2626' : '#b45309';
-        return `
-          <div onclick="focusFloodZoneOnMap(${z.lat}, ${z.lon}, ${z.depthCm}, '${z.name.replace(/'/g, "\\'")}')" style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px 12px; border-radius:9px; border:1px solid #e2e8f0; background:#ffffff; cursor:pointer; transition:all 0.15s;" onmouseover="this.style.background='#f8fafc'" onmouseout="this.style.background='#ffffff'">
-            <span style="font-size:0.82rem; font-weight:600; color:#1e293b;">${z.name}</span>
-            <span style="font-size:0.74rem; font-weight:700; padding:3px 9px; border-radius:10px; background:${badgeBg}; color:${badgeCol}; white-space:nowrap;">Ngập ${z.depthCm} cm</span>
-          </div>
-        `;
-      }).join('');
+      for (const h of reportedHazardLayers) {
+        const age = now - h.when;
+        if (h.type !== 'FLOOD' || age < 0 || age >= (h.verified ? ttl : 300000)) continue;
+        if (h.verified && !h.offline) continue;
+        zones.push({...h, name:h.street || h.name, source:h.verified ? 'Xác thực trên máy' : 'Chờ xác thực'});
+      }
+      listEl.replaceChildren();
+      if (!zones.length) listEl.textContent = 'Chưa có vùng ngập trong dữ liệu đã chọn.';
+      for (const z of zones) {
+        const button = document.createElement('button');
+        button.type = 'button'; button.className = 'flood-row';
+        const label = document.createElement('strong'), detail = document.createElement('span');
+        label.textContent = z.name;
+        detail.textContent = z.source + ' · ' + Math.round(z.depthCm) + ' cm';
+        button.dataset.blocked = String(z.depthCm > Math.min(hSafeCm, 50));
+        button.append(label, detail);
+        button.onclick = () => focusFloodZoneOnMap(z.lat, z.lon);
+        listEl.append(button);
+      }
     }
+
+
+    function drawHydrology(hydro, limit) {
+      hydroZonesLayerGroup.clearLayers();
+      for (const [i, z] of hydro.zones.entries()) {
+        if (z.depthCm <= 0) continue;
+        const color = z.depthCm > limit ? '#e5484d' : '#cb770a';
+        const ids = i ? BINH_THANH_GRAPH.basin_edges[z.id] : null;
+        const affected = ids ? ids.map(id => BINH_THANH_GRAPH.edges[id]) : BINH_THANH_GRAPH.edges.filter(e => e[7]);
+        for (const e of affected) {
+          const points = [BINH_THANH_GRAPH.nodes[e[0]], ...(e[6] || []), BINH_THANH_GRAPH.nodes[e[1]]];
+          L.polyline(points, {color, weight:8, opacity:0.42, interactive:false}).addTo(hydroZonesLayerGroup);
+        }
+        const icon = L.divIcon({className:'hazard-badge', iconAnchor:[28,11],
+          html:`<span style="display:inline-block;background:${color};color:white;padding:3px 7px;border-radius:12px;white-space:nowrap">${z.depthCm} cm</span>`});
+        L.marker([z.lat,z.lon], {icon, interactive:false}).addTo(hydroZonesLayerGroup);
+      }
+    }
+    function showRouteDetails(route) {
+      const panel = document.getElementById('routeDetails');
+      const d = route.details;
+      panel.hidden = !d;
+      if (!d) return;
+      const fmt = new Intl.NumberFormat('vi-VN', {maximumFractionDigits:1});
+      const entries = [
+        ['Đèn tín hiệu', d.signal_count + ' nút · ' + fmt.format(d.signal_s) + ' giây chờ'],
+        ['Ngập trên tuyến', fmt.format(route.hasFlood ? route.dynamicDepthCm : d.max_depth_cm) + ' cm'
+          + (route.hasFlood ? ' · vượt ngưỡng' : ' · thêm ' + fmt.format(d.water_delay_s) + ' giây')],
+        ['Hầm / đường ngầm', d.underpasses.length ? d.underpasses.join(' · ') : '0 đoạn có nhãn OSM'],
+        ['Cao độ FABDEM', d.terrain_edges
+          ? fmt.format(d.terrain_min_m) + '–' + fmt.format(d.terrain_max_m) + ' m EGM2008 · ' + d.terrain_edges + '/' + d.edge_count + ' cạnh'
+          : 'Chưa có mẫu trên tuyến'],
+        ['Đoạn đường', d.edge_count + ' cạnh có hướng'],
+        ['Khoảng cách đến nút đường', 'A · ' + route.snapA + ' m, B · ' + route.snapB + ' m']
+      ];
+      const body = document.getElementById('routeMetrics');
+      body.replaceChildren();
+      for (const [label, value] of entries) {
+        const dt = document.createElement('dt'), dd = document.createElement('dd');
+        dt.textContent = label; dd.textContent = value; body.append(dt, dd);
+      }
+    }
+
 
     function openFloodOverviewModal() {
       renderFloodOverviewList();
@@ -1642,19 +1808,17 @@ html = """<!DOCTYPE html>
       document.getElementById('floodOverviewModal').style.display = 'none';
     }
 
-    function focusFloodZoneOnMap(lat, lon, depthCm, name) {
+    function focusFloodZoneOnMap(lat, lon) {
       closeFloodOverviewModal();
-      map.setView([lat, lon], 16, { animate: true });
-      L.popup()
-        .setLatLng([lat, lon])
-        .setContent(`<b>${name}</b><br>Ngập <b>${depthCm} cm</b>`)
-        .openOn(map);
+      map.setView([lat, lon], 16, {animate:true});
     }
 
     function showAllFloodZonesOnMap() {
       closeFloodOverviewModal();
-      const groupPts = HYDROLOGY_BASINS.map(b => [b.lat, b.lon]);
-      reportedHazardLayers.forEach(h => groupPts.push([h.lat, h.lon]));
+      const groupPts = (currentHydrologyData?.zones || []).filter(z => z.depthCm > 0).map(z => [z.lat,z.lon]);
+      communitySnapshot.forEach(h => groupPts.push([h.lat,h.lon]));
+      reportedHazardLayers.filter(h => h.type === 'FLOOD' && Date.now() - h.when < (h.verified ? 7200000 : 300000))
+        .forEach(h => groupPts.push([h.lat,h.lon]));
       if (groupPts.length > 0) {
         map.fitBounds(L.latLngBounds(groupPts), { padding: [55, 55] });
       }
@@ -1711,11 +1875,23 @@ html = """<!DOCTYPE html>
       }
     }
 
+    function fitRouteInView() {
+      if (!activeRouteLayer || isSimulating || pickingRole) return;
+      const size = map.getSize(), panel = document.getElementById('searchPanel').getBoundingClientRect();
+      const bottom = document.getElementById('bottomCard').getBoundingClientRect().height + 24;
+      const layers = altRouteLayer ? [activeRouteLayer, altRouteLayer] : [activeRouteLayer];
+      const compact = size.x < 700;
+      const x = compact ? 24 : Math.min(panel.right + 26, size.x * 0.5);
+      const y = compact ? Math.min(panel.bottom + 16, size.y - bottom - 120) : 32;
+      map.fitBounds(L.featureGroup(layers).getBounds(), {paddingTopLeft:[x,Math.max(16,y)],
+        paddingBottomRight:[24,bottom], maxZoom:18, animate:false});
+    }
+
     function updateSummaryText() {
       const origKey = (document.getElementById('originSelect') && document.getElementById('originSelect').value) || 'hang_xanh';
       const destKey = (document.getElementById('destSelect') && document.getElementById('destSelect').value) || 'ftu2';
-      const origFull = LANDMARKS[origKey] ? LANDMARKS[origKey].name : origKey;
-      const destFull = LANDMARKS[destKey] ? LANDMARKS[destKey].name : destKey;
+      const origFull = selectedPlace('origin', origKey)?.name || origKey;
+      const destFull = selectedPlace('dest', destKey)?.name || destKey;
       const oBox = document.getElementById('originSearchBox');
       const dBox = document.getElementById('destSearchBox');
       if (oBox && document.activeElement !== oBox) oBox.value = origFull;
@@ -1733,8 +1909,16 @@ html = """<!DOCTYPE html>
     let routingRequest = 0;
     let lastVerifiedFloodCount = 0;
     let routeServerSeen = false;
+    let navigationHazards = [];
+    let communitySnapshot = [];
 
     function showNoRoute(message) {
+      for (const layer of [activeRouteLayer, altRouteLayer, ...routeCalloutMarkers]) {
+        if (layer) map.removeLayer(layer);
+      }
+      activeRouteLayer = altRouteLayer = null;
+      routeCalloutMarkers = [];
+      document.getElementById('routeDetails').hidden = true;
       currentRouteList = [];
       const notice = document.getElementById('routingNotice');
       notice.textContent = message;
@@ -1744,26 +1928,19 @@ html = """<!DOCTYPE html>
       document.getElementById('btnSimulateDrive').disabled = true;
     }
 
-    function crossesReport(coords, hazard) {
-      // Closest point on each segment, in metres around the report.
-      const metres = Math.PI * 6371000 / 180;
-      const east = metres * Math.cos(hazard.lat * Math.PI / 180);
-      for (let i = 1; i < coords.length; i++) {
-        const ax = (coords[i-1][1] - hazard.lon) * east;
-        const ay = (coords[i-1][0] - hazard.lat) * metres;
-        const dx = (coords[i][1] - coords[i-1][1]) * east;
-        const dy = (coords[i][0] - coords[i-1][0]) * metres;
-        const len2 = dx*dx + dy*dy;
-        const t = len2 ? Math.min(1, Math.max(0, -(ax*dx + ay*dy) / len2)) : 0;
-        if (Math.hypot(ax + t*dx, ay + t*dy) <= 80) return true;
-      }
-      return false;
-    }
-
     function selectActiveRoute(idx) {
       if (!currentRouteList || currentRouteList.length <= idx) return;
       selectedRouteIndex = idx;
       const r = currentRouteList[idx];
+      showRouteDetails(r);
+      startMarker.setLatLng(r.coords[0]);
+      endMarker.setLatLng(r.coords[r.coords.length - 1]);
+      document.getElementById('btnSimulateDrive').disabled = r.hasFlood || r.coords.length < 2;
+      const notice = document.getElementById('routingNotice');
+      notice.textContent = r.hasFlood
+        ? `Tuyến so sánh ngập ${r.dynamicDepthCm} cm, vượt ngưỡng xe. Thời gian hiển thị là khi đường khô.`
+        : r.notice;
+      notice.hidden = false;
 
       // Update Apple Maps Callout Badges
       document.querySelectorAll('.apple-callout-badge').forEach((el, i) => {
@@ -1810,7 +1987,7 @@ html = """<!DOCTYPE html>
       const etaTimeEl = document.getElementById('etaTime');
       const etaDistEl = document.getElementById('etaDistance');
       if (etaTimeEl) {
-        etaTimeEl.innerText = `${r.etaMinutes} phút`;
+        etaTimeEl.innerText = `${r.etaMinutes} phút${r.hasFlood ? " khi khô" : ""}`;
         etaTimeEl.style.color = r.hasFlood ? '#dc2626' : '#059669';
       }
       if (etaDistEl) {
@@ -1822,203 +1999,11 @@ html = """<!DOCTYPE html>
       }
     }
 
-    let GRAPH_ADJ = null;
-    let GRAPH_MAIN_NODE = null;
-    function ensureGraphBuilt() {
-      if (GRAPH_ADJ || !BINH_THANH_GRAPH || !BINH_THANH_GRAPH.nodes) return;
-      const nCount = BINH_THANH_GRAPH.nodes.length;
-      GRAPH_ADJ = Array.from({ length: nCount }, () => []);
-      GRAPH_MAIN_NODE = new Uint8Array(nCount);
-      const edges = BINH_THANH_GRAPH.edges;
-      for (let i = 0; i < edges.length; i++) {
-        const e = edges[i];
-        GRAPH_ADJ[e[0]].push(e); // [u, v, time_s, len_m, car_ok, has_sig, mid_pts]
-        if (e[4] === 1) {
-          GRAPH_MAIN_NODE[e[0]] = 1;
-          GRAPH_MAIN_NODE[e[1]] = 1;
-        }
-      }
-    }
-
-    function snapToGraphNode(lat, lon) {
-      const nodes = BINH_THANH_GRAPH.nodes;
-      let bestIdx = 0;
-      let bestDist2 = Infinity;
-      const cosLat = Math.cos(lat * Math.PI / 180);
-      for (let i = 0; i < nodes.length; i++) {
-        if (GRAPH_MAIN_NODE && GRAPH_MAIN_NODE[i] === 0) continue;
-        const dy = nodes[i][0] - lat;
-        const dx = (nodes[i][1] - lon) * cosLat;
-        const d2 = dy * dy + dx * dx;
-        if (d2 < bestDist2) {
-          bestDist2 = d2;
-          bestIdx = i;
-        }
-      }
-      return bestIdx;
-    }
-
-    function runClientAStar(origLat, origLon, destLat, destLon, hSafeCm, carLike, floodZones, avoidFlood) {
-      ensureGraphBuilt();
-      if (!GRAPH_ADJ) return null;
-      const nodes = BINH_THANH_GRAPH.nodes;
-      const N = nodes.length;
-      const startIdx = snapToGraphNode(origLat, origLon);
-      const goalIdx = snapToGraphNode(destLat, destLon);
-      if (startIdx === goalIdx) return null;
-
-      const gScore = new Float64Array(N);
-      gScore.fill(Infinity);
-      const parent = new Int32Array(N);
-      parent.fill(-1);
-      const parentEdge = new Array(N);
-      const parentHitDepth = new Float64Array(N);
-      const closed = new Uint8Array(N);
-
-      const gLat = nodes[goalIdx][0];
-      const gLon = nodes[goalIdx][1];
-      const heuristic = (idx) => calculateDistanceM(nodes[idx][0], nodes[idx][1], gLat, gLon) / 16.7;
-
-      // Binary Min-Heap of [f, nodeIdx]
-      const heap = [];
-      const pushHeap = (f, idx) => {
-        heap.push([f, idx]);
-        let c = heap.length - 1;
-        while (c > 0) {
-          const p = (c - 1) >> 1;
-          if (heap[p][0] <= heap[c][0]) break;
-          const tmp = heap[p]; heap[p] = heap[c]; heap[c] = tmp;
-          c = p;
-        }
-      };
-      const popHeap = () => {
-        const top = heap[0];
-        const last = heap.pop();
-        if (heap.length > 0) {
-          heap[0] = last;
-          let i = 0;
-          const len = heap.length;
-          while (true) {
-            let l = 2 * i + 1, r = 2 * i + 2, s = i;
-            if (l < len && heap[l][0] < heap[s][0]) s = l;
-            if (r < len && heap[r][0] < heap[s][0]) s = r;
-            if (s === i) break;
-            const tmp = heap[i]; heap[i] = heap[s]; heap[s] = tmp;
-            i = s;
-          }
-        }
-        return top;
-      };
-
-      gScore[startIdx] = 0;
-      pushHeap(heuristic(startIdx), startIdx);
-
-      let found = false;
-      while (heap.length > 0) {
-        const [, u] = popHeap();
-        if (closed[u]) continue;
-        if (u === goalIdx) {
-          found = true;
-          break;
-        }
-        closed[u] = 1;
-
-        const uLat = nodes[u][0];
-        const uLon = nodes[u][1];
-        const adj = GRAPH_ADJ[u];
-        for (let k = 0; k < adj.length; k++) {
-          const e = adj[k];
-          const v = e[1];
-          if (closed[v]) continue;
-          if (carLike && e[4] === 0) continue;
-
-          const vLat = nodes[v][0];
-          const vLon = nodes[v][1];
-          const mLat = (uLat + vLat) * 0.5;
-          const mLon = (uLon + vLon) * 0.5;
-          const midPts = e[6];
-
-          let maxDepthCm = 0;
-          for (let z = 0; z < floodZones.length; z++) {
-            const fz = floodZones[z];
-            let hit = (
-              calculateDistanceM(uLat, uLon, fz.lat, fz.lon) <= fz.radiusM ||
-              calculateDistanceM(vLat, vLon, fz.lat, fz.lon) <= fz.radiusM ||
-              calculateDistanceM(mLat, mLon, fz.lat, fz.lon) <= fz.radiusM
-            );
-            if (!hit && midPts && midPts.length > 0) {
-              for (let mp = 0; mp < midPts.length; mp++) {
-                if (calculateDistanceM(midPts[mp][0], midPts[mp][1], fz.lat, fz.lon) <= fz.radiusM) {
-                  hit = true;
-                  break;
-                }
-              }
-            }
-            if (hit && fz.depthCm > maxDepthCm) {
-              maxDepthCm = fz.depthCm;
-            }
-          }
-
-          if (avoidFlood && maxDepthCm > hSafeCm) continue;
-
-          let cost = e[2] + (e[5] ? 12.0 : 0.0);
-          if (maxDepthCm >= 5) {
-            if (maxDepthCm > hSafeCm) {
-              cost *= 4.0;
-            } else {
-              const drag = 1.0 + 2.0 * (maxDepthCm - 5.0) / Math.max(1.0, hSafeCm - 5.0);
-              cost = e[2] * drag + (e[5] ? 12.0 : 0.0);
-            }
-          }
-
-          const tentG = gScore[u] + cost;
-          if (tentG < gScore[v]) {
-            gScore[v] = tentG;
-            parent[v] = u;
-            parentEdge[v] = e;
-            parentHitDepth[v] = maxDepthCm;
-            pushHeap(tentG + heuristic(v), v);
-          }
-        }
-      }
-
-      if (!found) return null;
-
-      const edgeChain = [];
-      let totalDistM = 0;
-      let maxHitDepthCm = 0;
-      let cur = goalIdx;
-      while (parent[cur] !== -1) {
-        const pe = parentEdge[cur];
-        edgeChain.push(pe);
-        totalDistM += pe[3];
-        if (parentHitDepth[cur] > maxHitDepthCm) maxHitDepthCm = parentHitDepth[cur];
-        cur = parent[cur];
-      }
-      edgeChain.reverse();
-
-      const coords = [nodes[startIdx]];
-      for (let i = 0; i < edgeChain.length; i++) {
-        const pe = edgeChain[i];
-        const midPts = pe[6];
-        if (midPts && midPts.length > 0) {
-          for (let j = 0; j < midPts.length; j++) {
-            coords.push(midPts[j]);
-          }
-        }
-        coords.push(nodes[pe[1]]);
-      }
-      return {
-        coords: coords,
-        total_time_s: gScore[goalIdx],
-        distance_m: totalDistM,
-        max_hit_depth_cm: maxHitDepthCm,
-        is_blocked_path: maxHitDepthCm > hSafeCm
-      };
-    }
+    """ + browser_router + """
 
     async function executeRouting() {
       const request = ++routingRequest;
+      document.getElementById('routeDetails').hidden = true;
       if (isSimulating) stopDriveSimulation();
       currentRouteList = [];
       document.getElementById('btnSimulateDrive').disabled = true;
@@ -2028,13 +2013,18 @@ html = """<!DOCTYPE html>
       const dest = document.getElementById('destSelect').value;
       const vehTier = activeVehicle ? activeVehicle.tier : 'SCOOTER_AUTO';
       const hSafeM = activeVehicle ? activeVehicle.h_safe_m : 0.20;
-      const hSafeCm = Math.round(hSafeM * 100);
-      const vehName = activeVehicle ? `${activeVehicle.brand} ${activeVehicle.model}` : 'Honda Vision';
+      const hSafeCm = Number((hSafeM * 100).toFixed(6));
 
       const dateVal = (document.getElementById('departureDateInput') && document.getElementById('departureDateInput').value) || '2026-11-21';
       const timeVal = document.getElementById('departureTimeInput').value || '17:30';
+      const timeParts = timeVal.split(':');
+      const hour = parseInt(timeParts[0], 10);
+      const minute = parseInt(timeParts[1] || '0', 10);
+
       currentHydrologyData = computeClientHydrology(dateVal, timeVal);
-      const scen = currentHydrologyData.primaryDepthCm >= 5 ? 'flood' : 'dry';
+      const hydro = currentHydrologyData;
+      const floodCount = document.getElementById('floodCountBadge');
+      floodCount.textContent = hydro.activeZoneCount + communitySnapshot.length;
 
       updateSummaryText();
 
@@ -2053,9 +2043,14 @@ html = """<!DOCTYPE html>
       activeRouteLayer = null;
       altRouteLayer = null;
 
-      const pA = LANDMARKS[orig];
-      const pB = LANDMARKS[dest];
+      const pA = selectedPlace('origin', orig);
+      const pB = selectedPlace('dest', dest);
 
+      if (snapToGraphNode(pA.lat, pA.lon, vehTier) < 0 || snapToGraphNode(pB.lat, pB.lon, vehTier, true) < 0) {
+        showNoRoute('Điểm chọn cách nút đường phù hợp quá ' + BINH_THANH_GRAPH.snap_limit_m + ' m. Hãy chọn gần đường ở Bình Thạnh.');
+        return;
+      }
+      drawHydrology(hydro, Math.min(hSafeCm, BINH_THANH_GRAPH.flood.universal_limit_m * 100));
       const startIcon = L.divIcon({
         className: 'custom-pin',
         html: '<div style="width:24px; height:24px; background:#10b981; border:3px solid #fff; border-radius:50%; box-shadow:0 3px 8px rgba(0,0,0,0.3); display:flex; align-items:center; justify-content:center; color:#fff; font-size:11px; font-weight:700;">A</div>',
@@ -2074,235 +2069,87 @@ html = """<!DOCTYPE html>
 
       let data = null;
       try {
-        const query = new URLSearchParams({orig, dest, veh: vehTier, tier: vehTier, custom_h: hSafeM, date: dateVal, time: timeVal});
+        const query = new URLSearchParams({orig, dest, veh: vehTier, tier: vehTier, custom_h: hSafeM, date: dateVal, time: timeVal, client_graph: '1', alternatives: '1'});
+        if (orig === 'map') { query.set('orig_lat', pA.lat); query.set('orig_lon', pA.lon); }
+        if (dest === 'map') { query.set('dest_lat', pB.lat); query.set('dest_lon', pB.lon); }
         const resp = await fetch('/api/route?' + query, {cache: 'no-store'});
         if (resp.ok) {
           data = await resp.json();
         }
       } catch (e) {
-        console.log('Server API offline, using embedded precomputed routing:', e);
+        console.log('Server API offline, using browser A*:', e);
       }
 
       if (request !== routingRequest) return;
-      const locallyConfirmed = reportedHazardLayers.some(h => !h.offline && h.verified && h.type === 'FLOOD'
-        && Date.now() - h.when < 7200000);
-      if ((!data && routeServerSeen) || (data?.verified_flood_count == null && (lastVerifiedFloodCount || locallyConfirmed))) {
-        showNoRoute('Chưa thể kiểm tra tình trạng ngập với máy chủ. Hãy tìm đường lại.');
+      const now = Date.now();
+      const {overlay} = BINH_THANH_GRAPH;
+      const localFloods = reportedHazardLayers.filter(h => h.verified && h.type === 'FLOOD'
+        && now >= h.when && now - h.when < overlay.ttl_s * 1000);
+      floodCount.textContent = hydro.activeZoneCount + communitySnapshot.length + localFloods.filter(h => h.offline).length;
+      if ((!data && routeServerSeen) || ((!data || data.verified_flood_count == null)
+          && (lastVerifiedFloodCount || localFloods.some(h => !h.offline)))) {
+        showNoRoute('Chưa thể kiểm tra các báo cáo ngập với máy chủ. Hãy tìm đường lại.');
         return;
       }
       if (data) {
         routeServerSeen = true;
         lastVerifiedFloodCount = data.verified_flood_count || 0;
-        if (data.status === 'NO_SAFE_ROUTE') {
-          showNoRoute('Không tìm được đường phù hợp với ngưỡng ngập của xe này.');
-          return;
-        }
-        if ((data.status === 'ROUTING_UNAVAILABLE' || !data.coords?.length) && typeof BINH_THANH_GRAPH === 'undefined') {
-          showNoRoute('Chưa xác minh được tuyến đường. Vui lòng thử lại.');
-          return;
-        }
-      }
-      const isFlooded = (scen === 'flood');
-      let floodDepthCm = currentHydrologyData.primaryDepthCm || 0;
-
-      if (data && typeof data.flood_depth_cm === 'number' && data.flood_depth_cm > 0) {
-        floodDepthCm = data.flood_depth_cm;
-      }
-
-      // Update Header Badge & Flood Overview List in Real Time
-      const crowdFloodCount = reportedHazardLayers.filter(h => h.depthCm > 0).length;
-      const totalActiveZones = currentHydrologyData.activeZoneCount + crowdFloodCount;
-      const badgeEl = document.getElementById('floodCountBadge');
-      const btnFloodEl = document.getElementById('floodOverviewBtn');
-      if (badgeEl) badgeEl.innerText = String(totalActiveZones);
-      if (btnFloodEl) {
-        btnFloodEl.style.color = totalActiveZones > 0 ? '#dc2626' : '#059669';
-        btnFloodEl.style.background = totalActiveZones > 0 ? '#fef2f2' : '#f0fdf4';
-        btnFloodEl.style.borderColor = totalActiveZones > 0 ? '#fecaca' : '#bbf7d0';
-      }
-      renderFloodOverviewList();
-
-      const isBlocked = isFlooded && (hSafeM < (floodDepthCm / 100));
-
-      // Draw ALL active Flood Zones on Map
-      if (hydroZonesLayerGroup) {
-        currentHydrologyData.zones.forEach(z => {
-          if (z.depthCm >= 5) {
-            const zBlocked = hSafeCm < z.depthCm;
-            const color = zBlocked ? '#ef4444' : '#f59e0b';
-            const popupHtml = `<div style="font-size:0.8rem;"><b>${z.name}</b><br>Ngập <b>${z.depthCm} cm</b></div>`;
-            const c = L.circle([z.lat, z.lon], {
-              radius: z.radiusM,
-              color: color,
-              fillColor: color,
-              fillOpacity: 0.24,
-              weight: 2
-            }).bindPopup(popupHtml);
-            hydroZonesLayerGroup.addLayer(c);
-
-            const hazardIcon = L.divIcon({
-              className: 'hazard-badge',
-              html: `<div style="background:${color}; color:#fff; padding:3px 8px; border-radius:12px; font-size:10.5px; font-weight:700; box-shadow:0 2px 6px rgba(0,0,0,0.25); white-space:nowrap; cursor:pointer;">Ngập ${z.depthCm} cm</div>`,
-              iconAnchor: [35, 12]
-            });
-            const m = L.marker([z.lat, z.lon], { icon: hazardIcon }).bindPopup(popupHtml);
-            hydroZonesLayerGroup.addLayer(m);
-          }
-        });
-      }
-
-      const safeKey = `${orig}_${dest}_${vehTier}_flood`;
-      const directKey = `${orig}_${dest}_${vehTier}_dry`;
-      
-      const safeRoute = ROUTES[safeKey] || ROUTES[`${orig}_${dest}_SCOOTER_AUTO_flood`];
-      const directRoute = ROUTES[directKey] || ROUTES[`${orig}_${dest}_SCOOTER_AUTO_dry`];
-
-      currentRouteList = [];
-      const carLike = (vehTier === 'SEDAN' || vehTier === 'SUV');
-      const activeFloodZones = [];
-      currentHydrologyData.zones.forEach(z => {
-        if (z.depthCm >= 5) {
-          activeFloodZones.push({ lat: z.lat, lon: z.lon, radiusM: z.radiusM, depthCm: z.depthCm });
-        }
-      });
-      reportedHazardLayers.forEach(h => {
-        if (h.depthCm > 0) {
-          activeFloodZones.push({ lat: h.lat, lon: h.lon, radiusM: 85, depthCm: h.depthCm });
-        }
-      });
-
-      const useClientAStar = (reportedHazardLayers.length > 0) || (!safeRoute && !directRoute) || (data && (data.status === 'ROUTING_UNAVAILABLE' || !data.coords?.length));
-      if (useClientAStar && typeof BINH_THANH_GRAPH !== 'undefined') {
-        const astarSafe = runClientAStar(pA.lat, pA.lon, pB.lat, pB.lon, hSafeCm, carLike, activeFloodZones, true);
-        const astarDirect = runClientAStar(pA.lat, pA.lon, pB.lat, pB.lon, hSafeCm, carLike, activeFloodZones, false);
-        if (astarSafe) {
-          currentRouteList.push({
-            title: (astarDirect && astarDirect.is_blocked_path) ? 'Né ngập (A*)' : 'Tuyến tối ưu (A*)',
-            etaMinutes: Math.max(1, Math.round(astarSafe.total_time_s / 60)),
-            distKm: (astarSafe.distance_m / 1000).toFixed(1),
-            coords: astarSafe.coords,
-            hasFlood: false,
-            alertHtml: `<b>Định tuyến A* trực tiếp trên đồ thị 21.928 cạnh:</b> Đã né toàn bộ điểm ngập vượt gầm xe (${hSafeCm} cm).`
-          });
-          if (astarDirect && astarDirect.is_blocked_path && Math.abs(astarSafe.distance_m - astarDirect.distance_m) > 30) {
-            currentRouteList.push({
-              title: 'Tuyến đi thẳng qua ngập',
-              etaMinutes: Math.max(1, Math.round(astarDirect.total_time_s / 60)),
-              distKm: (astarDirect.distance_m / 1000).toFixed(1),
-              coords: astarDirect.coords,
-              hasFlood: true,
-              dynamicDepthCm: astarDirect.max_hit_depth_cm,
-              alertHtml: `<b>Cảnh báo ngập nước:</b> Tuyến đường đi qua vùng ngập ${astarDirect.max_hit_depth_cm} cm vượt gầm xe (${hSafeCm} cm).`
-            });
-          }
-        } else {
-          showNoRoute('Không tìm được đường phù hợp với ngưỡng ngập của xe này.');
+        communitySnapshot = data.verified_floods || [];
+        floodCount.textContent = hydro.activeZoneCount + communitySnapshot.length + localFloods.filter(h => h.offline).length;
+        if (data.status === 'NO_SAFE_ROUTE' || data.status === 'INVALID_INPUT') {
+          showNoRoute(data.status === 'INVALID_INPUT' ? 'Điểm hoặc thời gian khởi hành không hợp lệ.'
+            : 'Không tìm được tuyến phù hợp với ngưỡng ngập của xe.');
           return;
         }
       }
-
-      const hasDetour = safeRoute && directRoute && (safeRoute.distance_m !== directRoute.distance_m);
-
-      if (currentRouteList.length === 0 && lastVerifiedFloodCount && data && data.coords && data.coords.length > 0) {
-        currentRouteList.push({
-          title: 'Tuyến đã kiểm tra các điểm ngập',
-          coords: data.coords,
-          etaMinutes: data.eta_minutes,
-          distKm: (data.distance_m / 1000).toFixed(1),
-          hasFlood: false,
-        });
-        notice.textContent = data.engine === 'astar_offline'
-          ? 'Đã tính tuyến theo các điểm ngập đã xác thực.'
-          : 'Tuyến dự phòng đã kiểm tra các điểm ngập được báo cáo.';
-        if (data.reported_depth_on_route_cm > 0) {
-          notice.textContent += ' Tuyến có điểm ngập ' + data.reported_depth_on_route_cm + ' cm trong ngưỡng của xe.';
-        }
-        notice.hidden = false;
-      } else if (currentRouteList.length === 0 && isFlooded && isBlocked && hasDetour) {
-        const dur0 = safeRoute.total_time_s || 320;
-        const dist0 = safeRoute.distance_m || 2900;
-        currentRouteList.push({
-          title: 'Né ngập (Đề xuất)',
-          etaMinutes: Math.max(1, Math.round(dur0 / 60)),
-          distKm: (dist0 / 1000).toFixed(1),
-          coords: safeRoute.coords,
-          hasFlood: false,
-          alertHtml: `<b>Đã tự động chuyển hướng né ngập:</b> Dự báo thời điểm <b>${timeVal}</b> trùng đỉnh triều, trục Ung Văn Khiêm ngập ${floodDepthCm} cm vượt mức chịu ngập của ${vehName} (${hSafeCm} cm). Tuyến đường đã được điều chỉnh sang đường Điện Biên Phủ thông thoáng.`
-        });
-
-        const dur1 = directRoute.total_time_s || 180;
-        const dist1 = directRoute.distance_m || 1700;
-        currentRouteList.push({
-          title: 'Qua Ung Văn Khiêm',
-          etaMinutes: Math.max(1, Math.round(dur1 / 60)),
-          distKm: (dist1 / 1000).toFixed(1),
-          coords: directRoute.coords,
-          hasFlood: true,
-          alertHtml: `<b>Cảnh báo ngập nước:</b> Tuyến đường này đi qua trục Ung Văn Khiêm đang ngập sâu ${floodDepthCm} cm. Với phương tiện ${vehName} (chịu ngập ${hSafeCm} cm), nước sẽ tràn vào cổ hút/ống xả gây chết máy hoặc thủy kích. Khuyến cáo nên đi Tuyến 1 né ngập.`
-        });
-      } else if (currentRouteList.length === 0 && hasDetour) {
-        const dur0 = directRoute.total_time_s || 180;
-        const dist0 = directRoute.distance_m || 1700;
-        const dur1 = safeRoute.total_time_s || 320;
-        const dist1 = safeRoute.distance_m || 2900;
-
-        currentRouteList.push({
-          title: 'Tuyến nhanh nhất',
-          etaMinutes: Math.max(1, Math.round(dur0 / 60)),
-          distKm: (dist0 / 1000).toFixed(1),
-          coords: directRoute.coords,
-          hasFlood: isBlocked,
-          alertHtml: isFlooded
-            ? `<b>Lưu thông an toàn:</b> Phương tiện ${vehName} (chịu ngập ${hSafeCm} cm) đủ điều kiện di chuyển an toàn qua điểm ngập ${floodDepthCm} cm tại thời điểm <b>${timeVal}</b>.`
-            : `<b>Tuyến đường nhanh nhất:</b> Dự báo tại thời điểm <b>${timeVal}</b> đường thông thoáng, không phát hiện điểm ngập nước trên toàn tuyến.`
-        });
-
-        currentRouteList.push({
-          title: 'Tuyến qua Điện Biên Phủ',
-          etaMinutes: Math.max(1, Math.round(dur1 / 60)),
-          distKm: (dist1 / 1000).toFixed(1),
-          coords: safeRoute.coords,
-          hasFlood: false,
-          alertHtml: `<b>Tuyến đường thay thế:</b> Lộ trình chạy qua hành lang Điện Biên Phủ thông thoáng, lưu thông thuận tiện.`
-        });
-      } else if (currentRouteList.length === 0) {
-        let coords = [];
-        let dur = 180;
-        let dist = 1700;
-        if (data && data.coords && data.coords.length > 0) {
-          coords = data.coords;
-          dur = data.total_time_s || 180;
-          dist = data.distance_m || 1700;
-        } else if (directRoute && directRoute.coords) {
-          coords = directRoute.coords;
-          dur = directRoute.total_time_s || 180;
-          dist = directRoute.distance_m || 1700;
-        } else {
-          showNoRoute('Không có dữ liệu đường cho hành trình này.');
+      const floodDepthCm = hydro.primaryDepthCm;
+      const forecastZones = hydro.zones.slice(1).filter(z => z.depthCm > 0).map(z => ({...z, basinId:z.id}));
+      const offlineReports = localFloods.filter(h => h.offline).map(h => ({
+        ...h, radiusM:80, depthCm:h.depthCm * Math.exp(-overlay.decay_per_min * (now - h.when) / 60000)
+      }));
+      const reports = [...(data?.verified_floods || []), ...offlineReports];
+      const validServerRoute = data?.engine === 'astar_offline'
+        && ['OK', 'DEGRADED_DATA'].includes(data.status) && data.coords?.length
+        && Number.isFinite(data.total_time_s) && Number.isFinite(data.distance_m);
+      let result, engine, message;
+      if (validServerRoute && !offlineReports.length) {
+        result = data;
+        engine = data.engine;
+        message = 'A* máy chủ · Tính theo giờ khởi hành và các báo cáo đang có hiệu lực.';
+      } else {
+        if (data && lastVerifiedFloodCount !== (data.verified_floods || []).length) {
+          showNoRoute('Chưa nhận đủ vị trí ngập đã xác thực để tính tuyến.');
           return;
         }
-        currentRouteList.push({
-          title: 'Tuyến đường tối ưu',
-          etaMinutes: Math.max(1, Math.round(dur / 60)),
-          distKm: (dist / 1000).toFixed(1),
-          coords: coords,
-          hasFlood: false,
-          alertHtml: `<b>Tuyến đường tối ưu:</b> Đường thông thoáng, không phát hiện điểm ngập nước trên toàn tuyến.`
-        });
+        result = browserRoutes(pA, pB, vehTier, hSafeCm, hour + minute / 60, floodDepthCm, [...reports, ...forecastZones]);
+        engine = 'astar_browser';
+        message = data ? 'A* trên máy · Đã tính với dữ liệu ngập hiện có.'
+                       : 'A* trên máy · Dùng báo cáo trên thiết bị và kịch bản ngập mô phỏng.';
       }
-
-      // Standalone HTML has only stored candidates. Keep only checked geometry.
-      const now = Date.now();
-      const offlineBlockers = reportedHazardLayers.filter(h => h.offline && h.verified && h.type === 'FLOOD'
-        && now - h.when < 7200000 && h.depthCm > Math.min(hSafeCm, 50));
-      if (offlineBlockers.length) {
-        currentRouteList = currentRouteList.filter(r => !r.hasFlood && !offlineBlockers.some(h => crossesReport(r.coords, h)));
-      }
-      if (!currentRouteList.length) {
-        showNoRoute('Các tuyến lưu sẵn đi qua vùng ngập vượt ngưỡng xe. Không thể bắt đầu dẫn đường.');
+      if (!result) {
+        showNoRoute('Không tìm được tuyến phù hợp với ngưỡng ngập và đường xe được phép đi.');
         return;
       }
-      document.getElementById('btnSimulateDrive').disabled = false;
+      if (result.max_depth_m > 0) message += ` Có đoạn ngập ${Math.round(result.max_depth_m * 100)} cm.`;
+      if (!result.distance_m) message = 'Điểm đi và điểm đến cùng một nút đường.';
+      function displayRoute(route, title) {
+        return {engine, title, coords:route.coords, total_time_s:route.total_time_s, distance_m:route.distance_m,
+                etaMinutes:route.eta_minutes, distKm:(route.distance_m / 1000).toFixed(1),
+                details:route.details, snapA:Math.round(calculateDistanceM(pA.lat, pA.lon, ...route.coords[0])),
+                snapB:Math.round(calculateDistanceM(pB.lat, pB.lon, ...route.coords[route.coords.length - 1])),
+                hasFlood:!!route.blocked, dynamicDepthCm:Math.round(route.depth_cm || 0), notice:message};
+      }
+      currentRouteList = [displayRoute(result, 'Nhanh nhất')];
+      if (result.comparison) {
+        currentRouteList.push(displayRoute(result.comparison,
+          result.comparison.blocked ? 'So sánh khi khô' : 'Tuyến thay thế'));
+      }
+      navigationHazards = [
+        ...hydro.zones.filter(z => z.depthCm > 0),
+        ...reports.map((r,i) => ({...r, id:'report_' + i, name:'ngập nước'})),
+        ...reportedHazardLayers.filter(h => h.type !== 'FLOOD' && h.verified && now - h.when < overlay.ttl_s * 1000)
+      ];
+
 
       if (currentRouteList.length > 1) {
         const r1 = currentRouteList[1];
@@ -2355,9 +2202,7 @@ html = """<!DOCTYPE html>
         selectActiveRoute(0);
       });
 
-      const groupLayers = [activeRouteLayer];
-      if (altRouteLayer) groupLayers.push(altRouteLayer);
-      map.fitBounds(new L.featureGroup(groupLayers).getBounds(), { padding: [60, 60] });
+      fitRouteInView();
 
       // Render Apple Maps Style Speech Bubble Callouts anchored directly on the roads
       if (currentRouteList.length > 1) {
@@ -2368,7 +2213,7 @@ html = """<!DOCTYPE html>
           const posIdx = Math.floor(r.coords.length * targetFraction);
           const pos = r.coords[posIdx] || r.coords[Math.floor(r.coords.length / 2)];
           
-          const tagText = r.hasFlood ? `Ngập ${r.dynamicDepthCm || floodDepthCm}cm` : ((isFlooded && !isBlocked && i === 0) ? 'Nhanh nhất' : 'Né ngập');
+          const tagText = r.hasFlood ? `Khi khô · Ngập ${r.dynamicDepthCm} cm` : r.title;
           const calloutIcon = L.divIcon({
             className: 'apple-callout-wrapper',
             html: `
@@ -2395,7 +2240,7 @@ html = """<!DOCTYPE html>
     // MODULE: SIMULATION & PHONE VIBRATION (HAPTIC)
     // ==========================================
     function calculateDistanceM(lat1, lon1, lat2, lon2) {
-      const R = 6371000;
+      const R = BINH_THANH_GRAPH.earth_radius_m;
       const dLat = (lat2 - lat1) * Math.PI / 180;
       const dLon = (lon2 - lon1) * Math.PI / 180;
       const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
@@ -2472,10 +2317,21 @@ html = """<!DOCTYPE html>
       }
       // Another browser may have confirmed a flood since this route was drawn.
       const priorIndex = selectedRouteIndex;
+      const prior = currentRouteList[priorIndex];
+      if (!prior || prior.hasFlood || prior.coords.length < 2) return;
       const request = routingRequest + 1;
       await executeRouting();
       if (request !== routingRequest || !currentRouteList.length) return;
-      if (priorIndex > 0 && currentRouteList[priorIndex]) selectActiveRoute(priorIndex);
+      if (priorIndex > 0) {
+        const next = currentRouteList[priorIndex];
+        if (!next || next.hasFlood || JSON.stringify(next.coords) !== JSON.stringify(prior.coords)) {
+          const notice = document.getElementById('routingNotice');
+          notice.textContent = 'Tuyến thay thế đã thay đổi. Hãy chọn lại tuyến.';
+          notice.hidden = false;
+          return;
+        }
+        selectActiveRoute(priorIndex);
+      }
       startDriveSimulation();
     }
 
@@ -2492,7 +2348,7 @@ html = """<!DOCTYPE html>
     function startDriveSimulation() {
       if (!currentRouteList || currentRouteList.length === 0) return;
       const activeR = currentRouteList[selectedRouteIndex];
-      if (!activeR || !activeR.coords || activeR.coords.length < 2) return;
+      if (!activeR || activeR.hasFlood || !activeR.coords || activeR.coords.length < 2) return;
 
       isSimulating = true;
       simCurrentStep = 0;
@@ -2520,33 +2376,7 @@ html = """<!DOCTYPE html>
       if (simCarMarker) map.removeLayer(simCarMarker);
       simCarMarker = L.marker(startCoord, { icon: navPuckIcon, zIndexOffset: 1000 }).addTo(map);
 
-      const hazardsToMonitor = [];
-      if (currentHydrologyData && currentHydrologyData.zones) {
-        currentHydrologyData.zones.forEach(z => {
-          if (z.depthCm >= 5) {
-            hazardsToMonitor.push({
-              id: z.id,
-              lat: z.lat,
-              lon: z.lon,
-              radiusM: z.radiusM,
-              depthCm: z.depthCm,
-              name: `ngập ${z.name}`
-            });
-          }
-        });
-      }
-
-      reportedHazardLayers.forEach((h, idx) => {
-        if (Date.now() - h.when >= 7200000) return;
-        hazardsToMonitor.push({
-          id: `dyn_${idx}`,
-          lat: h.lat,
-          lon: h.lon,
-          radiusM: 85,
-          depthCm: h.depthCm || 30,
-          name: h.name || 'ngập nước'
-        });
-      });
+      const hazardsToMonitor = navigationHazards;
 
       const totalSteps = activeR.coords.length;
       simInterval = setInterval(() => {
@@ -2763,23 +2593,33 @@ html = """<!DOCTYPE html>
       }
     }
 
-    function refreshGPS() {
+    async function refreshGPS(requestPermission = false) {
+      const status = document.getElementById('gpsStatus');
+      if (!requestPermission) {
+        // A page load or opening the report form must not trigger a browser prompt.
+        try {
+          const permission = await navigator.permissions.query({name: 'geolocation'});
+          if (permission.state !== 'granted') return;
+        } catch { return; }
+      }
       if (navigator.geolocation) {
+        if (requestPermission) status.textContent = 'Đang lấy tọa độ…';
         navigator.geolocation.getCurrentPosition(
           (pos) => {
             userGPS.lat = pos.coords.latitude;
             userGPS.lon = pos.coords.longitude;
             userGPS.accuracy = Math.round(pos.coords.accuracy);
             userGPS.isReal = true;
+            status.textContent = 'Đã có tọa độ GPS';
           },
           (err) => {
-            if (!userGPS.isReal) {
-              userGPS.lat = 10.8035;
-              userGPS.lon = 106.7152;
-            }
+            userGPS.isReal = false;
+            status.textContent = 'Chưa có GPS. Bạn có thể nhập tên đường.';
           },
           { timeout: 7000, enableHighAccuracy: true }
         );
+      } else if (requestPermission) {
+        status.textContent = 'Trình duyệt chưa hỗ trợ GPS. Hãy nhập tên đường.';
       }
     }
 
@@ -2844,9 +2684,15 @@ html = """<!DOCTYPE html>
       }
 
       let responseData = null;
+      const here = /chỗ tôi|chỗ này|ở đây|ngay đây|vị trí hiện tại|vị trí của tôi|chỗ mình/i.test(text);
+      const reportBody = new URLSearchParams({text});
+      if (userGPS.isReal) {
+        reportBody.set('lat', userGPS.lat);
+        reportBody.set('lon', userGPS.lon);
+      }
       try {
         const resp = await fetch('/api/parse_hazard', {
-          method: 'POST', body: new URLSearchParams({text, lat: userGPS.lat, lon: userGPS.lon}),
+          method: 'POST', body: reportBody,
         });
         if (resp.ok) {
           responseData = await resp.json();
@@ -2857,6 +2703,9 @@ html = """<!DOCTYPE html>
 
       // Spam / unrecognised report: do not pin anything on the map
       const rejectIgnored = () => {
+        if (here && !userGPS.isReal) {
+          document.getElementById('gpsStatus').textContent = 'Hãy nhập tên đường hoặc bấm Dùng vị trí của tôi.';
+        }
         if (!silentQuickMode && btn) {
           btn.innerText = 'Gửi báo cáo';
           btn.disabled = false;
@@ -2890,7 +2739,7 @@ html = """<!DOCTYPE html>
         let depth_cm = selectedDepthCm;
 
         // 1. Street Detection
-        if (lower.includes("chỗ tôi") || lower.includes("chỗ này") || lower.includes("ở đây") || lower.includes("vị trí hiện tại") || lower.includes("ngay đây") || lower.includes("chỗ mình")) {
+        if (here && userGPS.isReal) {
           street = "Vị trí hiện tại của bạn";
           lat = userGPS.lat;
           lon = userGPS.lon;
@@ -2947,18 +2796,18 @@ html = """<!DOCTYPE html>
         }
 
         // 3. Depth Detection
-        const numMatch = lower.match(/(\\d+(?:\\.\\d+)?)\\s*(cm|phân|centimet|mét|m)(?![a-zà-ỹ])/);
-        const ngapNumMatch = lower.match(/(?:ngập|sâu)\\s*(\\d+(?:\\.\\d+)?)/);
+        const numMatch = lower.match(/(\\d+(?:[.,]\\d+)?)\\s*(cm|phân|centimet|mét|m)(?![a-zà-ỹ])/);
+        const ngapNumMatch = lower.match(/(?:ngập|lụt|lũ|sâu)\\s*(\\d+(?:[.,]\\d+)?)/);
         if (numMatch && numMatch[1]) {
-          const val = parseFloat(numMatch[1]);
+          const val = parseFloat(numMatch[1].replace(',', '.'));
           const unit = numMatch[2] || '';
           if (unit === 'm' || unit === 'mét') {
-            depth_cm = val <= 2.0 ? Math.round(val * 100) : Math.round(val);
+            depth_cm = Math.round(val * 100);
           } else {
             depth_cm = Math.round(val);
           }
         } else if (ngapNumMatch && ngapNumMatch[1]) {
-          const val = parseFloat(ngapNumMatch[1]);
+          const val = parseFloat(ngapNumMatch[1].replace(',', '.'));
           depth_cm = (val <= 2.0 && val > 0) ? Math.round(val * 100) : Math.round(val);
         } else if (lower.includes("mắt cá")) {
           depth_cm = 10;
@@ -2973,7 +2822,7 @@ html = """<!DOCTYPE html>
         }
 
         const hasHazardKeyword = /ngập|lụt|lũ|nước|triều|ổ gà|hố|lô cốt|rào|thi công|kẹt|ùn tắc|tắc đường|tai nạn|va chạm/.test(lower);
-        if (street === "Khu vực người dùng báo cáo" && !hasHazardKeyword) {
+        if (street === "Khu vực người dùng báo cáo" && (!hasHazardKeyword || !userGPS.isReal)) {
           rejectIgnored();
           return;
         }
@@ -3065,7 +2914,7 @@ html = """<!DOCTYPE html>
       const removeDynHazard = () => {
         map.removeLayer(hCircle);
         map.removeLayer(hMarker);
-        reportedHazardLayers = reportedHazardLayers.filter(item => item.id !== dynId);
+        // Hiding a marker does not withdraw a verified observation.
         executeRouting();
       };
       hMarker.on('click', removeDynHazard);

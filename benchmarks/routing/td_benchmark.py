@@ -7,6 +7,7 @@ import networkx as nx
 import numpy as np
 
 from smartroute.routing import plan_route
+from smartroute.routing.access import PUBLIC, road_access
 from smartroute.routing.costs import ReferenceCost
 from smartroute.routing.search import astar
 from smartroute.routing.temporal import ForecastOverlay
@@ -15,7 +16,7 @@ from smartroute.routing.types import HazardState, RouteStatus, Vehicle
 
 def benchmark(graph, write, seed=42):
     cars = graph.edge_subgraph(
-        [tuple(e) for *e, d in graph.edges(keys=True, data=True) if d["car_ok"]]
+        [tuple(e) for *e, d in graph.edges(keys=True, data=True) if all(road_access(d, veh) == PUBLIC for veh in (Vehicle.SCOOTER_AUTO, Vehicle.SUV))]
     )
     nodes = sorted(max(nx.strongly_connected_components(cars), key=len))
     rng = random.Random(seed)

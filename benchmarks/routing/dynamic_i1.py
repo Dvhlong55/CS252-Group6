@@ -7,6 +7,7 @@ import time
 import networkx as nx
 import numpy as np
 
+from smartroute.routing.access import DESTINATION, road_access
 from smartroute.routing.costs import ReferenceCost
 from smartroute.routing.optimized import compile_snapshot
 from smartroute.routing.search import astar, dijkstra
@@ -22,20 +23,28 @@ from smartroute.routing.types import (
 
 def dynamic_route(graph, source, target, cost, depart_at, vehicle):
     weighted = nx.DiGraph()
-    weighted.add_nodes_from(sorted(graph))
+    finish = (target, 3)
+    weighted.add_nodes_from([(source, 0), finish])
     for edge in sorted(graph.edges(keys=True)):
         w, _ = cost(edge, graph.get_edge_data(*edge), depart_at, vehicle)
         u, v, key = edge
-        if math.isfinite(w) and (
-            not weighted.has_edge(u, v) or w < weighted[u][v]["weight"]
-        ):
-            weighted.add_edge(u, v, weight=w, key=key)
+        if not math.isfinite(w):
+            continue
+        access = road_access(graph.edges[edge], vehicle)
+        transitions = ((0, 0), (1, 2), (2, 2)) if access == DESTINATION else ((0, 1), (1, 1))
+        for before, after in transitions:
+            a, b = (u, before), (v, after)
+            if access and (not weighted.has_edge(a, b) or w < weighted[a][b]["weight"]):
+                weighted.add_edge(a, b, weight=w, key=key)
+    for phase in range(3):
+        weighted.add_edge((target, phase), finish, weight=0)
     try:
-        nodes = nx.shortest_path(weighted, source, target, weight="weight")
+        states = nx.shortest_path(weighted, (source, 0), finish, weight="weight")[:-1]
     except nx.NetworkXNoPath:
         return RouteResult(RouteStatus.NO_SAFE_ROUTE, total_time_s=math.inf)
-    edges = [(u, v, weighted[u][v]["key"]) for u, v in zip(nodes, nodes[1:])]
-    duration = sum(weighted[u][v]["weight"] for u, v, _ in edges)
+    nodes = [n for n, _ in states]
+    edges = [(a[0], b[0], weighted[a][b]["key"]) for a, b in zip(states, states[1:])]
+    duration = sum(weighted[a][b]["weight"] for a, b in zip(states, states[1:]))
     return RouteResult(
         RouteStatus.OK,
         nodes=nodes,

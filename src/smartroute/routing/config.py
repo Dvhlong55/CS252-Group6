@@ -1,11 +1,13 @@
 """Single configuration source; units and assumptions are in routing_config.yaml."""
 
 import math
+from importlib import import_module
 from pathlib import Path
+from types import ModuleType
 from typing import Any
 
 try:
-    import yaml
+    yaml: ModuleType | None = import_module("yaml")
 except ImportError:
     yaml = None
 

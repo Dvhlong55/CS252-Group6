@@ -38,7 +38,12 @@ def test_golden(pytestconfig):
                     cost_model=model,
                     k_alternatives=0,
                 )
-                assert result.status == RouteStatus.OK
+                if result.status != RouteStatus.OK:
+                    from dynamic_i1 import dynamic_route
+
+                    oracle = dynamic_route(graph, source, target, ReferenceCost(model, snapshot_at=1794479400.0),
+                                           1794479400.0, vehicle)
+                    assert result.status == oracle.status == RouteStatus.NO_SAFE_ROUTE
                 records.append(
                     dict(
                         source=source,
@@ -50,7 +55,7 @@ def test_golden(pytestconfig):
                                 result.to_dict()["edges"], separators=(",", ":")
                             ).encode()
                         ).hexdigest(),
-                        cost_s=result.total_time_s,
+                        cost_s=result.total_time_s if math.isfinite(result.total_time_s) else None,
                         distance_m=result.distance_m,
                     )
                 )

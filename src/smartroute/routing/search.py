@@ -18,6 +18,7 @@ from typing import Any, cast
 
 import networkx as nx
 
+from .access import DESTINATION, advance_access, road_access
 from .config import CONFIG
 from .types import (
     CostBreakdown,
@@ -98,55 +99,66 @@ def _search(
             heuristics[node] = value
         return heuristics[node]
 
-    labels = {source: 0.0}
-    elapsed = {source: 0.0}
-    predecessors: dict[int, EdgeId] = {}
-    parts: dict[int, CostBreakdown] = {}
-    heap = [(h(source), 0.0, source)]
-    closed: set[int] = set()
+    # Keep separate labels before, on, and after the public portion of a trip.
+    # A cheap arrival through a destination-only suffix cannot continue on a public road.
+    start = (source, 0)
+    can_finish_restricted = any(road_access(d, vehicle) == DESTINATION
+                                for _, _, d in graph.in_edges(target, data=True))
+    labels = {start: 0.0}
+    elapsed = {start: 0.0}
+    predecessors: dict[tuple[int, int], tuple[tuple[int, int], EdgeId]] = {}
+    parts: dict[tuple[int, int], CostBreakdown] = {}
+    heap = [(h(source), 0.0, start)]
+    closed: set[tuple[int, int]] = set()
     while heap:
-        _, g, u = heapq.heappop(heap)
-        if u in closed or g != labels[u]:
+        _, g, state = heapq.heappop(heap)
+        u, phase = state
+        if state in closed or g != labels[state]:
             continue
-        closed.add(u)
+        closed.add(state)
         if u == target:
             edges: list[EdgeId] = []
-            current = target
-            while current != source:
-                edge = predecessors[current]
+            chain = [state]
+            while chain[-1] != start:
+                previous, edge = predecessors[chain[-1]]
                 edges.append(edge)
-                current = edge[0]
+                chain.append(previous)
+            chain.reverse()
             edges.reverse()
             nodes = [source] + [e[1] for e in edges]
             breakdown = CostBreakdown(
-                sum(parts[v].drive_s for v in nodes[1:]),
-                sum(parts[v].signal_s for v in nodes[1:]),
-                sum(parts[v].hazard_s for v in nodes[1:]),
+                sum(parts[v].drive_s for v in chain[1:]),
+                sum(parts[v].signal_s for v in chain[1:]),
+                sum(parts[v].hazard_s for v in chain[1:]),
             )
             return RouteResult(
                 RouteStatus.OK,
                 nodes=nodes,
                 edges=edges,
-                total_time_s=elapsed[target],
+                total_time_s=elapsed[state],
                 breakdown=breakdown,
                 distance_m=sum(
                     float(graph.get_edge_data(a, b, k).get("length", 0))
                     for a, b, k in edges
                 ),
-                arrival_times=[depart_at + elapsed[n] for n in nodes],
+                arrival_times=[depart_at + elapsed[n] for n in chain],
                 algorithm=algorithm,
                 nodes_expanded=len(closed),
                 objective_cost=g,
                 objective_unit=unit,
             )
         for v in sorted(graph.adj[u]):
-            if v in closed and not debug:
-                continue
             parallel = cast(dict[int, dict[str, Any]], graph.get_edge_data(u, v))
             for key in sorted(parallel):
                 data = parallel[key]
+                next_phase = advance_access(phase, road_access(data, vehicle))
+                nxt = (v, next_phase)
+                if next_phase < 0 or (next_phase == 2 and not can_finish_restricted):
+                    continue
+                if nxt in closed and not debug:
+                    continue
                 edge = (u, v, key)
-                w, breakdown = cost_fn(edge, data, depart_at + elapsed[u], vehicle)
+                w, breakdown = cost_fn(edge, data, depart_at + elapsed[state], vehicle)
                 if math.isnan(w) or w < 0:
                     raise ValueError(f"Invalid cost on {edge}: {w}")
                 if math.isinf(w):
@@ -159,15 +171,15 @@ def _search(
                     raise ValueError("Invalid objective weight")
                 if debug:
                     assert h(u) <= step + h(v) + 1e-7, "Heuristic is not consistent"
-                if v in closed:
+                if nxt in closed:
                     continue
                 candidate = g + step
-                if candidate < labels.get(v, math.inf):
-                    labels[v] = candidate
-                    elapsed[v] = elapsed[u] + w
-                    predecessors[v] = edge
-                    parts[v] = breakdown
-                    heapq.heappush(heap, (candidate + h(v), candidate, v))
+                if candidate < labels.get(nxt, math.inf):
+                    labels[nxt] = candidate
+                    elapsed[nxt] = elapsed[state] + w
+                    predecessors[nxt] = state, edge
+                    parts[nxt] = breakdown
+                    heapq.heappush(heap, (candidate + h(v), candidate, nxt))
     return RouteResult(
         RouteStatus.NO_SAFE_ROUTE,
         total_time_s=math.inf,

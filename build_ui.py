@@ -1486,6 +1486,23 @@ html = """<!DOCTYPE html>
         });
       }
 
+      // Evaluate dynamically reported hazards against candidate routes
+      if (reportedHazardLayers.length > 0) {
+        currentRouteList.forEach(r => {
+          if (!r.coords) return;
+          reportedHazardLayers.forEach(h => {
+            if (h.depthCm > hSafeCm) {
+              const hits = r.coords.some(pt => calculateDistanceM(pt[0], pt[1], h.lat, h.lon) <= 110);
+              if (hits) {
+                r.hasFlood = true;
+                r.dynamicDepthCm = Math.max(r.dynamicDepthCm || 0, h.depthCm);
+              }
+            }
+          });
+        });
+        currentRouteList.sort((a, b) => (a.hasFlood === b.hasFlood) ? 0 : (a.hasFlood ? 1 : -1));
+      }
+
       if (currentRouteList.length > 1) {
         const r1 = currentRouteList[1];
         const initialAltColor = r1.hasFlood ? '#ef4444' : '#60a5fa';
@@ -1550,7 +1567,7 @@ html = """<!DOCTYPE html>
           const posIdx = Math.floor(r.coords.length * targetFraction);
           const pos = r.coords[posIdx] || r.coords[Math.floor(r.coords.length / 2)];
           
-          const tagText = r.hasFlood ? 'Ngập 32cm' : 'Né ngập';
+          const tagText = r.hasFlood ? `Ngập ${r.dynamicDepthCm || floodDepthCm}cm` : 'Né ngập';
           const calloutIcon = L.divIcon({
             className: 'apple-callout-wrapper',
             html: `
@@ -2210,6 +2227,7 @@ html = """<!DOCTYPE html>
         name: responseData.parsed.hazard_type === 'FLOOD' ? 'ngập nước' : 'sự cố đường'
       });
 
+      executeRouting();
       map.panTo([hLat, hLon]);
 
       if (!silentQuickMode) {

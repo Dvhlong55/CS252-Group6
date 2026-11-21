@@ -1,58 +1,54 @@
-# BÁO CÁO CẬP NHẬT SAU BUỔI PRE-PRESENTATION (POST-PRESENTATION)
-## DỰ ÁN SMARTROUTE — NHÓM 06 (CS252 — WEEK 08)
+# POST-PRESENTATION REPORT: FEEDBACK, REVISIONS & MVP UPDATES
+## SMARTROUTE — GROUP 06 (CS252 — WEEK 08 POST-PRESENTATION SUBMISSION)
 
-> **Thời gian demo:** 13:30 – 15:30 Thứ Bảy, 21/11/2026 — Phòng I61  
-> **Nhánh mã nguồn mới nhất:** `demo_fix` (đã kiểm thử và đồng bộ sau buổi demo)
-
----
-
-## 1. TỔNG HỢP GÓP Ý CỦA THẦY / TA TRONG BUỔI DEMO & Q&A
-
-Dưới đây là 7 góp ý trọng tâm được chắt lọc từ buổi trao đổi trực tiếp với thầy tại phòng I61:
-
-1. **An toàn khi báo cáo sự cố lúc đang lái xe:**
-   - Người dùng đang chạy xe ngoài đường không thể vừa lái vừa bấm điện thoại (vi phạm luật giao thông, nguy hiểm).
-   - Cần ưu tiên cơ chế **rảnh tay (giọng nói / thao tác tối giản khi dừng đèn đỏ)** hoặc cử chỉ nhanh (VD: gõ mặt lưng trên iOS/Android).
-2. **Xử lý dòng xe mới chưa có trong danh mục (`Tesla`, xe mới ra mắt...):**
-   - Người dùng bình thường không thể tự cầm thước đi đo gầm xe.
-   - Khi gặp xe chưa có trong database, hệ thống chỉ cần cho người dùng **nhập tên xe + chọn phân khúc/loại xe** (Tay ga, Xe số, Sedan, SUV...) để ước lượng ngưỡng an toàn mặc định, đồng thời ghi nhận lại để nhóm bổ sung dữ liệu chuẩn về sau.
-3. **Tìm kiếm địa điểm tự do (Free-text Geocoding) thay vì chỉ chọn dropdown cố định:**
-   - Hiện tại điểm đi/đến mới chỉ chọn từ danh sách cố định. Cần hỗ trợ gõ địa chỉ bất kỳ và xử lý chính xác các tuyến đường dài (VD: đường Phạm Thế Hiển rất dài, cần biết chính xác đoạn nào).
-4. **Kết nối dữ liệu thủy văn thực tế (Trạm thủy văn + DEM NASA + Mưa) & Chọn Ngày/Giờ:**
-   - Dữ liệu trạm thủy văn công bố mực nước sông (VD: 1,7 m) nhưng không phải độ sâu ngập trên mặt đường; cần kết hợp cao độ nền **DEM (NASA)** và lượng mưa để tính độ sâu ngập thực tế trên từng đoạn đường.
-   - Bộ chọn thời gian hiện mới có **Giờ (`17:30`)**, cần bổ sung thêm **Ngày/Tháng** để dự báo ngập theo lịch triều cường từng ngày.
-5. **Hiển thị danh sách / bản đồ toàn bộ các điểm ngập tại TP.HCM:**
-   - Người dùng (không có nhu cầu tìm đường ngay) vẫn muốn xem tổng quan các điểm đang ngập trên bản đồ hoặc dạng danh sách thay vì chỉ thấy điểm ngập trên lộ trình đang chọn.
-6. **Cảnh báo âm thanh khi đến gần điểm ngập & Demo thực tế:**
-   - Cần phát cảnh báo chủ động cho người lái khi sắp đi vào vùng ngập (thay vì phải nhìn màn hình).
-7. **Đánh giá lại tính năng Ổ gà (Pothole):**
-   - Việc phát hiện ổ gà qua cảm biến rung điện thoại dễ bị nhiễu (đường gồ ghề hoặc xe rung bình thường cũng kích hoạt), cần cân nhắc lọc ngưỡng rung đủ mạnh hoặc thu gọn phạm vi trong bản Final để tập trung vào bài toán cốt lõi là **ngập lụt**.
+> **Demo Session:** 13:30 – 15:30, Saturday, November 21, 2026 — Room I61  
+> **Updated Code Branch:** `demo_fix` (Synchronized and verified post-presentation)
 
 ---
 
-## 2. CÁC NÂNG CẤP & CẬP NHẬT ĐÃ THỰC HIỆN NGAY SAU BUỔI DEMO (NHÁNH `demo_fix`)
+## 1. FEEDBACK & SUGGESTIONS RECEIVED DURING THE PRESENTATION
 
-Ngay sau buổi demo & Q&A tại phòng I61, nhóm đã triển khai trực tiếp các nâng cấp theo đúng góp ý của thầy lên nhánh `demo_fix`:
+During the live demonstration and Q&A session in Room I61, the instructor and teaching assistants provided seven constructive critiques and suggestions:
 
-| Hạng mục góp ý của thầy | Giải pháp & Nâng cấp đã thực hiện sau buổi demo (`demo_fix`) |
-| :--- | :--- |
-| **1. Bổ sung chọn Ngày/Tháng + Nối dữ liệu Trạm thủy văn Phú An, Cao độ DEM NASA/FABDEM & Mưa** *(Góp ý #4)* | • Bổ sung bộ chọn **Ngày (`#departureDateInput`) + Giờ (`#departureTimeInput`)** để dự báo ngập cho ngày mai hoặc bất kỳ khung giờ nào trong tương lai.<br>• Kết nối trực tiếp hàm `calculate_h_water` (`src/flood_predictor/water_depth.py`) vào `server.py` (`/api/hydrology` & `/api/route`) và giao diện: quy đổi mực nước sông tại **Trạm Phú An ($H_{\text{tide}}$)** trừ **Cao độ mặt đường DEM NASA/FABDEM V1-2 ($z_{\text{road}}$, hệ quy chiếu Hòn Dấu $\Delta = -0.89\,\text{m}$)** cộng **Lượng mưa tích lũy ($R_{\text{mm}}$)** thành độ sâu ngập thực tế trên mặt đường ($H_{\text{water}}$ tính bằng $\text{cm}$).<br>• Hiển thị thanh **Telemetry Thủy văn thời gian thực** (`🌊 Phú An: 1.72m (BĐ III) • 🌧️ 35mm • 🛰️ DEM: 5 điểm ngập`) ngay dưới ô chọn ngày giờ. |
-| **2. Xem danh sách & bản đồ toàn bộ các điểm ngập tại TP.HCM / Bình Thạnh** *(Góp ý #5)* | • Bổ sung nút **`🌊 5`** trên thanh tiêu đề và Modal **Bản đồ & Danh sách Điểm ngập (`#floodOverviewModal`)** cho phép người dùng không cần tìm đường vẫn xem được toàn bộ 5 vùng trũng thủy văn thực tế (Ung Văn Khiêm, Nguyễn Hữu Cảnh, Ngô Tất Tố – Rạch Văn Thánh, Rạch Xuyên Tâm – Bùi Đình Túy, Nguyễn Xí – Rạch Lăng) cùng các điểm ngập do cộng đồng báo.<br>• Bấm vào từng điểm ngập sẽ bay tới vị trí đó trên bản đồ và hiển thị công thức quy đổi `Trạm Phú An - Cao độ DEM + Mưa = Độ sâu ngập (cm)`. |
-| **3. Gõ tìm kiếm địa điểm tự do & Chia đoạn cho các tuyến đường dài (`Đoạn đầu / Đoạn giữa / Đoạn cuối`)** *(Góp ý #3)* | • Bổ sung ô tìm kiếm trực tiếp **`🔍 Gõ tìm đường / đoạn đường`** (`#streetSearchInput`) cùng **75 phân đoạn đường thực tế** (`Đoạn đầu`, `Đoạn giữa`, `Đoạn cuối`) trích xuất từ đồ thị OSM Bình Thạnh cho 25 trục đường dài (Bình Quới, Điện Biên Phủ, Xô Viết Nghệ Tĩnh, Ung Văn Khiêm, Nguyễn Hữu Cảnh, Phạm Văn Đồng, Nơ Trang Long, Phan Văn Trị, Lê Quang Định...), cho phép chọn nhanh `[Đi từ A]` hoặc `[Đến B]`. |
-| **4. Cảnh báo âm thanh TTS chủ động khi xe tiến gần vùng ngập & Tinh gọn loại sự cố (bỏ Ổ gà)** *(Góp ý #6, #7)* | • Khi mô phỏng dẫn đường (`startDriveSimulation`), hệ thống giám sát toàn bộ các vùng ngập thủy văn và tin báo cộng đồng, tự động kích hoạt **giọng nói tiếng Việt (Web Speech API TTS) + Rung thiết bị + Banner cảnh báo** khi xe tiến vào bán kính tiếp cận vùng ngập.<br>• Loại bỏ chip `Ổ gà` khỏi bảng báo cáo sự cố để tránh nhiễu cảm biến rung và tập trung vào bài toán cốt lõi là **Ngập nước, Lô cốt, Kẹt xe**. |
-| **5. Sửa lỗi kỹ thuật & Kiểm thử toàn diện** | • Sửa xung đột fallback `ROUTING_UNAVAILABLE` sang `runClientAStar` trên đồ thị 9.654 nút / 21.928 cạnh; đồng bộ bán kính né ngập `85m` và khóa dẫn đường khi ngập ngay điểm đi/đến vượt gầm xe.<br>• Chuẩn hóa kiểm tra SHA-256 `CRLF`/`LF` trên Windows trong `graph_builder.py` & `.gitattributes`. **Kết quả test:** `144/144` tuyến A\* PASS, `39/39` routing tests PASS, `3/3` end-to-end verified flood routing PASS, `686+` unit tests PASS. |
+1. **Hands-Free & Traffic-Safe Incident Reporting While Driving:**
+   - Commuters riding motorbikes cannot safely or legally type long descriptions on their phones while driving.
+   - The reporting workflow must prioritize **hands-free voice input or ultra-fast single/double-tap triggers** (e.g., when stopped at a red light or via quick hardware/screen gestures).
+2. **Handling Newly Released or Unlisted Vehicle Models:**
+   - Everyday users do not measure their vehicle's ground clearance or air-intake height with a ruler.
+   - When a user enters a new vehicle model not yet in the 138-vehicle catalog (e.g., a newly released EV or scooter), the interface should allow them to simply **enter the vehicle name and select its category tier** (Scooter, Manual Motorbike, Sedan, SUV/Pickup) to automatically infer a safe default clearance threshold ($H_{\text{safe}}$), while logging the model for future database expansion.
+3. **Direct Google Maps-Style Search & Segment Disambiguation for Long Streets:**
+   - Origin and destination fields should allow users to **type and search directly inside the departure/arrival boxes** (like Google Maps) rather than only picking from a small static list.
+   - Furthermore, long urban arteries (such as Bình Quới, Điện Biên Phủ, Xô Viết Nghệ Tĩnh, or Phạm Thế Hiển) span several kilometers; the search index must disambiguate segments (**Start / Middle / End of street** — *Đoạn đầu / Đoạn giữa / Đoạn cuối*) so the router knows which exact section of the road the user intends to visit.
+4. **Future Date + Time Selection Connected to Hydrological Data (Tide Station + NASA DEM + Rainfall):**
+   - Selecting only a time of day (`17:30`) without a **Date (`YYYY-MM-DD`)** is insufficient for forecasting tomorrow's commute or a future date.
+   - Raw river gauge readings from hydrological stations (e.g., `1.72 m` at Phú An Station) indicate river water level relative to gauge datum, not water depth above the asphalt. The system must combine **river tide level ($H_{\text{tide}}$)**, **road surface elevation from NASA/FABDEM digital elevation models ($z_{\text{road}}$)**, and **rainfall accumulation ($R_{\text{mm}}$)** to compute actual street-level water depth ($H_{\text{water}}$ in cm).
+5. **City/District-Wide Flood Overview List & Map Mode (For Non-Routing Users):**
+   - Users who do not need turn-by-turn navigation still want to inspect a **live list and map overview of all currently flooded streets** at the selected date and time, presented cleanly without overwhelming technical jargon.
+6. **Proactive Proximity Audio/Voice Alerts During Navigation:**
+   - While driving along a route, the app should proactively announce upcoming flood hazards via voice synthesis (TTS) and haptic vibration before the vehicle enters the flooded perimeter.
+7. **Refining Hazard Categories (Removing Noisy Pothole Sensor Scope):**
+   - Accelerometer-based pothole detection on motorbikes is prone to false positives from normal road vibration. The team was advised to remove or deprioritize pothole reporting in the UI and focus cleanly on the core value proposition: **flooding, roadblocks, and traffic congestion**.
 
 ---
 
-## 3. KẾ HOẠCH HOÀN THIỆN CHO FINAL PRESENTATION (WEEK 10)
+## 2. SUMMARY OF CHANGES & UPGRADES IMPLEMENTED POST-PRESENTATION (`demo_fix`)
 
-Các hạng mục lớn cần thời gian thu thập dữ liệu và tích hợp sâu sẽ được hoàn thiện trong giai đoạn Week 08 → Week 10:
+Immediately following the Room I61 session, Group 06 implemented and verified the following upgrades directly in the MVP (`server.py`, `build_ui.py`, `smartroute_demo.html`):
 
-1. **Tích hợp bộ chọn Ngày/Tháng + Dữ liệu thủy văn thực (Góp ý #4):**
-   - Kết nối trực tiếp module `flood_predictor` (DEM NASA + triều cường trạm Phú An + dữ liệu mưa) với `server.py` và bổ sung bộ chọn **Ngày + Giờ** trên giao diện.
-2. **Tìm kiếm địa điểm tự do & Geocoding chính xác theo đoạn đường (Góp ý #3):**
-   - Tích hợp ô tìm kiếm địa chỉ tự do (Nominatim / OSM geocoder cục bộ) và xử lý chia đoạn đối với các tuyến đường dài như Phạm Thế Hiển, Ung Văn Khiêm.
-3. **Chế độ xem toàn cảnh điểm ngập TP.HCM (Góp ý #5):**
-   - Bổ sung lớp hiển thị toàn bộ các điểm ngập đang hoạt động trên bản đồ kèm danh sách lọc nhanh theo quận/tuyến đường.
-4. **Cảnh báo âm thanh TTS chủ động & Tinh gọn tính năng ổ gà (Góp ý #6, #7):**
-   - Kích hoạt cảnh báo giọng nói tự động khi xe mô phỏng/GPS tiến vào bán kính `100m` trước điểm ngập; đánh giá lại hoặc đặt ngưỡng rung cao cho tính năng ổ gà để tránh báo giả.
+| Feedback Area | Pre-Demo State | Post-Presentation Upgrade Implemented (`demo_fix`) |
+| :--- | :--- | :--- |
+| **1. Google Maps-Style Search & 75 Street Segments** *(Feedback #3)* | Fixed 9-landmark `<select>` dropdowns without direct text typing or street-segment disambiguation. | Replaced static dropdowns with **direct type-to-search comboboxes** inside the Origin and Destination boxes (`#originSearchBox`, `#destSearchBox`), indexed with **84 locations** (9 core landmarks + **75 real OSM street segments** split into *Start / Middle / End* across 25 major Bình Thạnh arteries). |
+| **2. Date + Time Picker Wired to Hydrological Model ($H_{\text{water}}$)** *(Feedback #4)* | Only time-of-day input (`17:30`); flood depth was fixed at `32 cm` during `16:00–19:15`. | Added a streamlined **Clock (Live/Now) button + Date picker (`#departureDateInput`) + Time picker (`#departureTimeInput`)** wired to Module M5's `calculate_h_water` (`/api/hydrology` & `/api/route`), combining Phú An semi-diurnal/spring-neap tidal harmonics, NASA/FABDEM V1-2 road elevation (`z_fabdem_m`), and rainfall into real-time street water depth (`cm`). |
+| **3. Minimalist Real-Time Flood Overview List & Map** *(Feedback #5)* | Floods were only visible along the active route; no overview list for non-routing users. | Added the **`🌊` Flood Overview button & live count badge** in the top bar opening a **minimalist, zero-jargon Flood List Modal (`#floodOverviewModal`)** and rendering all 5 low-elevation hydrological basins + crowd-reported floods on the map in real time as the user changes Date/Time. |
+| **4. Custom Vehicle Entry &Hands-Free Voice FAB** *(Feedback #1, #2)* | Unlisted vehicles required manual clearance knowledge; `+ Thêm` button took extra width. | Streamlined the **"Thêm xe mới"** bar (`Tên xe` + `Loại xe` tier auto-inferring default `cm` + compact `+` button) backed by the self-learning queue; circular Mic FAB supports **1-tap modal / 2-tap instant voice recording**, `"chỗ tôi"` GPS pinning, and spam rejection. |
+| **5. Proactive TTS Proximity Alerts & Hazard Scope Cleanup** *(Feedback #6, #7)* | Proximity check only monitored 1 hardcoded point within `60 m`; Pothole chip cluttered the report modal. | Removed the `Ổ gà` (Pothole) chip from the hazard modal; expanded `startDriveSimulation()` to monitor **all active hydrological and crowd flood zones** within a `150 m` approach perimeter with Vietnamese Web Speech API TTS + vibration alerts. |
+| **6. Full Graph $A^*$ Fallback & Cross-Platform Test Fixes** | `ROUTING_UNAVAILABLE` on new landmark pairs when `osmnx` was absent; Windows `CRLF` SHA-256 mismatch on `.graphml` fixture. | Connected seamless client-side $A^*$ fallback on the embedded **9,654-node / 21,928-edge curved-geometry graph**, synchronized `85 m` avoidance radius, locked navigation when origin/destination is submerged above $H_{\text{safe}}$, and normalized `.graphml` LF checksums (`39/39` routing tests, `3/3` HTTP replay tests, `144/144` $A^*$ routes PASS). |
+
+---
+
+## 3. CLARIFICATIONS & REVISIONS TO DOCUMENTATION
+
+- **Section 1 (Computational Thinking) & Section 3 (System Design):** Clarified the physical datum conversion ($\Delta_{\text{datum}} = -0.89\,\text{m}$ from Hòn Dấu river gauge datum to local FABDEM road elevation $z_e$) in Module M5's water depth equation:
+  $$H_{\text{water}}(e, t) = I_{\text{basin}} \cdot \max\bigl(0,\, H_{\text{tide}}(t) + \Delta_{\text{datum}} - z_{\text{road}}(e)\bigr) + \frac{\max\bigl(0,\, R_{\text{mm}}(t) - C_{\text{drain}} \cdot \Delta t\bigr)}{1000}$$
+- **Section 2 (Feature Specification) & Section 4 (MoSCoW):** Promoted **Multi-Day Hydrological Forecasting (`F9`)** and **District-Wide Flood Watch Overview (`F10`)** from Week 10 candidates into working post-presentation MVP features, while moving Pothole Accelerometer Detection (`F12`) to *Won't-Have* per instructor feedback.
+- **Section 5 (Testing & Verification):** Updated test metrics to reflect full verification on the 9,654-node / 21,928-edge graph (`686+` unit tests, `39/39` routing tests, `3/3` verified flood HTTP replay tests, and `144/144` landmark-pair $A^*$ routes passing).

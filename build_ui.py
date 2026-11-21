@@ -1385,14 +1385,20 @@ html = """<!DOCTYPE html>
     }
 
     let GRAPH_ADJ = null;
+    let GRAPH_MAIN_NODE = null;
     function ensureGraphBuilt() {
       if (GRAPH_ADJ || !BINH_THANH_GRAPH || !BINH_THANH_GRAPH.nodes) return;
       const nCount = BINH_THANH_GRAPH.nodes.length;
       GRAPH_ADJ = Array.from({ length: nCount }, () => []);
+      GRAPH_MAIN_NODE = new Uint8Array(nCount);
       const edges = BINH_THANH_GRAPH.edges;
       for (let i = 0; i < edges.length; i++) {
         const e = edges[i];
-        GRAPH_ADJ[e[0]].push(e); // [u, v, time_s, len_m, car_ok, has_sig]
+        GRAPH_ADJ[e[0]].push(e); // [u, v, time_s, len_m, car_ok, has_sig, mid_pts]
+        if (e[4] === 1) {
+          GRAPH_MAIN_NODE[e[0]] = 1;
+          GRAPH_MAIN_NODE[e[1]] = 1;
+        }
       }
     }
 
@@ -1402,6 +1408,7 @@ html = """<!DOCTYPE html>
       let bestDist2 = Infinity;
       const cosLat = Math.cos(lat * Math.PI / 180);
       for (let i = 0; i < nodes.length; i++) {
+        if (GRAPH_MAIN_NODE && GRAPH_MAIN_NODE[i] === 0) continue;
         const dy = nodes[i][0] - lat;
         const dx = (nodes[i][1] - lon) * cosLat;
         const d2 = dy * dy + dx * dx;
@@ -1426,7 +1433,7 @@ html = """<!DOCTYPE html>
       gScore.fill(Infinity);
       const parent = new Int32Array(N);
       parent.fill(-1);
-      const parentEdgeLen = new Float64Array(N);
+      const parentEdge = new Array(N);
       const parentHitDepth = new Float64Array(N);
       const closed = new Uint8Array(N);
 
@@ -1491,15 +1498,26 @@ html = """<!DOCTYPE html>
           const vLon = nodes[v][1];
           const mLat = (uLat + vLat) * 0.5;
           const mLon = (uLon + vLon) * 0.5;
+          const midPts = e[6];
 
           let maxDepthCm = 0;
           for (let z = 0; z < floodZones.length; z++) {
             const fz = floodZones[z];
-            const dU = calculateDistanceM(uLat, uLon, fz.lat, fz.lon);
-            const dV = calculateDistanceM(vLat, vLon, fz.lat, fz.lon);
-            const dM = calculateDistanceM(mLat, mLon, fz.lat, fz.lon);
-            if (dU <= fz.radiusM || dV <= fz.radiusM || dM <= fz.radiusM) {
-              if (fz.depthCm > maxDepthCm) maxDepthCm = fz.depthCm;
+            let hit = (
+              calculateDistanceM(uLat, uLon, fz.lat, fz.lon) <= fz.radiusM ||
+              calculateDistanceM(vLat, vLon, fz.lat, fz.lon) <= fz.radiusM ||
+              calculateDistanceM(mLat, mLon, fz.lat, fz.lon) <= fz.radiusM
+            );
+            if (!hit && midPts && midPts.length > 0) {
+              for (let mp = 0; mp < midPts.length; mp++) {
+                if (calculateDistanceM(midPts[mp][0], midPts[mp][1], fz.lat, fz.lon) <= fz.radiusM) {
+                  hit = true;
+                  break;
+                }
+              }
+            }
+            if (hit && fz.depthCm > maxDepthCm) {
+              maxDepthCm = fz.depthCm;
             }
           }
 
@@ -1508,7 +1526,7 @@ html = """<!DOCTYPE html>
           let cost = e[2] + (e[5] ? 12.0 : 0.0);
           if (maxDepthCm >= 5) {
             if (maxDepthCm > hSafeCm) {
-              cost *= 4.0; // Heavy penalty for unsafe baseline trace
+              cost *= 4.0;
             } else {
               const drag = 1.0 + 2.0 * (maxDepthCm - 5.0) / Math.max(1.0, hSafeCm - 5.0);
               cost = e[2] * drag + (e[5] ? 12.0 : 0.0);
@@ -1519,7 +1537,7 @@ html = """<!DOCTYPE html>
           if (tentG < gScore[v]) {
             gScore[v] = tentG;
             parent[v] = u;
-            parentEdgeLen[v] = e[3];
+            parentEdge[v] = e;
             parentHitDepth[v] = maxDepthCm;
             pushHeap(tentG + heuristic(v), v);
           }
@@ -1528,17 +1546,30 @@ html = """<!DOCTYPE html>
 
       if (!found) return null;
 
-      const coords = [];
+      const edgeChain = [];
       let totalDistM = 0;
       let maxHitDepthCm = 0;
       let cur = goalIdx;
-      while (cur !== -1) {
-        coords.push(nodes[cur]);
-        totalDistM += parentEdgeLen[cur];
+      while (parent[cur] !== -1) {
+        const pe = parentEdge[cur];
+        edgeChain.push(pe);
+        totalDistM += pe[3];
         if (parentHitDepth[cur] > maxHitDepthCm) maxHitDepthCm = parentHitDepth[cur];
         cur = parent[cur];
       }
-      coords.reverse();
+      edgeChain.reverse();
+
+      const coords = [nodes[startIdx]];
+      for (let i = 0; i < edgeChain.length; i++) {
+        const pe = edgeChain[i];
+        const midPts = pe[6];
+        if (midPts && midPts.length > 0) {
+          for (let j = 0; j < midPts.length; j++) {
+            coords.push(midPts[j]);
+          }
+        }
+        coords.push(nodes[pe[1]]);
+      }
       return {
         coords: coords,
         total_time_s: gScore[goalIdx],

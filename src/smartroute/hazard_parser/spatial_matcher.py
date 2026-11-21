@@ -13,13 +13,13 @@ from typing import TYPE_CHECKING, Any, Optional
 
 import networkx as nx
 
+from smartroute.geo import EARTH_RADIUS_M, point_to_segment_distance
 from smartroute.hazard_parser.models import ParsedHazardReport
 from smartroute.hazard_parser.street_resolver import BinhThanhStreetResolver, remove_accents
 
 if TYPE_CHECKING:
     from smartroute.hazard_parser.delta_overlay import InMemoryDeltaOverlay
 
-EARTH_RADIUS_M = 6371000.0
 
 
 def haversine_distance(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
@@ -34,51 +34,6 @@ def haversine_distance(lat1: float, lon1: float, lat2: float, lon2: float) -> fl
     )
     c = 2.0 * math.atan2(math.sqrt(a), math.sqrt(1.0 - a))
     return EARTH_RADIUS_M * c
-
-
-def point_to_segment_distance(
-    p_lat: float, p_lon: float,
-    a_lat: float, a_lon: float,
-    b_lat: float, b_lon: float,
-) -> tuple[float, float]:
-    """Calculate distance in meters from point P to line segment AB, and projection fraction t in [0, 1].
-
-    Uses local equirectangular projection centered on the segment midpoint for high accuracy and speed.
-    """
-    mid_lat = math.radians((a_lat + b_lat + p_lat) / 3.0)
-    cos_lat = math.cos(mid_lat)
-
-    # Convert coordinates to local metric offsets (x: East, y: North)
-    # 1 degree lat = ~111,139m; 1 degree lon = ~111,139m * cos(lat)
-    deg_to_m = (math.pi / 180.0) * EARTH_RADIUS_M
-    ax = a_lon * deg_to_m * cos_lat
-    ay = a_lat * deg_to_m
-    bx = b_lon * deg_to_m * cos_lat
-    by = b_lat * deg_to_m
-    px = p_lon * deg_to_m * cos_lat
-    py = p_lat * deg_to_m
-
-    # Segment vector V = B - A
-    vx = bx - ax
-    vy = by - ay
-    v_len_sq = vx * vx + vy * vy
-
-    if v_len_sq < 1e-6:
-        # Segment is degenerate (points A and B are coincident)
-        dist = math.hypot(px - ax, py - ay)
-        return dist, 0.0
-
-    # Project P onto AB: w = P - A; t = (w . v) / |v|^2
-    wx = px - ax
-    wy = py - ay
-    t = (wx * vx + wy * vy) / v_len_sq
-    t_clamped = max(0.0, min(1.0, t))
-
-    # Closest point on segment
-    cx = ax + t_clamped * vx
-    cy = ay + t_clamped * vy
-    dist = math.hypot(px - cx, py - cy)
-    return dist, t_clamped
 
 
 @dataclass(frozen=True)

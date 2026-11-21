@@ -329,20 +329,20 @@ html = """<!DOCTYPE html>
     /* Floating Bottom ETA Card */
     .bottom-card {
       position: absolute;
-      bottom: 24px;
-      left: 20px;
-      width: 420px;
-      max-width: calc(100vw - 40px);
+      bottom: 20px;
+      left: 16px;
+      width: 260px;
+      max-width: calc(100vw - 92px);
       background: #ffffff;
-      border-radius: 16px;
-      box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.12), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+      border-radius: 14px;
+      box-shadow: 0 10px 28px -5px rgba(0, 0, 0, 0.14), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
       z-index: 1000;
       border: 1px solid #e2e8f0;
       overflow: hidden;
       transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
     }
     .eta-header {
-      padding: 14px 18px;
+      padding: 10px 14px 4px 14px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -351,15 +351,15 @@ html = """<!DOCTYPE html>
     .eta-main {
       display: flex;
       align-items: baseline;
-      gap: 8px;
+      gap: 6px;
     }
     .eta-time {
-      font-size: 1.45rem;
+      font-size: 1.2rem;
       font-weight: 700;
       color: #059669;
     }
     .eta-distance {
-      font-size: 0.9rem;
+      font-size: 0.82rem;
       color: #64748b;
       font-weight: 500;
     }
@@ -370,20 +370,20 @@ html = """<!DOCTYPE html>
     }
 
     .bottom-card-body {
-      padding: 0 18px 16px 18px;
+      padding: 0 14px 12px 14px;
     }
 
-        .nav-actions-bar {
-      margin-top: 12px;
+    .nav-actions-bar {
+      margin-top: 6px;
     }
     .btn-start-navigation {
       width: 100%;
       background: #059669;
       color: #ffffff;
       border: none;
-      border-radius: 12px;
-      padding: 12px 16px;
-      font-size: 0.95rem;
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-size: 0.88rem;
       font-weight: 700;
       cursor: pointer;
       display: flex;
@@ -725,19 +725,19 @@ html = """<!DOCTYPE html>
         width: calc(100vw - 20px);
       }
       .bottom-card {
-        bottom: 15px;
-        left: 10px;
-        width: calc(100vw - 20px);
+        bottom: 14px;
+        left: 12px;
+        width: calc(100vw - 84px);
       }
       .fab-report-hazard {
-        bottom: 85px;
-        right: 15px;
-        width: 52px;
-        height: 52px;
+        bottom: 18px;
+        right: 12px;
+        width: 50px;
+        height: 50px;
       }
       .fab-hold-toast {
-        bottom: 145px;
-        right: 15px;
+        bottom: 78px;
+        right: 12px;
       }
     }
 

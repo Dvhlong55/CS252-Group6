@@ -898,16 +898,12 @@
       </div>
 
       <!-- Departure Date & Time Selector -->
-      <div class="departure-time-bar" style="flex-wrap:wrap; gap:6px;">
-        <div class="departure-time-label" style="font-size:0.76rem;">
-          <svg class="icon" style="width:14px; height:14px; color:#2563eb;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-          <span>Khởi hành:</span>
-        </div>
-        <div class="departure-time-controls" style="flex:1; justify-content:flex-end; gap:4px;">
-          <input type="date" id="departureDateInput" class="time-input-wheel" value="2026-11-21" onchange="executeRouting()" style="padding:4px 6px; font-size:0.75rem; max-width:118px;">
-          <input type="time" id="departureTimeInput" class="time-input-wheel" value="17:30" onchange="executeRouting()" style="padding:4px 6px; font-size:0.75rem; max-width:78px;">
-          <button type="button" class="btn-time-now" onclick="setCurrentTime()" title="Lấy ngày giờ hiện tại" style="padding:4px 7px; font-size:0.72rem;">Bây giờ</button>
-        </div>
+      <div class="departure-time-bar" style="gap:8px; justify-content:space-between;">
+        <button type="button" onclick="setCurrentTime()" title="Lấy ngày giờ hiện tại" style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:8px; width:30px; height:30px; display:flex; align-items:center; justify-content:center; color:#2563eb; cursor:pointer; flex-shrink:0; padding:0;">
+          <svg class="icon" style="width:16px; height:16px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        </button>
+        <input type="date" id="departureDateInput" class="time-input-wheel" value="2026-11-21" onchange="executeRouting()" style="flex:1.25; padding:5px 8px; font-size:0.78rem;">
+        <input type="time" id="departureTimeInput" class="time-input-wheel" value="17:30" onchange="executeRouting()" style="flex:0.95; padding:5px 8px; font-size:0.78rem;">
       </div>
 
       <!-- Action Button -->

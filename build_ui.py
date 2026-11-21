@@ -878,13 +878,6 @@ html = """<!DOCTYPE html>
     </div>
 
     <div class="collapsible-body" id="collapsibleTopBody">
-      <!-- Free-text Street & Segment Search Bar -->
-      <div style="position:relative; margin-bottom:8px;">
-        <input type="text" id="streetSearchInput" class="input-box" placeholder="🔍 Gõ tìm đường / đoạn đường (VD: Bình Quới, Điện Biên Phủ...)" oninput="handleStreetSearch(this.value)" autocomplete="off" style="padding:7px 26px 7px 10px; font-size:0.78rem; background:#f8fafc;">
-        <button type="button" id="clearStreetSearchBtn" onclick="clearStreetSearch()" style="display:none; position:absolute; right:8px; top:50%; transform:translateY(-50%); background:none; border:none; color:#94a3b8; font-size:15px; cursor:pointer;">&times;</button>
-        <div id="streetSearchResults" style="display:none; position:absolute; left:0; right:0; top:calc(100% + 4px); background:#ffffff; border:1px solid #cbd5e1; border-radius:10px; box-shadow:0 8px 24px rgba(15,23,42,0.18); max-height:210px; overflow-y:auto; z-index:2200; padding:4px;"></div>
-      </div>
-
       <div class="routing-inputs">
         <div class="route-visual">
           <div class="dot-origin"></div>
@@ -892,28 +885,27 @@ html = """<!DOCTYPE html>
           <div class="dot-destination"></div>
         </div>
         <div class="input-fields">
-          <select id="originSelect" class="input-box" onchange="updateSummaryText(); executeRouting();">
-            <option value="hang_xanh" selected>Ngã tư Hàng Xanh (Điểm xuất phát)</option>
-            <option value="ba_chieu">Chợ Bà Chiểu</option>
-            <option value="bx_mien_dong">Bến xe Miền Đông cũ</option>
-            <option value="binh_trieu">Cầu Bình Triệu</option>
-            <option value="hutech">ĐH HUTECH (Điện Biên Phủ)</option>
-            <option value="ftu2">ĐH Ngoại Thương CS2 (D2)</option>
-            <option value="ung_van_khiem">Đường Ung Văn Khiêm</option>
-            <option value="landmark81">Vinhome Landmark 81</option>
-            <option value="thanh_da">Bán đảo Thanh Đa</option>
-          </select>
-          <select id="destSelect" class="input-box" onchange="updateSummaryText(); executeRouting();">
-            <option value="ftu2" selected>ĐH Ngoại Thương CS2 (D2)</option>
-            <option value="hutech">ĐH HUTECH (Điện Biên Phủ)</option>
-            <option value="landmark81">Vinhome Landmark 81</option>
-            <option value="ung_van_khiem">Đường Ung Văn Khiêm</option>
-            <option value="thanh_da">Bán đảo Thanh Đa</option>
-            <option value="hang_xanh">Ngã tư Hàng Xanh</option>
-            <option value="ba_chieu">Chợ Bà Chiểu</option>
-            <option value="bx_mien_dong">Bến xe Miền Đông cũ</option>
-            <option value="binh_trieu">Cầu Bình Triệu</option>
-          </select>
+          <!-- Google Maps style Origin Search Combobox -->
+          <div style="position:relative;">
+            <input type="hidden" id="originSelect" value="hang_xanh">
+            <input type="text" id="originSearchBox" class="input-box" value="Ngã tư Hàng Xanh" placeholder="Nhập điểm xuất phát..." autocomplete="off"
+              onfocus="openPlaceDropdown('origin', this.value, true)"
+              oninput="openPlaceDropdown('origin', this.value, false)"
+              style="padding-right:28px;">
+            <button type="button" onclick="clearPlaceInput('origin')" title="Xóa để gõ mới" style="position:absolute; right:8px; top:50%; transform:translateY(-50%); background:none; border:none; color:#94a3b8; font-size:15px; cursor:pointer; padding:2px 4px;">&times;</button>
+            <div id="originDropdown" style="display:none; position:absolute; left:0; right:0; top:calc(100% + 3px); background:#ffffff; border:1px solid #cbd5e1; border-radius:10px; box-shadow:0 8px 24px rgba(15,23,42,0.18); max-height:210px; overflow-y:auto; z-index:2300; padding:4px;"></div>
+          </div>
+
+          <!-- Google Maps style Destination Search Combobox -->
+          <div style="position:relative;">
+            <input type="hidden" id="destSelect" value="ftu2">
+            <input type="text" id="destSearchBox" class="input-box" value="ĐH Ngoại Thương CS2" placeholder="Nhập điểm đến..." autocomplete="off"
+              onfocus="openPlaceDropdown('dest', this.value, true)"
+              oninput="openPlaceDropdown('dest', this.value, false)"
+              style="padding-right:28px;">
+            <button type="button" onclick="clearPlaceInput('dest')" title="Xóa để gõ mới" style="position:absolute; right:8px; top:50%; transform:translateY(-50%); background:none; border:none; color:#94a3b8; font-size:15px; cursor:pointer; padding:2px 4px;">&times;</button>
+            <div id="destDropdown" style="display:none; position:absolute; left:0; right:0; top:calc(100% + 3px); background:#ffffff; border:1px solid #cbd5e1; border-radius:10px; box-shadow:0 8px 24px rgba(15,23,42,0.18); max-height:210px; overflow-y:auto; z-index:2300; padding:4px;"></div>
+          </div>
         </div>
       </div>
 
@@ -928,12 +920,6 @@ html = """<!DOCTYPE html>
           <input type="time" id="departureTimeInput" class="time-input-wheel" value="17:30" onchange="executeRouting()" style="padding:4px 6px; font-size:0.75rem; max-width:78px;">
           <button type="button" class="btn-time-now" onclick="setCurrentTime()" title="Lấy ngày giờ hiện tại" style="padding:4px 7px; font-size:0.72rem;">Bây giờ</button>
         </div>
-      </div>
-
-      <!-- Clickable Real-Time Hydrology Telemetry Strip (Phú An Tide + DEM NASA + Rain) -->
-      <div id="hydroTelemetryBar" onclick="openFloodOverviewModal()" title="Bấm để xem chi tiết Thủy văn Trạm Phú An + Cao độ DEM NASA & Danh sách điểm ngập" style="margin-bottom:8px; padding:6px 9px; border-radius:8px; background:#eff6ff; border:1px solid #bfdbfe; font-size:0.73rem; color:#1e3a8a; display:flex; align-items:center; justify-content:space-between; cursor:pointer; font-weight:600;">
-        <span id="hydroTelemetryText">🌊 Phú An: 1.72m (BĐ III) • 🌧️ 35mm • 🛰️ DEM: 5 điểm ngập</span>
-        <span style="color:#2563eb; font-weight:700; margin-left:4px;">Chi tiết ▸</span>
       </div>
 
       <!-- Action Button -->
@@ -1102,18 +1088,17 @@ html = """<!DOCTYPE html>
     </div>
   </div>
 
-  <!-- Flood Overview & Hydrology Modal (Trạm Phú An + DEM NASA/FABDEM + Mưa) -->
+  <!-- Minimalist Flood Overview Modal -->
   <div id="floodOverviewModal" class="modal-backdrop">
-    <div class="modal-card" style="max-width: 480px; max-height: 88vh; display: flex; flex-direction: column; overflow: hidden;">
+    <div class="modal-card" style="max-width: 390px; max-height: 82vh; display: flex; flex-direction: column; overflow: hidden; padding: 16px;">
       <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
-        <div class="modal-title" style="font-size:1rem;">🌊 Bản đồ & Danh sách Điểm ngập</div>
+        <div class="modal-title" style="font-size:0.96rem;">🌊 Danh sách điểm ngập</div>
         <button type="button" class="btn-close-modal" onclick="closeFloodOverviewModal()">✕</button>
       </div>
-      <div id="floodOverviewSummaryBox" style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:10px; padding:9px 11px; font-size:0.77rem; color:#1e3a8a; margin-bottom:10px; line-height:1.45;"></div>
-      <div id="floodOverviewList" style="flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:7px; padding-right:3px;"></div>
+      <div id="floodOverviewList" style="flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:6px; padding-right:2px;"></div>
       <div style="display:flex; gap:8px; margin-top:10px; padding-top:10px; border-top:1px solid #f1f5f9;">
-        <button type="button" onclick="showAllFloodZonesOnMap()" style="flex:1.3; background:#2563eb; color:#fff; border:none; border-radius:8px; padding:9px; font-size:0.82rem; font-weight:700; cursor:pointer;">🗺️ Xem toàn cảnh trên bản đồ</button>
-        <button type="button" onclick="closeFloodOverviewModal()" style="flex:0.7; background:#f1f5f9; color:#475569; border:none; border-radius:8px; padding:9px; font-size:0.82rem; font-weight:600; cursor:pointer;">Đóng</button>
+        <button type="button" onclick="showAllFloodZonesOnMap()" style="flex:1.2; background:#2563eb; color:#fff; border:none; border-radius:8px; padding:8px; font-size:0.8rem; font-weight:700; cursor:pointer;">Xem trên bản đồ</button>
+        <button type="button" onclick="closeFloodOverviewModal()" style="flex:0.8; background:#f1f5f9; color:#475569; border:none; border-radius:8px; padding:8px; font-size:0.8rem; font-weight:600; cursor:pointer;">Đóng</button>
       </div>
     </div>
   </div>
@@ -1294,18 +1279,21 @@ html = """<!DOCTYPE html>
     }
 
     function initStreetSegmentsDropdown() {
-      ['originSelect', 'destSelect'].forEach(selId => {
-        const sel = document.getElementById(selId);
-        if (!sel) return;
-        const grp = document.createElement('optgroup');
-        grp.label = 'Tuyến đường theo đoạn (Đầu / Giữa / Cuối)';
-        STREET_SEGMENTS.forEach(s => {
-          const opt = document.createElement('option');
-          opt.value = s.key;
-          opt.textContent = s.label;
-          grp.appendChild(opt);
-        });
-        sel.appendChild(grp);
+      document.addEventListener('click', (e) => {
+        const oBox = document.getElementById('originSearchBox');
+        const oDrop = document.getElementById('originDropdown');
+        const dBox = document.getElementById('destSearchBox');
+        const dDrop = document.getElementById('destDropdown');
+        if (oDrop && oBox && !oBox.parentElement.contains(e.target)) {
+          oDrop.style.display = 'none';
+          const curK = document.getElementById('originSelect').value;
+          if (LANDMARKS[curK]) oBox.value = LANDMARKS[curK].name;
+        }
+        if (dDrop && dBox && !dBox.parentElement.contains(e.target)) {
+          dDrop.style.display = 'none';
+          const curK = document.getElementById('destSelect').value;
+          if (LANDMARKS[curK]) dBox.value = LANDMARKS[curK].name;
+        }
       });
     }
 
@@ -1313,53 +1301,57 @@ html = """<!DOCTYPE html>
       return (str || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
     }
 
-    function handleStreetSearch(query) {
-      const box = document.getElementById('streetSearchResults');
-      const clearBtn = document.getElementById('clearStreetSearchBtn');
-      if (!box) return;
+    function openPlaceDropdown(role, query, showAllOnFocus) {
+      const dropId = role === 'origin' ? 'originDropdown' : 'destDropdown';
+      const otherDropId = role === 'origin' ? 'destDropdown' : 'originDropdown';
+      const drop = document.getElementById(dropId);
+      const otherDrop = document.getElementById(otherDropId);
+      if (otherDrop) otherDrop.style.display = 'none';
+      if (!drop) return;
+
+      const curKey = document.getElementById(role === 'origin' ? 'originSelect' : 'destSelect').value;
+      const curLabel = LANDMARKS[curKey] ? LANDMARKS[curKey].name : '';
       const q = (query || '').trim();
-      if (clearBtn) clearBtn.style.display = q ? 'block' : 'none';
-      if (!q) {
-        box.style.display = 'none';
-        return;
-      }
-      const normQ = normalizeVi(q);
+      const normQ = (showAllOnFocus && q === curLabel) ? '' : normalizeVi(q);
+
       const allItems = Object.keys(LANDMARKS).map(k => ({ key: k, label: LANDMARKS[k].name }));
-      const matches = allItems.filter(it => normalizeVi(it.label).includes(normQ)).slice(0, 18);
+      const matches = normQ
+        ? allItems.filter(it => normalizeVi(it.label).includes(normQ)).slice(0, 25)
+        : allItems.slice(0, 30);
+
       if (matches.length === 0) {
-        box.innerHTML = '<div style="padding:8px 10px; font-size:0.76rem; color:#64748b;">Không tìm thấy đoạn đường phù hợp.</div>';
-        box.style.display = 'block';
+        drop.innerHTML = '<div style="padding:8px 10px; font-size:0.78rem; color:#64748b;">Không tìm thấy địa điểm phù hợp.</div>';
+        drop.style.display = 'block';
         return;
       }
-      box.innerHTML = matches.map(m => `
-        <div style="display:flex; align-items:center; justify-content:space-between; padding:6px 8px; border-bottom:1px solid #f1f5f9; gap:6px;">
-          <span style="font-size:0.78rem; font-weight:600; color:#1e293b; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${m.label}</span>
-          <div style="display:flex; gap:4px; flex-shrink:0;">
-            <button type="button" onclick="selectStreetSegment('${m.key}', 'origin')" style="background:#eff6ff; color:#2563eb; border:1px solid #bfdbfe; border-radius:6px; padding:3px 7px; font-size:0.7rem; font-weight:700; cursor:pointer;">Đi từ A</button>
-            <button type="button" onclick="selectStreetSegment('${m.key}', 'dest')" style="background:#fef2f2; color:#dc2626; border:1px solid #fecaca; border-radius:6px; padding:3px 7px; font-size:0.7rem; font-weight:700; cursor:pointer;">Đến B</button>
-          </div>
+
+      drop.innerHTML = matches.map(m => `
+        <div onclick="selectPlaceOption('${role}', '${m.key}')" style="display:flex; align-items:center; gap:8px; padding:7px 10px; border-radius:7px; cursor:pointer; font-size:0.81rem; font-weight:${m.key === curKey ? '700' : '500'}; color:${m.key === curKey ? '#2563eb' : '#1e293b'}; background:${m.key === curKey ? '#eff6ff' : 'transparent'};" onmouseover="this.style.background='#f1f5f9'" onmouseout="this.style.background='${m.key === curKey ? '#eff6ff' : 'transparent'}'">
+          <span style="color:#94a3b8; font-size:0.82rem;">📍</span>
+          <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${m.label}</span>
         </div>
       `).join('');
-      box.style.display = 'block';
+      drop.style.display = 'block';
     }
 
-    function clearStreetSearch() {
-      const inp = document.getElementById('streetSearchInput');
-      const box = document.getElementById('streetSearchResults');
-      const clearBtn = document.getElementById('clearStreetSearchBtn');
-      if (inp) inp.value = '';
-      if (box) box.style.display = 'none';
-      if (clearBtn) clearBtn.style.display = 'none';
-    }
-
-    function selectStreetSegment(key, role) {
-      const sel = document.getElementById(role === 'origin' ? 'originSelect' : 'destSelect');
-      if (sel) {
-        sel.value = key;
-        updateSummaryText();
-        executeRouting();
+    function clearPlaceInput(role) {
+      const inp = document.getElementById(role === 'origin' ? 'originSearchBox' : 'destSearchBox');
+      if (inp) {
+        inp.value = '';
+        inp.focus();
+        openPlaceDropdown(role, '', false);
       }
-      clearStreetSearch();
+    }
+
+    function selectPlaceOption(role, key) {
+      const sel = document.getElementById(role === 'origin' ? 'originSelect' : 'destSelect');
+      const inp = document.getElementById(role === 'origin' ? 'originSearchBox' : 'destSearchBox');
+      const drop = document.getElementById(role === 'origin' ? 'originDropdown' : 'destDropdown');
+      if (sel) sel.value = key;
+      if (inp && LANDMARKS[key]) inp.value = LANDMARKS[key].name;
+      if (drop) drop.style.display = 'none';
+      updateSummaryText();
+      executeRouting();
     }
 
     const TIER_ICONS = {
@@ -1600,64 +1592,53 @@ html = """<!DOCTYPE html>
       executeRouting();
     }
 
-    function openFloodOverviewModal() {
+    function renderFloodOverviewList() {
       const dateVal = (document.getElementById('departureDateInput') && document.getElementById('departureDateInput').value) || '2026-11-21';
       const timeVal = (document.getElementById('departureTimeInput') && document.getElementById('departureTimeInput').value) || '17:30';
       const hydro = currentHydrologyData || computeClientHydrology(dateVal, timeVal);
       const hSafeCm = activeVehicle ? Math.round(activeVehicle.h_safe_m * 100) : 20;
-      const vehName = activeVehicle ? `${activeVehicle.brand} ${activeVehicle.model}` : 'Honda Vision';
-
-      const sumBox = document.getElementById('floodOverviewSummaryBox');
-      if (sumBox) {
-        sumBox.innerHTML = `
-          <div><b>📅 Thời điểm dự báo:</b> ${hydro.date} lúc <b>${hydro.time}</b></div>
-          <div><b>🌊 Trạm thủy văn Phú An:</b> <b>${hydro.tidePhuAnM.toFixed(2)} m</b> (${hydro.tideAlarm}) • <b>🌧️ Mưa:</b> <b>${hydro.rainfallMm} mm/h</b></div>
-          <div><b>🛰️ Cao độ mặt đường (DEM NASA/FABDEM V1-2):</b> Quy đổi hệ Hòn Dấu (Δ = -0.89m):<br>
-          <span style="font-family:monospace; font-size:0.73rem; color:#1d4ed8;">H_water = max(0, H_triều - z_đường) + max(0, Mưa - Thoát_cống)</span></div>
-        `;
-      }
 
       const listEl = document.getElementById('floodOverviewList');
-      if (listEl) {
-        const allZones = [...hydro.zones];
-        reportedHazardLayers.forEach((rh, idx) => {
-          if (rh.depthCm > 0) {
-            allZones.unshift({
-              id: `crowd_${idx}`,
-              name: `📢 Cộng đồng báo: ${rh.name || 'Điểm ngập'}`,
-              lat: rh.lat,
-              lon: rh.lon,
-              radiusM: 85,
-              zFabdemM: null,
-              zEffHonDauM: null,
-              tideM: hydro.tidePhuAnM,
-              rainMm: hydro.rainfallMm,
-              depthCm: rh.depthCm,
-              isCrowd: true
-            });
-          }
-        });
+      if (!listEl) return;
 
-        listEl.innerHTML = allZones.map(z => {
-          const blocked = z.depthCm > hSafeCm;
-          const dry = z.depthCm < 5;
-          const badgeBg = dry ? '#dcfce7' : (blocked ? '#fee2e2' : '#fef3c7');
-          const badgeCol = dry ? '#15803d' : (blocked ? '#dc2626' : '#b45309');
-          const statusTxt = dry ? '✅ Khô ráo (0 cm)' : (blocked ? `⛔ Ngập ${z.depthCm} cm (Vượt gầm ${vehName} ${hSafeCm}cm)` : `⚠️ Ngập ${z.depthCm} cm (${vehName} ${hSafeCm}cm qua được)`);
-          const formulaTxt = z.isCrowd
-            ? `Nguồn: Tin báo người dùng xác thực trên bản đồ (bán kính 80m)`
-            : `Cao độ DEM: <b>${z.zFabdemM.toFixed(2)}m</b> (Nền quy đổi: <b>${z.zEffHonDauM.toFixed(2)}m</b>) • Triều Phú An <b>${z.tideM.toFixed(2)}m</b> ➔ Ngập mặt đường: <b>${z.depthCm} cm</b>`;
-          return `
-            <div onclick="focusFloodZoneOnMap(${z.lat}, ${z.lon}, ${z.depthCm}, '${z.name.replace(/'/g, "\\'")}')" style="padding:9px 11px; border-radius:9px; border:1px solid #e2e8f0; background:#ffffff; cursor:pointer; transition:all 0.15s;">
-              <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:4px;">
-                <span style="font-size:0.82rem; font-weight:700; color:#1e293b;">${z.name}</span>
-                <span style="font-size:0.72rem; font-weight:700; padding:2px 8px; border-radius:10px; background:${badgeBg}; color:${badgeCol}; white-space:nowrap;">${statusTxt}</span>
-              </div>
-              <div style="font-size:0.73rem; color:#475569; line-height:1.35;">${formulaTxt}</div>
-            </div>
-          `;
-        }).join('');
+      const allZones = [];
+      reportedHazardLayers.forEach((rh, idx) => {
+        if (rh.depthCm > 0) {
+          allZones.push({
+            id: `crowd_${idx}`,
+            name: rh.street || rh.name || 'Điểm ngập mới báo',
+            lat: rh.lat,
+            lon: rh.lon,
+            depthCm: rh.depthCm
+          });
+        }
+      });
+      hydro.zones.forEach(z => {
+        if (z.depthCm >= 5) {
+          allZones.push(z);
+        }
+      });
+
+      if (allZones.length === 0) {
+        listEl.innerHTML = `<div style="padding:18px 12px; text-align:center; color:#059669; background:#f0fdf4; border-radius:10px; font-size:0.84rem; font-weight:600;">✅ Không có điểm ngập nào vào khung giờ này.</div>`;
+        return;
       }
+
+      listEl.innerHTML = allZones.map(z => {
+        const blocked = z.depthCm > hSafeCm;
+        const badgeBg = blocked ? '#fee2e2' : '#fef3c7';
+        const badgeCol = blocked ? '#dc2626' : '#b45309';
+        return `
+          <div onclick="focusFloodZoneOnMap(${z.lat}, ${z.lon}, ${z.depthCm}, '${z.name.replace(/'/g, "\\'")}')" style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px 12px; border-radius:9px; border:1px solid #e2e8f0; background:#ffffff; cursor:pointer; transition:all 0.15s;" onmouseover="this.style.background='#f8fafc'" onmouseout="this.style.background='#ffffff'">
+            <span style="font-size:0.82rem; font-weight:600; color:#1e293b;">${z.name}</span>
+            <span style="font-size:0.74rem; font-weight:700; padding:3px 9px; border-radius:10px; background:${badgeBg}; color:${badgeCol}; white-space:nowrap;">Ngập ${z.depthCm} cm</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openFloodOverviewModal() {
+      renderFloodOverviewList();
       document.getElementById('floodOverviewModal').style.display = 'flex';
     }
 
@@ -1670,7 +1651,7 @@ html = """<!DOCTYPE html>
       map.setView([lat, lon], 16, { animate: true });
       L.popup()
         .setLatLng([lat, lon])
-        .setContent(`<b>${name}</b><br>Độ sâu ngập trên mặt đường: <b>${depthCm} cm</b>`)
+        .setContent(`<b>${name}</b><br>Ngập <b>${depthCm} cm</b>`)
         .openOn(map);
     }
 
@@ -1735,10 +1716,16 @@ html = """<!DOCTYPE html>
     }
 
     function updateSummaryText() {
-      const orig = document.getElementById('originSelect');
-      const dest = document.getElementById('destSelect');
-      const origName = orig.options[orig.selectedIndex].text.split('(')[0].trim();
-      const destName = dest.options[dest.selectedIndex].text.split('(')[0].trim();
+      const origKey = (document.getElementById('originSelect') && document.getElementById('originSelect').value) || 'hang_xanh';
+      const destKey = (document.getElementById('destSelect') && document.getElementById('destSelect').value) || 'ftu2';
+      const origFull = LANDMARKS[origKey] ? LANDMARKS[origKey].name : origKey;
+      const destFull = LANDMARKS[destKey] ? LANDMARKS[destKey].name : destKey;
+      const oBox = document.getElementById('originSearchBox');
+      const dBox = document.getElementById('destSearchBox');
+      if (oBox && document.activeElement !== oBox) oBox.value = origFull;
+      if (dBox && document.activeElement !== dBox) dBox.value = destFull;
+      const origName = origFull.split('(')[0].trim();
+      const destName = destFull.split('(')[0].trim();
       document.getElementById('collapsedSummary').innerText = `${origName} ➔ ${destName}`;
     }
 
@@ -2126,39 +2113,28 @@ html = """<!DOCTYPE html>
         floodDepthCm = data.flood_depth_cm;
       }
 
-      // Update Hydrology Telemetry Bar & Header Badge
+      // Update Header Badge & Flood Overview List in Real Time
       const crowdFloodCount = reportedHazardLayers.filter(h => h.depthCm > 0).length;
       const totalActiveZones = currentHydrologyData.activeZoneCount + crowdFloodCount;
       const badgeEl = document.getElementById('floodCountBadge');
       const btnFloodEl = document.getElementById('floodOverviewBtn');
-      const teleTxtEl = document.getElementById('hydroTelemetryText');
       if (badgeEl) badgeEl.innerText = String(totalActiveZones);
       if (btnFloodEl) {
         btnFloodEl.style.color = totalActiveZones > 0 ? '#dc2626' : '#059669';
         btnFloodEl.style.background = totalActiveZones > 0 ? '#fef2f2' : '#f0fdf4';
         btnFloodEl.style.borderColor = totalActiveZones > 0 ? '#fecaca' : '#bbf7d0';
       }
-      if (teleTxtEl) {
-        teleTxtEl.innerText = `🌊 Phú An: ${currentHydrologyData.tidePhuAnM.toFixed(2)}m (${currentHydrologyData.tideAlarm.split(' ')[0]} ${currentHydrologyData.tideAlarm.split(' ')[1] || ''}) • 🌧️ ${currentHydrologyData.rainfallMm}mm • 🛰️ DEM: ${totalActiveZones} điểm ngập`;
-      }
+      renderFloodOverviewList();
 
       const isBlocked = isFlooded && (hSafeM < (floodDepthCm / 100));
 
-      // Draw ALL active Hydrological Flood Zones (Trạm Phú An + DEM NASA/FABDEM) on Map
+      // Draw ALL active Flood Zones on Map
       if (hydroZonesLayerGroup) {
         currentHydrologyData.zones.forEach(z => {
           if (z.depthCm >= 5) {
             const zBlocked = hSafeCm < z.depthCm;
             const color = zBlocked ? '#ef4444' : '#f59e0b';
-            const popupHtml = `
-              <div style="font-size:0.78rem; line-height:1.45;">
-                <b>🌊 ${z.name}</b><br>
-                • Mực nước trạm Phú An: <b>${z.tideM.toFixed(2)} m</b><br>
-                • Cao độ mặt đường DEM (FABDEM): <b>${z.zFabdemM.toFixed(2)} m</b> (quy đổi Hòn Dấu: <b>${z.zEffHonDauM.toFixed(2)} m</b>)<br>
-                • Mưa tích lũy: <b>${z.rainMm} mm/h</b><br>
-                ➔ <b>Độ sâu ngập trên mặt đường: <span style="color:${color};">${z.depthCm} cm</span></b>
-              </div>
-            `;
+            const popupHtml = `<div style="font-size:0.8rem;"><b>${z.name}</b><br>Ngập <b>${z.depthCm} cm</b></div>`;
             const c = L.circle([z.lat, z.lon], {
               radius: z.radiusM,
               color: color,
@@ -3079,6 +3055,7 @@ html = """<!DOCTYPE html>
       const dynEntry = {
         id: dynId,
         type: responseData.parsed.hazard_type,
+        street: responseData.parsed.street,
         verified: responseData.verified,
         when: Date.now(),
         offline,

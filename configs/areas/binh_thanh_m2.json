@@ -19,6 +19,12 @@
   "parameter_version": "binh-thanh-b0-phu-an-offset-089-v1",
   "allow_assumed_tide_datum": true,
   "tide_datum_offset_reference": "https://vjs.ac.vn/index.php/jse/article/download/9702/pdf/0",
+  "forecast_location": {
+    "latitude": 10.8297,
+    "longitude": 106.7226
+  },
+  "tide_station": "Phu An",
+  "default_tide_model": "data/flood/phu_an_2022/calibrated/model.json",
   "rain_bias_correction": {
     "enabled": true,
     "method": "convective_burst",

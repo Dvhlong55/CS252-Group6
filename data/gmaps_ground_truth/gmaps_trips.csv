@@ -1,0 +1,3 @@
+id,collector,date,time_slot,weather,origin,destination,gmaps_eta_min,distance_km,traffic_color,passes_flood_point,flood_note,screenshot_file
+1,Hoàng Long,2026-11-26,Sáng (07:45),Khô ráo,ĐH HUTECH (Điện Biên Phủ),Ngã tư Hàng Xanh,6,1.5,Cam,Không,,screenshots/hoang_long/01_sang_hutech_hangxanh.png
+2,Thái Bảo,2026-11-26,Chiều (17:45),Mưa / Triều cường,Ngã tư Hàng Xanh,Ung Văn Khiêm (Ngã 3 D2),18,2.4,Đỏ,Có,Google Maps vẫn chỉ đi thẳng qua đoạn ngập 25cm,screenshots/thai_bao/02_chieu_mua_uvk.png

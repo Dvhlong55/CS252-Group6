@@ -688,6 +688,7 @@ class _CompiledEdgeStore:
         self.roads = roads
         self.elevation_mode = elevation_mode
         self.allow_assumed = bool(config.get("allow_assumed_tide_datum", False))
+        self.drainage_model: dict[str, Any] | None = config.get("drainage_model")
         self.mapping_cache_dir = mapping_cache_dir
 
         self.edge_index: dict[str, dict[str, Any]] = {
@@ -977,8 +978,13 @@ class _CompiledEdgeStore:
 
         n_vec = len(self._vec_valid_edge_idx)
         if n_vec > 0:
+            eff_drain = self._effective_drainage_vectorized(
+                tide_level_m=forcing.tide_level_m,
+                rainfall_mm=forcing.rainfall_mm,
+                duration_hours=rain_window_hours,
+            )
             rain_ponding = (
-                np.maximum(0.0, forcing.rainfall_mm - self._vec_drain * rain_window_hours)
+                np.maximum(0.0, forcing.rainfall_mm - eff_drain * rain_window_hours)
                 * self._vec_runoff
                 / 1000.0
             )
@@ -1005,12 +1011,54 @@ class _CompiledEdgeStore:
                 rain_window_hours=rain_window_hours,
                 elevation_mode=self.elevation_mode,
                 allow_assumed=self.allow_assumed,
+                drainage_model=self.drainage_model,
             )
             if evaluated["h_water_m"] is not None:
                 depths[idx] = evaluated["h_water_m"]
                 valid_mask[idx] = True
 
         return depths, valid_mask
+
+    def _effective_drainage_vectorized(
+        self,
+        *,
+        tide_level_m: float | None,
+        rainfall_mm: float,
+        duration_hours: float,
+    ) -> np.ndarray:
+        """Vectorized equivalent of ``effective_drainage_capacity_mm_h``."""
+        cfg = self.drainage_model
+        base = self._vec_drain
+        if not cfg or not cfg.get("enabled", False):
+            return base
+
+        # Low-tide / disconnected rain-saturation curve
+        intensity_mm_h = float(rainfall_mm) / float(duration_hours)
+        heavy_lo = float(cfg.get("heavy_rain_threshold_mm_h", 70.0))
+        heavy_hi = float(cfg.get("heavy_rain_saturation_mm_h", 80.0))
+        heavy_cap_scalar = float(cfg.get("heavy_rain_capacity_mm_h", 22.5))
+        if intensity_mm_h <= heavy_lo:
+            low_tide_eff = base
+        elif intensity_mm_h >= heavy_hi or heavy_hi == heavy_lo:
+            low_tide_eff = np.minimum(base, heavy_cap_scalar)
+        else:
+            frac = (intensity_mm_h - heavy_lo) / (heavy_hi - heavy_lo)
+            capped = np.minimum(base, heavy_cap_scalar)
+            low_tide_eff = base - frac * (base - capped)
+
+        tide_choke = float(cfg.get("tide_choke_threshold_m", 1.32))
+        tide_block = float(cfg.get("tide_full_block_m", 1.60))
+        high_max = float(cfg.get("high_tide_max_capacity_mm_h", 10.0))
+        high_min = float(cfg.get("high_tide_min_capacity_mm_h", 0.0))
+        if tide_level_m is not None and tide_level_m > tide_choke:
+            if tide_level_m >= tide_block or tide_block == tide_choke:
+                tide_cap = high_min
+            else:
+                t_frac = (tide_level_m - tide_choke) / (tide_block - tide_choke)
+                tide_cap = high_max - t_frac * (high_max - high_min)
+            choked = np.minimum(base, tide_cap)
+            return np.where(self._vec_basin, choked, low_tide_eff)
+        return low_tide_eff
 
 
 def evaluate_compiled_edge(
@@ -1020,6 +1068,7 @@ def evaluate_compiled_edge(
     rain_window_hours: float,
     elevation_mode: str,
     allow_assumed: bool,
+    drainage_model: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Evaluate one compiled edge at one forcing point with exact M5 parity."""
     known_parts: list[tuple[float, float, float, str, float]] = []
@@ -1063,6 +1112,7 @@ def evaluate_compiled_edge(
             basin_connected=bool(piece.basin_connected),
             tide_to_road_offset_m=float(effective_offset),  # type: ignore[arg-type]
             runoff_accumulation_ratio=piece.runoff_accumulation_ratio,
+            drainage_model=drainage_model,
         )
         piece_reasons = list(result.reason_codes)
         if "MISSING_RAIN" in piece_reasons:
@@ -1497,6 +1547,283 @@ class FutureFloodForecaster:
     def model_status(self) -> str:
         return self._forcing.model_status
 
+    @property
+    def max_lead_hours(self) -> float:
+        return self._forcing.max_lead_hours
+
+    @property
+    def rain_window_hours(self) -> float:
+        return self._forcing.rain_window_hours
+
+    def edge_length_m(self, edge_id: EdgeIdLike) -> float:
+        """Return projected length in metres for a known graph edge."""
+        key = normalize_edge_id(edge_id)
+        return self._store.get_compiled_edge(key).total_length_m
+
+    def with_rain_series(
+        self,
+        rain_series: Mapping[TimestampLike, float | None],
+        *,
+        as_of: TimestampLike | None = None,
+        apply_rain_bias: bool = False,
+    ) -> FutureFloodForecaster:
+        """Return a derived ``SCENARIO`` forecaster reusing the compiled road store & tide model."""
+        resolved_as_of = normalize_timestamp(as_of) if as_of is not None else self._as_of
+        reused_tide_model = (
+            self._forcing._harmonic_model
+            if self._forcing._harmonic_model is not None
+            else self._tide_model_arg
+        )
+        derived = self.__class__.__new__(self.__class__)
+        derived._config = self._config
+        derived._as_of = resolved_as_of
+        derived._elevation_mode = self._elevation_mode
+        derived._apply_rain_bias_arg = apply_rain_bias
+        derived._phu_an_csv_arg = self._phu_an_csv_arg
+        derived._tide_source_arg = self._tide_source_arg
+        derived._tide_model_arg = reused_tide_model
+        derived._enforce_as_of_not_future = self._enforce_as_of_not_future
+        derived._last_rain_capture = None
+        derived._live_rain_defaults = dict(self._live_rain_defaults)
+        derived._store = self._store
+        derived._forcing = _ForecastForcingCache(
+            config=self._config,
+            as_of=resolved_as_of,
+            rain_source="scenario",
+            rain_forecasts=(),
+            rain_series=rain_series,
+            apply_rain_bias=apply_rain_bias,
+            phu_an_csv=self._phu_an_csv_arg,
+            tide_source=self._tide_source_arg,
+            tide_model=reused_tide_model,
+            enforce_as_of_not_future=self._enforce_as_of_not_future,
+        )
+        return derived
+
+    def with_rain_surge(
+        self,
+        *,
+        intensity_mm_h: float,
+        start: TimestampLike | None = None,
+        duration_minutes: float = 120.0,
+        baseline_mm_h: float | None = None,
+        as_of: TimestampLike | None = None,
+    ) -> FutureFloodForecaster:
+        """Spawn an instant ``SCENARIO`` forecaster with a sudden rainfall surge.
+
+        Reuses the compiled M2 road store and loaded tide model (< 1 ms) so live
+        demos (``Bơm kịch bản mưa đột ngột``) can trigger Point-of-No-Return
+        alerts without reloading the district/city road graph.
+        """
+        if (
+            isinstance(intensity_mm_h, bool)
+            or not isinstance(intensity_mm_h, (int, float))
+            or not math.isfinite(intensity_mm_h)
+            or intensity_mm_h < 0.0
+        ):
+            raise ValueError("intensity_mm_h must be finite and >= 0")
+        if (
+            isinstance(duration_minutes, bool)
+            or not isinstance(duration_minutes, (int, float))
+            or not math.isfinite(duration_minutes)
+            or duration_minutes <= 0.0
+        ):
+            raise ValueError("duration_minutes must be finite and > 0")
+        if baseline_mm_h is not None and (
+            isinstance(baseline_mm_h, bool)
+            or not isinstance(baseline_mm_h, (int, float))
+            or not math.isfinite(baseline_mm_h)
+            or baseline_mm_h < 0.0
+        ):
+            raise ValueError("baseline_mm_h must be finite and >= 0")
+
+        effective_as_of = normalize_timestamp(as_of) if as_of is not None else self._as_of
+        surge_start = normalize_timestamp(start) if start is not None else effective_as_of
+        surge_end = surge_start + timedelta(minutes=float(duration_minutes))
+
+        back_hours = math.ceil(self._forcing.rain_window_hours) + 1
+        fwd_hours = math.ceil(self._forcing.max_lead_hours) + 1
+        earliest_end = min(effective_as_of, surge_start) - timedelta(hours=back_hours)
+        latest_end = max(
+            effective_as_of + timedelta(hours=fwd_hours),
+            surge_end + timedelta(hours=1),
+        )
+
+        # Anchor contiguous 1-hour intervals at surge_start so the onset at surge_start is exact.
+        interval_ends: list[datetime] = []
+        cursor = surge_start
+        while cursor > earliest_end:
+            cursor -= timedelta(hours=1)
+        while cursor <= latest_end:
+            interval_ends.append(cursor)
+            cursor += timedelta(hours=1)
+
+        series: dict[datetime, float] = {}
+        for iv_end in interval_ends:
+            iv_start = iv_end - timedelta(hours=1)
+            if baseline_mm_h is not None:
+                base_mm = float(baseline_mm_h)
+            elif self._forcing._rain_has_data:
+                existing, _ = self._forcing._rain_estimator.rainfall_at(iv_end, window_hours=1.0)
+                base_mm = float(existing) if existing is not None else 0.0
+            else:
+                base_mm = 0.0
+
+            ov_start = max(iv_start, surge_start)
+            ov_end = min(iv_end, surge_end)
+            overlap_s = max(0.0, (ov_end - ov_start).total_seconds())
+            added_mm = float(intensity_mm_h) * (overlap_s / 3600.0)
+            series[iv_end] = base_mm + added_mm
+
+        return self.with_rain_series(series, as_of=effective_as_of, apply_rain_bias=False)
+
+    def rising_rate(
+        self,
+        edge_id: EdgeIdLike,
+        timestamp: TimestampLike,
+        *,
+        window_minutes: float = 15.0,
+        method: Literal["forward", "central", "backward"] = "forward",
+    ) -> Any:
+        """Compute local water rising rate ``dH/dt`` for one edge."""
+        from .safety_buffer import compute_rising_rate
+
+        return compute_rising_rate(
+            self,
+            edge_id,
+            timestamp,
+            window_minutes=window_minutes,
+            method=method,
+        )
+
+    def safety_buffer(
+        self,
+        edge_id: EdgeIdLike,
+        timestamp: TimestampLike,
+        h_safe_m: float | Any,
+        *,
+        crossing_time_s: float | None = None,
+        speed_mps: float | None = None,
+        horizon_minutes: int = 120,
+        step_minutes: int = 5,
+        rate_window_minutes: float = 15.0,
+        warning_buffer_s: float = 300.0,
+        tolerance_s: float = 1.0,
+    ) -> Any:
+        """Compute remaining safe time (Safety Buffer) before an edge exceeds ``H_safe``."""
+        from .safety_buffer import compute_edge_safety_buffer
+
+        return compute_edge_safety_buffer(
+            self,
+            edge_id,
+            timestamp,
+            h_safe_m,
+            crossing_time_s=crossing_time_s,
+            speed_mps=speed_mps,
+            horizon_minutes=horizon_minutes,
+            step_minutes=step_minutes,
+            rate_window_minutes=rate_window_minutes,
+            warning_buffer_s=warning_buffer_s,
+            tolerance_s=tolerance_s,
+        )
+
+    def evaluate_route_safety(
+        self,
+        upcoming_edges: Sequence[EdgeIdLike],
+        current_time: TimestampLike,
+        h_safe_m: float | Any,
+        *,
+        arrival_times: Sequence[TimestampLike] | None = None,
+        edge_crossing_times_s: Sequence[float] | None = None,
+        edge_lengths_m: Mapping[EdgeIdLike, float] | Sequence[float] | None = None,
+        speed_mps: float = 8.33,
+        lookahead_distance_m: float | None = None,
+        lookahead_time_s: float | None = None,
+        horizon_minutes: int = 120,
+        step_minutes: int = 5,
+        rate_window_minutes: float = 15.0,
+        warning_buffer_s: float = 300.0,
+        graph: Any = None,
+        tolerance_s: float = 1.0,
+    ) -> Any:
+        """Evaluate rising-water Safety Buffer & Point of No Return along upcoming edges."""
+        from .safety_buffer import evaluate_route_safety_buffer
+
+        return evaluate_route_safety_buffer(
+            self,
+            upcoming_edges,
+            current_time,
+            h_safe_m,
+            arrival_times=arrival_times,
+            edge_crossing_times_s=edge_crossing_times_s,
+            edge_lengths_m=edge_lengths_m,
+            speed_mps=speed_mps,
+            lookahead_distance_m=lookahead_distance_m,
+            lookahead_time_s=lookahead_time_s,
+            horizon_minutes=horizon_minutes,
+            step_minutes=step_minutes,
+            rate_window_minutes=rate_window_minutes,
+            warning_buffer_s=warning_buffer_s,
+            graph=graph,
+            tolerance_s=tolerance_s,
+        )
+
+    def evaluate_route_result_safety(
+        self,
+        route: Any,
+        h_safe_m: float | Any,
+        *,
+        current_edge_index: int = 0,
+        current_time: TimestampLike | None = None,
+        speed_mps: float = 8.33,
+        lookahead_distance_m: float | None = None,
+        lookahead_time_s: float | None = None,
+        horizon_minutes: int = 120,
+        step_minutes: int = 5,
+        rate_window_minutes: float = 15.0,
+        warning_buffer_s: float = 300.0,
+        graph: Any = None,
+        tolerance_s: float = 1.0,
+    ) -> Any:
+        """Convenience wrapper accepting a ``smartroute.routing.types.RouteResult``."""
+        if (
+            isinstance(current_edge_index, bool)
+            or not isinstance(current_edge_index, int)
+            or current_edge_index < 0
+        ):
+            raise ValueError("current_edge_index must be a nonnegative integer")
+        edges = list(route.edges[current_edge_index:])
+        raw_arrivals = getattr(route, "arrival_times", None) or []
+        sliced_arrivals: list[TimestampLike] | None = None
+        if raw_arrivals and len(raw_arrivals) >= current_edge_index + len(edges):
+            if len(raw_arrivals) == len(route.edges) + 1:
+                sliced_arrivals = list(raw_arrivals[current_edge_index:])
+            elif len(raw_arrivals) == len(route.edges):
+                sliced_arrivals = list(raw_arrivals[current_edge_index:])
+
+        if current_time is not None:
+            eval_time = current_time
+        elif sliced_arrivals:
+            eval_time = sliced_arrivals[0]
+        else:
+            eval_time = self._as_of
+
+        return self.evaluate_route_safety(
+            edges,
+            eval_time,
+            h_safe_m,
+            arrival_times=sliced_arrivals,
+            speed_mps=speed_mps,
+            lookahead_distance_m=lookahead_distance_m,
+            lookahead_time_s=lookahead_time_s,
+            horizon_minutes=horizon_minutes,
+            step_minutes=step_minutes,
+            rate_window_minutes=rate_window_minutes,
+            warning_buffer_s=warning_buffer_s,
+            graph=graph,
+            tolerance_s=tolerance_s,
+        )
+
     def has_edge(self, edge_id: EdgeIdLike) -> bool:
         try:
             key = normalize_edge_id(edge_id)
@@ -1518,6 +1845,7 @@ class FutureFloodForecaster:
             rain_window_hours=self._forcing.rain_window_hours,
             elevation_mode=self._elevation_mode,
             allow_assumed=self._store.allow_assumed,
+            drainage_model=self._store.drainage_model,
         )
         forecast = EdgeWaterForecast(
             edge_id=compiled.edge_id,

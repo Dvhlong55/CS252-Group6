@@ -16,11 +16,27 @@ from .future_forecast import (
     TimestampLike,
     ensure_rain_forecast,
 )
+from .safety_buffer import (
+    EdgeSafetyBuffer,
+    RateMethod,
+    RouteAlertLevel,
+    RouteEdgeSafetyEntry,
+    RouteSafetyAssessment,
+    SafetyBufferStatus,
+    WaterRisingRate,
+    WaterTrend,
+    compute_edge_safety_buffer,
+    compute_rising_rate,
+    evaluate_route_safety_buffer,
+    resolve_h_safe_m,
+)
 from .telemetry import EdgeTelemetryEstimator
+from .water_depth import effective_drainage_capacity_mm_h, validate_drainage_model
 
 __all__ = [
     "DEFAULT_AREA_ID",
     "EdgeIdLike",
+    "EdgeSafetyBuffer",
     "EdgeTelemetryEstimator",
     "EdgeWaterForecast",
     "FloodHazardOverlay",
@@ -28,9 +44,22 @@ __all__ = [
     "FutureFloodForecaster",
     "NoDataPolicy",
     "RainForecastCaptureResult",
+    "RateMethod",
+    "RouteAlertLevel",
+    "RouteEdgeSafetyEntry",
+    "RouteSafetyAssessment",
+    "SafetyBufferStatus",
     "TimestampLike",
+    "WaterRisingRate",
+    "WaterTrend",
+    "compute_edge_safety_buffer",
+    "compute_rising_rate",
+    "effective_drainage_capacity_mm_h",
     "ensure_rain_forecast",
+    "evaluate_route_safety_buffer",
+    "resolve_h_safe_m",
     "resolve_area_config_path",
     "resolve_area_forecast_location",
+    "validate_drainage_model",
 ]
 

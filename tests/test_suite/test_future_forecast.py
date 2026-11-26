@@ -620,13 +620,8 @@ def test_binh_thanh_m2_full_graph_accuracy_and_performance():
     assert bundle.wet_edge_count > 0
     assert overlay_ms < 350.0, f"Full 21,928-edge 9-step ForecastOverlay took {overlay_ms:.2f} ms"
 
-    # Tide-only (localized low-lying flood, 0 mm rain): fast sub-100ms overlay construction
-    tide_only_fc = FutureFloodForecaster.for_area(
-        "binh_thanh",
-        as_of=as_of,
-        rain_series={k: 0.0 for k in rain_series},
-        preload_area=True,
-    )
+    # Tide-only (localized low-lying flood, 0 mm rain): reuse compiled store via with_rain_series
+    tide_only_fc = forecaster.with_rain_series({k: 0.0 for k in rain_series})
     t2 = perf_counter()
     tide_bundle = tide_only_fc.build_forecast_overlay(start, horizon_minutes=120, step_minutes=15)
     tide_overlay_ms = (perf_counter() - t2) * 1000

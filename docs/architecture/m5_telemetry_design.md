@@ -59,3 +59,73 @@ Với nhiều cạnh tại cùng thời điểm, xuất một snapshot rồi tra
 3. Dùng nhãn ngập độc lập có giờ và vị trí, giữ nguyên cả đợt trong một tập. So sai số độ sâu, bỏ sót/cảnh báo nhầm và độ phủ dữ liệu giữa các nhóm độ xa dự báo 0–2h, trên 2–4h, trên 4–6h. Chỉ mở rộng phạm vi sau khi nhóm giờ xa hơn đạt tiêu chí nghiệm thu. Một ngày tái dựng lịch sử chỉ kiểm tra công thức và độ nhạy, chưa đánh giá được sai số theo độ xa dự báo.
 
 Đã kiểm tra độ nhạy trên toàn Bình Thạnh ngày 01/10/2026. Ở các mốc 06:00, 16:00 và 20:00, ba cửa sổ 1/3/6 giờ đều cho cùng số cạnh đạt từ 5 cm tại từng mốc (lần lượt 1.313, 88, 1.248), dù lượng mưa tích lũy thay đổi. Ví dụ lúc 20:00, giá trị lớn nhất trong các ô tăng từ 0,5 mm với cửa sổ 1 giờ lên 8,9 mm với cửa sổ 6 giờ. Phép thử chưa có nhãn ngập độc lập để so độ chính xác giữa ba cửa sổ.
+
+## API dự báo tương lai cho Departure-Time Optimization (`FutureFloodForecaster`)
+
+Để đáp ứng yêu cầu tối ưu giờ khởi hành qua nhiều mốc $t_0 \in [t_{\text{now}}, t_{\text{now}} + \Delta T]$ (mục tiêu độ trễ $< 100\text{ ms}$ trên toàn đồ thị Bình Thạnh M2 gồm 21.928 cạnh), module [`src/flood_predictor/future_forecast.py`](../../src/flood_predictor/future_forecast.py) biên dịch sẵn tham số cạnh và nạp trước nguồn mưa + triều theo mốc `as_of` một lần duy nhất. Nhánh `mode="forecast"` của `EdgeTelemetryEstimator` cũng dùng chung engine này để giữ nguyên 100% tương thích ngược.
+
+### Bảng Inputs / Outputs & Data Types (Abstraction — Formal Specification)
+
+| Thành phần | Tên tham số / Trường | Kiểu dữ liệu (Python) | Ý nghĩa & Ràng buộc |
+|---|---|---|---|
+| **Input** | `area_id` | `str` | Mã khu vực cấu hình (mặc định `"binh_thanh"`, sẵn sàng mở rộng `"hcmc"`, `"thu_duc"`... qua `configs/areas/<area_id>_m2.json`). |
+| **Input** | `edge_id` | `str \| tuple[int, int, int]` | Định danh cạnh OSM dạng `"u:v:key"` hoặc `(u, v, key)` của `smartroute.routing`. |
+| **Input** | `timestamp` | `datetime \| str \| int \| float` | Thời điểm cần dự báo $t$: `datetime`/ISO 8601 có múi giờ, hoặc Unix epoch giây (UTC). Phải thỏa $t \ge \text{as\_of}$. |
+| **Input** | `as_of` | `datetime \| str \| int \| float` | Mốc thời điểm phát hành dự báo ($\le t_{\text{now}}$). |
+| **Input** | `horizon_minutes`, `step_minutes` | `int`, `int` | Cửa sổ tối ưu giờ khởi hành (mặc định `120` phút, bước nhảy `15` phút → 9 mốc $t_0$). |
+| **Input** | `no_data_policy` | `Literal["ignore", "block"]` | Chính sách khi xuất `ForecastOverlay`: `"ignore"` (mặc định, không chặn cầu/hầm thiếu cao độ) hoặc `"block"` (đánh dấu `CLOSED`). |
+| **Output (`EdgeWaterForecast`)** | `h_water_m` | `float \| None` | Độ sâu ngập dự báo tại cạnh (m). `None` = `NO_DATA`, `0.0` = tính ra khô. |
+| **Output (`EdgeWaterForecast`)** | `tidal_depth_m`, `rain_ponding_m` | `float \| None` | Thành phần ngập do thủy triều và nước mưa vượt tiêu thoát (m). |
+| **Output (`EdgeWaterForecast`)** | `tide_level_m`, `rainfall_mm` | `float \| None` | Mực triều Phú An (m) và lượng mưa tích lũy trong `rain_window_hours` (mm). |
+| **Output (`EdgeWaterForecast`)** | `valid_at`, `as_of` | `datetime` (UTC) | Mốc thời gian hợp lệ và mốc phát hành chuẩn hóa UTC. |
+| **Output (`EdgeWaterForecast`)** | `forecast_lead_hours` | `float` | Độ xa dự báo $(t - \text{as\_of})$ tính bằng giờ. |
+| **Output (`EdgeWaterForecast`)** | `data_status`, `model_status` | `str`, `str` | `"AVAILABLE" \| "NO_DATA"` và `"UNCALIBRATED"` (dự báo thật) hoặc `"SCENARIO"` (kịch bản mưa `rain_series`). |
+| **Output (`EdgeWaterForecast`)** | `reason_codes` | `tuple[str, ...]` | Mã lý do tường minh khi `NO_DATA` (`FORECAST_HORIZON_EXCEEDED`, `STALE_RAIN_FORECAST`, `MISSING_ROAD_ELEVATION_M`, `OUTSIDE_AREA`...). |
+| **Output (`ForecastOverlayBundle`)** | `overlay` | `smartroute.routing.temporal.ForecastOverlay` | Overlay bậc thang bất biến, truyền trực tiếp vào `plan_route(..., cost_model="V3-TD", overlay=bundle.overlay)`. |
+
+### Ví dụ tích hợp với `smartroute.routing` (Nguyễn Thái Bảo)
+
+```python
+from datetime import datetime, timezone
+from src.flood_predictor import FutureFloodForecaster
+from smartroute.routing import plan_route
+from smartroute.routing.types import Vehicle
+
+# 1) Khởi tạo 1 lần theo tham số area_id (mặc định "binh_thanh"; sau này mở rộng toàn TP.HCM
+#    chỉ cần truyền area_id="hcmc" sau khi thêm configs/areas/hcmc_m2.json và export M2).
+forecaster = FutureFloodForecaster.for_area_live(
+    area_id="binh_thanh",
+    provider="open-meteo",
+    cache_ttl_minutes=30,
+    preload_area=True,
+)
+# Dùng FutureFloodForecaster.for_area("binh_thanh", as_of=..., rain_forecasts=[...]) cho replay offline.
+# Khi server chạy lâu, gọi định kỳ để làm mới mưa mà KHÔNG load lại đồ thị:
+# forecaster.refresh_rain_forecast(cache_ttl_minutes=30)
+
+# 2) Truy vấn đơn cạnh theo (edge_id, timestamp) hoặc chuỗi 9 mốc trong 2 giờ
+depth_m = forecaster.h_water("366367285:366416151:0", "2026-11-26T10:30:00+00:00")
+curve = forecaster.predict_window(
+    (366367285, 366416151, 0),
+    start="2026-11-26T09:00:00+00:00",
+    horizon_minutes=120,
+    step_minutes=15,
+)
+
+# 3) Đóng gói ForecastOverlay cho toàn đồ thị để chạy V3 / V3-TD
+bundle = forecaster.build_forecast_overlay(
+    start="2026-11-26T09:00:00+00:00",
+    horizon_minutes=120,
+    step_minutes=15,
+)
+depart_epoch = datetime(2026, 11, 26, 9, 0, tzinfo=timezone.utc).timestamp()
+route = plan_route(
+    (10.8016, 106.7115),
+    (10.8080, 106.7180),
+    depart_epoch,
+    Vehicle.SCOOTER_AUTO,
+    cost_model="V3-TD",
+    overlay=bundle.overlay,
+)
+```
+

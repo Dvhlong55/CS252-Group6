@@ -10,7 +10,7 @@ from uuid import uuid4
 from pyproj import CRS
 from shapely.geometry import shape
 
-from .water_depth import _number
+from .water_depth import _number, validate_drainage_model
 
 DEFAULT_AREA_ID = "binh_thanh"
 DEFAULT_AREA_CONFIG_DIR = Path(__file__).resolve().parents[2] / "configs/areas"
@@ -124,6 +124,8 @@ def validate_area_config(config):
     if "rain_bias_correction" in config:
         from .rain_bias import validate_bias_config
         validate_bias_config(config["rain_bias_correction"])
+    if "drainage_model" in config:
+        validate_drainage_model(config["drainage_model"])
     if "forecast_location" in config and config["forecast_location"] is not None:
         loc = config["forecast_location"]
         if not isinstance(loc, dict):

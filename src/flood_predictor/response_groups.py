@@ -65,6 +65,7 @@ def predict_area(mapping, inputs, model_config, *, elevation_mode="provided"):
         rain = inputs["rain_sources"][rain_key]
         identity = {"forcing_zone_id": piece["zone_id"], "rain_source_key": rain_key,
                     "tide_source_key": inputs["tide_source_key"], "parameters": params,
+                    "drainage_model": model_config.get("drainage_model"),
                     "road_structure_class": edge["road_structure_class"], "layer": edge.get("layer"),
                     "vertical_datum": datum, "datum_unverified": needs_alignment,
                     "tide_datum_assumed": datum_assumed, "parameter_version": model_config["parameter_version"]}
@@ -86,7 +87,8 @@ def predict_area(mapping, inputs, model_config, *, elevation_mode="provided"):
             else:
                 args = {k: v for k, v in params.items() if k != "local_tide_transfer_id"}
                 result = asdict(calculate_h_water(**args, rainfall_mm=rain["rainfall_mm"],
-                                tide_level_m=inputs["tide_level_m"], duration_hours=inputs["rain_window_hours"]))
+                                tide_level_m=inputs["tide_level_m"], duration_hours=inputs["rain_window_hours"],
+                                drainage_model=model_config.get("drainage_model")))
                 calculation_count += 1
             if forecast_policy is not None:
                 reasons = list(result["reason_codes"])

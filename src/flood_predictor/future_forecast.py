@@ -1056,8 +1056,21 @@ class _CompiledEdgeStore:
             else:
                 t_frac = (tide_level_m - tide_choke) / (tide_block - tide_choke)
                 tide_cap = high_max - t_frac * (high_max - high_min)
-            choked = np.minimum(base, tide_cap)
-            return np.where(self._vec_basin, choked, low_tide_eff)
+            choked = np.minimum(low_tide_eff, tide_cap)
+            max_fb_raw = cfg.get("tide_choke_max_freeboard_m")
+            if max_fb_raw is not None:
+                max_fb = float(max_fb_raw)
+                full_fb_raw = cfg.get("tide_choke_full_freeboard_m")
+                full_fb = 0.0 if full_fb_raw is None else float(full_fb_raw)
+                freeboard = self._vec_elev - (float(tide_level_m) + self._vec_offset)
+                if max_fb == full_fb:
+                    choke_weight = np.where(freeboard <= full_fb, 1.0, 0.0)
+                else:
+                    choke_weight = np.clip((max_fb - freeboard) / (max_fb - full_fb), 0.0, 1.0)
+                tide_eff = low_tide_eff - choke_weight * (low_tide_eff - choked)
+            else:
+                tide_eff = choked
+            return np.where(self._vec_basin, tide_eff, low_tide_eff)
         return low_tide_eff
 
 

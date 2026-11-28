@@ -93,6 +93,16 @@ def validate_drainage_model(cfg):
         raise ValueError("drainage_model.tide_full_block_m must be >= tide_choke_threshold_m")
     if high_min > high_max:
         raise ValueError("drainage_model.high_tide_min_capacity_mm_h must be <= high_tide_max_capacity_mm_h")
+    full_fb = cfg.get("tide_choke_full_freeboard_m")
+    max_fb = cfg.get("tide_choke_max_freeboard_m")
+    if full_fb is not None and max_fb is None:
+        raise ValueError("drainage_model.tide_choke_max_freeboard_m must be set when tide_choke_full_freeboard_m is specified")
+    if max_fb is not None:
+        resolved_full = 0.0 if full_fb is None else full_fb
+        _number("drainage_model.tide_choke_full_freeboard_m", resolved_full, minimum=None)
+        _number("drainage_model.tide_choke_max_freeboard_m", max_fb, minimum=None)
+        if max_fb < resolved_full:
+            raise ValueError("drainage_model.tide_choke_max_freeboard_m must be >= tide_choke_full_freeboard_m")
     return cfg
 
 
@@ -104,14 +114,21 @@ def effective_drainage_capacity_mm_h(
     duration_hours: float = 1.0,
     basin_connected: bool = True,
     drainage_model: dict | None = None,
+    road_elevation_m: float | None = None,
+    tide_to_road_offset_m: float = 0.0,
 ) -> float:
     """Resolve effective C_drain (mm/h) for the current tide and rainfall regime.
 
     When ``drainage_model`` is omitted or disabled, returns ``base_drainage_mm_h``
     unchanged. When enabled, never exceeds ``base_drainage_mm_h`` so clogged edge/zone
-    overrides remain respected.
+    overrides remain respected. When ``road_elevation_m`` and
+    ``tide_choke_max_freeboard_m`` are provided, high-tide outfall choking
+    attenuates smoothly to zero as road freeboard increases.
     """
     _number("base_drainage_mm_h", base_drainage_mm_h, minimum=0)
+    if road_elevation_m is not None:
+        _number("road_elevation_m", road_elevation_m)
+    _number("tide_to_road_offset_m", tide_to_road_offset_m)
     if not drainage_model or not drainage_model.get("enabled", False):
         return float(base_drainage_mm_h)
     validate_drainage_model(drainage_model)
@@ -120,7 +137,24 @@ def effective_drainage_capacity_mm_h(
     if normal_cap == 0.0:
         return 0.0
 
-    # Regime 3: High tide (> 1.32 m) backwater chokes sewer outfalls down to 0-10 mm/h.
+    # Regime 1 & 2: Low tide (or basin-disconnected) with heavy-rain inlet saturation.
+    if rainfall_mm is None:
+        low_tide_eff = normal_cap
+    else:
+        intensity_mm_h = float(rainfall_mm) / float(duration_hours)
+        heavy_lo = float(drainage_model.get("heavy_rain_threshold_mm_h", 70.0))
+        heavy_hi = float(drainage_model.get("heavy_rain_saturation_mm_h", 80.0))
+        heavy_cap = min(normal_cap, float(drainage_model.get("heavy_rain_capacity_mm_h", 22.5)))
+        if intensity_mm_h <= heavy_lo:
+            low_tide_eff = normal_cap
+        elif intensity_mm_h >= heavy_hi or heavy_hi == heavy_lo:
+            low_tide_eff = heavy_cap
+        else:
+            frac = (intensity_mm_h - heavy_lo) / (heavy_hi - heavy_lo)
+            low_tide_eff = normal_cap - frac * (normal_cap - heavy_cap)
+
+    # Regime 3: High tide (> 1.32 m) backwater chokes sewer outfalls down to 0-10 mm/h,
+    # attenuated by road freeboard above local water level when configured.
     tide_choke = float(drainage_model.get("tide_choke_threshold_m", 1.32))
     tide_block = float(drainage_model.get("tide_full_block_m", 1.60))
     high_max = float(drainage_model.get("high_tide_max_capacity_mm_h", 10.0))
@@ -131,21 +165,23 @@ def effective_drainage_capacity_mm_h(
         else:
             frac = (tide_level_m - tide_choke) / (tide_block - tide_choke)
             tide_cap = high_max - frac * (high_max - high_min)
-        return min(normal_cap, tide_cap)
+        choked_cap = min(low_tide_eff, tide_cap)
+        max_fb_raw = drainage_model.get("tide_choke_max_freeboard_m")
+        if road_elevation_m is not None and max_fb_raw is not None:
+            max_fb = float(max_fb_raw)
+            full_fb_raw = drainage_model.get("tide_choke_full_freeboard_m")
+            full_fb = 0.0 if full_fb_raw is None else float(full_fb_raw)
+            freeboard = float(road_elevation_m) - (float(tide_level_m) + float(tide_to_road_offset_m))
+            if freeboard <= full_fb:
+                w = 1.0
+            elif freeboard >= max_fb:
+                w = 0.0
+            else:
+                w = (max_fb - freeboard) / (max_fb - full_fb)
+            return low_tide_eff - w * (low_tide_eff - choked_cap)
+        return choked_cap
 
-    # Regime 1 & 2: Low tide (or basin-disconnected) with heavy-rain inlet saturation.
-    if rainfall_mm is None:
-        return normal_cap
-    intensity_mm_h = float(rainfall_mm) / float(duration_hours)
-    heavy_lo = float(drainage_model.get("heavy_rain_threshold_mm_h", 70.0))
-    heavy_hi = float(drainage_model.get("heavy_rain_saturation_mm_h", 80.0))
-    heavy_cap = min(normal_cap, float(drainage_model.get("heavy_rain_capacity_mm_h", 22.5)))
-    if intensity_mm_h <= heavy_lo:
-        return normal_cap
-    if intensity_mm_h >= heavy_hi or heavy_hi == heavy_lo:
-        return heavy_cap
-    frac = (intensity_mm_h - heavy_lo) / (heavy_hi - heavy_lo)
-    return normal_cap - frac * (normal_cap - heavy_cap)
+    return low_tide_eff
 
 
 def calculate_h_water(*, road_elevation_m: float, tide_level_m: float | None,
@@ -185,6 +221,8 @@ def calculate_h_water(*, road_elevation_m: float, tide_level_m: float | None,
         duration_hours=duration_hours,
         basin_connected=basin_connected,
         drainage_model=drainage_model,
+        road_elevation_m=road_elevation_m,
+        tide_to_road_offset_m=tide_to_road_offset_m,
     )
     tide = tide_level_m + tide_to_road_offset_m if tide_level_m is not None else None
     tidal_depth = (max(0.0, tide - road_elevation_m) if tide is not None else None) if basin_connected else 0.0

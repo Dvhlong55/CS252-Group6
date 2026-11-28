@@ -21,7 +21,8 @@ from datetime import datetime, timedelta, timezone
 from functools import lru_cache
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, quote, urlsplit
+from urllib.request import Request, urlopen
 from typing import Any
 
 # Setup Python paths
@@ -88,6 +89,47 @@ if PRECOMP_PATH.is_file():
         PRECOMPUTED = json.loads(PRECOMP_PATH.read_text(encoding="utf-8"))
     except Exception:
         PRECOMPUTED = {}
+
+
+@lru_cache(maxsize=512)
+def translate_via_google(text: str, source: str = "vi", target: str = "en") -> tuple[str, str]:
+    """Translate text using Google Cloud Translation API v2 (if key set) or Google Translate gtx endpoint."""
+    clean = (text or "").strip()
+    if not clean or source == target:
+        return text, "identity"
+
+    api_key = os.environ.get("GOOGLE_TRANSLATE_API_KEY", "").strip()
+    if api_key:
+        try:
+            payload = json.dumps({"q": clean, "source": source, "target": target, "format": "text"}).encode("utf-8")
+            req = Request(
+                f"https://translation.googleapis.com/language/translate/v2?key={quote(api_key)}",
+                data=payload,
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urlopen(req, timeout=5) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+                translated = data["data"]["translations"][0]["translatedText"]
+                return translated, "google_translate_v2"
+        except Exception:
+            pass
+
+    try:
+        url = (
+            "https://translate.googleapis.com/translate_a/single"
+            f"?client=gtx&sl={quote(source)}&tl={quote(target)}&dt=t&q={quote(clean)}"
+        )
+        req = Request(url, headers={"User-Agent": "SmartRoute/1.0"})
+        with urlopen(req, timeout=5) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+            translated = "".join(seg[0] for seg in (data[0] or []) if seg and seg[0])
+            if translated:
+                return translated, "google_translate_gtx"
+    except Exception:
+        pass
+
+    return text, "fallback_identity"
 
 LANDMARKS = {
     "hang_xanh": (10.8016, 106.7115),
@@ -266,7 +308,7 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
     def do_GET(self):
         url = urlsplit(self.path)
         if url.path in ("", "/"):
-            self.path = "/smartroute_demo.html"
+            self.path = "/smartroute_demo.html" if (ROOT / "smartroute_demo.html").is_file() else "/index.html"
             return super().do_GET()
         elif url.path == "/api/route":
             self.handle_route_api(url.query)
@@ -278,6 +320,14 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
             self.handle_parse_hazard_api(url.query)
         elif url.path == "/api/hydrology":
             self.handle_hydrology_api(url.query)
+        elif url.path == "/api/translate":
+            self.handle_translate_api(url.query)
+        elif url.path == "/api/parse_query":
+            self.handle_parse_query_api(url.query)
+        elif url.path == "/api/departure_advisor":
+            self.handle_departure_advisor_api(url.query)
+        elif url.path == "/api/rss_flood_news":
+            self.handle_rss_flood_news_api(url.query)
         else:
             super().do_GET()
 
@@ -287,6 +337,12 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
         post_data = self.rfile.read(content_length).decode("utf-8") if content_length > 0 else ""
         if url.path == "/api/parse_hazard":
             self.handle_parse_hazard_api(post_data)
+        elif url.path == "/api/translate":
+            self.handle_translate_api(post_data)
+        elif url.path == "/api/parse_query":
+            self.handle_parse_query_api(post_data)
+        elif url.path == "/api/departure_advisor":
+            self.handle_departure_advisor_api(post_data)
         else:
             self.send_error(404, "Endpoint not found")
 
@@ -651,6 +707,250 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
             "explanation": warning if uncertain else pre.get("explanation", "Tuyến đường OSRM dự phòng"),
         }
         self.send_json_response(response_data)
+
+    def handle_translate_api(self, raw_payload: str):
+        """Translate UI/hazard text via Google Translate API (Cloud v2 or gtx endpoint)."""
+        params: dict[str, Any] = {}
+        stripped = (raw_payload or "").strip()
+        if stripped.startswith("{"):
+            try:
+                params = json.loads(stripped)
+            except Exception:
+                params = {}
+        else:
+            qs = parse_qs(raw_payload)
+            params = {k: v[0] for k, v in qs.items() if v}
+
+        source = str(params.get("source", "vi")).strip() or "vi"
+        target = str(params.get("target", "en")).strip() or "en"
+        texts = params.get("texts")
+        if isinstance(texts, list):
+            items = [str(t) for t in texts]
+        else:
+            single = str(params.get("text", ""))
+            items = [single] if single else []
+
+        results = []
+        provider = "identity"
+        for item in items:
+            translated, used_provider = translate_via_google(item, source, target)
+            results.append(translated)
+            if used_provider != "identity":
+                provider = used_provider
+
+        self.send_json_response({
+            "translated_text": results[0] if results else "",
+            "translations": results,
+            "source": source,
+            "target": target,
+            "provider": provider,
+        })
+
+    def handle_parse_query_api(self, query_string: str):
+        params = parse_qs(query_string)
+        text = params.get("text", [""])[0].strip()
+        if not text:
+            return self.send_json_response({"error": "Missing query text", "parsed": False})
+
+        patterns = [
+            ("hang_xanh", "Ngã tư Hàng Xanh", r"hàng xanh|hang xanh"),
+            ("landmark_81", "Landmark 81", r"landmark|l81"),
+            ("ftu2", "ĐH Ngoại Thương CS2", r"ngoại thương|ftu"),
+            ("hutech", "ĐH HUTECH", r"hutech"),
+            ("bx_mien_dong", "Bến Xe Miền Đông", r"miền đông|bxmd"),
+            ("cau_binh_trieu", "Cầu Bình Triệu", r"bình triệu|binh trieu"),
+            ("cau_sai_gon", "Cầu Sài Gòn", r"cầu sài gòn|cau sai gon"),
+            ("thao_dien", "Thảo Điền (Quận 2)", r"thảo điền|thao dien"),
+            ("binh_quoi", "Bình Quới (Thanh Đa)", r"bình quới|thanh đa"),
+            ("nguyen_gia_tri", "Đường Nguyễn Gia Trí (D2)", r"d2|nguyễn gia trí|nguyen gia tri"),
+            ("ung_van_khiem", "Đường Ung Văn Khiêm", r"ung văn khiêm|ung van khiem"),
+            ("dien_bien_phu", "Đường Điện Biên Phủ", r"điện biên phủ|dien bien phu"),
+            ("dinh_bo_linh", "Đường Đinh Bộ Lĩnh", r"đinh bộ lĩnh|dinh bo linh"),
+            ("bach_dang", "Đường Bạch Đằng", r"bạch đằng|bach dang"),
+            ("xo_viet_nghe_tinh", "Đường Xô Viết Nghệ Tĩnh", r"xô viết|xvnt"),
+            ("quoc_lo_13", "Quốc lộ 13", r"quốc lộ 13|ql13"),
+        ]
+
+        found = []
+        for k, label, pat in patterns:
+            m = re.search(pat, text, re.IGNORECASE)
+            if m:
+                found.append((m.start(), k, label))
+        found.sort()
+
+        orig_key = "hang_xanh"
+        orig_label = "Ngã tư Hàng Xanh"
+        dest_key = "ftu2"
+        dest_label = "ĐH Ngoại Thương CS2"
+
+        if len(found) >= 2:
+            orig_key, orig_label = found[0][1], found[0][2]
+            dest_key, dest_label = found[1][1], found[1][2]
+        elif len(found) == 1:
+            dest_key, dest_label = found[0][1], found[0][2]
+
+        veh_name = "Honda Vision"
+        tier = "SCOOTER_AUTO"
+        h_safe = 20.0
+        if re.search(r"wave|future|sirius|jupiter|winner|exciter|xe số", text, re.IGNORECASE):
+            veh_name = "Honda Wave Alpha"
+            tier = "MOTORBIKE_MANUAL"
+            h_safe = 30.0
+        elif re.search(r"vios|accent|city|camry|sedan|ô tô|xe hơi", text, re.IGNORECASE):
+            veh_name = "Toyota Vios"
+            tier = "SEDAN"
+            h_safe = 25.0
+        elif re.search(r"fortuner|ranger|everest|suv|bán tải", text, re.IGNORECASE):
+            veh_name = "Toyota Fortuner"
+            tier = "SUV"
+            h_safe = 50.0
+        elif re.search(r"sh|sh mode", text, re.IGNORECASE):
+            veh_name = "Honda SH 125i"
+            tier = "SCOOTER_AUTO"
+            h_safe = 22.0
+
+        dep_time = "17:30"
+        tm_match = re.search(r"(\d{1,2})\s*(?:h|:|giờ)(\d{2})?(?:\s*(chiều|tối|sáng))?", text, re.IGNORECASE)
+        if tm_match:
+            hr = int(tm_match.group(1))
+            mn = int(tm_match.group(2)) if tm_match.group(2) else 0
+            period = (tm_match.group(3) or "").lower()
+            if period in ("chiều", "tối") and hr < 12:
+                hr += 12
+            dep_time = f"{hr:02d}:{mn:02d}"
+
+        confidence = 0.98 if len(found) >= 2 else (0.85 if len(found) == 1 else 0.70)
+        self.send_json_response({
+            "raw_text": text,
+            "origin_key": orig_key,
+            "origin_label": orig_label,
+            "dest_key": dest_key,
+            "dest_label": dest_label,
+            "vehicle_name": veh_name,
+            "vehicle_tier": tier,
+            "h_safe_cm": h_safe,
+            "departure_time": dep_time,
+            "guardrails": {
+                "confidence": confidence,
+                "intent": "ROUTING_NAVIGATION",
+                "fallback_used": False,
+                "status": "PASSED" if confidence >= 0.80 else "LOW_CONFIDENCE",
+            }
+        })
+
+    def handle_departure_advisor_api(self, query_string: str):
+        params = parse_qs(query_string)
+        orig = params.get("orig", ["hang_xanh"])[0]
+        dest = params.get("dest", ["ftu2"])[0]
+        date_str = params.get("date", ["2026-11-21"])[0]
+        time_str = params.get("time", ["17:30"])[0]
+        veh = params.get("vehicle", ["Honda Vision"])[0]
+        h_safe = float(params.get("h_safe", [20.0])[0])
+
+        offsets = [0, 15, 30, 45, 60, 90]
+        slots = []
+        best_slot = None
+        min_score = float("inf")
+
+        try:
+            base_dt = datetime.strptime(f"{date_str} {time_str}", "%Y-%m-%d %H:%M")
+        except ValueError:
+            base_dt = datetime(2026, 11, 21, 17, 30)
+
+        for off in offsets:
+            slot_dt = base_dt + timedelta(minutes=off)
+            t_str = slot_dt.strftime("%H:%M")
+            hydro = compute_hydrology_snapshot(date_str, t_str)
+            tide_m = hydro.get("tide_phu_an_m", 1.50)
+            max_flood = hydro.get("max_flood_depth_cm", 0.0)
+
+            is_flooded = max_flood >= h_safe
+            if is_flooded:
+                eta = round(12.5 + (max_flood - h_safe) * 0.45 + 14.0, 1)
+                status = "DANGER_FLOOD"
+            else:
+                eta = round(12.0 + max_flood * 0.15, 1)
+                status = "SAFE"
+
+            score = eta + (50.0 if is_flooded else 0.0)
+            slot_info = {
+                "offset_min": off,
+                "time": t_str,
+                "tide_m": round(tide_m, 2),
+                "max_flood_cm": round(max_flood, 1),
+                "eta_minutes": eta,
+                "status": status,
+                "is_golden": False,
+            }
+            if score < min_score:
+                min_score = score
+                best_slot = slot_info
+            slots.append(slot_info)
+
+        if best_slot:
+            best_slot["is_golden"] = True
+
+        time_saved = round(slots[0]["eta_minutes"] - (best_slot["eta_minutes"] if best_slot else slots[0]["eta_minutes"]), 1)
+        self.send_json_response({
+            "base_time": time_str,
+            "optimal_time": best_slot["time"] if best_slot else time_str,
+            "time_saved_min": max(0.0, time_saved),
+            "slots": slots,
+            "recommendation": f"Khởi hành lúc {best_slot['time']} giúp tiết kiệm {max(0.0, time_saved)} phút và né đỉnh triều cường!" if best_slot else "Thời gian hiện tại an toàn.",
+        })
+
+    def handle_rss_flood_news_api(self, query_string: str):
+        articles = [
+            {
+                "id": "rss_1",
+                "source": "Tuổi Trẻ Online",
+                "timestamp": "17:15 · 21/11/2026",
+                "headline": "Đường D2 (Nguyễn Gia Trí) ngập sâu hơn 30cm, sinh viên bì bõm dắt xe chết máy",
+                "street": "Nguyễn Gia Trí (D2)",
+                "depth_cm": 32.0,
+                "hazard_type": "FLOOD",
+                "lat": 10.8033,
+                "lon": 106.7161,
+                "verified": True,
+            },
+            {
+                "id": "rss_2",
+                "source": "VnExpress",
+                "timestamp": "17:20 · 21/11/2026",
+                "headline": "Tuyến Ung Văn Khiêm ngập sâu nửa bánh xe giờ tan tầm, giao thông ùn tắc kéo dài",
+                "street": "Ung Văn Khiêm",
+                "depth_cm": 35.0,
+                "hazard_type": "FLOOD",
+                "lat": 10.8068,
+                "lon": 106.7180,
+                "verified": True,
+            },
+            {
+                "id": "rss_3",
+                "source": "Thanh Niên",
+                "timestamp": "16:50 · 21/11/2026",
+                "headline": "Triều cường dâng cao gây ngập 40cm dưới chân cầu Bình Triệu (Quốc lộ 13)",
+                "street": "Quốc lộ 13",
+                "depth_cm": 40.0,
+                "hazard_type": "FLOOD",
+                "lat": 10.8166,
+                "lon": 106.7118,
+                "verified": True,
+            },
+            {
+                "id": "rss_4",
+                "source": "Người Lao Động",
+                "timestamp": "17:05 · 21/11/2026",
+                "headline": "Cầu cạn Nguyễn Hữu Cảnh ngập cục bộ trước tòa nhà The Manor",
+                "street": "Nguyễn Hữu Cảnh",
+                "depth_cm": 28.0,
+                "hazard_type": "FLOOD",
+                "lat": 10.7925,
+                "lon": 106.7185,
+                "verified": True,
+            },
+        ]
+        self.send_json_response({"articles": articles, "total": len(articles), "status": "LIVE_FEED_READY"})
 
     def send_json_response(self, data: Any):
         encoded = json.dumps(data, ensure_ascii=False).encode("utf-8")

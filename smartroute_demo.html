@@ -1964,6 +1964,30 @@ svg.leaflet-image-layer.leaflet-interactive path {
       { id: "hydro_nxi", name: "Nguyễn Xí (Đoạn giao Rạch Lăng)", lat: 10.8125, lon: 106.7075, radiusM: 95, zFabdemM: 1.95, zEffHonDauM: 1.42, drainageMmH: 27.0 }
     ];
 
+    function effectiveDrainageMmH(baseMmH, tideM, rainMm, durationH = 1.0, basinConnected = true) {
+      if (baseMmH <= 0) return 0;
+      const tideChoke = 1.32;
+      const tideBlock = 1.60;
+      const highMax = 10.0;
+      const highMin = 0.0;
+      if (basinConnected && tideM > tideChoke) {
+        let tideCap = highMin;
+        if (tideM < tideBlock && tideBlock > tideChoke) {
+          const frac = (tideM - tideChoke) / (tideBlock - tideChoke);
+          tideCap = highMax - frac * (highMax - highMin);
+        }
+        return Math.min(baseMmH, tideCap);
+      }
+      const intensity = rainMm / durationH;
+      const heavyLo = 70.0;
+      const heavyHi = 80.0;
+      const heavyCap = Math.min(baseMmH, 22.5);
+      if (intensity <= heavyLo) return baseMmH;
+      if (intensity >= heavyHi || heavyHi === heavyLo) return heavyCap;
+      const frac = (intensity - heavyLo) / (heavyHi - heavyLo);
+      return baseMmH - frac * (baseMmH - heavyCap);
+    }
+
     function computeClientHydrology(dateStr, timeStr) {
       const effDate = (dateStr && dateStr.trim()) ? dateStr.trim() : '2026-11-21';
       const refMs = Date.UTC(2026, 10, 21);
@@ -1995,10 +2019,10 @@ svg.leaflet-image-layer.leaflet-interactive path {
       const alarm = tideM >= 1.60 ? 'BĐ III (>=1.60m)' : (tideM >= 1.50 ? 'BĐ II (>=1.50m)' : (tideM >= 1.40 ? 'BĐ I (>=1.40m)' : 'An toàn (<1.40m)'));
 
       const zones = HYDROLOGY_BASINS.map(b => {
+        const effDrain = effectiveDrainageMmH(b.drainageMmH, tideM, rainMm, 1.0, true);
         const tidalM = Math.max(0, tideM - b.zEffHonDauM);
-        const pondingM = Math.max(0, rainMm - b.drainageMmH * 1.0) / 1000.0;
-        const totalM = Number((tidalM + pondingM).toFixed(2));
-        const depthCm = Math.round(totalM * 100);
+        const pondingM = Math.max(0, rainMm - effDrain * 1.0) / 1000.0;
+        const depthCm = Math.floor((tidalM + pondingM) * 100 + 0.5);
         return {
           id: b.id,
           name: b.name,
@@ -2009,20 +2033,25 @@ svg.leaflet-image-layer.leaflet-interactive path {
           zEffHonDauM: b.zEffHonDauM,
           tideM: tideM,
           rainMm: rainMm,
-          tidalDepthCm: Math.round(tidalM * 100),
-          rainPondingCm: Math.round(pondingM * 100),
+          effectiveDrainageMmH: Number(effDrain.toFixed(2)),
+          tidalDepthCm: Math.floor(tidalM * 100 + 0.5),
+          rainPondingCm: Math.floor(pondingM * 100 + 0.5),
           depthCm: depthCm
         };
       });
 
       const activeCount = zones.filter(z => z.depthCm >= 5).length;
+      const maxDepthCm = zones.reduce((mx, z) => Math.max(mx, z.depthCm), 0);
       return {
         date: effDate,
         time: `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`,
         tidePhuAnM: tideM,
         tideAlarm: alarm,
         rainfallMm: rainMm,
+        effectiveDrainageMmH: zones[0] ? zones[0].effectiveDrainageMmH : null,
+        drainageModel: 'tide_rain_regime',
         primaryDepthCm: zones[0] ? zones[0].depthCm : 0,
+        maxFloodDepthCm: maxDepthCm,
         activeZoneCount: activeCount,
         zones: zones
       };
@@ -2487,7 +2516,10 @@ svg.leaflet-image-layer.leaflet-interactive path {
       const hydro = currentHydrologyData || computeClientHydrology(dateVal, timeVal);
       const hSafeCm = activeVehicle ? Math.round(activeVehicle.h_safe_m * 100) : 20;
 
-      const hydroVi = `Mô phỏng ${hydro.date} · ${hydro.time} (UTC+7) · Triều Phú An ${hydro.tidePhuAnM.toFixed(2)} m · Mưa ${hydro.rainfallMm} mm trong 1 giờ.`;
+      const drainTxt = (hydro.effectiveDrainageMmH !== undefined && hydro.effectiveDrainageMmH !== null)
+        ? ` · C_drain ${hydro.effectiveDrainageMmH} mm/h`
+        : '';
+      const hydroVi = `Mô phỏng ${hydro.date} · ${hydro.time} (UTC+7) · Triều Phú An ${hydro.tidePhuAnM.toFixed(2)} m · Mưa ${hydro.rainfallMm} mm/1h${drainTxt}.`;
       const hydroEl = document.getElementById('hydroReading');
       hydroEl.textContent = hydroVi;
       if (currentLang === 'en') translateDynamicNode(hydroEl, hydroVi);
@@ -2560,6 +2592,20 @@ svg.leaflet-image-layer.leaflet-interactive path {
         ['Đoạn đường', d.edge_count + ' cạnh có hướng'],
         ['Khoảng cách đến nút đường', 'A · ' + route.snapA + ' m, B · ' + route.snapB + ' m']
       ];
+      if (route.m5Safety) {
+        const s = route.m5Safety;
+        const rateTxt = (s.max_dh_dt_cm_per_min !== null && s.max_dh_dt_cm_per_min !== undefined)
+          ? `dH/dt ${fmt.format(s.max_dh_dt_cm_per_min)} cm/phút`
+          : 'dH/dt N/A';
+        const bufTxt = (s.min_safety_buffer_s !== null && s.min_safety_buffer_s !== undefined)
+          ? (s.min_safety_buffer_s <= 0 ? 'Buffer <= 0s (PONR)' : `Buffer ${Math.round(s.min_safety_buffer_s / 60)} phút`)
+          : 'Buffer > 2 giờ';
+        const levelMap = { NONE: 'An toàn', WARNING: 'Cảnh báo', CRITICAL: 'Point of No Return' };
+        entries.splice(2, 0, [
+          'M5 Safety Buffer',
+          `${levelMap[s.alert_level] || s.alert_level} · ${rateTxt} · ${bufTxt}`
+        ]);
+      }
       const body = document.getElementById('routeMetrics');
       body.replaceChildren();
       for (const [label, value] of entries) {
@@ -2683,6 +2729,15 @@ svg.leaflet-image-layer.leaflet-interactive path {
     let routeServerSeen = false;
     let navigationHazards = [];
     let communitySnapshot = [];
+    let m5PonrLayers = [];
+    let pendingRainSurge = null;
+
+    function clearM5PonrLayers() {
+      m5PonrLayers.forEach(layer => {
+        if (layer && map.hasLayer(layer)) map.removeLayer(layer);
+      });
+      m5PonrLayers = [];
+    }
 
     function showNoRoute(message) {
       for (const layer of [activeRouteLayer, altRouteLayer, ...routeCalloutMarkers]) {
@@ -3063,10 +3118,17 @@ function browserRoutes(origin, destination, tier, hSafeCm, hour, presetDepthCm, 
       endMarker = L.marker([pB.lat, pB.lon], { icon: endIcon }).addTo(map);
 
       let data = null;
+      const surgeForThisRoute = pendingRainSurge;
+      pendingRainSurge = null;
+      if (!surgeForThisRoute) clearM5PonrLayers();
       try {
         const query = new URLSearchParams({orig, dest, veh: vehTier, tier: vehTier, custom_h: hSafeM, date: dateVal, time: timeVal, client_graph: '1', alternatives: '1'});
         if (orig === 'map') { query.set('orig_lat', pA.lat); query.set('orig_lon', pA.lon); }
         if (dest === 'map') { query.set('dest_lat', pB.lat); query.set('dest_lon', pB.lon); }
+        if (surgeForThisRoute && surgeForThisRoute.intensity > 0) {
+          query.set('rain_surge_mm_h', String(surgeForThisRoute.intensity));
+          query.set('surge_pre_min', String(surgeForThisRoute.preMin || 30));
+        }
         const resp = await fetch('/api/route?' + query, {cache: 'no-store'});
         if (resp.ok) {
           data = await resp.json();
@@ -3127,14 +3189,20 @@ function browserRoutes(origin, destination, tier, hSafeCm, hour, presetDepthCm, 
       }
       if (result.max_depth_m > 0) message += ` Có đoạn ngập ${Math.round(result.max_depth_m * 100)} cm.`;
       if (!result.distance_m) message = 'Điểm đi và điểm đến cùng một nút đường.';
-      function displayRoute(route, title) {
-        return {engine, title, coords:route.coords, total_time_s:route.total_time_s, distance_m:route.distance_m,
+      if (data && data.hydrology && data.hydrology.effective_drainage_mm_h !== undefined) {
+        hydro.effectiveDrainageMmH = data.hydrology.effective_drainage_mm_h;
+        hydro.drainageModel = data.hydrology.drainage_model || hydro.drainageModel;
+      }
+      function displayRoute(route, title, m5Safety = null) {
+        return {engine, title, coords:route.coords, edges:route.edges || [], arrival_times:route.arrival_times || [],
+                total_time_s:route.total_time_s, distance_m:route.distance_m,
                 etaMinutes:route.eta_minutes, distKm:(route.distance_m / 1000).toFixed(1),
-                details:route.details, snapA:Math.round(calculateDistanceM(pA.lat, pA.lon, ...route.coords[0])),
+                details:route.details, m5Safety:m5Safety || route.m5_safety || null,
+                snapA:Math.round(calculateDistanceM(pA.lat, pA.lon, ...route.coords[0])),
                 snapB:Math.round(calculateDistanceM(pB.lat, pB.lon, ...route.coords[route.coords.length - 1])),
                 hasFlood:!!route.blocked, dynamicDepthCm:Math.round(route.depth_cm || 0), notice:message};
       }
-      currentRouteList = [displayRoute(result, 'Nhanh nhất')];
+      currentRouteList = [displayRoute(result, 'Nhanh nhất', result.m5_safety || null)];
       if (result.comparison) {
         currentRouteList.push(displayRoute(result.comparison,
           result.comparison.blocked ? 'So sánh khi khô' : 'Tuyến thay thế'));
@@ -3436,11 +3504,136 @@ function browserRoutes(origin, destination, tier, hSafeCm, hour, presetDepthCm, 
       if (injectBtn) injectBtn.style.display = 'none';
     }
 
-    function injectSuddenRain() {
+    async function injectSuddenRain() {
       if (!isSimulating || !currentRouteList || currentRouteList.length === 0) return;
       const activeR = currentRouteList[selectedRouteIndex];
       if (!activeR || !activeR.coords || activeR.coords.length <= simCurrentStep + 2) return;
 
+      const dateVal = (document.getElementById('departureDateInput') && document.getElementById('departureDateInput').value) || '2026-11-21';
+      const timeVal = (document.getElementById('departureTimeInput') && document.getElementById('departureTimeInput').value) || '17:30';
+      const orig = document.getElementById('originSelect').value;
+      const dest = document.getElementById('destSelect').value;
+      const vehTier = activeVehicle ? activeVehicle.tier : 'SCOOTER_AUTO';
+      const hSafeM = activeVehicle ? activeVehicle.h_safe_m : 0.20;
+      const progressRatio = simCurrentStep / Math.max(1, activeR.coords.length - 1);
+      const surgeIntensity = 120.0;
+      const surgePreMin = 30.0;
+
+      let m5Result = null;
+      try {
+        const body = {
+          orig,
+          dest,
+          date: dateVal,
+          time: timeVal,
+          veh: vehTier,
+          tier: vehTier,
+          custom_h: hSafeM,
+          edges: activeR.edges || [],
+          arrival_times: activeR.arrival_times || [],
+          progress_ratio: progressRatio,
+          rain_surge_mm_h: surgeIntensity,
+          surge_pre_min: surgePreMin,
+          surge_duration_min: 120,
+          lookahead_distance_m: 1500
+        };
+        if (orig === 'map') {
+          const pA = selectedPlace('origin', orig);
+          body.orig_lat = pA.lat; body.orig_lon = pA.lon;
+        }
+        if (dest === 'map') {
+          const pB = selectedPlace('dest', dest);
+          body.dest_lat = pB.lat; body.dest_lon = pB.lon;
+        }
+        const resp = await fetch('/api/safety_buffer', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+        if (resp.ok) {
+          const parsed = await resp.json();
+          if (parsed && parsed.status === 'OK') m5Result = parsed;
+        }
+      } catch (e) {
+        console.warn('Backend /api/safety_buffer offline, falling back to local sudden-rain demo:', e);
+      }
+
+      clearM5PonrLayers();
+
+      if (m5Result) {
+        const threatPt = m5Result.threat_point || activeR.coords[Math.min(activeR.coords.length - 1, simCurrentStep + 3)];
+        const depthCm = m5Result.first_threat && m5Result.first_threat.peak_depth_m != null
+          ? Math.round(m5Result.first_threat.peak_depth_m * 100)
+          : Math.round((m5Result.first_threat?.current_depth_m || 0.30) * 100);
+        const rateCmMin = m5Result.max_dh_dt_cm_per_min != null ? Number(m5Result.max_dh_dt_cm_per_min).toFixed(2) : '0.00';
+        const bufTxt = m5Result.min_safety_buffer_s != null
+          ? (m5Result.min_safety_buffer_s <= 0 ? '0s (PONR!)' : `${Math.round(m5Result.min_safety_buffer_s)}s`)
+          : '> 2h';
+
+        if (threatPt) {
+          const c = L.circle(threatPt, {
+            radius: 95,
+            color: m5Result.point_of_no_return ? '#b91c1c' : '#ea580c',
+            fillColor: m5Result.point_of_no_return ? '#ef4444' : '#f97316',
+            fillOpacity: 0.25,
+            weight: 2.5
+          }).addTo(map);
+          m5PonrLayers.push(c);
+          const threatBadge = L.divIcon({
+            className: 'hazard-badge',
+            iconAnchor: [48, 12],
+            html: `<span style="display:inline-block;background:#b91c1c;color:#fff;padding:3px 8px;border-radius:10px;font-size:11px;font-weight:700;white-space:nowrap">⚡ M5 +${surgeIntensity}mm/h · dH/dt ${rateCmMin} cm/p</span>`
+          });
+          m5PonrLayers.push(L.marker(threatPt, { icon: threatBadge, interactive: false }).addTo(map));
+        }
+
+        if (m5Result.decision_point) {
+          const escBadge = L.divIcon({
+            className: 'hazard-badge',
+            iconAnchor: [52, 12],
+            html: `<span style="display:inline-block;background:#0f766e;color:#fff;padding:3px 8px;border-radius:10px;font-size:11px;font-weight:700;white-space:nowrap">↪ Ngã tư thoát hiểm (PONR)</span>`
+          });
+          m5PonrLayers.push(L.marker(m5Result.decision_point, { icon: escBadge, interactive: false }).addTo(map));
+        }
+
+        (m5Result.escape_branches || []).forEach(br => {
+          if (br.coords && br.coords.length >= 2) {
+            m5PonrLayers.push(L.polyline(br.coords, {
+              color: '#10b981',
+              weight: 7,
+              opacity: 0.9,
+              dashArray: '8, 6'
+            }).addTo(map));
+          }
+        });
+
+        const msgVi = m5Result.message_vi || `Cảnh báo M5: Mưa đột ngột +${surgeIntensity} mm/h, tốc độ dâng ${rateCmMin} cm/phút, Safety Buffer còn ${bufTxt}!`;
+        const noticeEl = document.getElementById('routingNotice');
+        if (noticeEl) {
+          noticeEl.dataset.viText = msgVi;
+          noticeEl.textContent = msgVi;
+          noticeEl.hidden = false;
+        }
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+          const ut = new SpeechSynthesisUtterance(msgVi);
+          ut.lang = 'vi-VN';
+          ut.rate = 1.05;
+          window.speechSynthesis.speak(ut);
+        }
+        triggerHapticAndVoiceAlert(
+          Math.round(m5Result.distance_to_threat_m || 250),
+          Math.max(depthCm, Math.round(hSafeM * 100)),
+          `M5 Safety Buffer (${rateCmMin} cm/phút · ${bufTxt})`
+        );
+        showFabToast(`⚡ M5 ${m5Result.alert_level}: dH/dt ${rateCmMin} cm/p · Buffer ${bufTxt}`, 5000);
+        stopDriveSimulation();
+        pendingRainSurge = { intensity: surgeIntensity, preMin: surgePreMin };
+        await executeRouting();
+        return;
+      }
+
+      // Offline standalone fallback when server.py is not running
       const aheadIdx = Math.min(activeR.coords.length - 1, simCurrentStep + 3);
       const aheadPt = activeR.coords[aheadIdx];
 
@@ -3569,11 +3762,24 @@ function browserRoutes(origin, destination, tier, hSafeCm, hour, presetDepthCm, 
       const dateVal = document.getElementById('departureDateInput').value || '2026-11-21';
       const timeVal = document.getElementById('departureTimeInput').value || '17:30';
       const vehName = activeVehicle ? activeVehicle.name : 'Honda Vision';
+      const vehTier = activeVehicle ? activeVehicle.tier : 'SCOOTER_AUTO';
       const hSafeCm = activeVehicle ? activeVehicle.h_safe_m * 100 : 20.0;
 
       let data = null;
       try {
-        const resp = await fetch(`/api/departure_advisor?orig=${orig}&dest=${dest}&date=${dateVal}&time=${timeVal}&vehicle=${encodeURIComponent(vehName)}&h_safe=${hSafeCm}`);
+        const q = new URLSearchParams({
+          orig, dest, date: dateVal, time: timeVal,
+          vehicle: vehName, tier: vehTier, h_safe: String(hSafeCm)
+        });
+        if (orig === 'map') {
+          const pA = selectedPlace('origin', orig);
+          q.set('orig_lat', pA.lat); q.set('orig_lon', pA.lon);
+        }
+        if (dest === 'map') {
+          const pB = selectedPlace('dest', dest);
+          q.set('dest_lat', pB.lat); q.set('dest_lon', pB.lon);
+        }
+        const resp = await fetch(`/api/departure_advisor?${q.toString()}`);
         if (resp.ok) data = await resp.json();
       } catch (e) {
         console.warn('Backend /api/departure_advisor offline, using local advisor calculation');
@@ -3599,15 +3805,19 @@ function browserRoutes(origin, destination, tier, hSafeCm, hour, presetDepthCm, 
 
       cachedAdvisorData = data;
       selectedGoldenTime = data.optimal_time;
-      sumEl.innerHTML = `<span style="color:#16a34a; font-weight:700;">⭐ ${data.recommendation}</span>`;
+      const engineTag = data.m5_engine ? ` <span style="font-size:0.68rem; background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; padding:1px 6px; border-radius:999px; margin-left:4px;">M5 ${data.m5_engine}</span>` : '';
+      sumEl.innerHTML = `<span style="color:#16a34a; font-weight:700;">⭐ ${data.recommendation}</span>${engineTag}`;
 
+      const maxEta = Math.max(15, ...data.slots.map(s => Number(s.eta_minutes) || 0));
       let html = '';
       data.slots.forEach(s => {
         const isGolden = s.is_golden;
-        const barColor = isGolden ? '#16a34a' : (s.status === 'DANGER_FLOOD' ? '#dc2626' : '#2563eb');
+        const barColor = isGolden ? '#16a34a' : ((s.status === 'DANGER_FLOOD' || s.status === 'NO_SAFE_ROUTE') ? '#dc2626' : '#2563eb');
         const bgBox = isGolden ? '#f0fdf4' : '#f8fafc';
         const borderBox = isGolden ? '#86efac' : '#e2e8f0';
-        const pct = Math.min(100, Math.round((s.eta_minutes / 32) * 100));
+        const pct = Math.min(100, Math.round(((Number(s.eta_minutes) || 0) / maxEta) * 100));
+        const drainInfo = s.effective_drainage_mm_h != null ? ` · C_drain ${s.effective_drainage_mm_h} mm/h` : '';
+        const dhInfo = s.dh_dt_cm_per_min != null ? ` · dH/dt ${s.dh_dt_cm_per_min} cm/p` : '';
 
         html += `
           <div style="background:${bgBox}; border:1px solid ${borderBox}; border-radius:8px; padding:8px 10px; cursor:pointer;" onclick="selectAdvisorSlot('${s.time}')">
@@ -3616,9 +3826,10 @@ function browserRoutes(origin, destination, tier, hSafeCm, hour, presetDepthCm, 
                 ${s.time} ${isGolden ? '<span style="background:#16a34a; color:#fff; font-size:0.65rem; padding:1px 6px; border-radius:4px; margin-left:4px;">GIỜ VÀNG</span>' : ''}
               </div>
               <div style="font-size:0.75rem; color:#475569;">
-                ETA: <strong>${s.eta_minutes} phút</strong> | Ngập: <strong style="color:${s.max_flood_cm >= hSafeCm ? '#dc2626' : '#16a34a'};">${s.max_flood_cm} cm</strong>
+                ETA: <strong>${s.eta_minutes} phút</strong> | Ngập: <strong style="color:${s.max_flood_cm > hSafeCm ? '#dc2626' : '#16a34a'};">${s.max_flood_cm} cm</strong>
               </div>
             </div>
+            <div style="font-size:0.68rem; color:#64748b; margin-bottom:4px;">Triều ${s.tide_m} m${drainInfo}${dhInfo}</div>
             <div style="height:6px; background:#e2e8f0; border-radius:3px; overflow:hidden;">
               <div style="width:${pct}%; height:100%; background:${barColor}; border-radius:3px; transition:width 0.3s;"></div>
             </div>
@@ -4224,7 +4435,7 @@ function browserRoutes(origin, destination, tier, hSafeCm, hour, presetDepthCm, 
     // =========================================================
     // Google Translate API & Bilingual Localization (VI <-> EN)
     // =========================================================
-    let currentLang = localStorage.getItem('smartroute_lang') || 'vi';
+    let currentLang = (typeof localStorage !== 'undefined' && localStorage.getItem('smartroute_lang')) || 'vi';
     const googleTranslateCache = new Map();
 
     const I18N_UI = {
@@ -4348,7 +4559,7 @@ function browserRoutes(origin, destination, tier, hSafeCm, hour, presetDepthCm, 
 
     async function applyLanguage(lang) {
       currentLang = lang === 'en' ? 'en' : 'vi';
-      localStorage.setItem('smartroute_lang', currentLang);
+      if (typeof localStorage !== 'undefined') localStorage.setItem('smartroute_lang', currentLang);
       document.documentElement.lang = currentLang;
       const t = I18N_UI[currentLang];
       document.title = t.title;

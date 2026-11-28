@@ -307,8 +307,11 @@ def underpasses(graph):
 VN_TZ = timezone(timedelta(hours=7))
 _M5_LOCK = threading.Lock()
 _M5_BASE_FORECASTER: Any = None
+_M5_LIVE_FORECASTER: Any = None
+_M5_LIVE_LAST_CHECK: float = 0.0
 _M5_BASE_TRIED = False
 _M5_BASE_ERROR: str | None = None
+_M5_SPATIAL_CACHE: dict[int, dict[str, Any]] = {}
 
 
 def _get_m5_base_forecaster(area_id: str = DEFAULT_AREA_ID) -> Any:
@@ -349,6 +352,175 @@ def _get_m5_base_forecaster(area_id: str = DEFAULT_AREA_ID) -> Any:
             return None
 
 
+def _get_m5_live_forecaster(
+    area_id: str = DEFAULT_AREA_ID,
+    *,
+    force_refresh: bool = False,
+    cache_ttl_minutes: float = 30.0,
+) -> tuple[Any, str | None]:
+    """Return a cached Open-Meteo live forecaster sharing the compiled 21,928-edge store (<1 ms hit)."""
+    global _M5_LIVE_FORECASTER, _M5_LIVE_LAST_CHECK
+    base = _get_m5_base_forecaster(area_id)
+    if base is None:
+        return None, _M5_BASE_ERROR or "Base M5 forecaster unavailable"
+    with _M5_LOCK:
+        now_mono = time.perf_counter()
+        if (
+            not force_refresh
+            and _M5_LIVE_FORECASTER is not None
+            and _M5_LIVE_FORECASTER.area_id == area_id
+            and (now_mono - _M5_LIVE_LAST_CHECK) < min(300.0, cache_ttl_minutes * 60.0)
+        ):
+            return _M5_LIVE_FORECASTER, None
+        try:
+            if _M5_LIVE_FORECASTER is None or _M5_LIVE_FORECASTER.area_id != area_id:
+                live_fc = base.__class__.__new__(base.__class__)
+                live_fc._config = base._config
+                live_fc._as_of = base._as_of
+                live_fc._elevation_mode = base._elevation_mode
+                live_fc._apply_rain_bias_arg = None
+                live_fc._phu_an_csv_arg = base._phu_an_csv_arg
+                live_fc._tide_source_arg = base._tide_source_arg
+                live_fc._tide_model_arg = (
+                    base._forcing._harmonic_model
+                    if base._forcing._harmonic_model is not None
+                    else base._tide_model_arg
+                )
+                live_fc._enforce_as_of_not_future = False
+                live_fc._last_rain_capture = None
+                live_fc._live_rain_defaults = dict(base._live_rain_defaults)
+                live_fc._store = base._store
+                live_fc._forcing = base._forcing
+            else:
+                live_fc = _M5_LIVE_FORECASTER
+
+            live_fc.refresh_rain_forecast(
+                provider="open-meteo",
+                cache_ttl_minutes=cache_ttl_minutes,
+                force_refresh=force_refresh,
+                allow_stale_fallback=True,
+            )
+            if area_id == DEFAULT_AREA_ID:
+                _M5_LIVE_FORECASTER = live_fc
+                _M5_LIVE_LAST_CHECK = now_mono
+            return live_fc, None
+        except Exception as exc:
+            return None, str(exc)
+
+
+def _weather_forecast_meta(
+    fc: Any,
+    query_dt_utc: datetime,
+    *,
+    mode: str,
+    fallback_reason: str | None = None,
+) -> dict[str, Any]:
+    forcing = fc._forcing.forcing_at(query_dt_utc)
+    capture = fc.last_rain_capture
+    eff_c_drain = None
+    if effective_drainage_capacity_mm_h is not None:
+        eff_c_drain = round(
+            effective_drainage_capacity_mm_h(
+                base_drainage_mm_h=27.5,
+                tide_level_m=forcing.tide_level_m,
+                rainfall_mm=forcing.rainfall_mm,
+                duration_hours=fc.rain_window_hours,
+                basin_connected=True,
+                drainage_model=fc._store.drainage_model,
+            ),
+            2,
+        )
+    return {
+        "mode": mode,
+        "provider": capture.provider if capture is not None else "scenario",
+        "model_status": fc.model_status,
+        "as_of_utc": fc.as_of.isoformat(),
+        "valid_at_utc": query_dt_utc.isoformat(),
+        "lead_hours": round(float(forcing.lead_hours), 3),
+        "within_horizon": bool(forcing.within_horizon),
+        "stale": bool(forcing.stale),
+        "tide_level_m": round(float(forcing.tide_level_m), 3) if forcing.tide_level_m is not None else None,
+        "tide_method": forcing.tide_method,
+        "rainfall_1h_mm": round(float(forcing.rainfall_mm), 2) if forcing.rainfall_mm is not None else None,
+        "effective_drainage_mm_h": eff_c_drain,
+        "capture_file": capture.path.name if capture is not None else None,
+        "capture_available_at_utc": capture.available_at.isoformat() if capture is not None else None,
+        "cache_hit": bool(capture.cache_hit) if capture is not None else None,
+        "fallback_used": bool(capture.fallback_used) if capture is not None else None,
+        "fallback_reason": fallback_reason or (capture.error if capture is not None else None),
+    }
+
+
+def resolve_m5_forecaster_with_meta(
+    eval_dt: datetime,
+    *,
+    baseline_rain_mm_h: float = 0.0,
+    rain_surge_mm_h: float = 0.0,
+    surge_pre_minutes: float = 0.0,
+    surge_duration_minutes: float = 120.0,
+    rain_series: dict[datetime, float] | None = None,
+    live_mode: str = "auto",
+    force_refresh: bool = False,
+    area_id: str = DEFAULT_AREA_ID,
+) -> tuple[Any, datetime, dict[str, Any] | None]:
+    """Resolve M5 forecaster (auto-using live Open-Meteo when within 0..6h of now) + proof metadata."""
+    base = _get_m5_base_forecaster(area_id)
+    dt_utc = eval_dt.astimezone(timezone.utc) if eval_dt.tzinfo else eval_dt.replace(tzinfo=VN_TZ).astimezone(timezone.utc)
+    if base is None:
+        return None, dt_utc, None
+
+    now_utc = datetime.now(timezone.utc)
+    delta_s = (dt_utc - now_utc).total_seconds()
+    in_live_window = -900.0 <= delta_s <= float(base.max_lead_hours) * 3600.0
+    fallback_reason: str | None = None
+
+    if live_mode == "live" or (live_mode == "auto" and in_live_window):
+        live_fc, live_err = _get_m5_live_forecaster(area_id, force_refresh=force_refresh)
+        if live_fc is not None:
+            min_valid = live_fc.as_of - timedelta(minutes=15)
+            max_valid = live_fc.as_of + timedelta(hours=live_fc.max_lead_hours)
+            if min_valid <= dt_utc <= max_valid:
+                query_dt = max(dt_utc, live_fc.as_of)
+                fc = live_fc
+                mode = "live_open_meteo"
+                if rain_surge_mm_h > 0.0:
+                    fc = live_fc.with_rain_surge(
+                        intensity_mm_h=float(rain_surge_mm_h),
+                        start=query_dt - timedelta(minutes=max(0.0, float(surge_pre_minutes))),
+                        duration_minutes=max(1.0, float(surge_duration_minutes)),
+                        as_of=query_dt,
+                    )
+                    fc._last_rain_capture = live_fc.last_rain_capture
+                    mode = "live_open_meteo_with_surge"
+                meta = _weather_forecast_meta(fc, query_dt, mode=mode)
+                return fc, query_dt, meta
+            fallback_reason = "outside_live_6h_horizon"
+        else:
+            fallback_reason = live_err or "live_fetch_unavailable"
+    elif live_mode == "auto":
+        fallback_reason = "outside_live_6h_horizon"
+
+    if rain_series is not None:
+        series = rain_series
+    else:
+        base_mm = max(0.0, float(baseline_rain_mm_h))
+        series = {dt_utc + timedelta(hours=h): base_mm for h in range(-3, 8)}
+
+    fc = base.with_rain_series(series, as_of=dt_utc, apply_rain_bias=False)
+    mode = "scenario"
+    if rain_surge_mm_h > 0.0:
+        fc = fc.with_rain_surge(
+            intensity_mm_h=float(rain_surge_mm_h),
+            start=dt_utc - timedelta(minutes=max(0.0, float(surge_pre_minutes))),
+            duration_minutes=max(1.0, float(surge_duration_minutes)),
+            baseline_mm_h=max(0.0, float(baseline_rain_mm_h)),
+            as_of=dt_utc,
+        )
+        mode = "scenario_with_surge"
+    meta = _weather_forecast_meta(fc, dt_utc, mode=mode, fallback_reason=fallback_reason)
+    return fc, dt_utc, meta
+
+
 def get_m5_forecaster_for(
     eval_dt: datetime,
     *,
@@ -360,51 +532,112 @@ def get_m5_forecaster_for(
     use_live_rain: bool = False,
     area_id: str = DEFAULT_AREA_ID,
 ) -> Any:
-    """Return a fast (<1 ms derived) M5 FutureFloodForecaster anchored at ``eval_dt``."""
-    base = _get_m5_base_forecaster(area_id)
-    if base is None:
-        return None
-    dt_utc = eval_dt.astimezone(timezone.utc) if eval_dt.tzinfo else eval_dt.replace(tzinfo=VN_TZ).astimezone(timezone.utc)
-
-    if use_live_rain and FutureFloodForecaster is not None:
-        try:
-            live_fc = FutureFloodForecaster.for_area_live(
-                area_id=area_id,
-                provider="open-meteo",
-                cache_ttl_minutes=30.0,
-                allow_stale_fallback=True,
-                preload_area=True,
-            )
-            if live_fc.as_of <= dt_utc <= live_fc.as_of + timedelta(hours=live_fc.max_lead_hours):
-                fc = live_fc
-                if rain_surge_mm_h > 0.0:
-                    fc = fc.with_rain_surge(
-                        intensity_mm_h=rain_surge_mm_h,
-                        start=dt_utc - timedelta(minutes=max(0.0, surge_pre_minutes)),
-                        duration_minutes=surge_duration_minutes,
-                        as_of=dt_utc,
-                    )
-                return fc
-        except Exception:
-            pass
-
-    if rain_series is not None:
-        series = rain_series
-    else:
-        base_mm = max(0.0, float(baseline_rain_mm_h))
-        # Contiguous 1-hour intervals anchored to eval_dt covering [-3h, +7h]
-        series = {dt_utc + timedelta(hours=h): base_mm for h in range(-3, 8)}
-
-    fc = base.with_rain_series(series, as_of=dt_utc, apply_rain_bias=False)
-    if rain_surge_mm_h > 0.0:
-        fc = fc.with_rain_surge(
-            intensity_mm_h=float(rain_surge_mm_h),
-            start=dt_utc - timedelta(minutes=max(0.0, float(surge_pre_minutes))),
-            duration_minutes=max(1.0, float(surge_duration_minutes)),
-            baseline_mm_h=max(0.0, float(baseline_rain_mm_h)),
-            as_of=dt_utc,
-        )
+    """Backward-compatible wrapper returning the resolved M5 FutureFloodForecaster."""
+    fc, _, _ = resolve_m5_forecaster_with_meta(
+        eval_dt,
+        baseline_rain_mm_h=baseline_rain_mm_h,
+        rain_surge_mm_h=rain_surge_mm_h,
+        surge_pre_minutes=surge_pre_minutes,
+        surge_duration_minutes=surge_duration_minutes,
+        rain_series=rain_series,
+        live_mode="live" if use_live_rain else "scenario",
+        area_id=area_id,
+    )
     return fc
+
+
+def _simplify_polyline(coords: list[list[float]], max_pts: int = 8) -> list[list[float]]:
+    if len(coords) <= max_pts:
+        return coords
+    step = (len(coords) - 1) / float(max_pts - 1)
+    return [coords[int(round(i * step))] for i in range(max_pts)]
+
+
+def _get_m5_edge_spatial_index(fc: Any, graph: Any) -> dict[str, Any]:
+    """Build once and cache NumPy midpoint arrays, names, and simplified polylines for all 21,928 edges."""
+    cache_key = id(graph)
+    cached = _M5_SPATIAL_CACHE.get(cache_key)
+    if cached is not None:
+        return cached
+    with _M5_LOCK:
+        cached = _M5_SPATIAL_CACHE.get(cache_key)
+        if cached is not None:
+            return cached
+        import numpy as np
+
+        fc._store.ensure_full_area_compiled()
+        if not fc._store._vec_ready:
+            fc._store._prepare_vectorized(fc._forcing.forcing_at(fc.as_of).tide_datums)
+        edge_ids = fc._store.edge_ids
+        edge_tuples = fc._store._vec_edge_tuples
+        n = len(edge_ids)
+        mid_lat = np.full(n, np.nan, dtype=np.float64)
+        mid_lon = np.full(n, np.nan, dtype=np.float64)
+        lengths_m = np.zeros(n, dtype=np.float64)
+        elevs_m = np.full(n, np.nan, dtype=np.float64)
+        in_graph = np.zeros(n, dtype=np.bool_)
+        names: list[str] = [""] * n
+        coords_list: list[list[list[float]]] = [[] for _ in range(n)]
+
+        for idx in range(n):
+            et = edge_tuples[idx]
+            compiled = fc._store._compiled_by_id.get(edge_ids[idx])
+            if compiled is not None and compiled.road_elevation_m is not None:
+                elevs_m[idx] = float(compiled.road_elevation_m)
+            if et is None or et not in graph.edges:
+                continue
+            u, v, k = et
+            data = graph.edges[u, v, k]
+            geom = data.get("geometry")
+            if geom is not None:
+                pts = [[round(float(y), 5), round(float(x), 5)] for x, y in geom.coords]
+            else:
+                pts = [
+                    [round(float(graph.nodes[u]["y"]), 5), round(float(graph.nodes[u]["x"]), 5)],
+                    [round(float(graph.nodes[v]["y"]), 5), round(float(graph.nodes[v]["x"]), 5)],
+                ]
+            if len(pts) < 2:
+                continue
+            mid = pts[len(pts) // 2]
+            mid_lat[idx] = mid[0]
+            mid_lon[idx] = mid[1]
+            lengths_m[idx] = float(data.get("length") or (compiled.total_length_m if compiled else 0.0))
+            raw_name = data.get("name") or (compiled.name if compiled else None)
+            if isinstance(raw_name, list):
+                cleaned = [str(x).strip() for x in raw_name if str(x).strip()]
+                street = " / ".join(dict.fromkeys(cleaned))
+            elif raw_name:
+                street = str(raw_name).strip()
+            else:
+                street = ""
+            names[idx] = street
+            coords_list[idx] = _simplify_polyline(pts, max_pts=8)
+            in_graph[idx] = True
+
+        built = {
+            "edge_ids": edge_ids,
+            "mid_lat": mid_lat,
+            "mid_lon": mid_lon,
+            "lengths_m": lengths_m,
+            "elevs_m": elevs_m,
+            "in_graph": in_graph,
+            "names": names,
+            "coords": coords_list,
+        }
+        _M5_SPATIAL_CACHE[cache_key] = built
+        return built
+
+
+def _flood_severity_band(depth_cm: float) -> str:
+    if depth_cm >= 40.0:
+        return "SEVERE"
+    if depth_cm >= 20.0:
+        return "DEEP"
+    if depth_cm >= 10.0:
+        return "MODERATE"
+    if depth_cm >= 1.0:
+        return "SHALLOW"
+    return "DRY"
 
 
 def _parse_local_datetime(date_str: str, time_str: str, default_clock: str = "17:30") -> tuple[datetime, str, str]:
@@ -593,6 +826,8 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
             self.handle_safety_buffer_api(url.query)
         elif url.path == "/api/m5_forecast":
             self.handle_m5_forecast_api(url.query)
+        elif url.path == "/api/m5_flood_map":
+            self.handle_m5_flood_map_api(url.query)
         elif url.path == "/api/rss_flood_news":
             self.handle_rss_flood_news_api(url.query)
         else:
@@ -614,6 +849,8 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
             self.handle_safety_buffer_api(post_data)
         elif url.path == "/api/m5_forecast":
             self.handle_m5_forecast_api(post_data)
+        elif url.path == "/api/m5_flood_map":
+            self.handle_m5_flood_map_api(post_data)
         else:
             self.send_error(404, "Endpoint not found")
 
@@ -864,16 +1101,19 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
                     for edge in report_edges(GRAPH, lat, lon):
                         depths[edge] = max(depths.get(edge, 0.0), depth)
                 m5_fc = None
+                eval_query_dt = depart_dt
+                weather_meta = None
                 m5_wet_fused = 0
                 if (rain_surge_mm_h > 0.0 or use_m5_overlay) and hasattr(GRAPH, "edges"):
-                    m5_fc = get_m5_forecaster_for(
+                    m5_fc, eval_query_dt, weather_meta = resolve_m5_forecaster_with_meta(
                         depart_dt,
                         baseline_rain_mm_h=hydro["rainfall_mm"],
                         rain_surge_mm_h=rain_surge_mm_h,
                         surge_pre_minutes=surge_pre_min if rain_surge_mm_h > 0.0 else 0.0,
+                        live_mode="auto",
                     )
                     if m5_fc is not None:
-                        m5_wet_fused = _merge_m5_depths_into(m5_fc, depart_dt, depths, GRAPH)
+                        m5_wet_fused = _merge_m5_depths_into(m5_fc, eval_query_dt, depths, GRAPH)
                         if m5_wet_fused > 0:
                             is_blocked = is_blocked or any(d > clearance for d in depths.values())
                 overlay = SnapshotOverlay({edge: HazardState(depth) for edge, depth in depths.items()}, False)
@@ -918,24 +1158,27 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
                 if M5_AVAILABLE and res.edges and hasattr(GRAPH, "nodes") and hasattr(GRAPH, "edges"):
                     try:
                         if m5_fc is None:
-                            m5_fc = get_m5_forecaster_for(
+                            m5_fc, eval_query_dt, weather_meta = resolve_m5_forecaster_with_meta(
                                 depart_dt,
                                 baseline_rain_mm_h=hydro["rainfall_mm"],
                                 rain_surge_mm_h=rain_surge_mm_h,
                                 surge_pre_minutes=surge_pre_min if rain_surge_mm_h > 0.0 else 0.0,
+                                live_mode="auto",
                             )
                         if m5_fc is not None:
                             assessment = m5_fc.evaluate_route_result_safety(
                                 res,
                                 veh_prof,
                                 current_edge_index=0,
-                                current_time=depart_dt,
+                                current_time=eval_query_dt,
                                 lookahead_distance_m=1500.0,
                                 graph=GRAPH,
                             )
                             m5_safety = _assessment_to_payload(assessment, GRAPH, include_edges=False)
                             m5_safety["rain_surge_mm_h"] = rain_surge_mm_h
                             m5_safety["m5_wet_edges_fused"] = m5_wet_fused
+                            if weather_meta is not None:
+                                m5_safety["weather_forecast"] = weather_meta
                     except Exception as m5_eval_exc:
                         print(f"[*] Note: M5 route safety skipped ({m5_eval_exc})")
 
@@ -1635,12 +1878,16 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
                 })
 
         hydro = compute_hydrology_snapshot(eff_date, eff_time)
-        fc = get_m5_forecaster_for(
+        live_param = _get_str("live", "auto").lower()
+        live_mode = "live" if live_param in ("1", "true", "live") else ("scenario" if live_param in ("0", "false", "scenario") else "auto")
+        force_refresh = _get_str("force_refresh", "0") == "1"
+        fc, query_dt, weather_meta = resolve_m5_forecaster_with_meta(
             eval_dt,
             baseline_rain_mm_h=float(hydro["rainfall_mm"]),
             rain_surge_mm_h=rain_surge_mm_h,
             surge_pre_minutes=surge_pre_min,
-            use_live_rain=_get_str("live", "0") == "1",
+            live_mode=live_mode,
+            force_refresh=force_refresh,
         )
         if fc is None or not fc.has_edge(edge_id):
             return self.send_json_response({
@@ -1648,15 +1895,16 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
                 "error": f"Không tìm thấy cạnh {edge_id} trong đồ thị M5.",
             })
 
-        point = fc.predict_edge(edge_id, eval_dt)
-        window = fc.predict_window(edge_id, eval_dt, horizon_minutes=horizon_min, step_minutes=step_min)
-        rate = fc.rising_rate(edge_id, eval_dt)
-        buf = fc.safety_buffer(edge_id, eval_dt, veh_prof)
+        point = fc.predict_edge(edge_id, query_dt)
+        window = fc.predict_window(edge_id, query_dt, horizon_minutes=horizon_min, step_minutes=step_min)
+        rate = fc.rising_rate(edge_id, query_dt)
+        buf = fc.safety_buffer(edge_id, query_dt, veh_prof)
         self.send_json_response({
             "status": "OK",
             "edge_id": edge_id,
             "date": eff_date,
             "time": eff_time,
+            "weather_forecast": weather_meta,
             "forecast": {
                 "valid_at": point.valid_at.isoformat(),
                 "h_water_m": point.h_water_m,
@@ -1680,6 +1928,229 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
             ],
             "rising_rate": rate.to_dict(),
             "safety_buffer": buf.to_dict(),
+            "latency_ms": round((time.perf_counter() - started) * 1000, 1),
+        })
+
+    def handle_m5_flood_map_api(self, raw_payload: str):
+        """Return M5 flood depth for every road & flooded segment within radius (default 5 km)."""
+        started = time.perf_counter()
+        params = _parse_any_payload(raw_payload)
+        if not M5_AVAILABLE or FutureFloodForecaster is None or not ROUTER_AVAILABLE or GRAPH is None:
+            return self.send_json_response({
+                "status": "M5_UNAVAILABLE",
+                "error": _M5_BASE_ERROR or "M5 FutureFloodForecaster hoặc đồ thị chưa sẵn sàng.",
+            })
+
+        def _get_str(key: str, default: str = "") -> str:
+            val = params.get(key, default)
+            if isinstance(val, list):
+                return str(val[0]) if val else default
+            return default if val is None else str(val)
+
+        try:
+            eval_dt, eff_date, eff_time = _parse_local_datetime(
+                _get_str("date", "2026-11-21"),
+                _get_str("time", "17:30"),
+            )
+            radius_m = max(200.0, min(15000.0, float(_get_str("radius_m", "5000") or 5000.0)))
+            min_depth_cm = max(0.0, float(_get_str("min_depth_cm", "1.0") or 1.0))
+            max_segments = max(50, min(4000, int(float(_get_str("max_segments", "1600") or 1600))))
+            rain_surge_mm_h = max(0.0, float(_get_str("rain_surge_mm_h", "0") or 0.0))
+            surge_pre_min = max(0.0, float(_get_str("surge_pre_min", "25" if rain_surge_mm_h > 0 else "0") or 0.0))
+            lat_raw, lon_raw = _get_str("lat", ""), _get_str("lon", "")
+            if lat_raw and lon_raw:
+                center_lat, center_lon = float(lat_raw), float(lon_raw)
+                if not (-90.0 <= center_lat <= 90.0 and -180.0 <= center_lon <= 180.0):
+                    raise ValueError("Tọa độ tâm bán kính không hợp lệ.")
+            else:
+                orig_key = _get_str("orig", "hang_xanh")
+                center_lat, center_lon = LANDMARKS.get(orig_key, LANDMARKS["hang_xanh"])
+
+            veh_str = _get_str("veh", "SCOOTER_AUTO")
+            raw_h = _get_str("custom_h", _get_str("h_safe", ""))
+            if raw_h:
+                hv = float(raw_h)
+                clearance_value = hv / 100.0 if hv > 2.0 else hv
+            else:
+                clearance_value = None
+            veh_prof = get_vehicle_clearance(
+                query=veh_str,
+                fallback_tier=veh_str if veh_str in Vehicle._value2member_map_ else "SCOOTER_AUTO",
+                custom_h_safe_m=clearance_value,
+            )
+            clearance_m = min(veh_prof.h_safe_m, CONFIG["flood"]["universal_limit_m"])
+            clearance_cm = round(clearance_m * 100.0, 1)
+        except (TypeError, ValueError) as exc:
+            return self.send_json_response({"status": "INVALID_INPUT", "error": str(exc)})
+
+        hydro = compute_hydrology_snapshot(eff_date, eff_time)
+        live_param = _get_str("live", "auto").lower()
+        live_mode = "live" if live_param in ("1", "true", "live") else ("scenario" if live_param in ("0", "false", "scenario") else "auto")
+        force_refresh = _get_str("force_refresh", "0") == "1"
+
+        fc, query_dt, weather_meta = resolve_m5_forecaster_with_meta(
+            eval_dt,
+            baseline_rain_mm_h=float(hydro["rainfall_mm"]),
+            rain_surge_mm_h=rain_surge_mm_h,
+            surge_pre_minutes=surge_pre_min,
+            live_mode=live_mode,
+            force_refresh=force_refresh,
+        )
+        if fc is None:
+            return self.send_json_response({"status": "M5_UNAVAILABLE", "error": "Không khởi tạo được M5 forecaster."})
+
+        import numpy as np
+
+        spatial = _get_m5_edge_spatial_index(fc, GRAPH)
+        forcing = fc._forcing.forcing_at(query_dt)
+        depths_m, valid_mask = fc._store.evaluate_all_depths_vectorized(forcing, fc.rain_window_hours)
+
+        mid_lat = spatial["mid_lat"]
+        mid_lon = spatial["mid_lon"]
+        in_graph = spatial["in_graph"]
+        dlat = np.radians(mid_lat - center_lat)
+        dlon = np.radians(mid_lon - center_lon) * math.cos(math.radians(center_lat))
+        dist_m = 6371000.0 * np.hypot(dlat, dlon)
+        in_radius = in_graph & (dist_m <= radius_m)
+
+        radius_indices = np.flatnonzero(in_radius)
+        valid_in_radius = in_radius & valid_mask
+        depths_cm = np.where(valid_in_radius, depths_m * 100.0, -1.0)
+        wet_1cm_mask = valid_in_radius & (depths_cm >= 1.0)
+        wet_5cm_mask = valid_in_radius & (depths_cm >= 5.0)
+        blocked_mask = valid_in_radius & (depths_m > clearance_m)
+
+        names = spatial["names"]
+        lengths_m = spatial["lengths_m"]
+        elevs_m = spatial["elevs_m"]
+        coords_list = spatial["coords"]
+        edge_ids = spatial["edge_ids"]
+
+        street_acc: dict[str, dict[str, Any]] = {}
+        for raw_idx in radius_indices:
+            idx = int(raw_idx)
+            sname = names[idx]
+            if not sname:
+                continue
+            acc = street_acc.get(sname)
+            d_cm = float(depths_cm[idx]) if valid_mask[idx] else None
+            e_len = float(lengths_m[idx])
+            e_dist = float(dist_m[idx])
+            e_elev = float(elevs_m[idx]) if math.isfinite(elevs_m[idx]) else None
+            if acc is None:
+                acc = {
+                    "name": sname,
+                    "max_depth_cm": d_cm if d_cm is not None else 0.0,
+                    "sum_depth_cm": (d_cm if (d_cm is not None and d_cm >= 1.0) else 0.0),
+                    "valid_segments": 1 if d_cm is not None else 0,
+                    "flooded_segments": 1 if (d_cm is not None and d_cm >= 1.0) else 0,
+                    "total_segments": 1,
+                    "flooded_length_m": e_len if (d_cm is not None and d_cm >= 1.0) else 0.0,
+                    "total_length_m": e_len,
+                    "min_distance_m": e_dist,
+                    "min_elev_m": e_elev,
+                    "focus_lat": float(mid_lat[idx]),
+                    "focus_lon": float(mid_lon[idx]),
+                    "deepest_cm": d_cm if d_cm is not None else -1.0,
+                }
+                street_acc[sname] = acc
+            else:
+                acc["total_segments"] += 1
+                acc["total_length_m"] += e_len
+                if e_dist < acc["min_distance_m"]:
+                    acc["min_distance_m"] = e_dist
+                if e_elev is not None and (acc["min_elev_m"] is None or e_elev < acc["min_elev_m"]):
+                    acc["min_elev_m"] = e_elev
+                if d_cm is not None:
+                    acc["valid_segments"] += 1
+                    if d_cm >= 1.0:
+                        acc["flooded_segments"] += 1
+                        acc["sum_depth_cm"] += d_cm
+                        acc["flooded_length_m"] += e_len
+                    if d_cm > acc["deepest_cm"]:
+                        acc["deepest_cm"] = d_cm
+                        acc["max_depth_cm"] = d_cm
+                        acc["focus_lat"] = float(mid_lat[idx])
+                        acc["focus_lon"] = float(mid_lon[idx])
+
+        streets_out: list[dict[str, Any]] = []
+        for acc in street_acc.values():
+            max_cm = round(max(0.0, acc["max_depth_cm"]), 1)
+            avg_cm = round(acc["sum_depth_cm"] / acc["flooded_segments"], 1) if acc["flooded_segments"] > 0 else 0.0
+            streets_out.append({
+                "name": acc["name"],
+                "max_depth_cm": max_cm,
+                "avg_depth_cm": avg_cm,
+                "flooded_segments": acc["flooded_segments"],
+                "total_segments": acc["total_segments"],
+                "valid_segments": acc["valid_segments"],
+                "flooded_length_m": int(round(acc["flooded_length_m"])),
+                "min_distance_m": int(round(acc["min_distance_m"])),
+                "min_elev_m": round(acc["min_elev_m"], 2) if acc["min_elev_m"] is not None else None,
+                "severity": _flood_severity_band(max_cm),
+                "passable": max_cm <= clearance_cm,
+                "focus_lat": round(acc["focus_lat"], 5),
+                "focus_lon": round(acc["focus_lon"], 5),
+            })
+
+        streets_out.sort(key=lambda s: (-s["max_depth_cm"], -s["flooded_length_m"], s["min_distance_m"], s["name"]))
+
+        candidate_indices = np.flatnonzero(valid_in_radius & (depths_cm >= min_depth_cm))
+        draw_threshold_cm = min_depth_cm
+        if len(candidate_indices) > max_segments:
+            deeper = np.flatnonzero(valid_in_radius & (depths_cm >= max(5.0, min_depth_cm)))
+            if len(deeper) > 0:
+                candidate_indices = deeper
+                draw_threshold_cm = max(5.0, min_depth_cm)
+
+        if len(candidate_indices) > 0:
+            order = np.argsort(-depths_cm[candidate_indices])
+            picked = candidate_indices[order[:max_segments]]
+        else:
+            picked = np.empty(0, dtype=np.int64)
+
+        segments_out = []
+        for raw_idx in picked:
+            idx = int(raw_idx)
+            d_cm = round(float(depths_cm[idx]), 1)
+            elev_val = round(float(elevs_m[idx]), 2) if math.isfinite(elevs_m[idx]) else None
+            segments_out.append({
+                "edge_id": edge_ids[idx],
+                "name": names[idx] or "Hẻm / đường nhánh",
+                "depth_cm": d_cm,
+                "severity": _flood_severity_band(d_cm),
+                "passable": d_cm <= clearance_cm,
+                "elev_m": elev_val,
+                "distance_m": int(round(float(dist_m[idx]))),
+                "coords": coords_list[idx],
+            })
+
+        max_depth_cm = round(float(depths_cm[valid_in_radius].max()), 1) if np.any(valid_in_radius) else 0.0
+        max_depth_cm = max(0.0, max_depth_cm)
+        self.send_json_response({
+            "status": "OK",
+            "date": eff_date,
+            "time": eff_time,
+            "center": {"lat": round(center_lat, 5), "lon": round(center_lon, 5)},
+            "radius_m": int(round(radius_m)),
+            "h_safe_cm": clearance_cm,
+            "draw_threshold_cm": draw_threshold_cm,
+            "weather_forecast": weather_meta,
+            "summary": {
+                "total_edges_in_radius": int(len(radius_indices)),
+                "valid_edges_in_radius": int(valid_in_radius.sum()),
+                "no_data_edges_in_radius": int(len(radius_indices) - int(valid_in_radius.sum())),
+                "flooded_edges_1cm": int(wet_1cm_mask.sum()),
+                "flooded_edges_5cm": int(wet_5cm_mask.sum()),
+                "blocked_edges_for_vehicle": int(blocked_mask.sum()),
+                "total_named_streets": len(streets_out),
+                "flooded_named_streets": sum(1 for s in streets_out if s["max_depth_cm"] >= 1.0),
+                "blocked_named_streets": sum(1 for s in streets_out if not s["passable"]),
+                "max_depth_cm": max_depth_cm,
+                "segments_returned": len(segments_out),
+            },
+            "streets": streets_out,
+            "segments": segments_out,
             "latency_ms": round((time.perf_counter() - started) * 1000, 1),
         })
 

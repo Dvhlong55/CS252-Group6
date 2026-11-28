@@ -130,3 +130,91 @@ def test_m5_forecast_api_single_edge_and_latlon(srv):
     assert len(res["window"]) == 9
     assert res["rising_rate"]["edge_id"] == res["edge_id"]
     assert res["safety_buffer"]["edge_id"] == res["edge_id"]
+    assert res["weather_forecast"] is not None
+
+
+def test_m5_flood_map_5km_returns_per_road_depths_and_segments(srv):
+    res = _call_handler(
+        srv,
+        "handle_m5_flood_map_api",
+        urlencode(dict(lat="10.8016", lon="106.7115", radius_m="5000", date="2026-11-21", time="17:30", veh="SCOOTER_AUTO", live="0")),
+    )
+    assert res["status"] == "OK"
+    assert res["radius_m"] == 5000
+    assert res["summary"]["total_edges_in_radius"] > 1000
+    assert res["summary"]["total_named_streets"] > 50
+    assert res["summary"]["flooded_named_streets"] > 0
+    assert len(res["streets"]) == res["summary"]["total_named_streets"]
+    assert res["weather_forecast"] is not None
+    assert res["weather_forecast"]["mode"] == "scenario"
+
+    # Streets must be sorted descending by max_depth_cm
+    depths = [st["max_depth_cm"] for st in res["streets"]]
+    assert depths == sorted(depths, reverse=True)
+
+    assert len(res["segments"]) > 0
+    for seg in res["segments"]:
+        assert len(seg["coords"]) >= 2
+        assert seg["distance_m"] <= 5000
+        assert seg["severity"] in ("SHALLOW", "MODERATE", "DEEP", "SEVERE")
+
+
+def test_m5_flood_map_changes_with_selected_time(srv):
+    peak = _call_handler(
+        srv,
+        "handle_m5_flood_map_api",
+        urlencode(dict(lat="10.8016", lon="106.7115", radius_m="5000", date="2026-11-29", time="06:00", live="0")),
+    )
+    low = _call_handler(
+        srv,
+        "handle_m5_flood_map_api",
+        urlencode(dict(lat="10.8016", lon="106.7115", radius_m="5000", date="2026-11-29", time="00:00", live="0")),
+    )
+    assert peak["status"] == "OK" and low["status"] == "OK"
+    assert peak["summary"]["flooded_edges_5cm"] > low["summary"]["flooded_edges_5cm"]
+    assert peak["summary"]["max_depth_cm"] > low["summary"]["max_depth_cm"]
+
+
+def test_m5_live_weather_forecast_auto_mode_and_hhmm_clamping(srv, monkeypatch, tmp_path):
+    from datetime import datetime, timedelta, timezone
+    from src.flood_predictor import future_forecast as ff_mod
+    from src.flood_predictor.forecast import capture_rain
+
+    now_utc = datetime.now(timezone.utc)
+    hourly_times = [(now_utc + timedelta(hours=h)).strftime("%Y-%m-%dT%H:00") for h in range(-2, 24)]
+    fake_raw = {
+        "latitude": 10.8297,
+        "longitude": 106.7226,
+        "utc_offset_seconds": 0,
+        "hourly_units": {"time": "iso8601", "precipitation": "mm"},
+        "hourly": {
+            "time": hourly_times,
+            "precipitation": [4.5 for _ in hourly_times],
+        },
+    }
+    captured_path = capture_rain(
+        10.8297,
+        106.7226,
+        tmp_path,
+        fetcher=lambda _url: fake_raw,
+        provider="open-meteo",
+    )
+
+    monkeypatch.setattr(srv, "_M5_LIVE_FORECASTER", None)
+    monkeypatch.setattr(srv, "_M5_LIVE_LAST_CHECK", 0.0)
+    base_fc = srv._get_m5_base_forecaster("binh_thanh")
+    assert base_fc is not None
+    monkeypatch.setitem(base_fc._live_rain_defaults, "directory", tmp_path)
+
+    # Simulate HTML <input type="time"> HH:MM truncation slightly earlier than as_of
+    truncated_dt = now_utc - timedelta(seconds=45)
+    fc, query_dt, meta = srv.resolve_m5_forecaster_with_meta(truncated_dt, live_mode="auto")
+    assert fc is not None
+    assert query_dt >= fc.as_of
+    assert meta is not None
+    assert meta["mode"] == "live_open_meteo"
+    assert meta["provider"] == "open-meteo"
+    assert meta["model_status"] == "UNCALIBRATED"
+    assert meta["capture_file"] == captured_path.name
+    assert meta["cache_hit"] is True
+    assert meta["rainfall_1h_mm"] is not None and meta["rainfall_1h_mm"] > 0.0

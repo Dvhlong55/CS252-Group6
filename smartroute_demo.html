@@ -1232,6 +1232,63 @@ svg.leaflet-image-layer.leaflet-interactive path {
       justify-content: center;
     }
 
+    /* Cross-Platform Visual Flash Overlay (Safari iOS / Fallback replacing navigator.vibrate) */
+    .ios-visual-flash-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2450;
+      opacity: 0;
+      border: 8px solid transparent;
+      box-sizing: border-box;
+    }
+    .ios-visual-flash-overlay.flash-critical {
+      animation: iosFlashCritical 0.45s ease-in-out 4;
+    }
+    .ios-visual-flash-overlay.flash-warning {
+      animation: iosFlashWarning 0.5s ease-in-out 3;
+    }
+    @keyframes iosFlashCritical {
+      0%, 100% { opacity: 0; border-color: rgba(220, 38, 38, 0); box-shadow: inset 0 0 0 rgba(220, 38, 38, 0); }
+      50% { opacity: 1; border-color: rgba(220, 38, 38, 0.95); box-shadow: inset 0 0 48px rgba(220, 38, 38, 0.55); }
+    }
+    @keyframes iosFlashWarning {
+      0%, 100% { opacity: 0; border-color: rgba(245, 158, 11, 0); box-shadow: inset 0 0 0 rgba(245, 158, 11, 0); }
+      50% { opacity: 1; border-color: rgba(245, 158, 11, 0.92); box-shadow: inset 0 0 36px rgba(245, 158, 11, 0.45); }
+    }
+
+    /* Live Mobile GPS Watch toggle button */
+    .btn-gps-live {
+      background: #f1f5f9;
+      color: #334155;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 0 9px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+      transition: all 0.2s;
+    }
+    .btn-gps-live.active {
+      background: #0284c7;
+      color: #ffffff;
+      border-color: #0369a1;
+      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.22);
+    }
+    .eta-webster-breakdown {
+      font-size: 0.7rem;
+      color: #475569;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 190px;
+    }
+
     /* Modal Backdrop */
     .modal-backdrop {
       position: fixed;
@@ -1637,9 +1694,12 @@ svg.leaflet-image-layer.leaflet-interactive path {
   <div class="bottom-card" id="bottomCard">
     <div id="routingNotice" role="status" aria-live="polite" hidden style="padding:8px 12px;font-size:13px"></div>
     <div class="eta-header">
-      <div class="eta-main">
-        <div class="eta-time" id="etaTime">4 phút</div>
-        <div class="eta-distance" id="etaDistance">• 1.9 km</div>
+      <div class="eta-main" style="flex-direction:column; align-items:flex-start; gap:1px;">
+        <div style="display:flex; align-items:baseline; gap:5px;">
+          <div class="eta-time" id="etaTime">4 phút</div>
+          <div class="eta-distance" id="etaDistance">• 1.9 km</div>
+        </div>
+        <div class="eta-webster-breakdown" id="etaWebsterBreakdown">⏱️ Webster: 0s đèn</div>
       </div>
     </div>
 
@@ -1649,13 +1709,16 @@ svg.leaflet-image-layer.leaflet-interactive path {
 
 
 
-      <!-- Streamlined Single Primary Start Button & Sudden Rain Injection -->
-      <div class="nav-actions-bar" style="display:flex; gap:8px;">
-        <button type="button" class="btn-start-navigation" id="btnSimulateDrive" onclick="toggleDriveSimulation()" style="flex:1;">
-          <svg style="width:18px; height:18px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-          <span id="simLabel">Bắt đầu</span>
+      <!-- Streamlined Primary Start Navigation Button (Unlocks iOS Audio/Speech) & Mobile Telemetry -->
+      <div class="nav-actions-bar" style="display:flex; gap:6px;">
+        <button type="button" class="btn-gps-live" id="btnLiveGpsToggle" onclick="toggleLiveGpsMode()" title="Bật/tắt theo dõi GPS thực tế (watchPosition HTTPS)">
+          <span>📡 GPS</span>
         </button>
-        <button type="button" id="btnInjectRain" onclick="injectSuddenRain()" title="Bơm mưa đột ngột & kích hoạt Point of No Return" style="display:none; background:#ea580c; color:#fff; border:none; border-radius:10px; padding:0 12px; font-size:0.75rem; font-weight:700; cursor:pointer; align-items:center; gap:4px;">
+        <button type="button" class="btn-start-navigation" id="btnSimulateDrive" onclick="toggleDriveSimulation()" style="flex:1; padding:8px 10px; font-size:0.8rem;">
+          <svg style="width:16px; height:16px; flex-shrink:0;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          <span id="simLabel">Bắt đầu dẫn đường</span>
+        </button>
+        <button type="button" id="btnInjectRain" onclick="injectSuddenRain()" title="Bơm mưa đột ngột & kích hoạt Point of No Return" style="display:none; background:#ea580c; color:#fff; border:none; border-radius:10px; padding:0 10px; font-size:0.74rem; font-weight:700; cursor:pointer; align-items:center; gap:4px;">
           <span>⚡ Bơm mưa</span>
         </button>
       </div>
@@ -1675,11 +1738,14 @@ svg.leaflet-image-layer.leaflet-interactive path {
     </svg>
   </button>
 
+  <!-- Cross-platform Visual Flash Overlay (iOS Safari Vibration Replacement) -->
+  <div id="iosVisualFlashOverlay" class="ios-visual-flash-overlay" aria-hidden="true"></div>
+
   <!-- Floating Haptic & Danger Alert Banner -->
   <div id="hapticAlertBanner" class="haptic-alert-banner" style="display:none;">
     <div class="alert-pulse-icon">⚠️</div>
     <div class="alert-banner-text">
-      <div class="alert-banner-title">CẢNH BÁO NGUY HIỂM 50M</div>
+      <div class="alert-banner-title" id="hapticAlertTitle">CẢNH BÁO NGUY HIỂM</div>
       <div class="alert-banner-sub" id="hapticAlertSub">Phía trước 50m có điểm ngập sâu! Đang rung điện thoại & phát giọng nói...</div>
     </div>
     <button class="btn-close-alert" onclick="dismissHapticAlert()">✕</button>
@@ -2204,12 +2270,20 @@ svg.leaflet-image-layer.leaflet-interactive path {
     let activeVehicle = VEHICLE_CATALOG[0];
     let reportedHazardLayers = [];
 
-    // Driving Simulation State
+    // Driving Simulation & Mobile Telemetry State
     let isSimulating = false;
     let simInterval = null;
     let simCarMarker = null;
     let simCurrentStep = 0;
     let alertedHazards = new Set();
+    let sharedAudioCtx = null;
+    let audioUnlocked = false;
+    let liveGpsMode = false;
+    let gpsWatchId = null;
+    let pnrEscapeLayer = null;
+    let pnrJunctionMarker = null;
+    let preservePnrOverlays = false;
+    let prewarmedVoices = [];
 
     // Voice & GPS State
     let speechRecognition = null;
@@ -2697,6 +2771,8 @@ svg.leaflet-image-layer.leaflet-interactive path {
       notice.hidden = false;
       document.getElementById('etaTime').textContent = 'Không có tuyến';
       document.getElementById('etaDistance').textContent = '';
+      const webEl = document.getElementById('etaWebsterBreakdown');
+      if (webEl) webEl.textContent = '';
       document.getElementById('btnSimulateDrive').disabled = true;
     }
 
@@ -2765,6 +2841,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
 
       const etaTimeEl = document.getElementById('etaTime');
       const etaDistEl = document.getElementById('etaDistance');
+      const etaWebsterEl = document.getElementById('etaWebsterBreakdown');
       if (etaTimeEl) {
         const minUnit = currentLang === 'en' ? 'min' : 'phút';
         const drySuffix = r.hasFlood ? (currentLang === 'en' ? ' (dry)' : ' khi khô') : '';
@@ -2773,6 +2850,16 @@ svg.leaflet-image-layer.leaflet-interactive path {
       }
       if (etaDistEl) {
         etaDistEl.innerText = `• ${r.distKm} km`;
+      }
+      if (etaWebsterEl && r.details) {
+        const sigSec = Math.round(r.details.signal_s || 0);
+        const totalSec = Math.max(sigSec, Math.round(r.total_time_s || (r.etaMinutes * 60)));
+        const driveMin = Math.max(0.5, (totalSec - sigSec) / 60).toFixed(1);
+        etaWebsterEl.textContent = currentLang === 'en'
+          ? `⏱️ Roll ${driveMin}m + Webster ${sigSec}s (${r.details.signal_count || 0} sig)`
+          : `⏱️ Lăn ${driveMin}p + Chờ đèn Webster ${sigSec}s`;
+      } else if (etaWebsterEl) {
+        etaWebsterEl.textContent = '';
       }
 
       if (isSimulating) {
@@ -2995,6 +3082,104 @@ function browserRoutes(origin, destination, tier, hSafeCm, hour, presetDepthCm, 
   return best;
 }
 
+function findBrowserEscapeJunction(edgeIds, fromEdgeIdx, tier, hSafeCm, threatLat, threatLon, surgeDepthCm, dhDtCmPerMin = 6.0, speedMps = 8.33) {
+  if (!Array.isArray(edgeIds) || !edgeIds.length) return null;
+  const {nodes, edges} = BINH_THANH_GRAPH;
+  const {outgoing} = ensureGraphBuilt();
+  const car = tier === 'SEDAN' || tier === 'SUV';
+  const startIdx = Math.max(0, Math.min(edgeIds.length - 1, fromEdgeIdx | 0));
+
+  // Locate downstream threatened edge closest to hazard or exceeding clearance within lookahead
+  let threatIdx = -1;
+  let distAcc = 0;
+  let threatDistM = 0;
+  let entryTimeS = 0;
+  let crossTimeS = 0;
+  for (let i = startIdx; i < edgeIds.length; i++) {
+    const e = edges[edgeIds[i]];
+    const lenM = e[3] || 35;
+    const crossS = lenM / Math.max(speedMps, 1);
+    const n1 = nodes[e[0]], n2 = nodes[e[1]];
+    const midLat = (n1[0] + n2[0]) / 2, midLon = (n1[1] + n2[1]) / 2;
+    const dHazard = calculateDistanceM(midLat, midLon, threatLat, threatLon);
+    const rateCmPerS = dhDtCmPerMin / 60.0;
+    const projExitCm = surgeDepthCm + rateCmPerS * (entryTimeS + crossS);
+    if (dHazard <= 120 || projExitCm > hSafeCm) {
+      threatIdx = i;
+      threatDistM = distAcc;
+      crossTimeS = crossS;
+      break;
+    }
+    distAcc += lenM;
+    entryTimeS += crossS;
+  }
+  if (threatIdx < 0) {
+    threatIdx = Math.min(edgeIds.length - 1, startIdx + 2);
+    crossTimeS = (edges[edgeIds[threatIdx]][3] || 35) / Math.max(speedMps, 1);
+  }
+
+  const rateCmPerS = Math.max(0.01, dhDtCmPerMin / 60.0);
+  const ttuS = Math.max(0, (hSafeCm - Math.min(hSafeCm, surgeDepthCm * 0.65)) / rateCmPerS);
+  const safetyBufferS = ttuS - crossTimeS;
+
+  // Walk backwards from threatIdx to startIdx looking for last upstream safe turnoff node
+  let decisionNodeId = edges[threatIdx][0];
+  let escapeEdgeId = null;
+  let distToJunctionM = threatDistM;
+  let runningDist = threatDistM;
+
+  for (let j = threatIdx; j >= startIdx; j--) {
+    const u = edges[edgeIds[j]][0];
+    const prevU = j > 0 ? edges[edgeIds[j - 1]][0] : -1;
+    let fallbackUTurn = null;
+    for (const candId of outgoing[u] || []) {
+      if (candId === edgeIds[j]) continue;
+      const ce = edges[candId];
+      const allowed = car ? (ce[4] >> 2) : (ce[4] & 3);
+      if (!allowed) continue;
+      if (prevU >= 0 && ce[1] === prevU) {
+        if (fallbackUTurn === null) fallbackUTurn = candId;
+        continue;
+      }
+      decisionNodeId = u;
+      escapeEdgeId = candId;
+      distToJunctionM = runningDist;
+      j = -1;
+      break;
+    }
+    if (escapeEdgeId === null && fallbackUTurn !== null) {
+      decisionNodeId = u;
+      escapeEdgeId = fallbackUTurn;
+      distToJunctionM = runningDist;
+      break;
+    }
+    if (j > startIdx) {
+      runningDist = Math.max(0, runningDist - (edges[edgeIds[j - 1]][3] || 35));
+    }
+  }
+
+  const decCoord = nodes[decisionNodeId];
+  let escapeCoords = [];
+  if (escapeEdgeId !== null) {
+    const ce = edges[escapeEdgeId];
+    escapeCoords = [nodes[ce[0]], ...(ce[6] || []), nodes[ce[1]]];
+  }
+  return {
+    triggered: true,
+    point_of_no_return: true,
+    threat_status: surgeDepthCm > hSafeCm ? 'UNSAFE_NOW' : 'CRITICAL',
+    dh_dt_cm_per_min: Number(dhDtCmPerMin.toFixed(1)),
+    safety_buffer_s: Number(safetyBufferS.toFixed(1)),
+    distance_to_threat_m: Math.round(threatDistM),
+    decision_node_id: decisionNodeId,
+    decision_coord: decCoord,
+    distance_to_decision_node_m: Math.round(distToJunctionM),
+    decision_window_s: Number((distToJunctionM / Math.max(speedMps, 1)).toFixed(1)),
+    escape_edge_id: escapeEdgeId,
+    escape_coords: escapeCoords
+  };
+}
+
 
     async function executeRouting() {
       const request = ++routingRequest;
@@ -3031,6 +3216,11 @@ function browserRoutes(origin, destination, tier, hSafeCm, hour, presetDepthCm, 
       if (hydroZonesLayerGroup) hydroZonesLayerGroup.clearLayers();
       if (startMarker) map.removeLayer(startMarker);
       if (endMarker) map.removeLayer(endMarker);
+      if (!preservePnrOverlays) {
+        if (pnrEscapeLayer) { map.removeLayer(pnrEscapeLayer); pnrEscapeLayer = null; }
+        if (pnrJunctionMarker) { map.removeLayer(pnrJunctionMarker); pnrJunctionMarker = null; }
+      }
+      preservePnrOverlays = false;
       if (routeCalloutMarkers && routeCalloutMarkers.length > 0) {
         routeCalloutMarkers.forEach(m => map.removeLayer(m));
         routeCalloutMarkers = [];
@@ -3129,6 +3319,7 @@ function browserRoutes(origin, destination, tier, hSafeCm, hour, presetDepthCm, 
       if (!result.distance_m) message = 'Điểm đi và điểm đến cùng một nút đường.';
       function displayRoute(route, title) {
         return {engine, title, coords:route.coords, total_time_s:route.total_time_s, distance_m:route.distance_m,
+                edgeIds:route.edgeIds || [], edges:route.edges || [],
                 etaMinutes:route.eta_minutes, distKm:(route.distance_m / 1000).toFixed(1),
                 details:route.details, snapA:Math.round(calculateDistanceM(pA.lat, pA.lon, ...route.coords[0])),
                 snapB:Math.round(calculateDistanceM(pB.lat, pB.lon, ...route.coords[route.coords.length - 1])),
@@ -3248,61 +3439,169 @@ function browserRoutes(origin, destination, tier, hSafeCm, hour, presetDepthCm, 
       return R * c;
     }
 
-    function playBeepSound() {
+    function detectMobilePlatform() {
+      const ua = navigator.userAgent || '';
+      const plat = navigator.platform || '';
+      const touch = navigator.maxTouchPoints || 0;
+      if (/iphone|ipad|ipod/i.test(ua) || (plat === 'MacIntel' && touch > 1)) return 'ios';
+      if (/android/i.test(ua)) return 'android';
+      return 'desktop';
+    }
+
+    function prewarmSpeechVoices() {
+      if (!('speechSynthesis' in window)) return;
       try {
-        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(880, audioCtx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(440, audioCtx.currentTime + 0.3);
-        gain.gain.setValueAtTime(0.25, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.35);
-        osc.start();
-        osc.stop(audioCtx.currentTime + 0.35);
+        prewarmedVoices = window.speechSynthesis.getVoices() || [];
+        if (window.speechSynthesis.onvoiceschanged !== undefined) {
+          window.speechSynthesis.onvoiceschanged = () => {
+            prewarmedVoices = window.speechSynthesis.getVoices() || [];
+          };
+        }
+      } catch (e) {
+        console.log('Voice prewarm error:', e);
+      }
+    }
+
+    function selectVietnameseVoice() {
+      if (!('speechSynthesis' in window)) return null;
+      const voices = prewarmedVoices.length ? prewarmedVoices : (window.speechSynthesis.getVoices() || []);
+      const viVoices = voices.filter(v => (v.lang || '').toLowerCase().startsWith('vi'));
+      if (!viVoices.length) return null;
+      const priority = ['linh', 'hoaimy', 'namminh', 'an', 'google', 'siri', 'apple', 'vi-vn'];
+      for (const kw of priority) {
+        const hit = viVoices.find(v => (v.name + ' ' + v.lang).toLowerCase().includes(kw));
+        if (hit) return hit;
+      }
+      return viVoices[0];
+    }
+
+    // Must run synchronously inside user click/tap handler so iOS Safari unlocks Web Audio & SpeechSynthesis
+    function unlockMobileAudioAndSpeech() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) {
+          if (!sharedAudioCtx) sharedAudioCtx = new AudioCtx();
+          if (sharedAudioCtx.state === 'suspended') sharedAudioCtx.resume();
+          const osc = sharedAudioCtx.createOscillator();
+          const gain = sharedAudioCtx.createGain();
+          gain.gain.setValueAtTime(0.0001, sharedAudioCtx.currentTime);
+          osc.connect(gain);
+          gain.connect(sharedAudioCtx.destination);
+          osc.start();
+          osc.stop(sharedAudioCtx.currentTime + 0.02);
+        }
+      } catch (e) {
+        console.log('Web Audio unlock skipped:', e);
+      }
+      if ('speechSynthesis' in window && !audioUnlocked) {
+        try {
+          prewarmSpeechVoices();
+          const primer = new SpeechSynthesisUtterance('');
+          primer.volume = 0;
+          primer.lang = currentLang === 'en' ? 'en-US' : 'vi-VN';
+          window.speechSynthesis.speak(primer);
+        } catch (e) {
+          console.log('SpeechSynthesis unlock skipped:', e);
+        }
+      }
+      audioUnlocked = true;
+    }
+
+    function playBeepSound(isCritical = false) {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        if (!sharedAudioCtx) sharedAudioCtx = new AudioCtx();
+        if (sharedAudioCtx.state === 'suspended') sharedAudioCtx.resume();
+        const now = sharedAudioCtx.currentTime;
+        const pulses = isCritical ? 2 : 1;
+        for (let p = 0; p < pulses; p++) {
+          const t0 = now + p * 0.24;
+          const osc = sharedAudioCtx.createOscillator();
+          const gain = sharedAudioCtx.createGain();
+          osc.connect(gain);
+          gain.connect(sharedAudioCtx.destination);
+          osc.type = isCritical ? 'triangle' : 'sine';
+          osc.frequency.setValueAtTime(isCritical ? 960 : 880, t0);
+          osc.frequency.exponentialRampToValueAtTime(isCritical ? 520 : 440, t0 + 0.18);
+          gain.gain.setValueAtTime(0.28, t0);
+          gain.gain.exponentialRampToValueAtTime(0.01, t0 + 0.21);
+          osc.start(t0);
+          osc.stop(t0 + 0.21);
+        }
       } catch (e) {
         console.log('Web Audio Context not allowed yet:', e);
       }
     }
 
-    function triggerHapticAndVoiceAlert(distM, depthCm, hazardName) {
-      // 1. Phone Vibration via HTML5 Vibration API
-      if ('vibrate' in navigator) {
+    function triggerVisualFlash(isCritical = false) {
+      const overlay = document.getElementById('iosVisualFlashOverlay');
+      if (!overlay) return;
+      overlay.classList.remove('flash-critical', 'flash-warning');
+      void overlay.offsetWidth;
+      overlay.classList.add(isCritical ? 'flash-critical' : 'flash-warning');
+    }
+
+    function triggerPlatformFeedback(isCritical = false) {
+      const platform = detectMobilePlatform();
+      if (platform !== 'ios' && 'vibrate' in navigator) {
         try {
-          navigator.vibrate([400, 150, 400, 150, 600]);
+          navigator.vibrate(isCritical ? [500, 120, 500, 120, 700] : [400, 150, 400, 150, 600]);
         } catch (e) {
           console.log('Vibration error:', e);
         }
       }
-
-      // 2. Acoustic beep sound
-      playBeepSound();
-
-      // 3. Voice Speech synthesizer (VI / EN)
-      if ('speechSynthesis' in window) {
-        try {
-          window.speechSynthesis.cancel();
-          const text = currentLang === 'en'
-            ? `Warning! ${Math.round(distM)} meters ahead, ${hazardName}, depth ${depthCm} centimeters. Please slow down or reroute!`
-            : `Cảnh báo! Phía trước 50 mét có đoạn ${hazardName} sâu ${depthCm} xăng-ti-mét. Vui lòng giảm tốc độ hoặc chuyển hướng!`;
-          const utterance = new SpeechSynthesisUtterance(text);
-          utterance.lang = currentLang === 'en' ? 'en-US' : 'vi-VN';
-          utterance.rate = 1.05;
-          window.speechSynthesis.speak(utterance);
-        } catch (e) {
-          console.log('Speech synthesis error:', e);
-        }
+      playBeepSound(isCritical);
+      if (platform === 'ios' || isCritical) {
+        triggerVisualFlash(isCritical);
       }
+    }
 
-      // 4. Visual Flashing Alert Banner
+    function speakNavigationAlert(text) {
+      if (!('speechSynthesis' in window) || !text) return;
+      try {
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(text);
+        if (currentLang === 'en') {
+          utterance.lang = 'en-US';
+        } else {
+          utterance.lang = 'vi-VN';
+          const viVoice = selectVietnameseVoice();
+          if (viVoice) utterance.voice = viVoice;
+        }
+        utterance.rate = 1.04;
+        window.speechSynthesis.speak(utterance);
+      } catch (e) {
+        console.log('Speech synthesis error:', e);
+      }
+    }
+
+    function triggerHapticAndVoiceAlert(distM, depthCm, hazardName, opts = {}) {
+      const roundedM = Math.max(1, Math.round(Number(distM) || 0));
+      const isCritical = !!opts.isCritical;
+      const platform = detectMobilePlatform();
+
+      triggerPlatformFeedback(isCritical);
+
+      const defaultVoiceText = currentLang === 'en'
+        ? `Warning! ${roundedM} meters ahead, ${hazardName}, depth ${depthCm} centimeters. Please slow down or reroute!`
+        : `Cảnh báo! Phía trước ${roundedM} mét có điểm ${hazardName} sâu ${depthCm} xăng-ti-mét. Vui lòng giảm tốc độ hoặc chuyển hướng!`;
+      speakNavigationAlert(opts.customVoice || defaultVoiceText);
+
       const banner = document.getElementById('hapticAlertBanner');
+      const titleEl = document.getElementById('hapticAlertTitle');
       const sub = document.getElementById('hapticAlertSub');
+      const feedbackLabelVi = platform === 'ios' ? 'Nháy màn hình & phát âm thanh iOS' : 'Rung & phát giọng nói cảnh báo';
+      const feedbackLabelEn = platform === 'ios' ? 'Visual flash & iOS audio alert' : 'Vibrating & playing voice alert';
+      if (titleEl) {
+        titleEl.textContent = opts.customTitle || (
+          currentLang === 'en' ? `HAZARD ALERT · ${roundedM}M AHEAD` : `CẢNH BÁO NGUY HIỂM · ${roundedM}M`
+        );
+      }
       if (banner && sub) {
-        sub.innerHTML = currentLang === 'en'
-          ? `Ahead <b>${Math.round(distM)} m</b>: <b>${hazardName} (${depthCm} cm)</b>! Vibrating & playing voice alert.`
-          : `Phía trước <b>${Math.round(distM)} mét</b> có điểm <b>${hazardName} (${depthCm} cm)</b>! Thiết bị đang rung & phát giọng nói cảnh báo.`;
+        sub.innerHTML = opts.customSub || (currentLang === 'en'
+          ? `Ahead <b>${roundedM} m</b>: <b>${hazardName} (${depthCm} cm)</b>! ${feedbackLabelEn}.`
+          : `Phía trước <b>${roundedM} mét</b> có điểm <b>${hazardName} (${depthCm} cm)</b>! ${feedbackLabelVi}.`);
         banner.style.display = 'flex';
       }
     }
@@ -3310,13 +3609,136 @@ function browserRoutes(origin, destination, tier, hSafeCm, hour, presetDepthCm, 
     function dismissHapticAlert() {
       const banner = document.getElementById('hapticAlertBanner');
       if (banner) banner.style.display = 'none';
+      const overlay = document.getElementById('iosVisualFlashOverlay');
+      if (overlay) overlay.classList.remove('flash-critical', 'flash-warning');
+    }
+
+    function ensureNavPuckMarker(coord, bearingDeg = 0) {
+      const navPuckIcon = L.divIcon({
+        className: 'apple-nav-puck-wrapper',
+        html: `<div class="apple-nav-puck" id="appleNavPuck" style="transform: rotate(${bearingDeg}deg);">
+                 <svg viewBox="0 0 24 24"><path d="M12 2L4.5 20.29l.71.71L12 18l6.79 3 .71-.71z"/></svg>
+               </div>`,
+        iconSize: [34, 34],
+        iconAnchor: [17, 17]
+      });
+      if (simCarMarker) map.removeLayer(simCarMarker);
+      simCarMarker = L.marker(coord, { icon: navPuckIcon, zIndexOffset: 1000 }).addTo(map);
+    }
+
+    function checkProximityHazardsAt(lat, lon) {
+      navigationHazards.forEach(h => {
+        if (!alertedHazards.has(h.id)) {
+          const dist = calculateDistanceM(lat, lon, h.lat, h.lon);
+          const triggerDist = Math.max(150, (h.radiusM || 85) + 45);
+          if (dist <= triggerDist) {
+            alertedHazards.add(h.id);
+            triggerHapticAndVoiceAlert(dist, h.depthCm, h.name);
+          }
+        }
+      });
+    }
+
+    function handleLivePositionUpdate(pos) {
+      const lat = pos.coords.latitude;
+      const lon = pos.coords.longitude;
+      const prevLat = userGPS.lat;
+      const prevLon = userGPS.lon;
+      userGPS = { lat, lon, accuracy: Math.round(pos.coords.accuracy || 10) };
+
+      const bearing = (prevLat !== lat || prevLon !== lon)
+        ? calculateBearingDeg(prevLat, prevLon, lat, lon)
+        : 0;
+      if (!simCarMarker) {
+        ensureNavPuckMarker([lat, lon], bearing);
+      } else {
+        simCarMarker.setLatLng([lat, lon]);
+        const puckEl = document.getElementById('appleNavPuck');
+        if (puckEl && bearing) puckEl.style.transform = `rotate(${bearing}deg)`;
+      }
+      checkProximityHazardsAt(lat, lon);
+      showFabToast(`📡 GPS Live: ${lat.toFixed(5)}, ${lon.toFixed(5)} (±${userGPS.accuracy}m)`, 2200);
+    }
+
+    function handleLivePositionError(err) {
+      const msgVi = err && err.code === 1
+        ? 'Trình duyệt từ chối quyền GPS. Hãy mở quyền Định vị (hoặc dùng HTTPS).'
+        : 'Không thu được tín hiệu GPS thực tế. Tiếp tục chế độ mô phỏng.';
+      const msgEn = err && err.code === 1
+        ? 'GPS permission denied. Enable Location access or use HTTPS.'
+        : 'GPS signal unavailable. Using simulation mode.';
+      showFabToast(currentLang === 'en' ? msgEn : msgVi, 3800);
+      stopLiveGpsWatch();
+    }
+
+    function startLiveGpsWatch() {
+      const isSecure = location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+      if (!isSecure) {
+        showFabToast(
+          currentLang === 'en'
+            ? 'Live GPS watchPosition requires HTTPS on mobile browsers.'
+            : 'Theo dõi GPS liên tục (watchPosition) trên điện thoại yêu cầu HTTPS.',
+          4000
+        );
+        return false;
+      }
+      if (!('geolocation' in navigator)) {
+        showFabToast(
+          currentLang === 'en' ? 'Geolocation API not supported.' : 'Trình duyệt không hỗ trợ Geolocation API.',
+          3200
+        );
+        return false;
+      }
+      alertedHazards.clear();
+      gpsWatchId = navigator.geolocation.watchPosition(
+        handleLivePositionUpdate,
+        handleLivePositionError,
+        { enableHighAccuracy: true, maximumAge: 3000, timeout: 10000 }
+      );
+      liveGpsMode = true;
+      const btn = document.getElementById('btnLiveGpsToggle');
+      if (btn) {
+        btn.classList.add('active');
+        btn.innerHTML = '<span>📡 GPS Live</span>';
+      }
+      return true;
+    }
+
+    function stopLiveGpsWatch() {
+      if (gpsWatchId !== null && 'geolocation' in navigator) {
+        navigator.geolocation.clearWatch(gpsWatchId);
+      }
+      gpsWatchId = null;
+      liveGpsMode = false;
+      const btn = document.getElementById('btnLiveGpsToggle');
+      if (btn) {
+        btn.classList.remove('active');
+        btn.innerHTML = '<span>📡 GPS</span>';
+      }
+      if (!isSimulating && simCarMarker) {
+        map.removeLayer(simCarMarker);
+        simCarMarker = null;
+      }
+    }
+
+    function toggleLiveGpsMode() {
+      unlockMobileAudioAndSpeech();
+      if (liveGpsMode) {
+        stopLiveGpsWatch();
+        showFabToast(currentLang === 'en' ? 'Stopped live GPS tracking' : 'Đã tắt GPS trực tiếp', 2000);
+      } else {
+        if (isSimulating) stopDriveSimulation();
+        startLiveGpsWatch();
+      }
     }
 
     async function toggleDriveSimulation() {
+      unlockMobileAudioAndSpeech();
       if (isSimulating) {
         stopDriveSimulation();
         return;
       }
+      if (liveGpsMode) stopLiveGpsWatch();
       // Another browser may have confirmed a flood since this route was drawn.
       const priorIndex = selectedRouteIndex;
       const prior = currentRouteList[priorIndex];
@@ -3367,20 +3789,7 @@ function browserRoutes(origin, destination, tier, hSafeCm, hour, presetDepthCm, 
       const startCoord = activeR.coords[0];
       const nextCoord = activeR.coords[1] || startCoord;
       const initBearing = calculateBearingDeg(startCoord[0], startCoord[1], nextCoord[0], nextCoord[1]);
-
-      const navPuckIcon = L.divIcon({
-        className: 'apple-nav-puck-wrapper',
-        html: `<div class="apple-nav-puck" id="appleNavPuck" style="transform: rotate(${initBearing}deg);">
-                 <svg viewBox="0 0 24 24"><path d="M12 2L4.5 20.29l.71.71L12 18l6.79 3 .71-.71z"/></svg>
-               </div>`,
-        iconSize: [34, 34],
-        iconAnchor: [17, 17]
-      });
-
-      if (simCarMarker) map.removeLayer(simCarMarker);
-      simCarMarker = L.marker(startCoord, { icon: navPuckIcon, zIndexOffset: 1000 }).addTo(map);
-
-      const hazardsToMonitor = navigationHazards;
+      ensureNavPuckMarker(startCoord, initBearing);
 
       const totalSteps = activeR.coords.length;
       simInterval = setInterval(() => {
@@ -3403,17 +3812,7 @@ function browserRoutes(origin, destination, tier, hSafeCm, hour, presetDepthCm, 
           }
         }
 
-        hazardsToMonitor.forEach(h => {
-          if (!alertedHazards.has(h.id)) {
-            const dist = calculateDistanceM(curr[0], curr[1], h.lat, h.lon);
-            const triggerDist = Math.max(150, (h.radiusM || 85) + 45);
-            if (dist <= triggerDist) {
-              alertedHazards.add(h.id);
-              triggerHapticAndVoiceAlert(dist, h.depthCm, h.name);
-            }
-          }
-        });
-
+        checkProximityHazardsAt(curr[0], curr[1]);
         simCurrentStep++;
       }, 350);
     }
@@ -3424,7 +3823,7 @@ function browserRoutes(origin, destination, tier, hSafeCm, hour, presetDepthCm, 
         clearInterval(simInterval);
         simInterval = null;
       }
-      if (simCarMarker) {
+      if (!liveGpsMode && simCarMarker) {
         map.removeLayer(simCarMarker);
         simCarMarker = null;
       }
@@ -3436,13 +3835,61 @@ function browserRoutes(origin, destination, tier, hSafeCm, hour, presetDepthCm, 
       if (injectBtn) injectBtn.style.display = 'none';
     }
 
-    function injectSuddenRain() {
+    function renderPointOfNoReturnOverlay(pnrData) {
+      if (pnrEscapeLayer) { map.removeLayer(pnrEscapeLayer); pnrEscapeLayer = null; }
+      if (pnrJunctionMarker) { map.removeLayer(pnrJunctionMarker); pnrJunctionMarker = null; }
+      if (!pnrData) return;
+
+      if (Array.isArray(pnrData.escape_coords) && pnrData.escape_coords.length >= 2) {
+        pnrEscapeLayer = L.polyline(pnrData.escape_coords, {
+          color: '#10b981',
+          weight: 5,
+          opacity: 0.92,
+          dashArray: '8, 6',
+          lineCap: 'round'
+        }).addTo(map);
+      }
+      if (Array.isArray(pnrData.decision_coord) && pnrData.decision_coord.length === 2) {
+        const jIcon = L.divIcon({
+          className: 'pnr-junction-pin',
+          html: '<div style="padding:3px 7px; background:#ea580c; color:#fff; border:2px solid #fff; border-radius:999px; font-size:11px; font-weight:800; box-shadow:0 3px 10px rgba(0,0,0,0.3); white-space:nowrap;">🚪 Lối thoát hiểm</div>',
+          iconSize: [0, 0],
+          iconAnchor: [52, 14]
+        });
+        const bufS = Number(pnrData.safety_buffer_s ?? 0).toFixed(0);
+        const rateTxt = Number(pnrData.dh_dt_cm_per_min ?? 6.0).toFixed(1);
+        const winTxt = Number(pnrData.decision_window_s ?? 0).toFixed(0);
+        pnrJunctionMarker = L.marker(pnrData.decision_coord, { icon: jIcon, zIndexOffset: 1100 })
+          .bindPopup(
+            `<b>Point of No Return · Ngã tư thoát cuối</b><br>` +
+            `Tốc độ dâng dH/dt: <b>+${rateTxt} cm/phút</b><br>` +
+            `Safety Buffer: <b>${bufS}s</b> · Cửa sổ rẽ: <b>${winTxt}s</b>`
+          )
+          .addTo(map);
+      }
+    }
+
+    async function injectSuddenRain() {
+      unlockMobileAudioAndSpeech();
       if (!isSimulating || !currentRouteList || currentRouteList.length === 0) return;
       const activeR = currentRouteList[selectedRouteIndex];
       if (!activeR || !activeR.coords || activeR.coords.length <= simCurrentStep + 2) return;
 
-      const aheadIdx = Math.min(activeR.coords.length - 1, simCurrentStep + 3);
+      const currIdx = Math.min(simCurrentStep, activeR.coords.length - 1);
+      const currPt = activeR.coords[currIdx];
+      const aheadIdx = Math.min(activeR.coords.length - 1, currIdx + 4);
       const aheadPt = activeR.coords[aheadIdx];
+      const distToThreatM = Math.max(25, Math.round(calculateDistanceM(currPt[0], currPt[1], aheadPt[0], aheadPt[1])));
+
+      const vehTier = activeVehicle ? activeVehicle.tier : 'SCOOTER_AUTO';
+      const hSafeCm = activeVehicle ? Number((activeVehicle.h_safe_m * 100).toFixed(1)) : 20.0;
+      const dhDtCmPerMin = 6.0;
+      const speedMps = 8.33;
+
+      const edgeList = Array.isArray(activeR.edges) && activeR.edges.length ? activeR.edges : [];
+      const edgeIds = Array.isArray(activeR.edgeIds) && activeR.edgeIds.length ? activeR.edgeIds : [];
+      const frac = currIdx / Math.max(1, activeR.coords.length - 1);
+      const fromEdgeIdx = edgeIds.length ? Math.min(edgeIds.length - 1, Math.floor(frac * edgeIds.length)) : 0;
 
       const suddenFlood = {
         id: 'sudden_rain_' + Date.now(),
@@ -3458,16 +3905,73 @@ function browserRoutes(origin, destination, tier, hSafeCm, hour, presetDepthCm, 
       reportedHazardLayers.push(suddenFlood);
       renderReportedHazardMarkers();
 
-      const warningVi = 'Cảnh báo: Đoạn đường phía trước ngập sâu 38 centimet do mưa dồn đột ngột! Hệ thống đang kích hoạt điểm thoát hiểm và tự động tái định tuyến né ngập!';
-      const warningEn = 'Danger warning: Upcoming road submerged 38 cm due to flash rain! Activating emergency escape rerouting!';
-      if ('speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-        const ut = new SpeechSynthesisUtterance(currentLang === 'en' ? warningEn : warningVi);
-        ut.lang = currentLang === 'en' ? 'en-US' : 'vi-VN';
-        ut.rate = 1.05;
-        window.speechSynthesis.speak(ut);
+      let pnr = null;
+      const remainingEdges = edgeList.slice(Math.min(edgeList.length, fromEdgeIdx));
+      if (remainingEdges.length) {
+        try {
+          const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+          const timer = ctrl ? setTimeout(() => ctrl.abort(), 1200) : null;
+          const resp = await fetch('/api/point_of_no_return', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            signal: ctrl ? ctrl.signal : undefined,
+            body: JSON.stringify({
+              lat: currPt[0],
+              lon: currPt[1],
+              threat_lat: aheadPt[0],
+              threat_lon: aheadPt[1],
+              speed_mps: speedMps,
+              dh_dt_cm_per_min: dhDtCmPerMin,
+              base_depth_cm: 38.0,
+              h_safe_cm: hSafeCm,
+              tier: vehTier,
+              platform: detectMobilePlatform(),
+              edges: remainingEdges
+            })
+          });
+          if (timer) clearTimeout(timer);
+          if (resp.ok) {
+            const candidate = await resp.json();
+            if (candidate && candidate.triggered) pnr = candidate;
+          }
+        } catch (e) {
+          console.log('PNR server fallback to browser graph:', e);
+        }
       }
-      showFabToast('⚡ ĐÃ BƠM MƯA ĐỘT NGỘT: Đang rẽ thoát hiểm!', 4000);
+
+      if (!pnr && edgeIds.length && typeof findBrowserEscapeJunction === 'function') {
+        pnr = findBrowserEscapeJunction(edgeIds, fromEdgeIdx, vehTier, hSafeCm, aheadPt[0], aheadPt[1], 38, dhDtCmPerMin, speedMps);
+      }
+
+      renderPointOfNoReturnOverlay(pnr);
+
+      const jDist = pnr ? Math.max(10, Math.round(pnr.distance_to_decision_node_m ?? distToThreatM)) : distToThreatM;
+      const winS = pnr ? Math.max(1, Math.round(pnr.decision_window_s ?? (jDist / speedMps))) : Math.round(jDist / speedMps);
+      const bufS = pnr && pnr.safety_buffer_s != null ? Math.round(pnr.safety_buffer_s) : 0;
+
+      const titleVi = `POINT OF NO RETURN · LỐI THOÁT CÁCH ${jDist}M`;
+      const titleEn = `POINT OF NO RETURN · ESCAPE IN ${jDist}M`;
+      const subVi = `Nước dâng <b>+${dhDtCmPerMin.toFixed(1)} cm/phút</b> (ngập 38 cm, Safety Buffer <b>${bufS}s</b>). Rẽ tại ngã tư thoát cuối trong <b>${winS}s</b>!`;
+      const subEn = `Water rising <b>+${dhDtCmPerMin.toFixed(1)} cm/min</b> (38 cm ahead, Safety Buffer <b>${bufS}s</b>). Turn at last escape junction in <b>${winS}s</b>!`;
+      const voiceVi = (pnr && pnr.voice_prompt_vi)
+        ? pnr.voice_prompt_vi
+        : `Cảnh báo khẩn! Nước phía trước dâng nhanh ${dhDtCmPerMin.toFixed(0)} xăng-ti-mét mỗi phút, sâu 38 xăng-ti-mét. Rẽ tại ngã tư thoát hiểm cuối cách ${jDist} mét trong ${winS} giây tới!`;
+      const voiceEn = `Critical Point of No Return! Water rising ${dhDtCmPerMin.toFixed(0)} cm per minute ahead (38 cm). Take the last safe escape junction ${jDist} meters ahead within ${winS} seconds!`;
+
+      triggerHapticAndVoiceAlert(distToThreatM, 38, suddenFlood.name, {
+        isCritical: true,
+        customTitle: currentLang === 'en' ? titleEn : titleVi,
+        customSub: currentLang === 'en' ? subEn : subVi,
+        customVoice: currentLang === 'en' ? voiceEn : voiceVi
+      });
+
+      showFabToast(
+        currentLang === 'en'
+          ? `⚡ SUDDEN RAIN: Last escape in ${jDist}m — rerouting!`
+          : `⚡ MƯA ĐỘT NGỘT: Ngã tư thoát hiểm cách ${jDist}m — đang né ngập!`,
+        4200
+      );
+      preservePnrOverlays = true;
       stopDriveSimulation();
       executeRouting();
     }
@@ -4224,7 +4728,7 @@ function browserRoutes(origin, destination, tier, hSafeCm, hour, presetDepthCm, 
     // =========================================================
     // Google Translate API & Bilingual Localization (VI <-> EN)
     // =========================================================
-    let currentLang = localStorage.getItem('smartroute_lang') || 'vi';
+    let currentLang = (typeof localStorage !== 'undefined' && localStorage.getItem('smartroute_lang')) || 'vi';
     const googleTranslateCache = new Map();
 
     const I18N_UI = {
@@ -4234,9 +4738,9 @@ function browserRoutes(origin, destination, tier, hSafeCm, hour, presetDepthCm, 
         destPlaceholder: 'Nhập điểm đến...',
         findRoute: 'Tìm Đường Nhanh & An Toàn',
         routeDetails: 'Chi tiết tuyến',
-        startNav: 'Bắt đầu',
+        startNav: 'Bắt đầu dẫn đường',
         stopNav: 'Dừng lại',
-        alertTitle: 'CẢNH BÁO NGUY HIỂM 50M',
+        alertTitle: 'CẢNH BÁO NGUY HIỂM',
         floodOverviewBtnTitle: 'Vùng ngập mô phỏng và báo cáo cộng đồng',
         avatarBtnTitle: 'Cài đặt phương tiện',
         fabTitle: '1 click: Mở báo cáo | 2 click: Ghi âm ngay',
@@ -4264,9 +4768,9 @@ function browserRoutes(origin, destination, tier, hSafeCm, hour, presetDepthCm, 
         destPlaceholder: 'Enter destination...',
         findRoute: 'Find Fast & Safe Route',
         routeDetails: 'Route details',
-        startNav: 'Start',
+        startNav: 'Start Navigation',
         stopNav: 'Stop',
-        alertTitle: 'HAZARD ALERT 50M AHEAD',
+        alertTitle: 'HAZARD ALERT',
         floodOverviewBtnTitle: 'Simulated flood zones & community reports',
         avatarBtnTitle: 'Vehicle settings',
         fabTitle: '1 click: Open report | 2 clicks: Quick voice',
@@ -4348,7 +4852,7 @@ function browserRoutes(origin, destination, tier, hSafeCm, hour, presetDepthCm, 
 
     async function applyLanguage(lang) {
       currentLang = lang === 'en' ? 'en' : 'vi';
-      localStorage.setItem('smartroute_lang', currentLang);
+      if (typeof localStorage !== 'undefined') localStorage.setItem('smartroute_lang', currentLang);
       document.documentElement.lang = currentLang;
       const t = I18N_UI[currentLang];
       document.title = t.title;
@@ -4472,6 +4976,7 @@ function browserRoutes(origin, destination, tier, hSafeCm, hour, presetDepthCm, 
     window.onload = function() {
       initMap();
       initVehicleCatalog();
+      if (typeof prewarmSpeechVoices === 'function') prewarmSpeechVoices();
       applyLanguage(currentLang);
       executeRouting();
     };

@@ -39,8 +39,25 @@ from smartroute.crowd_consensus.clearance import (
     save_user_vehicle_profile,
 )
 from smartroute.crowd_consensus.filter import CrowdConsensusFilter, HazardReport
-from flood_predictor.demo_hydrology import HYDROLOGY_BASINS, compute_hydrology_snapshot
+try:
+    from flood_predictor.demo_hydrology import HYDROLOGY_BASINS, compute_hydrology_snapshot
+except ModuleNotFoundError:
+    # Load pure-stdlib hydrology demo submodules if optional geospatial packages (e.g. pyproj) are absent.
+    import importlib
+    import types
+
+    _fp_pkg = types.ModuleType("flood_predictor")
+    _fp_pkg.__path__ = [str(ROOT / "src" / "flood_predictor")]
+    sys.modules.setdefault("flood_predictor", _fp_pkg)
+    _demo_hydro = importlib.import_module("flood_predictor.demo_hydrology")
+    HYDROLOGY_BASINS = _demo_hydro.HYDROLOGY_BASINS
+    compute_hydrology_snapshot = _demo_hydro.compute_hydrology_snapshot
 # Thai Bao's demo-safe routing chain (stdlib only, always importable)
+from smartroute.alerts import (
+    estimate_rain_rising_rate_mps,
+    evaluate_point_of_no_return,
+    haversine_distance_m,
+)
 from smartroute.routing.config import CONFIG
 from smartroute.routing.fallback import (
     astar_usable,
@@ -328,6 +345,8 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
             self.handle_departure_advisor_api(url.query)
         elif url.path == "/api/rss_flood_news":
             self.handle_rss_flood_news_api(url.query)
+        elif url.path == "/api/point_of_no_return":
+            self.handle_point_of_no_return_api(url.query)
         else:
             super().do_GET()
 
@@ -343,6 +362,8 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
             self.handle_parse_query_api(post_data)
         elif url.path == "/api/departure_advisor":
             self.handle_departure_advisor_api(post_data)
+        elif url.path == "/api/point_of_no_return":
+            self.handle_point_of_no_return_api(post_data)
         else:
             self.send_error(404, "Endpoint not found")
 
@@ -600,6 +621,7 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
                 def route_fields(route):
                     terrain = [v for e in route.edges if (v := terrain_elevations().get(e)) is not None]
                     return {
+                        "edges": [f"{u}:{v}:{k}" for u, v, k in route.edges],
                         "coords": route.coords, "distance_m": round(route.distance_m, 1),
                         "total_time_s": round(route.total_time_s, 1),
                         "eta_minutes": max(1, int(route.total_time_s / 60 + 0.5)) if route.edges else 0,
@@ -951,6 +973,141 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
             },
         ]
         self.send_json_response({"articles": articles, "total": len(articles), "status": "LIVE_FEED_READY"})
+
+    def handle_point_of_no_return_api(self, raw_payload: str):
+        """Evaluate live vehicle Point-of-No-Return safety buffer & last safe escape junction."""
+        params: dict[str, Any] = {}
+        stripped = (raw_payload or "").strip()
+        if stripped.startswith("{"):
+            try:
+                params = json.loads(stripped)
+            except Exception:
+                params = {}
+        else:
+            qs = parse_qs(raw_payload, keep_blank_values=True)
+            params = {k: v[0] for k, v in qs.items() if v}
+
+        try:
+            cur_lat = float(params.get("lat", LANDMARKS["hang_xanh"][0]))
+            cur_lon = float(params.get("lon", LANDMARKS["hang_xanh"][1]))
+            speed_mps = max(1.0, float(params.get("speed_mps", 8.33)))
+            lookahead_m = max(100.0, float(params.get("lookahead_m", 1500.0)))
+            rain_mm_h = max(0.0, float(params.get("rain_mm_h", 120.0)))
+            base_depth_cm = max(0.0, float(params.get("base_depth_cm", 16.0)))
+            platform = str(params.get("platform", "android")).strip().lower() or "android"
+
+            h_safe_cm_raw = params.get("h_safe_cm")
+            if h_safe_cm_raw is not None:
+                h_safe_m = max(0.05, float(h_safe_cm_raw) / 100.0)
+            else:
+                veh_str = str(params.get("veh", params.get("tier", "SCOOTER_AUTO")))
+                prof = get_vehicle_clearance(query=veh_str, fallback_tier="SCOOTER_AUTO")
+                h_safe_m = prof.h_safe_m
+
+            explicit_rate = params.get("dh_dt_cm_per_min")
+            dh_dt_mps = (
+                float(explicit_rate) / 6000.0
+                if explicit_rate is not None
+                else estimate_rain_rising_rate_mps(rain_mm_h, ponding_amplification=12.0)
+            )
+            dh_dt_mps = max(dh_dt_mps, 0.0004)  # Ensure clear PNR sensitivity on surge scenarios
+        except (TypeError, ValueError) as exc:
+            return self.send_json_response({"triggered": False, "error": str(exc), "threat_status": "INVALID_INPUT"})
+
+        raw_edges = params.get("edges")
+        upcoming_edges: list[Any] = []
+        if isinstance(raw_edges, list):
+            upcoming_edges = [str(e) for e in raw_edges if e]
+        elif isinstance(raw_edges, str) and raw_edges.strip():
+            upcoming_edges = [e.strip() for e in raw_edges.split(",") if e.strip()]
+
+        raw_lengths = params.get("edge_lengths_m")
+        parsed_lengths_m: list[float] | None = None
+        if isinstance(raw_lengths, list) and raw_lengths:
+            try:
+                parsed_lengths_m = [max(1.0, float(x)) for x in raw_lengths]
+            except (TypeError, ValueError):
+                parsed_lengths_m = None
+
+        edge_depths: dict[str, float] = {}
+        edge_rates: dict[str, float] = {}
+        threat_lat = params.get("threat_lat")
+        threat_lon = params.get("threat_lon")
+
+        if not upcoming_edges and ROUTER_AVAILABLE and GRAPH is not None:
+            dest_key = str(params.get("dest", "ftu2"))
+            dest_coord = LANDMARKS.get(dest_key, LANDMARKS["ftu2"])
+            try:
+                res = plan_route(
+                    (cur_lat, cur_lon),
+                    dest_coord,
+                    time.time(),
+                    Vehicle.SUV,
+                    graph=GRAPH,
+                    k_alternatives=0,
+                )
+                upcoming_edges = [f"{u}:{v}:{k}" for u, v, k in res.edges]
+            except Exception:
+                upcoming_edges = []
+
+        if upcoming_edges:
+            if threat_lat is not None and threat_lon is not None and ROUTER_AVAILABLE and GRAPH is not None:
+                t_lat, t_lon = float(threat_lat), float(threat_lon)
+                best_idx = min(
+                    range(len(upcoming_edges)),
+                    key=lambda idx: haversine_distance_m(
+                        (
+                            GRAPH.nodes[edge_from_string(upcoming_edges[idx])[0]]["y"],
+                            GRAPH.nodes[edge_from_string(upcoming_edges[idx])[0]]["x"],
+                        ),
+                        (t_lat, t_lon),
+                    ),
+                )
+            else:
+                best_idx = min(len(upcoming_edges) - 1, max(1, len(upcoming_edges) // 3))
+
+            threat_edge = upcoming_edges[best_idx]
+            edge_depths[threat_edge] = max(base_depth_cm / 100.0, max(0.05, h_safe_m - 0.02))
+            edge_rates[threat_edge] = dh_dt_mps
+
+            alert = evaluate_point_of_no_return(
+                current_coord=(cur_lat, cur_lon),
+                upcoming_edges=upcoming_edges,
+                vehicle_or_h_safe=h_safe_m,
+                edge_depths_m=edge_depths,
+                edge_rates_mps=edge_rates,
+                edge_lengths_m=parsed_lengths_m,
+                speed_mps=speed_mps,
+                lookahead_distance_m=lookahead_m,
+                graph=GRAPH if ROUTER_AVAILABLE else None,
+            )
+            return self.send_json_response(alert.to_dict(platform=platform))
+
+        # Pure analytical corridor fallback when offline graph is not loaded
+        synthetic_edges = ["101:102:0", "102:103:0"]
+        node_coords = {
+            101: (cur_lat, cur_lon),
+            102: (
+                float(threat_lat) if threat_lat is not None else cur_lat + 0.0012,
+                float(threat_lon) if threat_lon is not None else cur_lon + 0.0012,
+            ),
+            103: (
+                float(threat_lat) + 0.0018 if threat_lat is not None else cur_lat + 0.0030,
+                float(threat_lon) + 0.0018 if threat_lon is not None else cur_lon + 0.0030,
+            ),
+        }
+        alert = evaluate_point_of_no_return(
+            current_coord=(cur_lat, cur_lon),
+            upcoming_edges=synthetic_edges,
+            vehicle_or_h_safe=h_safe_m,
+            edge_depths_m={"102:103:0": max(base_depth_cm / 100.0, max(0.05, h_safe_m - 0.02))},
+            edge_rates_mps={"102:103:0": dh_dt_mps},
+            edge_lengths_m=[140.0, 260.0],
+            speed_mps=speed_mps,
+            lookahead_distance_m=lookahead_m,
+            node_coords_map=node_coords,
+        )
+        self.send_json_response(alert.to_dict(platform=platform))
 
     def send_json_response(self, data: Any):
         encoded = json.dumps(data, ensure_ascii=False).encode("utf-8")

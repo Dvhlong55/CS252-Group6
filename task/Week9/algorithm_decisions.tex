@@ -34,7 +34,7 @@
 \subsection{QĐ 1: Chọn Time-Dependent $A^*$ thay vì Dijkstra tĩnh / RL (\texttt{search.py})}
 \begin{enumerate}[leftmargin=*, label=\textbf{\arabic*.}]
     \item \textbf{Observation:} Đồ thị Bình Thạnh có $9{,}654$ đỉnh và $21{,}928$ cạnh; độ sâu ngập và thời gian chờ đèn đỏ thay đổi theo giờ, trong khi người dùng cần phản hồi dưới $50\text{ ms}$.
-    \item \textbf{Pattern:} \textit{(Gợi ý: Quy luật không gian-thời gian trên mạng lưới đường $\rightarrow$)} \dotfill
+    \item \textbf{Pattern:} Các tuyến đường đô thị có tính định hướng không gian về đích (khoảng cách Euclid luôn là cận dưới của đường đi thực tế) và chu kỳ đèn đỏ lặp lại tĩnh tại nút giao $\implies$ \textit{Dẫn tới Decomposition:} tách phần tìm kiếm đồ thị ra khỏi phần tính trước độ trễ nút giao ($O(1)$ cache).
     \item \textbf{Plan Solution (Decision Plan):}
     \begin{itemize}
         \item \textit{Track R-A (Static / Dynamic Dijkstra):} Duyệt lan tỏa mọi hướng ($5{,}011$ đỉnh, $19.69\text{ ms}$ p50).
@@ -49,7 +49,7 @@
 \subsection{QĐ 2: Cơ chế Gating 2 Tầng --- Hard Gate vs. Elastic Space (\texttt{costs.py})}
 \begin{enumerate}[leftmargin=*, label=\textbf{\arabic*.}]
     \item \textbf{Observation:} Ngập $25\text{ cm}$ làm xe máy ($H_{\text{safe}} = 0.20\text{ m}$) chết máy nhưng SUV ($H_{\text{safe}} = 0.50\text{ m}$) vẫn đi bình thường; còn nếu chỉ cộng phạt hữu hạn thì khi đường vòng quá xa, thuật toán vẫn có thể chọn liều đi vào ngập sâu.
-    \item \textbf{Pattern:} \textit{(Gợi ý: Phân tách ngưỡng vật lý sống còn theo loại xe $\rightarrow$ dẫn tới Decomposition 2 tầng $\rightarrow$)} \dotfill
+    \item \textbf{Pattern:} Ngập sâu vượt ngưỡng gầm xe $H_{\text{safe}}$ gây hỏng động cơ là sự kiện nhị phân không thể đánh đổi (khác với kẹt xe chỉ làm chậm thời gian) $\implies$ \textit{Dẫn tới Decomposition:} phân rã hàm chi phí thành 2 tầng riêng biệt (Hard Safety Gate vs. Elastic Routing Space).
     \item \textbf{Plan Solution (Decision Plan):}
     \begin{itemize}
         \item \textit{V0 (Blanket Ban):} Cấm mọi cạnh có nước $\implies$ khóa oan SUV.
@@ -70,7 +70,7 @@
 \subsection{QĐ 3: Tạo Đa Lộ Trình Bằng Phạt Lặp Có Giới Hạn (\texttt{alternatives.py})}
 \begin{enumerate}[leftmargin=*, label=\textbf{\arabic*.}]
     \item \textbf{Observation:} Một đường duy nhất có thể trùng vào nhánh đang kẹt cục bộ hoặc không hợp ý người dùng; nhưng nếu sinh đường thay thế tùy tiện thì có thể tạo ra các tuyến trùng nhau $95\%$ hoặc đi vòng quá xa.
-    \item \textbf{Pattern:} \textit{(Gợi ý: Nhu cầu đa dạng tuyến độc lập về không gian $\rightarrow$)} \dotfill
+    \item \textbf{Pattern:} Các lộ trình thay thế hữu ích ngoài đời thường rẽ hẳn sang một trục đường khác (ít trùng lặp cạnh) nhưng thời gian đi không được chênh lệch quá vô lý so với đường tốt nhất.
     \item \textbf{Plan Solution (Decision Plan):} Chạy $K$-shortest paths thuần túy rất chậm và dễ trùng đoạn $\rightarrow$ chọn phương pháp **Bounded Penalty-Method** lặp lại tối đa $k=2$ tuyến phụ.
     \item \textbf{Algorithm:} Nhân trọng số các cạnh đã đi của tuyến trước với hệ số phạt \texttt{penalty}, chạy lại $A^*$, sau đó lọc nghiệm thỏa: độ trùng lặp cạnh $< 70\%$ và $\text{ETA} \le 1.5\times$ tuyến tốt nhất, rồi dùng hàm \texttt{verify\_route()} kiểm chứng lại chi phí thật.
     \item \textbf{Abstraction:} Chỉ số trùng lặp không gian $\text{Overlap}(A, B) = \frac{\sum_{e \in A \cap B} L_e}{\min(L_A, L_B)}$.
@@ -80,7 +80,7 @@
 \subsection{QĐ 4: Đa Chế Độ $\alpha$ Theo Ngưỡng Chuyển Pha $\alpha^*$ (\texttt{config.py})}
 \begin{enumerate}[leftmargin=*, label=\textbf{\arabic*.}]
     \item \textbf{Observation:} Trên cùng một điểm nghẽn, tài xế vội (Urgent) chấp nhận lội nước nông $15\text{ cm}$ để tiết kiệm thời gian, trong khi người cẩn thận (Safe) thà đi đường vòng khô ráo.
-    \item \textbf{Pattern:} \textit{(Gợi ý: Tồn tại điểm chuyển pha hành vi $\alpha^*$ khi quét $\alpha \sim \text{Uniform}(0,1)$ $\rightarrow$)} \dotfill
+    \item \textbf{Pattern:} Hành vi chọn đường của người dùng có tính phân cụm theo 3 tâm lý lặp lại (An toàn / Cân bằng / Gấp gáp), biểu hiện qua sự chuyển pha tại ngưỡng $\alpha^*$ khi thay đổi trọng số thời gian vs. rủi ro.
     \item \textbf{Plan Solution (Decision Plan):} Thay vì cố định 1 hệ số $\alpha$, thực hiện *Sensitivity Sweep* ($N=1{,}000$) tìm $\alpha^* \approx 0.55$, từ đó chia thành 3 cấu hình ($\alpha < \alpha^*$, $\alpha \approx \alpha^*$, $\alpha > \alpha^*$) hiển thị theo dải màu Xanh $\to$ Vàng $\to$ Đỏ.
     \item \textbf{Algorithm:} Hàm mục tiêu chuẩn hóa theo $\alpha \in [0, 1]$ (*Time-Priority Factor*).
     \item \textbf{Abstraction:} Tham số $\alpha$ đại diện cho mức độ ưu tiên thời gian so với rủi ro cơ học.
@@ -94,7 +94,7 @@
 \subsection{QĐ 5: Bóc tách Thời Gian $T_{\text{travel}} = T_{\text{transit}} + T_{\text{signal}}$ (\texttt{costs.py})}
 \begin{enumerate}[leftmargin=*, label=\textbf{\arabic*.}]
     \item \textbf{Observation:} Trong đô thị, việc đứng chờ đèn đỏ tại Hàng Xanh ($V=0$) khác hoàn toàn về bản chất vật lý so với việc chạy chậm dưới nước ngập ($V>0$).
-    \item \textbf{Pattern:} \textit{(Gợi ý: Tách pha đứng yên vs. pha lăn bánh $\rightarrow$ dẫn trực tiếp tới Decomposition $\rightarrow$)} \dotfill
+    \item \textbf{Pattern:} Thời gian di chuyển đô thị luôn lặp lại theo 2 pha vật lý tách biệt: đứng yên tại nút giao ($V=0$, phụ thuộc chu kỳ đèn) và lăn bánh trên đoạn đường ($V>0$, phụ thuộc lực cản thủy lực) $\implies$ \textit{Dẫn tới Decomposition:} tách $T_{\text{travel}} = T_{\text{transit}} + T_{\text{signal}}$.
     \item \textbf{Plan Solution (Decision Plan):} Bỏ cách tính gộp $\text{Length}/V_{\text{avg}}$ (V1/V2 làm MAPE lên $46\%\text{--}53\%$); tách riêng thành 2 thành phần cộng tính độc lập.
     \item \textbf{Algorithm:} $T_{\text{travel}}(e, t) = T_{\text{transit}}(e, t) + T_{\text{signal}}(v, t)$, giảm MAPE kịch bản S2 xuống $11.59\%$.
     \item \textbf{Abstraction:} Rời rạc hóa trễ nút giao về đỉnh $v$ và cản trở lăn bánh về cạnh $e$.
@@ -104,7 +104,7 @@
 \subsection{QĐ 6: Hàm Cản Thủy Lực Từng Khúc $\Phi_{\text{water}}$ (\texttt{costs.py})}
 \begin{enumerate}[leftmargin=*, label=\textbf{\arabic*.}]
     \item \textbf{Observation:} Nước vũng $< 5\text{ cm}$ hầu như không làm chậm xe, nhưng khi nước từ $5\text{ cm}$ tiến sát $H_{\text{safe}}$, lực cản chất lưu tăng nhanh phi tuyến.
-    \item \textbf{Pattern:} \textit{(Gợi ý: Quy luật 3 vùng: Khô / Lội nước / Ngập chết máy $\rightarrow$)} \dotfill
+    \item \textbf{Pattern:} Lực cản nước lên phương tiện phân tách thành 3 vùng quy luật rõ rệt: mặt đường ẩm ($<5\text{ cm}$, không cản), vùng lội nước ($5\text{ cm} \le H < H_{\text{safe}}$, giảm tốc phi tuyến), và vùng ngập chết máy ($\ge H_{\text{safe}}$).
     \item \textbf{Plan Solution (Decision Plan):} Dùng hàm từng khúc (Piecewise) thay vì hệ số tuyến tính đơn giản.
     \item \textbf{Algorithm:}
     \[
@@ -122,7 +122,7 @@
 \subsection{QĐ 7: Kỳ Vọng Trễ Đèn Đỏ Webster Thay Vì Đọc Camera SPaT (\texttt{webster.py})}
 \begin{enumerate}[leftmargin=*, label=\textbf{\arabic*.}]
     \item \textbf{Observation:} Không thể gắn cảm biến/đọc pha đèn từng giây (SPaT) tại mọi ngã tư ở TP.HCM, nhưng mỗi ngã tư lớn đều có chu kỳ Đỏ/Xanh $(R_v, G_v)$ ổn định.
-    \item \textbf{Pattern:} \textit{(Gợi ý: Thời điểm xe tới ngã tư là ngẫu nhiên đều trong chu kỳ đèn $\rightarrow$)} \dotfill
+    \item \textbf{Pattern:} Thời điểm xe tới ngã tư có tính ngẫu nhiên phân bố đều trong một chu kỳ đèn Đỏ--Xanh cố định $(R_v, G_v)$, tạo ra thời gian chờ trung bình tuân theo quy luật kỳ vọng thống kê.
     \item \textbf{Plan Solution (Decision Plan):} Bỏ phương án Track S-A (SPaT thời gian thực), chọn Track S-B (Expected Delay theo Webster).
     \item \textbf{Algorithm:} $T_{\text{signal}}(v, t) = \frac{R_v^2}{2(R_v + G_v)} \cdot \frac{1}{C_{\text{traffic}}(t)}$ (giờ cao điểm $C_{\text{traffic}} = 0.4$ làm tăng thời gian chờ hàng đợi).
     \item \textbf{Abstraction:} Biểu diễn ngã tư phức tạp bằng bộ $(R_v, G_v)$ và hệ số kẹt xe $C_{\text{traffic}}(t)$.
@@ -132,7 +132,7 @@
 \subsection{QĐ 8: Dự Báo Thủy Triều Bằng Phân Tích Điều Hòa UTide (\texttt{harmonic\_tide.py})}
 \begin{enumerate}[leftmargin=*, label=\textbf{\arabic*.}]
     \item \textbf{Observation:} Mực nước sông Sài Gòn (trạm Phú An) lên xuống theo chu kỳ ngày đêm lặp lại, nhưng bản tin đỉnh/chân triều rời rạc không đủ để tính mực nước tại mọi phút $t$.
-    \item \textbf{Pattern:} \textit{(Gợi ý: Thủy triều là tổ hợp các sóng tuần hoàn thiên văn $M_2, S_2, K_1, O_1$ $\rightarrow$)} \dotfill
+    \item \textbf{Pattern:} Mực nước triều cường sông Sài Gòn lặp lại theo các chu kỳ sóng thiên văn tuần hoàn ($M_2, S_2, K_1, O_1$) hằng ngày và hằng tháng chứ không biến thiên ngẫu nhiên vô định.
     \item \textbf{Plan Solution (Decision Plan):} Dùng thư viện phân tích điều hòa \texttt{UTide} khớp chuỗi quan sát liên tục tối thiểu $30\text{ ngày}$ (khoảng hở $\le 3\text{ giờ}$) thay vì nội suy tuyến tính đơn thuần.
     \item \textbf{Algorithm:} Khớp 4 thành phần điều hòa chính $(M_2, S_2, K_1, O_1)$ để sinh đường cong mực nước liên tục theo thời gian.
     \item \textbf{Abstraction:} Chuỗi quan trắc thô $\rightarrow$ Hàm liên tục theo thời gian $H_{\text{tide}}(t)$.
@@ -142,7 +142,7 @@
 \subsection{QĐ 9: Tính Độ Sâu Ngập Cộng Hưởng Triều + Mưa \& Nguyên Tắc Fail-Closed (\texttt{water\_depth.py})}
 \begin{enumerate}[leftmargin=*, label=\textbf{\arabic*.}]
     \item \textbf{Observation:} Một số tuyến đường trũng sát kênh rạch ngập do triều cường, trong khi đường nội đô cao hơn lại ngập cục bộ do mưa vượt công suất cống; ngoài ra dữ liệu cảm biến đôi khi bị thiếu.
-    \item \textbf{Pattern:} \textit{(Gợi ý: Ngập là tổng hợp của tràn triều theo lưu vực + ứ đọng mưa vượt ngưỡng thoát nước $\rightarrow$)} \dotfill
+    \item \textbf{Pattern:} Ngập đô thị luôn lặp lại từ sự cộng hưởng của 2 nguồn tách biệt: nước tràn từ sông/kênh theo lưu vực và lượng mưa dư vượt ngưỡng thoát cống $\implies$ \textit{Dẫn tới Decomposition:} tách bài toán tính $H_{\text{water}}$ thành thành phần triều (\texttt{tidal\_depth}) và thành phần mưa (\texttt{rain\_ponding}).
     \item \textbf{Plan Solution (Decision Plan):} Cộng hưởng 2 thành phần thủy văn trên cao độ nền đường $z(e)$ từ DEM, đồng thời quy định chặt: **thiếu dữ liệu không bao giờ mặc định là đường khô** (*missing inputs never mean dry*).
     \item \textbf{Algorithm:}
     \[
@@ -155,7 +155,7 @@
 \subsection{QĐ 10: Nhận Diện Sớm Bẫy Địa Hình Ngầm Qua Thẻ OSM (\texttt{underpass/matcher.py})}
 \begin{enumerate}[leftmargin=*, label=\textbf{\arabic*.}]
     \item \textbf{Observation:} Hầm chui, đường chui dưới cầu hoặc cống (\texttt{tunnel}, \texttt{layer < 0}) là những nơi nước dồn cực nhanh khi mưa lớn dù chưa kịp có cảm biến đo độ sâu.
-    \item \textbf{Pattern:} \textit{(Gợi ý: Cấu trúc địa hình âm trên OSM luôn tiềm ẩn rủi ro ngập cục bộ $\rightarrow$)} \dotfill
+    \item \textbf{Pattern:} Các cấu trúc hạ tầng đi ngầm dưới mặt đất (\texttt{tunnel}, \texttt{culvert}, \texttt{layer<0}) trên bản đồ OSM có chung đặc điểm địa hình lõm, luôn là ``bẫy dồn nước'' lặp đi lặp lại mỗi khi mưa lớn.
     \item \textbf{Plan Solution (Decision Plan):} Đối chiếu \texttt{osm\_id} từ Overpass API lên từng cạnh đồ thị để gắn cờ cảnh báo địa hình sớm mà không cần chờ tin báo ngập.
     \item \textbf{Algorithm:} Khớp tập thẻ $\{\texttt{tunnel}, \texttt{building\_passage}, \texttt{culvert}, \texttt{layer<0}\}$ trên cạnh đồ thị và sinh cảnh báo ngữ cảnh riêng cho từng loại.
     \item \textbf{Abstraction:} Phân loại cấu trúc hạ tầng đường qua thuộc tính hình học/thẻ OSM.
@@ -169,7 +169,7 @@
 \subsection{QĐ 11: In-Memory Delta Overlay Thay Vì Rebuild Đồ Thị (\texttt{delta\_overlay.py})}
 \begin{enumerate}[leftmargin=*, label=\textbf{\arabic*.}]
     \item \textbf{Observation:} Mực nước và sự cố thay đổi liên tục từng phút, nhưng phần khung đường phố tĩnh ($21{,}928$ cạnh) thì không đổi.
-    \item \textbf{Pattern:} \textit{(Gợi ý: Tách phần Tĩnh bất biến khỏi phần Động thưa thớt $\rightarrow$ dẫn tới Decomposition $\rightarrow$)} \dotfill
+    \item \textbf{Pattern:} Tại bất kỳ thời điểm nào, phần lớn mạng lưới đường phố vẫn khô ráo bất biến và chỉ một tập con thưa thớt các cạnh bị ngập tạm thời $\implies$ \textit{Dẫn tới Decomposition:} tách đồ thị nền tĩnh bất biến khỏi lớp phủ sự cố động (\texttt{DeltaOverlay}).
     \item \textbf{Plan Solution (Decision Plan):} Bỏ Track G-A (dựng lại đồ thị), chọn Track G-B (lớp phủ thưa trong bộ nhớ).
     \item \textbf{Algorithm:} Bảng băm $O(1)$ ánh xạ \texttt{EdgeId -> HazardState} kèm thời gian hết hạn (TTL).
     \item \textbf{Abstraction:} Đồ thị nền bất biến + lớp Delta động.
@@ -179,7 +179,7 @@
 \subsection{QĐ 12: Lọc Tin Cộng Đồng Bằng Cụm Không Gian-Thời Gian \& Noisy-OR (\texttt{filter.py})}
 \begin{enumerate}[leftmargin=*, label=\textbf{\arabic*.}]
     \item \textbf{Observation:} Tin báo từ người dùng trên mạng thường nhiễu, sai vị trí hoặc tin giả phá hoại; ngược lại tin từ cơ quan chức năng (CSGT, VOV) có độ tin cậy rất cao.
-    \item \textbf{Pattern:} \textit{(Gợi ý: Sự cố thật luôn có nhiều người độc lập báo trùng cả không gian lẫn thời gian $\rightarrow$)} \dotfill
+    \item \textbf{Pattern:} Tin báo sự cố thật ngoài đời luôn có tính cụm không gian--thời gian (nhiều người độc lập cùng báo tại một vị trí trong vài phút), khác hẳn với tin giả đơn lẻ hoặc tin hết hạn khi nước rút.
     \item \textbf{Plan Solution (Decision Plan):} Tách 2 luồng xác thực: tin cộng đồng phải qua cụm đồng thuận $P_7$, còn tin chính thống được đi thẳng (*Official Bypass* với $p = 0.99$).
     \item \textbf{Algorithm:} Gom cụm theo khoảng cách Haversine $\le 50\text{ m}$, cửa sổ thời gian $\le 300\text{ s}$, yêu cầu số báo cáo $K \ge 2$, gộp xác suất theo mô hình **Noisy-OR**:
     \[
@@ -192,7 +192,7 @@
 \subsection{QĐ 13: Cảnh Báo Tiệm Cận 3 Mức Độ \& Đa Kênh (\texttt{alerts/proximity.py})}
 \begin{enumerate}[leftmargin=*, label=\textbf{\arabic*.}]
     \item \textbf{Observation:} Khi xe đang chạy ngoài đường, cảnh báo ổ gà nhỏ khác hoàn toàn với cảnh báo sắp lao vào điểm ngập vượt $H_{\text{safe}}$ đòi hỏi phải quay đầu/rẽ nhánh ngay.
-    \item \textbf{Pattern:} \textit{(Gợi ý: Phân cấp mức độ cảnh báo theo biên độ an toàn $H_{\text{safe}} - H_{\text{water}}$ $\rightarrow$)} \dotfill
+    \item \textbf{Pattern:} Mức độ nguy hiểm khi xe tiếp cận điểm rủi ro tăng theo cấp bậc dựa trên khoảng cách còn lại và biên độ an toàn gầm xe ($H_{\text{safe}} - H_{\text{water}}$).
     \item \textbf{Plan Solution (Decision Plan):} Kết hợp khoảng cách thực tế (\texttt{distance\_m}) và thời gian tiếp cận (\texttt{time\_to\_hazard\_s}) để kích hoạt kênh thông báo tương ứng.
     \item \textbf{Algorithm:} Phân 3 mức: \texttt{INFO} ($< 5\text{ cm}$), \texttt{WARNING} ($5\text{ cm} \le H \le H_{\text{safe}}$), \texttt{CRITICAL} ($H > H_{\text{safe}}$ hoặc \texttt{CLOSED}), ánh xạ ra 3 kênh (\texttt{POPUP}, \texttt{SOUND}, \texttt{VIBRATION} / Visual Flash trên iOS).
     \item \textbf{Abstraction:} Chuẩn hóa đầu ra thành \texttt{AlertPayload}.
@@ -202,7 +202,7 @@
 \subsection{QĐ 14: LLM Làm Semantic Parser + Regex Fallback + Guardrails (\texttt{hazard\_parser/})}
 \begin{enumerate}[leftmargin=*, label=\textbf{\arabic*.}]
     \item \textbf{Observation:} Người dùng hỏi đường và báo ngập bằng tiếng Việt tự nhiên, không theo mẫu cố định; nhưng nếu giao việc tìm đường cho LLM thì sẽ bị ảo giác (hallucination) và sai đường phố.
-    \item \textbf{Pattern:} \textit{(Gợi ý: Dùng AI cho ngôn ngữ bất định, dùng thuật toán tất định cho tính toán/ràng buộc $\rightarrow$)} \dotfill
+    \item \textbf{Pattern:} Ngôn ngữ người dùng rất đa dạng nhưng luôn quy về được một bộ ràng buộc cố định (\texttt{origin}, \texttt{destination}, \texttt{vehicle}, \texttt{time}, \texttt{alpha}) $\implies$ \textit{Dẫn tới Decomposition:} tách khâu hiểu ngôn ngữ (LLM + Regex) khỏi khâu tính toán tối ưu ($A^*$).
     \item \textbf{Plan Solution (Decision Plan):} Tách LLM khỏi bộ định tuyến; chỉ dùng LLM (kèm Regex Fallback $0.2\text{ s}$ khi mất mạng) để bóc tách thực thể và quét tin báo chí RSS (\texttt{feedparser}).
     \item \textbf{Algorithm:} Text tự nhiên $\rightarrow$ JSON chuẩn (\texttt{origin}, \texttt{destination}, \texttt{departure\_time}, \texttt{vehicle}, \texttt{H\_safe}, \texttt{alpha}) $\rightarrow$ Guardrails kiểm tra miền giá trị $\rightarrow$ Đẩy vào $A^*$.
     \item \textbf{Abstraction:} Giao diện hội thoại tự nhiên $\leftrightarrow$ Đặc tả JSON hình thức.
@@ -216,7 +216,7 @@
 \subsection{QĐ 15: Tối Ưu Giờ Khởi Hành (\textit{Departure-Time Optimization})}
 \begin{enumerate}[leftmargin=*, label=\textbf{\arabic*.}]
     \item \textbf{Observation:} Xuất phát lúc $17{:}00$ (đỉnh triều/tan tầm) có thể mất $55\text{ phút}$ và dính 2 điểm ngập, nhưng chờ đến $17{:}45$ khi nước rút thì chỉ mất $22\text{ phút}$.
-    \item \textbf{Pattern:} \textit{(Gợi ý: Trọng số đồ thị biến thiên theo chu kỳ triều \& cao điểm $\rightarrow$)} \dotfill
+    \item \textbf{Pattern:} Trọng số thời gian và độ ngập của đô thị dao động theo hai đỉnh sóng lặp lại trong ngày (đỉnh triều và giờ cao điểm), tạo ra ``cửa sổ thời gian vàng'' nếu dịch chuyển giờ xuất phát.
     \item \textbf{Plan Solution (Decision Plan):} Biến thời điểm xuất phát $t_0$ từ hằng số thành biến tìm kiếm trong cửa sổ $[t_{\text{now}}, t_{\text{now}} + \Delta T]$.
     \item \textbf{Algorithm:} Quét rời rạc $t_0$ theo bước nhảy $\delta = 15\text{ phút}$ trên đồ thị $G(V, E, W(t))$ kết hợp dự báo triều \texttt{UTide}, trả về bảng/biểu đồ xếp hạng các khung giờ tối ưu.
     \item \textbf{Abstraction:} Mở rộng bài toán từ tìm đường tại $t_0$ thành tối ưu trên không gian $(P, t_0)$.
@@ -226,7 +226,7 @@
 \subsection{QĐ 16: Chuyển Tiếp Đa Phương Thức ($V_{\text{hub}}$) \& \textit{Point of No Return}}
 \begin{enumerate}[leftmargin=*, label=\textbf{\arabic*.}]
     \item \textbf{Observation:} Trong kịch bản ngập nặng S2, $9\%$ chuyến xe máy bị cô lập hoàn toàn (\texttt{NO\_SAFE\_ROUTE}); ngoài ra nếu mưa đột ngột dâng nhanh khi xe đang chạy giữa đoạn trũng thì không kịp quay đầu.
-    \item \textbf{Pattern:} \textit{(Gợi ý: Tận dụng hạ tầng công cộng gầm cao/trên cao tại các nút trung chuyển \& dự trữ biên an toàn trước vùng trũng $\rightarrow$)} \dotfill
+    \item \textbf{Pattern:} Phương tiện công cộng/trên cao (Metro, buýt, xe gầm cao) có khả năng vượt ngưỡng ngập mà xe máy cá nhân bị kẹt, và tốc độ dâng nước có quán tính dự báo được trước khi xe vào vùng trũng $\implies$ \textit{Dẫn tới Decomposition:} tách hành trình bị cô lập thành 2 chặng qua nút trung chuyển $V_{\text{hub}}$.
     \item \textbf{Plan Solution (Decision Plan):}
     \begin{itemize}
         \item Bổ sung tập đỉnh trung chuyển $V_{\text{hub}}$ (bãi gửi xe cao ráo, trạm Metro/buýt) để tách 2 chặng khi xe cá nhân bị chặn toàn phần.

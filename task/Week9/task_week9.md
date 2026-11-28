@@ -116,3 +116,13 @@
 | 5 | Tiến Dũng | Quốc lộ 13 – Bến xe Miền Đông – Cầu Bình Triệu |
 | 6 | Đức Toàn | Bán đảo Thanh Đa – Bình Quới |
 | 7 | Thanh Toàn | Phan Đăng Lưu – Nơ Trang Long – Chợ Bà Chiểu |
+
+---
+
+## IV. LINK GOOGLE FORM ĐÁNH GIÁ TRẢI NGHIỆM (USER TESTING)
+
+- **Link khảo sát (gửi bạn bè / người dùng thử sau khi test app):**  
+  https://docs.google.com/forms/d/e/1FAIpQLScoEY_vIZb6vOnxrNsjcoyApxB8IyZIFvKVSfIMpBTYfAOJzg/viewform
+- **Tài liệu quyết định thuật toán & Pattern (phục vụ chuẩn hóa Slide):**  
+  [algorithm_decisions.tex](algorithm_decisions.tex) | [algorithm_decisions.pdf](algorithm_decisions.pdf)
+

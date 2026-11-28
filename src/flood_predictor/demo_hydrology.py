@@ -18,6 +18,8 @@ _FALLBACK_DRAINAGE_MODEL: dict[str, Any] = {
     "tide_full_block_m": 1.60,
     "high_tide_max_capacity_mm_h": 10.0,
     "high_tide_min_capacity_mm_h": 0.0,
+    "tide_choke_full_freeboard_m": 0.5,
+    "tide_choke_max_freeboard_m": 1.5,
 }
 
 

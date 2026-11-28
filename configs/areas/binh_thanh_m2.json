@@ -16,12 +16,12 @@
   "forecast_max_lead_hours": 6,
   "max_rain_capture_age_hours": 6,
   "max_tide_bulletin_age_hours": 36,
-  "parameter_version": "binh-thanh-b0-phu-an-offset-089-drain-v2",
+  "parameter_version": "binh-thanh-b0-phu-an-offset-089-drain-v3",
   "allow_assumed_tide_datum": true,
   "tide_datum_offset_reference": "https://vjs.ac.vn/index.php/jse/article/download/9702/pdf/0",
   "forecast_location": {
-    "latitude": 10.8297,
-    "longitude": 106.7226
+    "latitude": 10.8118,
+    "longitude": 106.7160
   },
   "tide_station": "Phu An",
   "default_tide_model": "data/flood/phu_an_2022/calibrated/model.json",
@@ -48,7 +48,9 @@
     "tide_choke_threshold_m": 1.32,
     "tide_full_block_m": 1.60,
     "high_tide_max_capacity_mm_h": 10.0,
-    "high_tide_min_capacity_mm_h": 0.0
+    "high_tide_min_capacity_mm_h": 0.0,
+    "tide_choke_full_freeboard_m": 0.5,
+    "tide_choke_max_freeboard_m": 1.5
   },
   "defaults": {
     "basin_connected": true,

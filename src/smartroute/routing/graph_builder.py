@@ -192,8 +192,10 @@ def load_graph(path: Path | str = DEFAULT_CACHE) -> nx.MultiDiGraph:
     """Load and validate committed cache entirely offline (metres/m/s/seconds)."""
     path = Path(path)
     meta = json.loads(_meta_path(path).read_text())
-    if hashlib.sha256(path.read_bytes()).hexdigest() != meta["sha256"]:
-        raise ValueError("Graph checksum mismatch")
+    raw_bytes = path.read_bytes()
+    if hashlib.sha256(raw_bytes).hexdigest() != meta["sha256"]:
+        if path.suffix == ".gz" or hashlib.sha256(raw_bytes.replace(b"\r\n", b"\n")).hexdigest() != meta["sha256"]:
+            raise ValueError("Graph checksum mismatch")
     graph = _read_graphml_stream(path)
     if not isinstance(graph, nx.MultiDiGraph):
         raise ValueError("Expected directed multigraph")

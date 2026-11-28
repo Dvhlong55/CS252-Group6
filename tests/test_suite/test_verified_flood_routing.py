@@ -119,3 +119,43 @@ def test_fallback_rejects_crossing_between_vertices(demo, monkeypatch):
     del matrix[key + "flood"]
     failed = demo.route()
     assert failed["status"] == "ROUTING_UNAVAILABLE" and failed["coords"] == []
+
+
+def test_map_coordinates_date_and_endpoints(demo):
+    params = dict(orig_lat=10.8017, orig_lon=106.7111, dest_lat=10.8044, dest_lon=106.7135,
+                  date="2026-11-22", time="10:00", veh="SCOOTER_AUTO", client_graph="1")
+    route = demo.call("route", **params)
+    assert route["engine"] == "astar_offline" and route["distance_m"] > 0
+    assert datetime.fromtimestamp(route["depart_at"], tz=demo.module.timezone(demo.module.timedelta(hours=7))).isoformat() == "2026-11-22T10:00:00+07:00"
+    assert route["details"]["edge_count"] >= route["details"]["terrain_edges"] > 0
+    for change in ({"dest_lon": ""}, {"orig_lat": "nan"}, {"dest_lat": 0, "dest_lon": 0},
+                   {"time": "24:75"}, {"date": "2026-02-30"}):
+        invalid = demo.call("route", **(params | change))
+        assert invalid["status"] == "INVALID_INPUT" and not invalid["coords"]
+    same = demo.call("route", **(params | {"dest_lat": params["orig_lat"], "dest_lon": params["orig_lon"]}))
+    assert same["eta_minutes"] == same["distance_m"] == 0 and len(same["coords"]) == 1
+
+
+def test_custom_thresholds_and_complete_flood_snapshot(demo, monkeypatch):
+    point = demo.route()["coords"][0]
+    for _ in range(2):
+        demo.call("parse_hazard", post=True, text="Ở đây ngập 32 cm", lat=point[0], lon=point[1])
+    assert demo.route(custom_h=.31)["status"] == "NO_SAFE_ROUTE"
+    allowed = demo.route(custom_h=.32)
+    assert allowed["status"] == "OK" and allowed["max_depth_m"] == pytest.approx(.32)
+    assert allowed["details"]["water_delay_s"] > 0
+    assert allowed["verified_floods"] == [{"lat":point[0], "lon":point[1], "depthCm":32, "radiusM":80}]
+    monkeypatch.setattr(demo.module, "ROUTER_AVAILABLE", False)
+    snapshot = demo.route(custom_h=.32, client_graph=1)
+    assert snapshot["status"] == "ROUTING_UNAVAILABLE" and snapshot["verified_floods"] == allowed["verified_floods"]
+
+
+def test_explicit_metres_and_unavailable_parser_do_not_create_shallow_or_phantom_reports(demo, monkeypatch):
+    call = partial(demo.call, "parse_hazard", post=True)
+    point = dict(lat=10.8035, lon=106.7152)
+    report = call(text="Ở đây ngập 3 mét", **point)
+    assert report["parsed"]["depth_cm"] == 300
+    assert call(text="Ở đây ngập 30 cm", lat="nan", lon=106.7)["ignored"]
+    monkeypatch.setattr(demo.module, "PARSER", None)
+    assert call(text="Trời đẹp hôm nay", **point)["ignored"]
+    assert demo.route()["verified_flood_count"] == 0

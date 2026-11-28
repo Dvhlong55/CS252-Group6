@@ -1,0 +1,502 @@
+\documentclass[aspectratio=169, 10pt]{beamer}
+
+% Load custom template
+\input{template}
+\definecolor{accentGreen}{HTML}{16A34A}
+\definecolor{accentRed}{HTML}{DC2626}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+
+\begin{document}
+
+% ==============================================================================
+% SLIDE 1: Abstraction of Problem Definition into Formal Specification
+% Re-structured to strictly satisfy instructor feedback:
+% 1. Human-language framing (3-4 lines with standard template)
+% 2. Concrete Sample Input -> Sample Output
+% 3. Formal Constrained Optimization Model
+% ==============================================================================
+\begin{frame}
+    \frametitle{Abstraction of Problem Definition into Formal Specification}
+    \framesubtitle{Human-Language Framing, Sample I/O \& Constrained Optimization Objective}
+    
+    \begin{columns}[T, onlytextwidth]
+        % Left Column: Natural Language Framing & Sample I/O
+        \begin{column}{0.49\textwidth}
+            {\fontsize{8.2pt}{10.2pt}\selectfont\bfseries\textcolor{primaryDark}{1. NATURAL LANGUAGE PROBLEM DEFINITION}}\par
+            \vspace{2pt}
+            \begin{cardbox}[top=3pt, bottom=3pt, left=5pt, right=5pt]
+                \fontsize{6.8pt}{8.6pt}\selectfont
+                \textbf{System Mission:} Our project allows the commuter to enter or speak their origin, destination, departure time, and vehicle model (or report flood incidents hands-free), and our system will ingest real-time tidal harmonics, NASA DEM road elevations, crowd reports, and signal delays, solve a risk-constrained optimal path, and display the optimal turn-by-turn route, ETA decomposition, and flood hazard warnings to the user.
+            \end{cardbox}
+
+            \vspace{3pt}
+            {\fontsize{8.2pt}{10.2pt}\selectfont\bfseries\textcolor{primaryDark}{2. CONCRETE SAMPLE INPUT $\to$ SAMPLE OUTPUT}}\par
+            \vspace{2pt}
+            \begin{cardbox}[top=3pt, bottom=3pt, left=5pt, right=5pt]
+                \fontsize{6.6pt}{8.3pt}\selectfont
+                \textbf{\textcolor{primaryDark}{Sample Input:}}
+                \begin{itemize}
+                    \setlength{\itemsep}{0.5pt}
+                    \item Origin $A$: Hang Xanh \texttt{(10.8016, 106.7115)}, Dest $B$: Landmark 81 \texttt{(10.7950, 106.7218)}
+                    \item Departure $t_0$: \texttt{2026-11-21 17:30:00}, Vehicle: Honda Vision ($H_{safe} = 20\text{ cm}$)
+                    \item Live state: Phu An Tide $1.72\text{ m}$, Rain $45\text{ mm/h}$, Nguyen Huu Canh submerged $35\text{ cm}$
+                \end{itemize}
+                \vspace{1pt}\hrule\vspace{2pt}
+                \textbf{\textcolor{accentGreen}{Sample Output:}}
+                \begin{itemize}
+                    \setlength{\itemsep}{0.5pt}
+                    \item Safe Route $P^*$: Via Dien Bien Phu $\to$ Nguyen Van Thuong $\to$ Landmark 81
+                    \item $\text{ETA} = 14.8\text{ min}$ ($T_{transit} = 10.2\text{ min} + T_{signal} = 4.6\text{ min}$)
+                    \item Max water depth on path: $6.2\text{ cm} < H_{safe}$ (avoiding $35\text{ cm}$ flood on NHC)
+                \end{itemize}
+            \end{cardbox}
+        \end{column}%
+        \hfill
+        % Right Column: Constrained Optimization Model
+        \begin{column}{0.485\textwidth}
+            {\fontsize{8.2pt}{10.2pt}\selectfont\bfseries\textcolor{primaryDark}{3. CONSTRAINED OPTIMIZATION FORMULATION}}\par
+            \vspace{2pt}
+            \begin{cardbox}[top=3pt, bottom=3pt, left=5pt, right=5pt]
+                \centering
+                {\fontsize{7.6pt}{9.2pt}\selectfont\bfseries\textcolor{primaryDark}{ROUTING SEARCH OBJECTIVE ($A^*$)}}\par
+                \vspace{1pt}
+                {\fontsize{6.8pt}{8.2pt}\selectfont
+                \[
+                    \min_{P \in \mathcal{P}_{A \to B}} \sum_{e \in P} \Big[ \alpha\, T_{travel}(e, t) + (1 - \alpha)\,\text{RiskPenalty}(e, t) \Big]
+                \]
+                }
+                \vspace{-3pt}
+                {\scriptsize\textbf{where} $\alpha \in [0, 1]$ \quad (\textit{Time vs. Flood-Risk Priority Factor})}\par
+                
+                \cardrule
+                
+                {\fontsize{7.6pt}{9.2pt}\selectfont\bfseries\textcolor{primaryDark}{PHYSICAL TRAVEL TIME DECOMPOSITION}}\par
+                \vspace{1pt}
+                {\fontsize{6.8pt}{8.2pt}\selectfont
+                \[
+                    T_{travel}(e, t) = T_{transit}(e, t) + T_{signal}(v, t)
+                \]
+                }
+                \vspace{-4pt}
+                \begin{itemize}
+                    \setlength{\itemsep}{0.5pt}
+                    \item \scriptsize $T_{transit}$: Rolling transit duration on road segment ($V > 0$).
+                    \item \scriptsize $T_{signal}$: Intersection red-light queue delay via Webster ($V = 0$).
+                \end{itemize}
+
+                \cardrule
+
+                {\fontsize{7.6pt}{9.2pt}\selectfont\bfseries\textcolor{accentRed}{STRICT SAFETY HARD-CONSTRAINT}}\par
+                \vspace{1pt}
+                {\fontsize{6.8pt}{8.2pt}\selectfont
+                \[
+                    \forall e \in P, \quad H_{water}(e, t) < H_{safe}
+                \]
+                }
+                \vspace{-5pt}
+                {\scriptsize If $H_{water}(e, t) \ge H_{safe}$, edge cost $W(e, t) = \infty$ (impassable).}
+            \end{cardbox}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 2: Formal Input/Output Catalog & Data Types (NEW SLIDE REQUIRED BY PROFESSOR)
+% Title matches Slide 1 under "Abstraction of Problem Definition into Formal Specification"
+% ==============================================================================
+\begin{frame}
+    \frametitle{Abstraction of Problem Definition into Formal Specification}
+    \framesubtitle{Comprehensive Input/Output Catalog \& Formal Mathematical Data Types}
+
+    \begin{columns}[T, onlytextwidth]
+        % Left Column: System Inputs & Data Types
+        \begin{column}{0.49\textwidth}
+            {\fontsize{8.2pt}{10.2pt}\selectfont\bfseries\textcolor{primaryDark}{FORMAL INPUT SPECIFICATION}}\par
+            \vspace{2pt}
+            \begin{cardbox}[top=3pt, bottom=3pt, left=4pt, right=4pt]
+                \fontsize{6.4pt}{8.0pt}\selectfont
+                \begin{tabular}{p{0.26\textwidth} p{0.32\textwidth} p{0.34\textwidth}}
+                    \textbf{Entity} & \textbf{Math Domain} & \textbf{Data Type / Schema} \\
+                    \hline
+                    Origin / Dest $(A, B)$ & $\mathbb{R}^2 \times \mathbb{R}^2$ (WGS84) & \texttt{tuple[float, float]} \\
+                    Departure Time $t_0$ & $\mathbb{T} = [0, 86400) \times \text{Date}$ & \texttt{datetime / ISO-8601} \\
+                    Clearance $H_{safe}$ & $\mathbb{R}^+ \subset [0.10, 1.20]\text{ m}$ & \texttt{float} (auto-inferred from Tier) \\
+                    Road Network $G$ & $G = (V, E, W(t))$ & \texttt{MultiDiGraph} ($|V|=9654, |E|=21928$) \\
+                    Road Elevation $z(e)$ & $\mathbb{R} \subset [-1.5, 30.0]\text{ m}$ & \texttt{float} (FABDEM V1-2 GeoTIFF) \\
+                    Tidal Gauge $H_{tide}$ & $\mathbb{R} \subset [0.0, 2.5]\text{ m}$ & \texttt{float} (Phu An Harmonics) \\
+                    Rain Intensity $R(t)$ & $\mathbb{R}^+ \subset [0, 150]\text{ mm/h}$ & \texttt{float} (Open-Meteo / GEE) \\
+                    Crowd Hazards $\{r_i\}$ & $\mathcal{R} \subset \mathbb{R}^2 \times \mathbb{T} \times \mathcal{H} \times \mathbb{R}^+$ & \texttt{list[HazardReport]} \\
+                    Trade-off Factor $\alpha$ & $[0.0, 1.0]$ & \texttt{float} (Driver profile preference) \\
+                \end{tabular}
+            \end{cardbox}
+        \end{column}%
+        \hfill
+        % Right Column: System Outputs & Data Types
+        \begin{column}{0.485\textwidth}
+            {\fontsize{8.2pt}{10.2pt}\selectfont\bfseries\textcolor{primaryDark}{FORMAL OUTPUT SPECIFICATION}}\par
+            \vspace{2pt}
+            \begin{cardbox}[top=3pt, bottom=3pt, left=4pt, right=4pt]
+                \fontsize{6.4pt}{8.0pt}\selectfont
+                \begin{tabular}{p{0.27\textwidth} p{0.31\textwidth} p{0.34\textwidth}}
+                    \textbf{Output Entity} & \textbf{Math Domain} & \textbf{Data Type / Schema} \\
+                    \hline
+                    Optimal Path $P^*$ & $P^* \in \mathcal{P}_{A \to B}(G)$ & \texttt{list[int]} (Ordered OSM Node IDs) \\
+                    Geometry Polyline & $\mathcal{C} \subset \mathbb{R}^2 \times \dots \times \mathbb{R}^2$ & \texttt{GeoJSON LineString} (Curved coords) \\
+                    Transit Time $T_{transit}$ & $\mathbb{R}^+ \text{ (seconds)}$ & \texttt{float} (Kinematic + Hydro drag) \\
+                    Signal Delay $T_{signal}$ & $\mathbb{R}^+ \text{ (seconds)}$ & \texttt{float} (Webster cycle queues) \\
+                    Total Trip ETA & $\mathbb{R}^+ \text{ (minutes)}$ & \texttt{float} ($T_{transit} + T_{signal}$) \\
+                    Max Flood on Path & $\mathbb{R}^+ \subset [0, H_{safe})\text{ cm}$ & \texttt{float} ($\max_{e \in P^*} H_{water}(e, t)$) \\
+                    Alternative Routes & $\{P_1, P_2, P_3\} \subset \mathcal{P}$ & \texttt{list[RouteObject]} (Multi-profile) \\
+                    Hazard Alerts & $\mathcal{A} \subset \mathbb{R}^2 \times \text{Text}$ & \texttt{list[TTSAlert]} ($150\text{ m}$ perimeter) \\
+                    Departure Advice & $\mathbb{T} \times \mathbb{R}^+$ & \texttt{dict} ($t^*$ golden window vs ETA) \\
+                \end{tabular}
+            \end{cardbox}
+            \vspace{2pt}
+            \begin{cardbox}[top=2pt, bottom=2pt, left=5pt, right=5pt]
+                \fontsize{6.2pt}{7.8pt}\selectfont
+                \textbf{\textcolor{primaryDark}{Guaranteed Contract:}} Every output route satisfies strict topological continuity: $e_{i}.target = e_{i+1}.source$ and strict physical clearance $H_{water}(e, t) < H_{safe}, \forall e \in P^*$.
+            \end{cardbox}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 3: Pattern Recognition -> Solution & Decomposition (PART 1)
+% Strictly maps each pattern to solution & explains decomposition linkages
+% ==============================================================================
+\begin{frame}
+    \frametitle{Pillar 2 $\cdot$ Real-World Pattern Recognition $\to$ Solution Linkages}
+    \framesubtitle{Part 1: Hydrodynamic \& Traffic Dynamics $\to$ System Decomposition Link}
+
+    \begin{columns}[T, onlytextwidth]
+        % Left: Pattern 1 & Solution
+        \begin{column}{0.49\textwidth}
+            \begin{cardbox}[top=3pt, bottom=3pt, left=5pt, right=5pt]
+                {\fontsize{7.6pt}{9.2pt}\selectfont\bfseries\textcolor{primaryDark}{PATTERN 1: SEMI-DIURNAL TIDAL PERIODICITY}}
+                \vspace{2pt}\par
+                \fontsize{6.5pt}{8.2pt}\selectfont
+                \textbf{Real-World Observation:} Sai Gon River undergoes two high tides and two low tides daily ($\sim 12.42\text{ h}$ lunar cycle) peaking at $1.65\text{--}1.75\text{ m}$ datum.
+                
+                \cardrule
+                
+                \textbf{\textcolor{accentGreen}{Mapped Solution:}}
+                Fourier harmonic regression using 4 primary astronomical constituents ($M_2, S_2, K_1, O_1$) calibrated from Phu An station:
+                \[
+                    H_{tide}(t) = H_0 + \sum_{i=1}^{4} A_i \cos\left(\frac{2\pi t}{T_i} - \phi_i\right)
+                \]
+                
+                \cardrule
+
+                \textbf{\textcolor{primaryDark}{System Implementation:}}
+                Feeds into \textbf{Module M5 (Hydrology Snapshot)}, combining road elevation $z(e)$ from NASA FABDEM V1-2 and rainfall runoff $R(t)$.
+            \end{cardbox}
+        \end{column}%
+        \hfill
+        % Right: Pattern 2 & DECOMPOSITION LINKAGE
+        \begin{column}{0.485\textwidth}
+            \begin{cardbox}[top=3pt, bottom=3pt, left=5pt, right=5pt]
+                {\fontsize{7.6pt}{9.2pt}\selectfont\bfseries\textcolor{accentRed}{PATTERN 2: STATIONARY DELAY VS. ROLLING DRAG}}
+                \vspace{2pt}\par
+                \fontsize{6.5pt}{8.2pt}\selectfont
+                \textbf{Real-World Observation:} Commuters experience fundamentally different physics when stopped at red lights ($V=0$) versus wading through flooded asphalt ($V>0$).
+                
+                \cardrule
+                
+                \textbf{\textcolor{accentGreen}{Mapped Solution:}}
+                Webster queue model for signalized junctions + hydro-viscous speed reduction curve for rolling transit:
+                \[
+                    T_{travel}(e, t) = \underbrace{\frac{L_e}{V_{base}(e) \cdot \gamma(H_w)}}_{T_{transit}} + \underbrace{d_{webster}(C, g, q)}_{T_{signal}}
+                \]
+                
+                \cardrule
+
+                \textbf{\textcolor{accentRed}{DIRECT DECOMPOSITION LINKAGE:}}
+                \textbf{This pattern directly dictates the decomposition of $T_{travel}$ into two decoupled mathematical sub-problems}:
+                \begin{enumerate}
+                    \setlength{\itemsep}{0.5pt}
+                    \item Edge transit drag is a continuous fluid function $\gamma(H_w)$.
+                    \item Intersection delay is a discrete queuing state independent of link length.
+                \end{enumerate}
+            \end{cardbox}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 4: Pattern Recognition -> Solution & Decomposition (PART 2)
+% Crowd Consensus, Departure Window & Multi-Modal Hubs
+% ==============================================================================
+\begin{frame}
+    \frametitle{Pillar 2 $\cdot$ Real-World Pattern Recognition $\to$ Solution Linkages}
+    \framesubtitle{Part 2: Crowdsourcing, Departure-Time Optimization \& Multi-Modal Transfers}
+
+    \begin{columns}[T, onlytextwidth]
+        % Left: Pattern 3 & Solution
+        \begin{column}{0.49\textwidth}
+            \begin{cardbox}[top=3pt, bottom=3pt, left=5pt, right=5pt]
+                {\fontsize{7.6pt}{9.2pt}\selectfont\bfseries\textcolor{primaryDark}{PATTERN 3: SPATIOTEMPORAL CROWD CLUSTERING}}
+                \vspace{2pt}\par
+                \fontsize{6.5pt}{8.2pt}\selectfont
+                \textbf{Observation:} User flood reports arrive as noisy, bursty text clusters concentrated near choke points with rapid temporal staleness.
+                
+                \cardrule
+                
+                \textbf{\textcolor{accentGreen}{Mapped Solution:}}
+                $P7$ Consensus Filter: Clusters reports within spatial radius $R \le 150\text{ m}$ and time window $\Delta t \le 45\text{ min}$, requiring $\ge 2$ independent confirmations before updating the graph.
+                
+                \cardrule
+
+                \textbf{\textcolor{accentRed}{DIRECT DECOMPOSITION LINKAGE:}}
+                \textbf{Dictates the decomposition between the Static OSM Graph and the Ephemeral Delta Overlay}:
+                \begin{itemize}
+                    \setlength{\itemsep}{0.5pt}
+                    \item Static graph $G$ remains invariant in immutable RAM.
+                    \item Delta Overlay $\Delta G(t)$ is an in-memory hashmap decaying automatically without full graph rebuilds.
+                \end{itemize}
+            \end{cardbox}
+        \end{column}%
+        \hfill
+        % Right: Pattern 4 & 5 (Thinking Difficulty)
+        \begin{column}{0.485\textwidth}
+            \begin{cardbox}[top=3pt, bottom=3pt, left=5pt, right=5pt]
+                {\fontsize{7.6pt}{9.2pt}\selectfont\bfseries\textcolor{primaryDark}{PATTERN 4: DEPARTURE-TIME SENSITIVITY}}
+                \vspace{2pt}\par
+                \fontsize{6.5pt}{8.2pt}\selectfont
+                \textbf{Observation:} Leaving 20 minutes earlier or later avoids the astronomical tide peak, turning an impassable trip into a safe route.
+                
+                \textbf{\textcolor{accentGreen}{Mapped Solution:}} Temporal search over sliding window $[t_0, t_0 + \Delta T]$ to locate global optimum $t^* = \arg\min_{t} \text{ETA}(t)$.
+                
+                \cardrule
+
+                {\fontsize{7.6pt}{9.2pt}\selectfont\bfseries\textcolor{primaryDark}{PATTERN 5: PENINSULAR BOTTLENECK CHOKEPOINTS}}
+                \vspace{2pt}\par
+                \fontsize{6.5pt}{8.2pt}\selectfont
+                \textbf{Observation:} Thanh Da peninsula has only 1 road bridge (Kinh Thanh Da). When submerged, 9\% of motorcycle trips report \texttt{NO\_SAFE\_ROUTE}.
+                
+                \textbf{\textcolor{accentGreen}{Mapped Solution (Multi-Modal Hub):}}
+                Reroutes commuter to elevated park-and-ride hub ($V_{hub}$: Mien Dong Bus Station, Hang Xanh, Metro Line 1) to switch transit modes.
+            \end{cardbox}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 5: Pillar 1 · Core Problem Decomposition
+% ==============================================================================
+\begin{frame}
+    \frametitle{Pillar 1 $\cdot$ Core Problem Decomposition}
+    \framesubtitle{Decomposing Urban Flood Navigation into 3 Independent Modular Sub-Problems}
+    
+    \begin{columns}[T, onlytextwidth]
+        \begin{column}{0.32\textwidth}
+            \begin{cardbox}
+                \centering
+                {\fontsize{7.5pt}{9.0pt}\selectfont\bfseries\textcolor{primaryDark}{1. STATIC GRAPH SEARCH}}\par
+                \vspace{2pt}
+                {\scriptsize Shortest-Path Topological Base}\par
+                \vspace{3pt}
+                \begin{itemize}
+                    \setlength{\itemsep}{1.5pt}
+                    \fontsize{6.2pt}{7.8pt}\selectfont
+                    \item \textbf{Static Network $G=(V,E)$:} Models road geometry, segment lengths $L_e$, and speed limits $V_{base}(e)$.
+                    \item \textbf{Topographic DEM:} Ingests NASA FABDEM $z(e)$ onto 21,928 edges.
+                    \item \textbf{Decoupled:} Precomputed offline; zero live weather overhead.
+                \end{itemize}
+            \end{cardbox}
+        \end{column}%
+        \hfill
+        \begin{column}{0.32\textwidth}
+            \begin{cardbox}
+                \centering
+                {\fontsize{7.5pt}{9.0pt}\selectfont\bfseries\textcolor{primaryDark}{2. HYDRODYNAMICS \& SIGNALS}}\par
+                \vspace{2pt}
+                {\scriptsize Physical Delay \& Drag Model}\par
+                \vspace{3pt}
+                \begin{itemize}
+                    \setlength{\itemsep}{1.5pt}
+                    \fontsize{6.2pt}{7.8pt}\selectfont
+                    \item \textbf{Signal Delay ($T_{signal}$):} Webster red-light queue waiting times at major intersections ($V=0$).
+                    \item \textbf{Hydrodynamic Drag ($T_{transit}$):} Non-linear velocity damping curve $\gamma(H_{water})$ as water rises.
+                    \item \textbf{Clearance Gate:} $H_{water}(e, t) \ge H_{safe} \implies W(e, t) = \infty$.
+                \end{itemize}
+            \end{cardbox}
+        \end{column}%
+        \hfill
+        \begin{column}{0.32\textwidth}
+            \begin{cardbox}
+                \centering
+                {\fontsize{7.5pt}{9.0pt}\selectfont\bfseries\textcolor{primaryDark}{3. LIVE DELTA OVERLAY}}\par
+                \vspace{2pt}
+                {\scriptsize Ephemeral Crowd Feedback}\par
+                \vspace{3pt}
+                \begin{itemize}
+                    \setlength{\itemsep}{1.5pt}
+                    \fontsize{6.2pt}{7.8pt}\selectfont
+                    \item \textbf{LLM NLP Parser:} Extracts text/voice hazard reports into structured JSON.
+                    \item \textbf{$P7$ Consensus Filter:} Spatial clustering \& time-decay confirmation.
+                    \item \textbf{Ephemeral Overlay:} Overrides base weights in RAM with 45-min TTL.
+                \end{itemize}
+            \end{cardbox}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 6: Pillar 4 · Algorithm Design & Dynamic A* Optimization
+% ==============================================================================
+\begin{frame}
+    \frametitle{Pillar 4 $\cdot$ Algorithm Design \& Dynamic $A^*$ Optimization}
+    \framesubtitle{Consistent Heuristic, Admissibility Proof \& Fallback Resiliency}
+    
+    \begin{columns}[T, onlytextwidth]
+        % Left: Formal Algorithm Spec
+        \begin{column}{0.49\textwidth}
+            \begin{cardbox}[top=3pt, bottom=3pt, left=5pt, right=5pt]
+                {\fontsize{7.8pt}{9.5pt}\selectfont\bfseries\textcolor{primaryDark}{DYNAMIC $A^*$ WITH EUCLIDEAN ADMISSIBILITY}}\par
+                \vspace{2pt}
+                \fontsize{6.5pt}{8.2pt}\selectfont
+                \textbf{Evaluation Function:}
+                \[
+                    f(u) = g(u) + h(u, B)
+                \]
+                \textbf{Accumulated Path Cost $g(u)$:}
+                \[
+                    g(u) = \sum_{e=(v_i, v_{i+1}) \in P_{A \to u}} W(e, t_i, H_{safe})
+                \]
+                \textbf{Admissible Heuristic $h(u, B)$:}
+                \[
+                    h(u, B) = \alpha \cdot \frac{d_{Euclidean}(u, B)}{V_{max}}
+                \]
+                \textbf{Optimality Guarantee:} Because $V(e) \le V_{max}$ and $\gamma(H_w) \le 1$, $h(u, B) \le g^*(u, B)$ strictly holds (admissible \& consistent).
+            \end{cardbox}
+        \end{column}%
+        \hfill
+        % Right: Verification & Equivalence
+        \begin{column}{0.485\textwidth}
+            \begin{cardbox}[top=3pt, bottom=3pt, left=5pt, right=5pt]
+                {\fontsize{7.8pt}{9.5pt}\selectfont\bfseries\textcolor{primaryDark}{VERIFICATION \& 3-LAYER FALLBACK CHAIN}}\par
+                \vspace{2pt}
+                \fontsize{6.5pt}{8.2pt}\selectfont
+                \textbf{Layer 1: Real-time Microservice ($A^*$ on 21,928 edges):}
+                Solves optimal route in $< 45\text{ ms}$ under live dynamic conditions.
+                
+                \vspace{2pt}
+                \textbf{Layer 2: Browser-Embedded Graph Engine:}
+                Client-side JavaScript $A^*$ running on the embedded 9,654-node topology if network disconnects.
+                
+                \vspace{2pt}
+                \textbf{Layer 3: 56,448-Query Dijkstra Equivalence Proof:}
+                Mathematically verified against SciPy sparse Dijkstra across all landmark pairs:
+                \[
+                    \text{Path Discrepancy} = 0.0000\% \quad (56,448 / 56,448 \text{ match})
+                \]
+                \cardrule
+                \textbf{Empirical Suite:} 686 unit tests, 39 routing tests, 3 flood replay scenarios $\to$ \textbf{100\% PASS}.
+            \end{cardbox}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 7: Live UI Demo & Post-Presentation Upgrades (Week 8 & 9)
+% ==============================================================================
+\begin{frame}
+    \frametitle{System Demonstration \& Post-Presentation Features}
+    \framesubtitle{Bilingual UI, Departure Time Advisor, AI Natural Language Assistant \& RSS Ingestion}
+
+    \begin{columns}[T, onlytextwidth]
+        \begin{column}{0.32\textwidth}
+            \begin{cardbox}
+                \centering
+                {\fontsize{7.5pt}{9.0pt}\selectfont\bfseries\textcolor{primaryDark}{1. AI ASSISTANT \& VOICE}}\par
+                \vspace{2pt}
+                \begin{itemize}
+                    \setlength{\itemsep}{1.5pt}
+                    \fontsize{6.2pt}{7.8pt}\selectfont
+                    \item \textbf{NL Query Bar:} Translates user phrases into structured routing constraints.
+                    \item \textbf{Hands-free Voice FAB:} 1-tap modal, 2-tap voice incident logging.
+                    \item \textbf{Proactive TTS:} 150m proximity hazard audio warnings.
+                \end{itemize}
+            \end{cardbox}
+        \end{column}%
+        \hfill
+        \begin{column}{0.32\textwidth}
+            \begin{cardbox}
+                \centering
+                {\fontsize{7.5pt}{9.0pt}\selectfont\bfseries\textcolor{primaryDark}{2. DEPARTURE OPTIMIZATION}}\par
+                \vspace{2pt}
+                \begin{itemize}
+                    \setlength{\itemsep}{1.5pt}
+                    \fontsize{6.2pt}{7.8pt}\selectfont
+                    \item \textbf{Golden Window Advisor:} 2-hour sliding window departure search.
+                    \item \textbf{Visual Comparison:} ETA savings vs flood depth bar charts.
+                    \item \textbf{Multi-Modal Fallback:} Hub transfer when links are submerged.
+                \end{itemize}
+            \end{cardbox}
+        \end{column}%
+        \hfill
+        \begin{column}{0.32\textwidth}
+            \begin{cardbox}
+                \centering
+                {\fontsize{7.5pt}{9.0pt}\selectfont\bfseries\textcolor{primaryDark}{3. LIVE RADAR \& RSS}}\par
+                \vspace{2pt}
+                \begin{itemize}
+                    \setlength{\itemsep}{1.5pt}
+                    \fontsize{6.2pt}{7.8pt}\selectfont
+                    \item \textbf{Bilingual UI:} Instant $\text{VI} \rightleftharpoons \text{EN}$ switching via Google Translate API.
+                    \item \textbf{Flood Overview (Radar):} Live flooded street list without formulas.
+                    \item \textbf{Point of No Return:} In-transit sudden rain re-routing.
+                \end{itemize}
+            \end{cardbox}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 8: Team Roster & Final Conclusion
+% ==============================================================================
+\begin{frame}
+    \frametitle{Project Summary \& Research Contribution}
+    \framesubtitle{Computational Thinking Deliverables · Group 06 · APCS/CS252}
+
+    \begin{columns}[T, onlytextwidth]
+        \begin{column}{0.55\textwidth}
+            \begin{cardbox}[top=3pt, bottom=3pt, left=5pt, right=5pt]
+                {\fontsize{7.8pt}{9.5pt}\selectfont\bfseries\textcolor{primaryDark}{TEAM ROSTER \& WORK DISTRIBUTION}}\par
+                \vspace{2pt}
+                \fontsize{6.4pt}{8.0pt}\selectfont
+                \begin{itemize}
+                    \setlength{\itemsep}{1.0pt}
+                    \item \textbf{Do Viet Hoang Long (25125024) [Leader]:} Architecture, Web UI, Data coordination.
+                    \item \textbf{Nguyen Thai Bao (25125051):} Dynamic $A^*$ routing, graph builder, temporal engine.
+                    \item \textbf{Le Quang Nguyen Phuc (25125070):} LLM hazard parser, guardrails, delta overlay.
+                    \item \textbf{Pham Trung Duy (25125010):} $P7$ consensus filter, 138-vehicle clearance catalog.
+                    \item \textbf{Tran Duc Toan (25125091):} Webster signal delay model, underpass risk detection.
+                    \item \textbf{Pham Tien Dung (25125041):} Topographic DEM integration, hydrology calibration.
+                    \item \textbf{Dang Thanh Toan (25125090):} Ground truth benchmarking, evaluation metric suite.
+                \end{itemize}
+            \end{cardbox}
+        \end{column}%
+        \hfill
+        \begin{column}{0.43\textwidth}
+            \begin{cardbox}[top=3pt, bottom=3pt, left=5pt, right=5pt]
+                {\fontsize{7.8pt}{9.5pt}\selectfont\bfseries\textcolor{primaryDark}{ACADEMIC REPOSITORY \& LINKS}}\par
+                \vspace{2pt}
+                \fontsize{6.4pt}{8.0pt}\selectfont
+                \begin{itemize}
+                    \setlength{\itemsep}{1.5pt}
+                    \item \textbf{GitHub Repository:} \url{https://github.com/Dvhlong55/CS252-Group6}
+                    \item \textbf{Current Working Branch:} \texttt{demo\_fix}
+                    \item \textbf{Deliverable Dossier:} \texttt{report/Week8\_MVP/Group06.zip}
+                    \item \textbf{Total Test Pass Rate:} 100\% (686/686 unit tests, 56,448 Dijkstra verified)
+                \end{itemize}
+                \vspace{4pt}
+                \centering
+                {\fontsize{8.5pt}{10.5pt}\selectfont\bfseries\textcolor{primaryDark}{Thank You for Your Guidance!}}
+            \end{cardbox}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\end{document}

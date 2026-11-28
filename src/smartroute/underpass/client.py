@@ -1,0 +1,188 @@
+"""Overpass API client for underpass / tunnel ways (OpenStreetMap data, ODbL).
+
+Network code only; see tests (mocked HTTP) for behaviour. Output format::
+
+    {"osm_id": int, "name": str | None, "tags": {...}, "geometry": [(lat, lon), ...]}
+"""
+
+from __future__ import annotations
+
+import json
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+import requests
+
+ROOT = Path(__file__).resolve().parents[3]
+DEFAULT_CACHE = ROOT / "data/cache/underpass_overpass.json"
+MIRRORS = (
+    "https://overpass-api.de/api/interpreter",
+    "https://overpass.kumi.systems/api/interpreter",
+)
+# W, S, E, N degrees: the Binh Thanh graph bbox (data/graphs/binh_thanh.meta.json).
+DEFAULT_BBOX = (106.6802773, 10.7842773, 106.7501274, 10.8376348)
+TIMEOUT_S = 60
+RETRIES = 2
+USER_AGENT = "SmartRoute-CS252-Group06/1.0 (university project)"
+# Overpass answers HTTP 200 with a "remark" when the query failed server-side.
+REMARK_ERROR_MARKERS = ("error", "timed out", "out of memory")
+
+
+class OverpassError(RuntimeError):
+    """Overpass could not be queried or returned unusable data (never silent)."""
+
+    def __init__(self, message: str, attempts: list[str] | None = None):
+        super().__init__(message)
+        self.attempts = attempts or []
+
+
+def build_query(bbox: tuple[float, float, float, float] = DEFAULT_BBOX) -> str:
+    """Overpass QL for highway ways that are tunnels/passages/culverts or layer < 0.
+
+    bbox is (west, south, east, north) degrees; Overpass wants (S,W,N,E).
+    """
+    west, south, east, north = bbox
+    area = f"({south},{west},{north},{east})"
+    return (
+        f"[out:json][timeout:{TIMEOUT_S}];\n"
+        "(\n"
+        f'  way["highway"]["tunnel"~"^(yes|building_passage|culvert)$"]{area};\n'
+        f'  way["highway"]["layer"~"^-[0-9]"]{area};\n'
+        ");\n"
+        "out tags geom;"
+    )
+
+
+def parse_elements(payload: dict[str, Any]) -> list[dict[str, Any]]:
+    """Convert an Overpass JSON payload into the module's way dicts."""
+    if not isinstance(payload, dict):
+        raise OverpassError("Overpass response is not a JSON object")
+    remark = str(payload.get("remark") or "")
+    if any(marker in remark.lower() for marker in REMARK_ERROR_MARKERS):
+        raise OverpassError(f"Overpass remark (HTTP 200 but query failed): {remark.strip()}")
+    if "elements" not in payload:
+        raise OverpassError("Overpass response has no 'elements' key")
+    ways = []
+    for element in payload["elements"]:
+        if element.get("type") != "way":
+            continue
+        tags = element.get("tags") or {}
+        geometry = [(p["lat"], p["lon"]) for p in element.get("geometry") or []]
+        ways.append(
+            {
+                "osm_id": int(element["id"]),
+                "name": tags.get("name"),
+                "tags": tags,
+                "geometry": geometry,
+            }
+        )
+    return ways
+
+
+def write_cache(
+    ways: list[dict[str, Any]],
+    path: Path | str = DEFAULT_CACHE,
+    *,
+    meta: dict[str, Any] | None = None,
+) -> Path:
+    """Write ways (+ provenance) as JSON; atomic via a temp file.
+
+    Refuses an empty list: an empty/failed result must never replace a good cache.
+    """
+    if not ways:
+        raise OverpassError("refusing to write an empty underpass cache")
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    document = {
+        "fetched_at_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "source": "OpenStreetMap via Overpass API (ODbL)",
+        **(meta or {}),
+        "ways": ways,
+    }
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(json.dumps(document, ensure_ascii=False, indent=1), encoding="utf-8")
+    tmp.replace(path)
+    return path
+
+
+def read_cache(path: Path | str = DEFAULT_CACHE) -> list[dict[str, Any]] | None:
+    """Return cached ways, or None if the file is absent. Corrupt cache -> OverpassError."""
+    path = Path(path)
+    if not path.exists():
+        return None
+    try:
+        document = json.loads(path.read_text(encoding="utf-8"))
+        ways = document["ways"]
+    except (ValueError, KeyError, TypeError) as error:
+        raise OverpassError(f"Corrupt underpass cache {path}: {error}") from error
+    for way in ways:
+        way["geometry"] = [tuple(p) for p in way.get("geometry", [])]
+    return list(ways)
+
+
+def fetch_underpasses(
+    bbox: tuple[float, float, float, float] = DEFAULT_BBOX,
+    *,
+    cache_path: Path | str | None = DEFAULT_CACHE,
+    mirrors: tuple[str, ...] = MIRRORS,
+    retries: int = RETRIES,
+    timeout: float = TIMEOUT_S + 15,
+    backoff_s: float = 2.0,
+    session: Any = None,
+    info: dict[str, Any] | None = None,
+) -> list[dict[str, Any]]:
+    """Query Overpass live (retries rotate through mirrors); write the cache if given.
+
+    Raises OverpassError after 1 + retries failed attempts. `info`, if a dict, is
+    filled with http_status / elements / url of the successful call.
+    """
+    http = session if session is not None else requests
+    query = build_query(bbox)
+    attempts: list[str] = []
+    for attempt in range(retries + 1):
+        url = mirrors[attempt % len(mirrors)]
+        try:
+            response = http.post(
+                url,
+                data={"data": query},
+                headers={"User-Agent": USER_AGENT},
+                timeout=timeout,
+            )
+        except requests.RequestException as error:
+            attempts.append(f"{url}: {type(error).__name__}: {error}")
+        else:
+            status = response.status_code
+            if status == 200:
+                try:
+                    ways = parse_elements(response.json())
+                except (ValueError, OverpassError) as error:
+                    attempts.append(f"{url}: HTTP 200 but bad body: {error}")
+                    ways = None
+                if ways is not None and not ways:
+                    attempts.append(f"{url}: HTTP 200 but 0 ways (not cached)")
+                elif ways:
+                    meta = {
+                        "url": url,
+                        "http_status": status,
+                        "bbox_wsen": list(bbox),
+                        "query": query,
+                        "elements": len(ways),
+                    }
+                    if info is not None:
+                        info.update(meta)
+                    if cache_path is not None:
+                        write_cache(ways, cache_path, meta=meta)
+                    return ways
+            else:
+                attempts.append(f"{url}: HTTP {status}")
+                if status == 400:  # malformed query: retrying cannot help
+                    break
+        if attempt < retries and backoff_s:
+            time.sleep(backoff_s * (attempt + 1))
+    raise OverpassError(
+        "Overpass query failed after " + str(len(attempts)) + " attempt(s): "
+        + " | ".join(attempts),
+        attempts,
+    )

@@ -12,6 +12,7 @@ from collections.abc import Mapping
 from datetime import timedelta, timezone
 from typing import Any
 
+from .access import FORBIDDEN, road_access
 from .adapters import Integrations
 from .config import CONFIG, gaussian_traffic_factor
 from .types import CostBreakdown, EdgeId, HazardOverlay, HazardState, Vehicle
@@ -59,7 +60,7 @@ def water_drag_factor(depth_m: float, h_safe_m: float) -> float:
         or depth_m > min(h_safe_m, _FLOOD_LIMIT)
     ):
         return math.inf
-    if depth_m < _FLOOD_THRESHOLD:
+    if depth_m <= _FLOOD_THRESHOLD:
         return 1.0
     return (
         1
@@ -91,6 +92,25 @@ def pothole_delay_s(length_m: float, real_speed_mps: float, state: HazardState) 
     return affected_m * max(0.0, 1.0 / crossing_speed - 1.0 / real_speed_mps)
 
 
+def signal_delay_s(data: Mapping[str, Any], integrations: Integrations) -> float:
+    """Expected incoming-edge signal delay in seconds, using the bound integration."""
+    if not data.get("signal", False):
+        return 0.0
+    defaults = CONFIG["signal"]
+    road_class = data.get("highway", "default")
+    if isinstance(road_class, list):
+        road_class = sorted(road_class)[0]
+    cycle = CONFIG["signal_by_highway"].get(road_class, defaults)
+    signal = integrations.signal(
+        float(data.get("red_s", cycle["red_s"])),
+        float(data.get("green_s", cycle["green_s"])),
+        float(data.get("signal_cf", defaults["congestion_multiplier"])),
+    )
+    if not math.isfinite(signal) or signal < 0:
+        raise ValueError("Signal adapter must return finite nonnegative seconds")
+    return signal
+
+
 class ReferenceCost:
     """Immutable-in-use request model, optional explicit departure snapshot."""
 
@@ -102,12 +122,16 @@ class ReferenceCost:
         snapshot_at: float | None = None,
         congestion_factor: float | None = None,
         integrations: Integrations | None = None,
+        clearance_m: float | None = None,
     ) -> None:
         """snapshot_at: epoch seconds. Congestion is a speed factor in (0,1]."""
         if model not in {"V1", "V2", "V3"}:
             raise ValueError("Unknown cost model")
         if congestion_factor is not None and not 0 < congestion_factor <= 1:
             raise ValueError("Congestion speed factor must be in (0,1]")
+        if clearance_m is not None and (not math.isfinite(clearance_m) or clearance_m <= 0):
+            raise ValueError("Vehicle clearance must be positive and finite")
+        self.clearance_m = clearance_m
         self.model = model
         self.integrations = integrations or Integrations()
         self.overlay = overlay if overlay is not None else self.integrations.overlay
@@ -122,7 +146,7 @@ class ReferenceCost:
         self, edge: EdgeId, data: Mapping[str, Any], t_arrival: float, vehicle: Vehicle
     ) -> tuple[float, CostBreakdown]:
         """Seconds at edge arrival (epoch s); entering-node signals folded into edges."""
-        if vehicle.car_like and not data.get("car_ok", True):
+        if road_access(data, vehicle) == FORBIDDEN:
             return _FORBIDDEN
         length = float(data["length"])
         speed = float(
@@ -149,27 +173,14 @@ class ReferenceCost:
         if self.model == "V3" and self.overlay is not None:
             state = self.overlay.get(edge, t)
             if state is not None:
-                drag = water_drag_factor(state.depth_m, vehicle.h_safe)
+                drag = water_drag_factor(state.depth_m, self.clearance_m or vehicle.h_safe)
                 if "CLOSED" in state.flags or math.isinf(drag):
                     return _FORBIDDEN
                 real_speed = traffic_speed / drag
                 transit = length / real_speed
                 if "POTHOLE" in state.flags:
                     transit += pothole_delay_s(length, real_speed, state)
-        signal = 0.0
-        if self.model != "V1" and data.get("signal", False):
-            defaults = CONFIG["signal"]
-            road_class = data.get("highway", "default")
-            if isinstance(road_class, list):
-                road_class = sorted(road_class)[0]
-            cycle = CONFIG["signal_by_highway"].get(road_class, defaults)
-            signal = self.integrations.signal(
-                float(data.get("red_s", cycle["red_s"])),
-                float(data.get("green_s", cycle["green_s"])),
-                float(data.get("signal_cf", defaults["congestion_multiplier"])),
-            )
-        if not math.isfinite(signal) or signal < 0:
-            raise ValueError("Signal adapter must return finite nonnegative seconds")
+        signal = 0.0 if self.model == "V1" else signal_delay_s(data, self.integrations)
         total = transit + signal
         if not math.isfinite(total):
             return _FORBIDDEN

@@ -8,6 +8,7 @@ from dataclasses import replace
 
 import networkx as nx
 
+from .access import advance_access, road_access
 from .config import CONFIG
 from .search import great_circle_m
 from .types import (
@@ -43,16 +44,22 @@ def verify_route(
             raise ValueError("Malformed node/edge path")
         elapsed = distance = drive = signal = hazard = max_depth = 0.0
         seen_depth = False
+        clearance = getattr(cost_fn, "clearance_m", None) or vehicle.h_safe
+        limit = min(clearance, float(CONFIG["flood"]["universal_limit_m"]))
         arrival = [depart_at]
         first = graph.nodes[route.nodes[0]]
         coords = [(float(first["y"]), float(first["x"]))]
         signal_count = 0
+        access_phase = 0
         for index, (u, v, key) in enumerate(route.edges):
             if [u, v] != route.nodes[index : index + 2]:
                 raise ValueError("Disconnected or reordered path")
             data = graph.get_edge_data(u, v, key)
             if data is None:
                 raise ValueError("Missing directed edge")
+            access_phase = advance_access(access_phase, road_access(data, vehicle))
+            if access_phase < 0:
+                raise ValueError("Vehicle access prohibits this traversal")
             t = depart_at + elapsed
             w, part = cost_fn((u, v, key), data, t, vehicle)
             if (
@@ -73,10 +80,7 @@ def verify_route(
                         "CLOSED" in state.flags
                         or not math.isfinite(state.depth_m)
                         or state.depth_m < 0
-                        or state.depth_m
-                        > min(
-                            vehicle.h_safe, float(CONFIG["flood"]["universal_limit_m"])
-                        )
+                        or state.depth_m > limit
                     ):
                         raise ValueError("Live arrival-time hazard forbids edge")
                     seen_depth = True
@@ -139,7 +143,7 @@ def verify_route(
             distance_m=distance,
             breakdown=CostBreakdown(drive, signal, hazard),
             max_depth_m=max_depth,
-            min_clearance_margin_m=vehicle.h_safe - max_depth if seen_depth else None,
+            min_clearance_margin_m=limit - max_depth if seen_depth else None,
             explanation=explanation,
         )
     except (ValueError, KeyError, TypeError, OverflowError) as error:

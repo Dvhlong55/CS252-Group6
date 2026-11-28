@@ -1,69 +1,45 @@
-# Mục 4: MVP Feature Selection (Bảng Phân Bổ MoSCoW) & Lộ Trình Tuần 8 vs Tuần 10
+# SECTION 4: MVP FEATURE SELECTION (MoSCoW PRIORITIZATION) & ROADMAP
+## SmartRoute: Flood-Aware Dynamic Routing & Hazard Warning System (Bình Thạnh Pilot)
 
-> **Dự án:** SmartRoute — Hệ thống Định tuyến Né ngập & Cảnh báo Nguy hiểm (Quận Bình Thạnh, TP.HCM)  
-> **Học phần:** CS252 — Computational Thinking | **Nhóm:** 06 (Lớp APCS)  
-> **Người phụ trách:** Đỗ Viết Hoàng Long (MSSV: `25125024` — Team Leader)  
-> **Tài liệu phục vụ:** Hồ sơ Pre-Presentation Tuần 08 (`Group06.zip`) & Demo Phòng I61
-
----
-
-## 1. Phương Pháp Luận Phân Loại MoSCoW Cho MVP (Tuần 08)
-
-Trong khuôn khổ môn học Computational Thinking (CS252), phiên bản **Minimum Viable Product (MVP)** trình diễn tại Phòng I61 (Tuần 08) cần tập trung tối đa vào **tính khả thi (Feasibility)**, **độ ổn định thực chiến (Demo Stability)** và chứng minh được **4 trụ cột Computational Thinking** trong bài toán giao thông thực tế tại Quận Bình Thạnh.
-
-Thay vì cố gắng nhồi nhét tất cả các tính năng dự kiến vào một bản build chưa hoàn thiện, nhóm 06 áp dụng phương pháp luận **MoSCoW (Must-Have, Should-Have, Could-Have, Won't-Have)** để vạch rõ ranh giới giữa:
-1. **MVP Tuần 08 (Sống còn cho Live Demo & Phòng I61):** Các module cốt lõi chứng minh trọn vẹn luồng dữ liệu End-to-End từ tin báo đến bản đồ né ngập.
-2. **Bản phát hành Final Tuần 10 (Mở rộng quy mô & Hoàn thiện sản phẩm thương mại):** Các mô hình thủy văn phân giải cao, mở rộng toàn bộ TP.HCM và tích hợp sâu phần cứng IoT.
+> **Course:** CS252 — Computational Thinking | **Group:** 06 (APCS)  
+> **Lead Author:** Đỗ Viết Hoàng Long (Student ID: `25125024` — Team Leader)  
+> **Deliverable:** Week 08 Post-Presentation Dossier (`Group06.zip`)
 
 ---
 
-## 2. Bảng Phân Bổ Tính Năng Theo Khung MoSCoW
+## 1. MoSCoW Prioritization Methodology
 
-| Mã | Tính Năng Hệ Thống | Phân Loại MoSCoW | Kế Hoạch Triển Khai | Trạng Thái Tuần 08 | Cơ Sở & Lý Do Lựa Chọn (Rationale) |
+Within the CS252 Computational Thinking framework, the **Minimum Viable Product (MVP)** demonstrated in Room I61 (Week 08) prioritizes **technical feasibility**, **end-to-end reliability (zero failure under offline/degraded network conditions)**, and a clear demonstration of the **four Computational Thinking pillars** applied to urban flood navigation in Bình Thạnh District, Ho Chi Minh City.
+
+Group 06 applies the **MoSCoW method (Must-Have, Should-Have, Could-Have, Won't-Have)** to establish a rigorous engineering boundary between:
+1. **Week 08 MVP Scope (Implemented & Verified):** Core end-to-end features connecting hydrological flood estimation, crowdsourced NLP hazard reporting, spatiotemporal consensus, vehicle clearance profiling, and dynamic $A^*$ flood-avoidance routing.
+2. **Week 10 Final Release Scope (Scale & Refinement):** City-wide expansion, automated live gauge telemetry ingestion, and OSM road surface enrichment.
+
+---
+
+## 2. MoSCoW Feature Prioritization Matrix (Updated Post-Presentation)
+
+| ID | Feature Name & Description | MoSCoW Category | Target Milestone | Current Status (Post-Demo) | Engineering Rationale |
 | :--- | :--- | :---: | :---: | :---: | :--- |
-| **F1** | **Bóc tách tin báo tiếng Việt (LLM + Regex Dual-Mode)** | **Must-Have** | **Tuần 08 (MVP)** | **Đã hoàn thành** (1.5 ms offline) | Tin báo từ người đi đường là dữ liệu đầu vào sống còn; bắt buộc có cơ chế Fallback Regex offline để app không bao giờ bị treo khi phòng I61 mất kết nối mạng. |
-| **F2** | **Bộ lọc đồng thuận không-thời gian P7** | **Must-Have** | **Tuần 08 (MVP)** | **Đã hoàn thành** (Quorum $K \ge 2$) | Loại bỏ tin báo giả, tin rác mạng xã hội theo bán kính $\le 50\,\text{m}$ và cửa sổ $\le 300\,\text{s}$; đảm bảo tính toàn vẹn dữ liệu cho đồ thị. |
-| **F3** | **Lớp phủ bộ nhớ tạm thời In-Memory Delta Overlay** | **Must-Have** | **Tuần 08 (MVP)** | **Đã hoàn thành** ($\mathcal{O}(1)$ lookup) | Tránh việc tải lại và rebuild đồ thị tĩnh 22.000 cạnh của Bình Thạnh ($15\text{–}30\,\text{s}$), cho phép cập nhật điểm ngập tức thời trong $\le 5\,\mu\text{s}$. |
-| **F4** | **Tra cứu gầm xe 138 mẫu & Lọc an toàn $H_{\text{safe}}$** | **Must-Have** | **Tuần 08 (MVP)** | **Đã hoàn thành** (138 dòng xe) | Cá nhân hóa an toàn: xe Honda Vision ($20\,\text{cm}$) phải tự động né ngập, trong khi SUV Fortuner ($50\,\text{cm}$) được phép lưu thông tối ưu. |
-| **F5** | **Tìm đường né ngập đa tầng (A* + 3-Layer Fallback)** | **Must-Have** | **Tuần 08 (MVP)** | **Đã hoàn thành** (160/160 cặp tuyến) | Thuật toán A* động tính trọng số $W(e,t)$; chuỗi dự phòng OSRM Matrix đảm bảo không bao giờ vẽ đường chim bay hoặc đâm xuyên nhà. |
-| **F6** | **Mô hình trễ đèn tín hiệu Webster tại giao lộ** | **Should-Have** | **Tuần 08 (MVP)** | **Đã hoàn thành** (Hàng Xanh, D2) | Đưa độ trễ chờ đèn đỏ ($+27.1\,\text{s}$) vào hàm chi phí ETA để thời gian dự kiến khớp với thực tế giờ cao điểm tại Bình Thạnh. |
-| **F7** | **Giao diện Web tối giản & Bong bóng Apple Maps** | **Should-Have** | **Tuần 08 (MVP)** | **Đã hoàn thành** (Single button) | Tinh gọn tối đa giao diện: 1 nút bấm "Bắt đầu", bảng so sánh lộ trình trực quan cắm thẳng vào tâm đường, loại bỏ thuật ngữ kỹ thuật thừa. |
-| **F8** | **Mô phỏng xe chạy & Cảnh báo âm thanh Web Speech TTS** | **Should-Have** | **Tuần 08 (MVP)** | **Đã hoàn thành** (Audio + Rung) | Tăng tính thuyết phục khi live demo: xe lăn bánh dọc lộ trình và tự động phát giọng nói cảnh báo khi tiếp cận ổ gà trong bán kính $30\,\text{m}$. |
-| **F9** | **Cập nhật thủy văn vi mô theo trạm đo triều Phú An** | **Could-Have** | **Tuần 10 (Final)** | *Chuyển Tuần 10* | Đòi hỏi đồng bộ API thủy văn liên tục; Tuần 08 sử dụng kịch bản đỉnh triều 17:30 ($32\,\text{cm}$) đã được kiểm chứng để đảm bảo độ ổn định live demo. |
-| **F10** | **Bổ sung thẻ loại mặt đường OSM `surface=asphalt`** | **Could-Have** | **Tuần 10 (Final)** | *Chuyển Tuần 10* | Đồ thị OpenStreetMap hiện tại thiếu tag `surface` trên $100\%$ các cạnh; việc khảo sát thực địa và enrich dữ liệu toàn diện sẽ thực hiện ở Tuần 10. |
-| **F11** | **Mở rộng phạm vi ra toàn bộ 24 quận huyện TP.HCM** | **Won't-Have** | **Tuần 10+ (V1.0)** | *Không làm Tuần 8* | Pilot tập trung sâu vào "điểm nóng" ngập lụt Quận Bình Thạnh; mở rộng toàn thành phố đòi hỏi hạ tầng máy chủ đồ thị phân tán lớn hơn. |
-| **F12** | **Tích hợp cảm biến phần cứng IoT gắn trên xe máy** | **Won't-Have** | **Nghiên cứu sau** | *Ngoài phạm vi môn học* | Vượt ngoài phạm vi đề tài môn học CS252 (tập trung vào thuật toán và Computational Thinking trên nền dữ liệu số). |
+| **F1** | **Dual-Mode Vietnamese Hazard NLP Parser (Cloud LLM + Offline Regex Fallback)** | **Must-Have** | **Week 08 (MVP)** | **Completed** (`< 1.5 ms` offline) | Crowdsourced reports are essential for real-time street hazards; deterministic offline Regex guarantees instant parsing (`< 2 ms`) and spam rejection (`"Trời mưa to quá"` $\to$ ignored) even without Internet. |
+| **F2** | **Spatiotemporal Crowd Consensus Filter ($P7$)** | **Must-Have** | **Week 08 (MVP)** | **Completed** (Quorum $K \ge 2$) | Prevents fake or noisy reports from corrupting routes by enforcing Haversine radius $r \le 50\,\text{m}$, time window $\Delta t \le 300\,\text{s}$, and quorum $K \ge 2$ (with official authority bypass $P = 0.99$). |
+| **F3** | **In-Memory Ephemeral Delta Overlay & Exponential Decay** | **Must-Have** | **Week 08 (MVP)** | **Completed** ($\mathcal{O}(1)$ lookup) | Avoids expensive $15\text{–}30\,\text{s}$ OSMnx graph rebuilds by storing transient flood depths in an $\mathcal{O}(1)$ hash overlay ($\le 5\,\mu\text{s}$) with exponential recession $H(t) = H_{\text{peak}} e^{-\lambda \Delta t}$. |
+| **F4** | **138-Model Vehicle Clearance Profiler ($H_{\text{safe}}$) & Custom Vehicle Self-Learning** | **Must-Have** | **Week 08 (MVP)** | **Completed** (138 models + `+` bar) | Personalizes flood safety: a low-clearance scooter (`Honda Vision`, $H_{\text{safe}} = 20\,\text{cm}$) is automatically rerouted around a $32\,\text{cm}$ flood, whereas a high-clearance SUV (`Fortuner`, $50\,\text{cm}$) passes safely. Includes 1-row new vehicle addition (`Tên xe` + `Loại xe` auto-clearance). |
+| **F5** | **Dynamic $A^*$ Flood-Aware Routing on Full 21,928-Edge Graph & 3-Layer Fallback** | **Must-Have** | **Week 08 (MVP)** | **Completed** (9,654 nodes / 21,928 edges) | Evaluates dynamic edge cost $W(e, t, H_{\text{safe}})$, prunes submerged edges ($H_{\text{water}} > H_{\text{safe}} \implies +\infty$), respects one-way street topology, and embeds full curved road geometry offline. |
+| **F6** | **Google Maps-Style Place Search & 75 Multi-Segment Streets (*Start / Middle / End*)** | **Must-Have** | **Week 08 (Post-Demo)** | **Completed** (84 indexed locations) | Directly addresses instructor feedback: users type directly inside Origin/Destination fields to search 25 major Bình Thạnh streets disambiguated into *Start / Middle / End* segments (*Đoạn đầu / giữa / cuối*). |
+| **F7** | **Multi-Day Date + Time Hydrological Flood Predictor (Phú An Tide + NASA FABDEM + Rain)** | **Should-Have** | **Week 08 (Post-Demo)** | **Completed** (`/api/hydrology`) | Directly addresses instructor feedback: combines selected **Date + Time** with Phú An semi-diurnal/spring-neap tidal harmonics, NASA/FABDEM V1-2 road elevation ($z_e$), and rainfall via Module M5's `calculate_h_water`. |
+| **F8** | **Real-Time Flood Overview List & District Map Mode (`🌊` Modal)** | **Should-Have** | **Week 08 (Post-Demo)** | **Completed** (5 basins + crowd pins) | Allows non-routing users to inspect all active flood zones across the district in real time via a clean, zero-jargon list and map overview. |
+| **F9** | **Webster Traffic Signal Delay & Proactive Proximity Web Speech TTS Voice/Haptic Alerts** | **Should-Have** | **Week 08 (MVP)** | **Completed** (Audio TTS + Vibration) | Accounts for intersection signal wait times ($+27.1\text{–}45.0\,\text{s}$ at Hàng Xanh / D2) and speaks Vietnamese voice warnings when the vehicle approaches within $150\,\text{m}$ of any active flood zone. |
+| **F10** | **Live External Hydrological API Polling & OSM Surface Tag Enrichment (`surface=asphalt`)** | **Could-Have** | **Week 10 (Final)** | *Planned for Week 10* | Automating live background cron ingestion from KTTV Nam Bộ bulletins / Open-Meteo APIs and enriching missing OSM `surface` tags across all 21,928 edges. |
+| **F11** | **City-Wide Expansion Across All 22 Districts of Ho Chi Minh City** | **Won't-Have** | **Post-Course (v1.0)** | *Out of MVP Scope* | The pilot focuses deeply on the Bình Thạnh flood hotspot (9,654 nodes, 21,928 edges); scaling city-wide (>500,000 edges) requires Contraction Hierarchies and distributed tile servers. |
+| **F12** | **Motorbike Accelerometer Pothole Detection & Dedicated Hardware IoT Sensors** | **Won't-Have** | **Deprioritized** | *Removed per Feedback* | Per instructor feedback during the Room I61 Q&A, phone vibration sensors on motorbikes suffer from high false-positive noise; removed `Ổ gà` from UI to maintain a sharp focus on urban flooding. |
 
 ---
 
-## 3. Rationale Chi Tiết Cho Quyết Định Đóng Gói MVP Tuần 08
+## 3. Rationale for Post-Presentation Scope Adjustments
 
-### 3.1. Tại sao F1, F2, F3, F4, F5 bắt buộc là Must-Have trong Tuần 08?
-1. **Khép kín luồng giá trị cốt lõi (Core Value Loop):** Người dùng nhập câu nói tự nhiên $\to$ Hệ thống hiểu $\to$ Xác thực độ tin cậy $\to$ Đối chiếu gầm xe $\to$ Tìm đường an toàn $\to$ Xuất bản đồ. Nếu thiếu bất kỳ mắt xích nào trong 5 tính năng này, sản phẩm không thể gọi là "Viable" (khả dụng).
-2. **Khắc phục hoàn toàn rủi ro Live Demo tại Phòng I61:**
-   - **Rủi ro mạng:** Nhờ Dual-Mode (F1) và 3-Layer Fallback Chain (F5), app vẫn chạy mượt mà ngay cả khi ngắt toàn bộ Internet.
-   - **Rủi ro giật lag:** Nhờ In-Memory Delta Overlay (F3), độ trễ phản hồi luôn duy trì dưới $5\,\text{ms}$, không bắt người chấm phải chờ xoay vòng tải đồ thị.
-
-### 3.2. Tại sao F9 và F10 được dời sang Tuần 10?
-1. **Tránh nhiễu số đo trong buổi chấm điểm:** Mô hình triều động thời gian thực (F9) nếu gặp biến động ngoài ý muốn tại thời điểm 13:30 thứ Bảy có thể làm lệch kịch bản ngập $32\,\text{cm}$ tại D2/Ung Văn Khiêm. Cố định snapshot $17:30$ đảm bảo mọi người trong phòng demo đều quan sát thấy hành vi chuyển hướng rõ ràng.
-2. **Khối lượng công việc làm sạch dữ liệu OSM (F10):** Đồ thị Bình Thạnh có 21.928 cạnh nhưng $0$ cạnh có sẵn tag `surface`. Việc gán nhãn thủ công hoặc crawl lại toàn bộ bản đồ cần 1–2 tuần xử lý sau Tuần 8.
-
----
-
-## 4. Kế Hoạch Bàn Giao & Triển Khai Tuần 08 $\to$ Tuần 10
-
-```
-[Tuần 08: MVP Live Demo (Phòng I61)]
-  ├── Code: Pipeline src/main.py + Web Demo smartroute_demo.html + server.py
-  ├── Data: Graph Bình Thạnh (21.928 cạnh) + 160 cặp tuyến chuẩn OSRM
-  └── Docs: Hồ sơ Pre-Presentation (Group06.zip) + Kịch bản live app
-           │
-           ▼
-[Sau Thứ Bảy 21/11: Thu thập Feedback & Đánh giá của Thầy/TA]
-           │
-           ▼
-[Tuần 09 – 10: Final Product Polish]
-  ├── Enrich dữ liệu mặt đường OSM (F10: surface tags)
-  ├── Kết nối API triều cường tự động GSMaP / Phú An (F9)
-  └── Đóng gói báo cáo tổng kết toàn khóa môn học CS252
-```
+1. **Immediate Promotion of F6, F7, and F8 into the Working MVP (`demo_fix`):**
+   - During the Q&A session, the instructor highlighted three high-impact usability and physical-modeling gaps: (a) typing street names with *Start/Middle/End* segment disambiguation, (b) selecting a **future Date + Time** tied to river tide + DEM road elevation rather than only time-of-day, and (c) viewing a clean list of all flooded locations without technical clutter.
+   - Because Module M5 (`src/flood_predictor/water_depth.py`) and the FABDEM V1-2 elevation dataset (`data/graphs/elevation/binh_thanh.graphml.gz`) were already built in the repository, the team wired them directly into `server.py` and `smartroute_demo.html` immediately after the presentation.
+2. **Removal of Pothole UI Chip (`F12` $\to$ Won't-Have):**
+   - Following the instructor's recommendation, the pothole category chip was removed from the reporting modal so the user experience focuses on flood depth, roadblocks, and traffic congestion.

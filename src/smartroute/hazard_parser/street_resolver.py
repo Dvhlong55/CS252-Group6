@@ -8,7 +8,15 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from collections.abc import Callable
 from dataclasses import dataclass, field
+from typing import Any
+
+from .osm_reverse import (
+    OSMReverseGeocoder,
+    reverse_geocode_coords,
+    teammate_forward_geocode,
+)
 
 
 def remove_accents(text: str) -> str:
@@ -129,8 +137,16 @@ class BinhThanhStreetResolver:
         },
     }
 
-    def __init__(self, custom_database: dict[str, dict] | None = None) -> None:
+    def __init__(
+        self,
+        custom_database: dict[str, dict] | None = None,
+        *,
+        geocoder_fn: Callable[[str], dict[str, Any]] | None = None,
+        reverse_geocoder: OSMReverseGeocoder | None = None,
+    ) -> None:
         self.db = custom_database or self.STREET_DATABASE
+        self.geocoder_fn = geocoder_fn
+        self.reverse_geocoder = reverse_geocoder
         # Build pre-indexed lookup tables
         self._alias_map: list[tuple[str, str]] = []
         for canonical, info in self.db.items():
@@ -153,7 +169,9 @@ class BinhThanhStreetResolver:
             candidate_edge_ids=info.get("edges", []),
         )
 
-    def resolve(self, text: str) -> ResolvedLocation | None:
+    def resolve(
+        self, text: str, *, use_geocoder: bool = False
+    ) -> ResolvedLocation | None:
         """Resolve any occurrence of a street name/alias in raw text."""
         if not text:
             return None
@@ -172,7 +190,44 @@ class BinhThanhStreetResolver:
             if len(alias) >= 4 and alias in clean_text:
                 return self._build_resolved_location(canonical)
 
+        # 3. Optional forward-geocoding fallback reusing teammate's Photon/OSM module
+        if use_geocoder:
+            geo = teammate_forward_geocode(text, geocoder_fn=self.geocoder_fn)
+            if geo is not None:
+                return ResolvedLocation(
+                    canonical_name=geo["street_name"],
+                    latitude=geo["latitude"],
+                    longitude=geo["longitude"],
+                    ward=geo.get("ward", ""),
+                    candidate_edge_ids=[],
+                )
+
         return None
+
+    def resolve_from_coords(
+        self, lat: float, lon: float
+    ) -> ResolvedLocation | None:
+        """Resolve GPS pin (lat, lon) into a street via OpenStreetMap Reverse API."""
+        rev = reverse_geocode_coords(lat, lon, geocoder=self.reverse_geocoder)
+        if rev is None:
+            return None
+        local = self.resolve(rev.street_name)
+        if local is not None:
+            return ResolvedLocation(
+                canonical_name=local.canonical_name,
+                latitude=rev.latitude,
+                longitude=rev.longitude,
+                ward=rev.ward or local.ward,
+                elevation_z_m=local.elevation_z_m,
+                candidate_edge_ids=local.candidate_edge_ids,
+            )
+        return ResolvedLocation(
+            canonical_name=rev.street_name,
+            latitude=rev.latitude,
+            longitude=rev.longitude,
+            ward=rev.ward,
+            candidate_edge_ids=[],
+        )
 
     def get_candidate_edges(self, street_name: str) -> list[tuple[int, int, int]]:
         """Return candidate OSM multigraph edge IDs for a given canonical street."""

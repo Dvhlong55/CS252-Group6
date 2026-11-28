@@ -1,0 +1,132 @@
+"""Integration tests verifying M5 FutureFloodForecaster, dynamic C_drain, and Safety Buffer wiring in server.py."""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+from pathlib import Path
+from types import SimpleNamespace
+from urllib.parse import urlencode
+
+import pytest
+
+from src.flood_predictor.demo_hydrology import compute_hydrology_snapshot
+
+
+@pytest.fixture(scope="module")
+def srv():
+    root = Path(__file__).resolve().parents[2]
+    spec = importlib.util.spec_from_file_location("m5_integrated_server", root / "server.py")
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    assert module.ROUTER_AVAILABLE, "Requires committed Binh Thanh graph"
+    assert module.M5_AVAILABLE, "Requires M5 FutureFloodForecaster"
+    return module
+
+
+def _call_handler(module, method_name: str, payload: str) -> dict:
+    captured: list[dict] = []
+    handler = SimpleNamespace(send_json_response=captured.append)
+    getattr(module.SmartRouteHandler, method_name)(handler, payload)
+    assert len(captured) == 1
+    # Strict JSON check: forbid NaN / Infinity
+    return json.loads(json.dumps(captured[0], allow_nan=False))
+
+
+def test_demo_hydrology_uses_dynamic_c_drain_regime():
+    peak = compute_hydrology_snapshot("2026-11-21", "17:30")
+    low = compute_hydrology_snapshot("2026-11-21", "10:00")
+
+    assert peak["drainage_model"] == "tide_rain_regime"
+    assert peak["tide_phu_an_m"] >= 1.60
+    # At BĐ III (>= 1.60 m), tidal outfall choking drives C_drain_eff to 0.0 mm/h
+    assert peak["effective_drainage_mm_h"] == 0.0
+    assert peak["max_flood_depth_cm"] >= peak["primary_depth_cm"] > 30
+    assert all(z["effective_drainage_mm_h"] == 0.0 for z in peak["zones"])
+
+    # At low tide (<= 1.32 m) and dry weather, base C_drain stays intact
+    assert low["tide_phu_an_m"] < 1.32
+    assert low["effective_drainage_mm_h"] == 28.0
+    assert low["max_flood_depth_cm"] == 0
+
+
+def test_route_api_includes_m5_safety_and_edges(srv):
+    res = _call_handler(
+        srv,
+        "handle_route_api",
+        urlencode(dict(orig="hang_xanh", dest="ftu2", veh="SCOOTER_AUTO", date="2026-11-21", time="17:30")),
+    )
+    assert res["status"] == "OK"
+    assert res["engine"] == "astar_offline"
+    assert len(res["edges"]) > 0
+    assert len(res["arrival_times"]) >= len(res["edges"])
+    assert res["hydrology"]["effective_drainage_mm_h"] == 0.0
+    assert res["m5_safety"] is not None
+    assert res["m5_safety"]["alert_level"] in ("NONE", "WARNING", "CRITICAL")
+    assert res["m5_safety"]["evaluated_edge_count"] > 0
+    assert isinstance(res["m5_safety"]["message_vi"], str) and res["m5_safety"]["message_vi"]
+
+
+def test_departure_advisor_uses_m5_forecaster_and_real_routing(srv):
+    res = _call_handler(
+        srv,
+        "handle_departure_advisor_api",
+        urlencode(dict(orig="hang_xanh", dest="ftu2", date="2026-11-21", time="17:30", vehicle="Honda Vision", h_safe="20")),
+    )
+    assert res["m5_engine"] == "FutureFloodForecaster"
+    assert res["drainage_model"] == "tide_rain_regime"
+    assert len(res["slots"]) == 9  # 0..120 min step 15 min
+    assert any(s["is_golden"] for s in res["slots"])
+    first = res["slots"][0]
+    assert first["max_flood_cm"] > 20.0
+    assert first["effective_drainage_mm_h"] == 0.0
+    assert first["eta_minutes"] > 0
+    # Later slot after evening tide subsides should have lower flood & restored C_drain
+    last = res["slots"][-1]
+    assert last["max_flood_cm"] < first["max_flood_cm"]
+    assert last["effective_drainage_mm_h"] > first["effective_drainage_mm_h"]
+
+
+def test_safety_buffer_api_with_rain_surge_triggers_ponr_or_warning(srv):
+    route = _call_handler(
+        srv,
+        "handle_route_api",
+        urlencode(dict(orig="hang_xanh", dest="ftu2", veh="SCOOTER_AUTO", date="2026-11-21", time="17:30")),
+    )
+    payload = json.dumps({
+        "date": "2026-11-21",
+        "time": "17:30",
+        "veh": "SCOOTER_AUTO",
+        "custom_h": 0.20,
+        "edges": route["edges"],
+        "arrival_times": route["arrival_times"],
+        "progress_ratio": 0.0,
+        "rain_surge_mm_h": 120.0,
+        "surge_pre_min": 30.0,
+        "surge_duration_min": 120.0,
+    })
+    res = _call_handler(srv, "handle_safety_buffer_api", payload)
+    assert res["status"] == "OK"
+    assert res["model_status"] == "SCENARIO"
+    assert res["rain_surge_mm_h"] == 120.0
+    assert res["alert_level"] in ("WARNING", "CRITICAL")
+    assert res["max_dh_dt_cm_per_min"] is not None and res["max_dh_dt_cm_per_min"] > 0.0
+    assert res["min_safety_buffer_s"] is not None
+    assert res["threat_point"] is not None and len(res["threat_point"]) == 2
+    assert res["decision_node_id"] is not None
+    assert res["decision_point"] is not None and len(res["decision_point"]) == 2
+    assert "dâng" in res["message_vi"] or "ngập" in res["message_vi"]
+
+
+def test_m5_forecast_api_single_edge_and_latlon(srv):
+    res = _call_handler(
+        srv,
+        "handle_m5_forecast_api",
+        urlencode(dict(lat="10.8059", lon="106.7160", date="2026-11-21", time="17:30", rain_surge_mm_h="90", surge_pre_min="20")),
+    )
+    assert res["status"] == "OK"
+    assert ":" in res["edge_id"]
+    assert len(res["window"]) == 9
+    assert res["rising_rate"]["edge_id"] == res["edge_id"]
+    assert res["safety_buffer"]["edge_id"] == res["edge_id"]

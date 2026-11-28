@@ -31,6 +31,35 @@ class AlertModality(str, Enum):
     POPUP = "popup"
     SOUND = "sound"
     VIBRATION = "vibration"
+    VISUAL_FLASH = "visual_flash"
+    SPEECH = "speech"
+
+
+def resolve_platform_modalities(
+    modalities: Sequence[AlertModality],
+    platform: str = "android",
+) -> tuple[AlertModality, ...]:
+    """Adapt alert output channels for cross-platform mobile and desktop telemetry.
+
+    - ``android``: preserves hardware vibration (``VIBRATION``), audio chime, and popup.
+    - ``ios``: Safari blocks ``navigator.vibrate``, so ``VIBRATION`` is replaced with
+      ``VISUAL_FLASH`` and ``SOUND`` (Web Audio API beep fallback).
+    - ``desktop``: replaces ``VIBRATION`` with ``VISUAL_FLASH`` while retaining ``SOUND``.
+    """
+    norm_platform = (platform or "android").strip().lower()
+    if norm_platform == "android":
+        return tuple(modalities)
+
+    adapted: list[AlertModality] = []
+    for mod in modalities:
+        if mod == AlertModality.VIBRATION:
+            if AlertModality.VISUAL_FLASH not in adapted:
+                adapted.append(AlertModality.VISUAL_FLASH)
+            if AlertModality.SOUND not in adapted:
+                adapted.append(AlertModality.SOUND)
+        elif mod not in adapted:
+            adapted.append(mod)
+    return tuple(adapted)
 
 
 @dataclass(frozen=True)

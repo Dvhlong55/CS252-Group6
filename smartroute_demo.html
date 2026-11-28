@@ -1025,8 +1025,9 @@
         </div>
 
         <!-- Text Input & Voice Transcript Area -->
-        <div style="display:flex;gap:8px;align-items:center;margin-top:8px">
+        <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap">
           <button type="button" class="chip" onclick="refreshGPS(true)">Dùng vị trí của tôi</button>
+          <button type="button" class="chip" onclick="previewHFAnalysis()" title="Phân tích mức độ khẩn cấp & ý định qua Hugging Face API">🤗 Phân tích HF AI</button>
           <span id="gpsStatus" role="status" style="font-size:12px"></span>
         </div>
         <div style="margin-top:10px;">
@@ -1037,6 +1038,7 @@
         <div id="aiConsensusResult" style="display:none; margin-top:10px; padding:10px 12px; border-radius:10px; background:#f0fdf4; border:1px solid #86efac; font-size:0.8rem; color:#15803d; line-height:1.45;">
           <div id="aiParsedSummary"></div>
           <div id="p7DetailText" style="margin-top:4px; font-weight:600;"></div>
+          <div id="hfAnalysisBadge" style="display:none; margin-top:6px; padding-top:6px; border-top:1px dashed #86efac; font-size:0.75rem; color:#0f172a;"></div>
         </div>
       </div>
 
@@ -97286,6 +97288,7 @@
           } else {
             p7Detail.innerHTML = `⏳ Đang chờ thêm tin báo xác thực đồng thuận tại khu vực này.`;
           }
+          renderHFAnalysisBadge(responseData.hf_analysis);
         }
       }
 
@@ -97336,7 +97339,78 @@
       if (!silentQuickMode) {
         setTimeout(() => {
           closeHazardModal();
-        }, 1400);
+        }, 1800);
+      }
+    }
+
+    function renderHFAnalysisBadge(hf) {
+      const badge = document.getElementById('hfAnalysisBadge');
+      if (!badge) return;
+      if (!hf || !hf.sentiment) {
+        badge.style.display = 'none';
+        badge.textContent = '';
+        return;
+      }
+      badge.style.display = 'block';
+      badge.replaceChildren();
+
+      const header = document.createElement('div');
+      header.style.fontWeight = '700';
+      const urgColor = hf.urgency_level === 'CRITICAL' ? '#dc2626' : (hf.urgency_level === 'HIGH' ? '#d97706' : '#0f766e');
+      header.style.color = urgColor;
+      header.textContent = `🤗 Hugging Face AI: Mức độ ${hf.urgency_level} (${hf.actionable ? 'Tin có giá trị' : 'Tin nhiễu/than phiền'})`;
+
+      const detail = document.createElement('div');
+      detail.style.marginTop = '2px';
+      const sentPct = Math.round((hf.sentiment.score || 0) * 100);
+      const intentPct = Math.round(((hf.intent && hf.intent.score) || 0) * 100);
+      const intentLabel = (hf.intent && hf.intent.top_label) || 'n/a';
+      detail.textContent = `Cảm xúc: ${hf.sentiment.label} (${sentPct}%) • Ý định: ${intentLabel} (${intentPct}%) • Nguồn: ${hf.source}`;
+
+      badge.appendChild(header);
+      badge.appendChild(detail);
+    }
+
+    async function previewHFAnalysis() {
+      const input = document.getElementById('hazardReportInput');
+      const text = (input ? input.value : '').trim();
+      const resultCard = document.getElementById('aiConsensusResult');
+      const aiSummary = document.getElementById('aiParsedSummary');
+      const p7Detail = document.getElementById('p7DetailText');
+      if (!text) {
+        if (resultCard && aiSummary && p7Detail) {
+          resultCard.style.display = 'block';
+          aiSummary.textContent = 'Nhập nội dung báo cáo hoặc nhận xét để phân tích bằng Hugging Face API.';
+          p7Detail.textContent = '';
+          renderHFAnalysisBadge(null);
+        }
+        return;
+      }
+      if (resultCard && aiSummary && p7Detail) {
+        resultCard.style.display = 'block';
+        aiSummary.textContent = 'Đang phân tích văn bản qua Hugging Face Inference API...';
+        p7Detail.textContent = '';
+      }
+      try {
+        const resp = await fetch('/api/hf_analyze', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text })
+        });
+        const data = await resp.json();
+        if (data.status === 'OK') {
+          if (aiSummary && p7Detail) {
+            aiSummary.textContent = `Phân tích hoàn tất cho: "${data.text}"`;
+            p7Detail.textContent = data.notice ? `Ghi chú: ${data.notice}` : 'Kết nối Hugging Face Inference API thành công.';
+          }
+          renderHFAnalysisBadge(data);
+        } else if (aiSummary) {
+          aiSummary.textContent = `Lỗi phân tích HF: ${data.error || 'Unknown'}`;
+        }
+      } catch (e) {
+        if (aiSummary) {
+          aiSummary.textContent = 'Không kết nối được backend SmartRoute (hãy chạy python server.py).';
+        }
       }
     }
 

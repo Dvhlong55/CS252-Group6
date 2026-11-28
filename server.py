@@ -54,6 +54,15 @@ except Exception as e:
     print(f"[*] Note: LLMHazardParser fallback ({e})")
     PARSER = None
 
+# Import Dang Thanh Toan's Lab08 Hugging Face Hazard Sentiment & Intent Analyzer
+try:
+    from smartroute.hf_analyzer.analyzer import HazardSentimentAnalyzer
+    HF_ANALYZER = HazardSentimentAnalyzer()
+    print("[*] Hugging Face Hazard Analyzer loaded (token configured:", HF_ANALYZER.client.has_token, ")")
+except Exception as e:
+    print(f"[*] Note: HazardSentimentAnalyzer unavailable ({e})")
+    HF_ANALYZER = None
+
 # Optional router & flood calculation imports
 try:
     from smartroute.routing.api import default_graph, plan_route, Vehicle
@@ -167,6 +176,8 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
             self.handle_consensus_api(url.query)
         elif url.path == "/api/parse_hazard":
             self.handle_parse_hazard_api(url.query)
+        elif url.path == "/api/hf_analyze":
+            self.handle_hf_analyze_api(url.query)
         else:
             super().do_GET()
 
@@ -176,8 +187,40 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
         post_data = self.rfile.read(content_length).decode("utf-8") if content_length > 0 else ""
         if url.path == "/api/parse_hazard":
             self.handle_parse_hazard_api(post_data)
+        elif url.path == "/api/hf_analyze":
+            self.handle_hf_analyze_api(post_data)
         else:
             self.send_error(404, "Endpoint not found")
+
+    def handle_hf_analyze_api(self, raw_payload: str):
+        """Analyze Vietnamese/English traffic or flood report via Hugging Face API."""
+        text = ""
+        mode = "auto"
+        stripped = (raw_payload or "").strip()
+        if stripped.startswith("{"):
+            try:
+                body = json.loads(stripped)
+                text = str(body.get("text", "")).strip()
+                mode = str(body.get("mode", "auto")).strip() or "auto"
+            except json.JSONDecodeError:
+                pass
+        else:
+            params = parse_qs(raw_payload)
+            text = params.get("text", [""])[0].strip()
+            mode = params.get("mode", ["auto"])[0].strip() or "auto"
+
+        if not text:
+            self.send_json_response({"status": "ERROR", "error": "Missing 'text' parameter"})
+            return
+        if HF_ANALYZER is None:
+            self.send_json_response({"status": "UNAVAILABLE", "error": "HF_ANALYZER not initialized"})
+            return
+        try:
+            res = HF_ANALYZER.analyze(text, mode=mode)
+            payload = {"status": "OK", **res.to_dict()}
+            self.send_json_response(payload)
+        except Exception as exc:
+            self.send_json_response({"status": "ERROR", "error": str(exc)})
 
     def handle_parse_hazard_api(self, query_string: str):
         params = parse_qs(query_string)
@@ -260,6 +303,13 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
         )
 
         committed, updated, pending_count, verified_count = ingest_report(rep)
+        hf_payload = None
+        if HF_ANALYZER is not None and (text or "").strip():
+            try:
+                hf_payload = HF_ANALYZER.analyze(text, mode="auto").to_dict()
+            except Exception:
+                hf_payload = None
+
         data = {
             "text": text,
             "parsed": {
@@ -276,6 +326,8 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
             "pending_count": pending_count,
             "verified_count": verified_count,
         }
+        if hf_payload is not None:
+            data["hf_analysis"] = hf_payload
         self.send_json_response(data)
 
     def handle_vehicles_api(self, query_string: str):

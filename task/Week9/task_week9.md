@@ -123,6 +123,4 @@
 
 - **Link khảo sát (gửi bạn bè / người dùng thử sau khi test app):**  
   https://docs.google.com/forms/d/e/1FAIpQLScoEY_vIZb6vOnxrNsjcoyApxB8IyZIFvKVSfIMpBTYfAOJzg/viewform
-- **Tài liệu quyết định thuật toán & Pattern (phục vụ chuẩn hóa Slide):**  
-  [algorithm_decisions.tex](algorithm_decisions.tex) | [algorithm_decisions.pdf](algorithm_decisions.pdf)
 

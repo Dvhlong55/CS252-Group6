@@ -632,7 +632,22 @@ def test_binh_thanh_m2_full_graph_accuracy_and_performance():
     batch = forecaster.predict_edges_at([start, "2026-11-26T10:30:00+00:00"])
     first_dt = next(iter(batch))
     wet_edge = next(eid for eid, val in batch[first_dt].items() if val is not None and val > 0.0)
-    checked_edges = list(forecaster.edge_ids[:10]) + [wet_edge]
+    low_edge = next(
+        eid for eid in forecaster.edge_ids
+        if (ce := forecaster._store._compiled_by_id.get(eid)) is not None
+        and ce.road_elevation_m is not None and ce.road_elevation_m < 2.5
+    )
+    mid_edge = next(
+        eid for eid in forecaster.edge_ids
+        if (ce := forecaster._store._compiled_by_id.get(eid)) is not None
+        and ce.road_elevation_m is not None and 3.0 <= ce.road_elevation_m <= 3.6
+    )
+    high_edge = next(
+        eid for eid in forecaster.edge_ids
+        if (ce := forecaster._store._compiled_by_id.get(eid)) is not None
+        and ce.road_elevation_m is not None and ce.road_elevation_m > 5.0
+    )
+    checked_edges = list(forecaster.edge_ids[:10]) + [wet_edge, low_edge, mid_edge, high_edge]
     if bundle.no_data_edge_ids:
         checked_edges.append(bundle.no_data_edge_ids[0])
     for ts_dt, edge_map in batch.items():

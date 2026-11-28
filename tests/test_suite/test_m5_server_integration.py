@@ -177,14 +177,20 @@ def test_m5_flood_map_changes_with_selected_time(srv):
 
 def test_m5_live_weather_forecast_auto_mode_and_hhmm_clamping(srv, monkeypatch, tmp_path):
     from datetime import datetime, timedelta, timezone
-    from src.flood_predictor import future_forecast as ff_mod
+    from src.flood_predictor.area_config import resolve_area_forecast_location
     from src.flood_predictor.forecast import capture_rain
+
+    monkeypatch.setattr(srv, "_M5_LIVE_FORECASTER", None)
+    monkeypatch.setattr(srv, "_M5_LIVE_LAST_CHECK", 0.0)
+    base_fc = srv._get_m5_base_forecaster("binh_thanh")
+    assert base_fc is not None
+    req_lat, req_lon = resolve_area_forecast_location(base_fc._config)
 
     now_utc = datetime.now(timezone.utc)
     hourly_times = [(now_utc + timedelta(hours=h)).strftime("%Y-%m-%dT%H:00") for h in range(-2, 24)]
     fake_raw = {
-        "latitude": 10.8297,
-        "longitude": 106.7226,
+        "latitude": req_lat,
+        "longitude": req_lon,
         "utc_offset_seconds": 0,
         "hourly_units": {"time": "iso8601", "precipitation": "mm"},
         "hourly": {
@@ -193,17 +199,13 @@ def test_m5_live_weather_forecast_auto_mode_and_hhmm_clamping(srv, monkeypatch, 
         },
     }
     captured_path = capture_rain(
-        10.8297,
-        106.7226,
+        req_lat,
+        req_lon,
         tmp_path,
         fetcher=lambda _url: fake_raw,
         provider="open-meteo",
     )
 
-    monkeypatch.setattr(srv, "_M5_LIVE_FORECASTER", None)
-    monkeypatch.setattr(srv, "_M5_LIVE_LAST_CHECK", 0.0)
-    base_fc = srv._get_m5_base_forecaster("binh_thanh")
-    assert base_fc is not None
     monkeypatch.setitem(base_fc._live_rain_defaults, "directory", tmp_path)
 
     # Simulate HTML <input type="time"> HH:MM truncation slightly earlier than as_of

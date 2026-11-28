@@ -4,11 +4,13 @@ Configure the road graph, rain/tide sources and time policy once. Coordinates
 are resolved upstream by ``smartroute.routing.edge_lookup.EdgeLookup``.
 """
 
+from collections.abc import Sequence
 from copy import deepcopy
 from datetime import datetime
 
 from .area import run_area
 from .area_config import validate_area_config
+from .future_forecast import FutureFloodForecaster
 from .road_input import validate_road_input
 from .water_depth import _utc
 
@@ -55,6 +57,29 @@ class EdgeTelemetryEstimator:
             "tide_source": tide_source, "tide_model": tide_model,
             "gee_project": gee_project, "gee_fetcher": gee_fetcher,
         }
+        self._future_forecaster: FutureFloodForecaster | None = None
+
+    def _get_future_forecaster(self) -> FutureFloodForecaster:
+        if self._future_forecaster is None:
+            if self._options["road_source"] not in {"fixture", "m2"}:
+                raise ValueError("Invalid elevation_mode or road_source")
+            if self._options["refresh"]:
+                raise ValueError("Capture new rainfall separately before replaying a forecast")
+            if not self._options["run_issued_at"]:
+                raise ValueError("Forecast requires --as-of")
+            self._future_forecaster = FutureFloodForecaster(
+                config=self._config,
+                road_provider=self._provider,
+                as_of=self._options["run_issued_at"],
+                rain_source=self._options["rain_source"],
+                rain_forecasts=self._options["rain_forecasts"],
+                phu_an_csv=self._options["phu_an_csv"],
+                tide_source=self._options["tide_source"],
+                tide_model=self._options["tide_model"],
+                elevation_mode=self._options["elevation_mode"],
+                output=self._options["output"],
+            )
+        return self._future_forecaster
 
     @property
     def graph_version(self) -> str:
@@ -73,8 +98,24 @@ class EdgeTelemetryEstimator:
             raise ValueError("edge_id must be a non-empty string from the configured graph")
         if edge_id not in self._edge_ids:
             raise KeyError(f"Unknown edge_id in graph: {edge_id}")
+        if self._options["mode"] == "forecast":
+            return self._get_future_forecaster().estimate_telemetry_dict(edge_id, at)
         return run_area(config=self._config, road_provider=self._provider, at=at,
                         edge_id=edge_id, **self._options)["telemetry"]
+
+    def estimate_series(self, edge_id: str, timestamps: Sequence[str | datetime]) -> list[dict]:
+        """Return ``estimate(edge_id, t0)`` across multiple timestamps."""
+        if not isinstance(edge_id, str) or not edge_id.strip():
+            raise ValueError("edge_id must be a non-empty string from the configured graph")
+        if edge_id not in self._edge_ids:
+            raise KeyError(f"Unknown edge_id in graph: {edge_id}")
+        normalized = [_utc(t0) for t0 in timestamps]
+        if not normalized:
+            return []
+        if self._options["mode"] == "forecast":
+            forecaster = self._get_future_forecaster()
+            return [forecaster.estimate_telemetry_dict(edge_id, at) for at in normalized]
+        return [self.estimate(edge_id, at) for at in normalized]
 
     def h_telemetry(self, edge_id: str, t0: str | datetime) -> float | None:
         """Return H_telemetry(edge_id, t0) in metres; None means unavailable.

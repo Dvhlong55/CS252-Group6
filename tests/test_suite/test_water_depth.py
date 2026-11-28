@@ -1,11 +1,16 @@
 import csv
-from datetime import datetime, timedelta, timezone
-from pathlib import Path
 import tempfile
 import unittest
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 from src.flood_predictor.phu_an import export_csv
-from src.flood_predictor.water_depth import HistoricalWaterEstimator, calculate_h_water
+from src.flood_predictor.water_depth import (
+    HistoricalWaterEstimator,
+    calculate_h_water,
+    effective_drainage_capacity_mm_h,
+    validate_drainage_model,
+)
 
 
 class FormulaTests(unittest.TestCase):
@@ -62,6 +67,103 @@ class FormulaTests(unittest.TestCase):
         # Invalid ratio rejected
         with self.assertRaises(ValueError):
             calculate_h_water(road_elevation_m=1, tide_level_m=1, rainfall_mm=10, runoff_accumulation_ratio=-1)
+
+    def test_dynamic_drainage_model_three_regimes_and_overrides(self):
+        model = {
+            "enabled": True,
+            "method": "tide_rain_regime",
+            "low_tide_capacity_mm_h": 27.5,
+            "heavy_rain_threshold_mm_h": 70.0,
+            "heavy_rain_saturation_mm_h": 80.0,
+            "heavy_rain_capacity_mm_h": 22.5,
+            "tide_choke_threshold_m": 1.32,
+            "tide_full_block_m": 1.60,
+            "high_tide_max_capacity_mm_h": 10.0,
+            "high_tide_min_capacity_mm_h": 0.0,
+        }
+        # Regime 1: Low tide (<= 1.32 m), normal rain -> 27.5 mm/h drains 25 mm/h completely
+        r_low = calculate_h_water(
+            road_elevation_m=2.5, tide_level_m=1.20, rainfall_mm=25.0,
+            duration_hours=1.0, drainage_capacity_mm_h=27.5,
+            runoff_accumulation_ratio=5.0, drainage_model=model,
+        )
+        self.assertAlmostEqual(r_low.drainage_capacity_mm_h, 27.5)
+        self.assertAlmostEqual(r_low.rain_ponding_m, 0.0)
+        self.assertAlmostEqual(r_low.h_water_m, 0.0)
+
+        # Boundary tide == 1.32 m still stays in low-tide regime (<= 1.32 m)
+        c_at_132 = effective_drainage_capacity_mm_h(
+            base_drainage_mm_h=27.5, tide_level_m=1.32, rainfall_mm=30.0,
+            duration_hours=1.0, drainage_model=model,
+        )
+        self.assertAlmostEqual(c_at_132, 27.5)
+
+        # Regime 2: Heavy rain exceeding design frequency (> 70-80 mm/h) saturates to 22.5 mm/h
+        r_mid = calculate_h_water(
+            road_elevation_m=2.5, tide_level_m=1.00, rainfall_mm=75.0,
+            duration_hours=1.0, drainage_capacity_mm_h=27.5,
+            runoff_accumulation_ratio=5.0, drainage_model=model,
+        )
+        self.assertAlmostEqual(r_mid.drainage_capacity_mm_h, 25.0)
+        r_heavy = calculate_h_water(
+            road_elevation_m=2.5, tide_level_m=1.00, rainfall_mm=85.0,
+            duration_hours=1.0, drainage_capacity_mm_h=27.5,
+            runoff_accumulation_ratio=5.0, drainage_model=model,
+        )
+        self.assertAlmostEqual(r_heavy.drainage_capacity_mm_h, 22.5)
+        self.assertAlmostEqual(r_heavy.rain_ponding_m, (85.0 - 22.5) * 5.0 / 1000.0)
+
+        # Regime 3: High tide (> 1.32 m) chokes drainage linearly from 10.0 down to 0.0 at 1.60 m
+        r_choked = calculate_h_water(
+            road_elevation_m=3.0, tide_level_m=1.46, rainfall_mm=40.0,
+            duration_hours=1.0, drainage_capacity_mm_h=27.5,
+            runoff_accumulation_ratio=5.0, drainage_model=model,
+        )
+        self.assertAlmostEqual(r_choked.drainage_capacity_mm_h, 5.0)
+        self.assertAlmostEqual(r_choked.rain_ponding_m, (40.0 - 5.0) * 5.0 / 1000.0)
+
+        r_blocked = calculate_h_water(
+            road_elevation_m=3.0, tide_level_m=1.65, rainfall_mm=40.0,
+            duration_hours=1.0, drainage_capacity_mm_h=27.5,
+            runoff_accumulation_ratio=5.0, drainage_model=model,
+        )
+        self.assertAlmostEqual(r_blocked.drainage_capacity_mm_h, 0.0)
+        self.assertAlmostEqual(r_blocked.rain_ponding_m, 40.0 * 5.0 / 1000.0)
+
+        # Basin-disconnected road is NOT choked by high river tide
+        r_disc = calculate_h_water(
+            road_elevation_m=3.0, tide_level_m=1.65, rainfall_mm=40.0,
+            duration_hours=1.0, drainage_capacity_mm_h=27.5,
+            basin_connected=False, runoff_accumulation_ratio=5.0, drainage_model=model,
+        )
+        self.assertAlmostEqual(r_disc.drainage_capacity_mm_h, 27.5)
+        self.assertAlmostEqual(r_disc.rain_ponding_m, (40.0 - 27.5) * 5.0 / 1000.0)
+
+        # Lower per-edge override (clogged drain = 4.0 mm/h) is respected as upper cap
+        c_clogged = effective_drainage_capacity_mm_h(
+            base_drainage_mm_h=4.0, tide_level_m=1.00, rainfall_mm=40.0,
+            duration_hours=1.0, drainage_model=model,
+        )
+        self.assertAlmostEqual(c_clogged, 4.0)
+
+        # Disabled model falls back to constant base capacity
+        c_off = effective_drainage_capacity_mm_h(
+            base_drainage_mm_h=27.5, tide_level_m=1.65, rainfall_mm=40.0,
+            duration_hours=1.0, drainage_model={**model, "enabled": False},
+        )
+        self.assertAlmostEqual(c_off, 27.5)
+
+        # Invalid drainage_model configs rejected
+        for bad in (
+            "not-a-dict",
+            {"enabled": "yes"},
+            {"enabled": True, "method": "unknown"},
+            {"enabled": True, "heavy_rain_threshold_mm_h": 90.0, "heavy_rain_saturation_mm_h": 70.0},
+            {"enabled": True, "tide_choke_threshold_m": 1.70, "tide_full_block_m": 1.60},
+            {"enabled": True, "high_tide_max_capacity_mm_h": 5.0, "high_tide_min_capacity_mm_h": 10.0},
+        ):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                validate_drainage_model(bad)
 
     def test_invalid_numbers_rejected(self):
         base = dict(road_elevation_m=1, tide_level_m=1.5, rainfall_mm=10)

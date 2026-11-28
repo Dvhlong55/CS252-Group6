@@ -906,6 +906,9 @@ html = """<!DOCTYPE html>
         <button class="user-avatar-btn" onclick="openRssNewsModal()" id="rssNewsBtn" title="Quét tin ngập từ báo chí (RSS)" style="width:32px; height:32px; padding:0; font-size:0.82rem; background:#fefce8; border-color:#fef08a; color:#ca8a04;">
           <span>📰</span>
         </button>
+        <button class="user-avatar-btn" onclick="toggleM5FloodMapLayer()" id="m5FloodMapToggleBtn" title="Bật/tắt bản đồ ngập từng tuyến đường (bán kính 5 km)" style="width:32px; height:32px; padding:0; font-size:0.82rem; background:#eff6ff; border-color:#2563eb; color:#1d4ed8;">
+          <span>🗺️</span>
+        </button>
         <button class="user-avatar-btn" onclick="openFloodOverviewModal()" id="floodOverviewBtn" title="Vùng ngập mô phỏng và báo cáo cộng đồng" style="width:32px; height:32px; padding:0; font-size:0.78rem; font-weight:700; color:#dc2626; background:#fef2f2; border-color:#fecaca;">
           <span id="floodCountBadge">0</span>
         </button>
@@ -969,6 +972,23 @@ html = """<!DOCTYPE html>
         </button>
         <input type="date" id="departureDateInput" class="time-input-wheel" value="2026-11-21" onchange="executeRouting()" style="flex:1.25; padding:5px 8px; font-size:0.78rem;">
         <input type="time" id="departureTimeInput" class="time-input-wheel" value="17:30" onchange="executeRouting()" style="flex:0.95; padding:5px 8px; font-size:0.78rem;">
+      </div>
+
+      <!-- Live Weather Forecast & 5 km Per-Road Flood Bar -->
+      <div id="m5WeatherStatusBar" style="margin-top:6px; margin-bottom:6px; padding:6px 9px; border-radius:9px; background:#f8fafc; border:1px solid #e2e8f0; font-size:0.71rem; color:#334155; display:flex; flex-direction:column; gap:4px;">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+          <span id="m5WeatherBadgeText" style="font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">⏳ Đang quét ngập từng đường bán kính 5 km...</span>
+          <button type="button" onclick="refreshM5FloodMapLive()" title="Tải lại Open-Meteo Weather Forecast mới nhất" style="background:#fff; border:1px solid #cbd5e1; border-radius:6px; padding:2px 6px; font-size:0.7rem; cursor:pointer; flex-shrink:0; color:#0f172a;">🔄</button>
+        </div>
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap; font-size:0.68rem; color:#64748b;">
+          <span id="m5RadiusSummaryText">Bán kính 5 km · —</span>
+          <span style="display:inline-flex; align-items:center; gap:5px; white-space:nowrap;">
+            <span title="Ngập nhẹ 1–10 cm"><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#eab308;margin-right:2px;"></i>&lt;10</span>
+            <span title="Ngập vừa 10–20 cm"><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#f97316;margin-right:2px;"></i>10-20</span>
+            <span title="Ngập sâu 20–40 cm"><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#ef4444;margin-right:2px;"></i>20-40</span>
+            <span title="Ngập rất sâu ≥40 cm"><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#7f1d1d;margin-right:2px;"></i>≥40cm</span>
+          </span>
+        </div>
       </div>
 
       <!-- Action Button -->
@@ -1156,12 +1176,18 @@ html = """<!DOCTYPE html>
 
   <!-- Minimalist Flood Overview Modal -->
   <div id="floodOverviewModal" class="modal-backdrop">
-    <div class="modal-card" style="max-width: 390px; max-height: 82vh; display: flex; flex-direction: column; overflow: hidden; padding: 16px;">
+    <div class="modal-card" style="max-width: 440px; max-height: 85vh; display: flex; flex-direction: column; overflow: hidden; padding: 16px;">
       <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
-        <div class="modal-title" style="font-size:0.96rem;">🌊 Danh sách điểm ngập</div>
+        <div class="modal-title" style="font-size:0.96rem;">🌊 Ngập từng tuyến đường (Bán kính 5 km)</div>
         <button type="button" class="btn-close-modal" onclick="closeFloodOverviewModal()">✕</button>
       </div>
       <div id="hydroReading"></div>
+      <div id="m5WeatherProofBox" style="display:none; margin-bottom:8px; padding:7px 9px; border-radius:8px; background:#eff6ff; border:1px solid #bfdbfe; font-size:0.72rem; color:#1e3a8a; line-height:1.45;"></div>
+      <div style="display:flex; gap:6px; align-items:center; margin-bottom:8px;">
+        <input type="text" id="floodStreetSearch" class="input-box" placeholder="Tìm tên đường trong bán kính 5 km..." oninput="renderFloodOverviewList()" style="flex:1; padding:6px 9px; font-size:0.78rem;">
+        <button type="button" id="chipFilterFlooded" class="chip active" onclick="setFloodStreetFilter('flooded')" style="padding:5px 8px; font-size:0.72rem;">Đường ngập</button>
+        <button type="button" id="chipFilterAll" class="chip" onclick="setFloodStreetFilter('all')" style="padding:5px 8px; font-size:0.72rem;">Tất cả (5km)</button>
+      </div>
       <div id="floodOverviewList" style="flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:6px; padding-right:2px;"></div>
       <div style="display:flex; gap:8px; margin-top:10px; padding-top:10px; border-top:1px solid #f1f5f9;">
         <button type="button" onclick="showAllFloodZonesOnMap()" style="flex:1.2; background:#2563eb; color:#fff; border:none; border-radius:8px; padding:8px; font-size:0.8rem; font-weight:700; cursor:pointer;">Xem trên bản đồ</button>
@@ -1574,6 +1600,13 @@ html = """<!DOCTYPE html>
 
     let map, routeLayer, floodCircle, hazardMarker, startMarker, endMarker;
     let hydroZonesLayerGroup = null;
+    let m5FloodMapLayerGroup = null;
+    let m5FloodCanvasRenderer = null;
+    let currentM5FloodMap = null;
+    let m5FloodMapEnabled = true;
+    let m5FloodMapRequest = 0;
+    let m5StreetFilterMode = 'flooded';
+    let m5FocusHighlightLayer = null;
     let currentHydrologyData = null;
     let selectedVehicleIndex = 0;
     let activeVehicle = VEHICLE_CATALOG[0];
@@ -1652,6 +1685,8 @@ html = """<!DOCTYPE html>
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
       }).addTo(map);
 
+      m5FloodCanvasRenderer = L.canvas({ padding: 0.5 });
+      m5FloodMapLayerGroup = L.layerGroup().addTo(map);
       hydroZonesLayerGroup = L.layerGroup().addTo(map);
       map.on('click', ({latlng}) => { if (pickingRole) setMapPoint(pickingRole, latlng.lat, latlng.lng); });
       document.addEventListener('keydown', e => { if (e.key === 'Escape' && pickingRole) pickMapPoint(pickingRole); });
@@ -1856,6 +1891,233 @@ html = """<!DOCTYPE html>
       executeRouting();
     }
 
+    function escapeHtmlText(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function normalizeViText(str) {
+      return String(str || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/đ/g, 'd');
+    }
+
+    function floodSeverityColor(depthCm) {
+      if (depthCm >= 40) return '#7f1d1d';
+      if (depthCm >= 20) return '#ef4444';
+      if (depthCm >= 10) return '#f97316';
+      if (depthCm >= 1) return '#eab308';
+      return '#16a34a';
+    }
+
+    function floodSeverityLabelVi(depthCm) {
+      if (depthCm >= 40) return 'Ngập rất sâu';
+      if (depthCm >= 20) return 'Ngập sâu';
+      if (depthCm >= 10) return 'Ngập trung bình';
+      if (depthCm >= 1) return 'Ngập nhẹ';
+      return 'Khô ráo';
+    }
+
+    function updateM5WeatherStatusBar(data) {
+      const badgeEl = document.getElementById('m5WeatherBadgeText');
+      const sumEl = document.getElementById('m5RadiusSummaryText');
+      if (!badgeEl || !sumEl) return;
+      if (!data || data.status !== 'OK') {
+        badgeEl.textContent = '⚠️ Offline: dùng mô hình thủy văn nội bộ';
+        sumEl.textContent = 'Bán kính 5 km · Chưa kết nối server.py';
+        return;
+      }
+      const wf = data.weather_forecast || {};
+      const isLive = wf.mode === 'live_open_meteo' || wf.mode === 'live_open_meteo_with_surge';
+      const rainTxt = wf.rainfall_1h_mm != null ? `${wf.rainfall_1h_mm} mm` : '—';
+      const tideTxt = wf.tide_level_m != null ? `${Number(wf.tide_level_m).toFixed(2)} m` : '—';
+      const cDrainTxt = wf.effective_drainage_mm_h != null ? `${wf.effective_drainage_mm_h} mm/h` : '—';
+      const cacheTag = wf.cache_hit === true ? 'cache' : (wf.cache_hit === false ? 'mới tải' : '');
+
+      if (isLive) {
+        badgeEl.innerHTML = `<span style="color:#15803d;">🌦️ Open-Meteo Live</span> · ${escapeHtmlText(data.time)}${cacheTag ? ' (' + cacheTag + ')' : ''} · Mưa ${rainTxt} · Triều ${tideTxt}`;
+      } else {
+        badgeEl.innerHTML = `<span style="color:#1d4ed8;">🧪 Kịch bản M5</span> · ${escapeHtmlText(data.date)} ${escapeHtmlText(data.time)} · Mưa ${rainTxt} · Triều ${tideTxt}`;
+      }
+
+      const s = data.summary || {};
+      const floodedStreets = s.flooded_named_streets || 0;
+      const totalStreets = s.total_named_streets || 0;
+      const maxCm = s.max_depth_cm != null ? s.max_depth_cm : 0;
+      sumEl.textContent = `${floodedStreets}/${totalStreets} tuyến ngập (5 km) · Max ${maxCm} cm · C_drain ${cDrainTxt}`;
+    }
+
+    function drawM5FloodMap(data) {
+      if (!m5FloodMapLayerGroup) return;
+      m5FloodMapLayerGroup.clearLayers();
+      if (!m5FloodMapEnabled || !data || data.status !== 'OK') return;
+
+      if (data.center) {
+        L.circle([data.center.lat, data.center.lon], {
+          radius: data.radius_m || 5000,
+          color: '#2563eb',
+          weight: 1.5,
+          dashArray: '6, 6',
+          fill: false,
+          opacity: 0.4,
+          interactive: false,
+          renderer: m5FloodCanvasRenderer
+        }).addTo(m5FloodMapLayerGroup);
+      }
+
+      const wf = data.weather_forecast || {};
+      const isLive = wf.mode === 'live_open_meteo' || wf.mode === 'live_open_meteo_with_surge';
+      const sourceLabel = isLive ? 'Open-Meteo Live' : 'Kịch bản M5';
+      const hSafeCm = data.h_safe_cm != null ? data.h_safe_cm : 20;
+
+      (data.segments || []).forEach(seg => {
+        if (!seg.coords || seg.coords.length < 2) return;
+        const color = floodSeverityColor(seg.depth_cm);
+        const poly = L.polyline(seg.coords, {
+          renderer: m5FloodCanvasRenderer,
+          color: color,
+          weight: seg.depth_cm >= 20 ? 5.5 : 4,
+          opacity: 0.85,
+          lineCap: 'round',
+          lineJoin: 'round'
+        }).addTo(m5FloodMapLayerGroup);
+
+        const passBadge = seg.passable
+          ? `<span style="color:#15803d;font-weight:700;">Đi được (≤ ${hSafeCm} cm)</span>`
+          : `<span style="color:#dc2626;font-weight:700;">Vượt ngưỡng xe (> ${hSafeCm} cm)</span>`;
+        const elevTxt = seg.elev_m != null ? `${seg.elev_m} m` : 'N/A';
+        const infoHtml = `
+          <div style="font-size:12px;line-height:1.45;min-width:190px;">
+            <div style="font-weight:700;color:#0f172a;margin-bottom:2px;">${escapeHtmlText(seg.name)}</div>
+            <div>Mức ngập: <strong style="color:${color};">${seg.depth_cm} cm</strong> (${floodSeverityLabelVi(seg.depth_cm)})</div>
+            <div>Trạng thái: ${passBadge}</div>
+            <div style="color:#64748b;font-size:11px;margin-top:2px;">Cao độ FABDEM: ${elevTxt} · Cách điểm xuất phát ${seg.distance_m} m</div>
+            <div style="color:#64748b;font-size:11px;">Nguồn: ${sourceLabel} (${escapeHtmlText(data.date)} ${escapeHtmlText(data.time)})</div>
+          </div>
+        `;
+        poly.bindPopup(infoHtml);
+        poly.bindTooltip(`${seg.name}: ${seg.depth_cm} cm`, { sticky: true });
+      });
+    }
+
+    async function loadM5FloodMap5km({ lat, lon, dateVal, timeVal, vehTier, hSafeM, rainSurge = null, forceRefresh = false }) {
+      const reqId = ++m5FloodMapRequest;
+      try {
+        const q = new URLSearchParams({
+          lat: String(lat),
+          lon: String(lon),
+          radius_m: '5000',
+          min_depth_cm: '1',
+          max_segments: '1600',
+          date: dateVal,
+          time: timeVal,
+          veh: vehTier,
+          custom_h: String(hSafeM),
+          live: 'auto'
+        });
+        if (forceRefresh) q.set('force_refresh', '1');
+        if (rainSurge && rainSurge.intensity > 0) {
+          q.set('rain_surge_mm_h', String(rainSurge.intensity));
+          q.set('surge_pre_min', String(rainSurge.preMin || 30));
+        }
+        const resp = await fetch('/api/m5_flood_map?' + q.toString(), { cache: 'no-store' });
+        if (!resp.ok) return null;
+        const data = await resp.json();
+        if (reqId !== m5FloodMapRequest) return null;
+        if (data && data.status === 'OK') {
+          currentM5FloodMap = data;
+          drawM5FloodMap(data);
+          updateM5WeatherStatusBar(data);
+          const badge = document.getElementById('floodCountBadge');
+          if (badge && data.summary) {
+            badge.textContent = String(data.summary.flooded_named_streets || 0);
+          }
+          const modal = document.getElementById('floodOverviewModal');
+          if (modal && modal.style.display === 'flex') {
+            renderFloodOverviewList();
+          }
+          return data;
+        }
+      } catch (e) {
+        console.log('M5 5km flood map unavailable:', e);
+        updateM5WeatherStatusBar(null);
+      }
+      return null;
+    }
+
+    function toggleM5FloodMapLayer() {
+      m5FloodMapEnabled = !m5FloodMapEnabled;
+      const btn = document.getElementById('m5FloodMapToggleBtn');
+      if (btn) {
+        btn.style.background = m5FloodMapEnabled ? '#eff6ff' : '#f1f5f9';
+        btn.style.borderColor = m5FloodMapEnabled ? '#2563eb' : '#cbd5e1';
+        btn.style.color = m5FloodMapEnabled ? '#1d4ed8' : '#64748b';
+      }
+      if (m5FloodMapEnabled) {
+        if (currentM5FloodMap) drawM5FloodMap(currentM5FloodMap);
+        showFabToast('🗺️ Đã bật bản đồ ngập từng con đường (5 km)', 2200);
+      } else {
+        if (m5FloodMapLayerGroup) m5FloodMapLayerGroup.clearLayers();
+        showFabToast('🗺️ Đã tắt lớp ngập từng con đường', 2000);
+      }
+    }
+
+    function setFloodStreetFilter(mode) {
+      m5StreetFilterMode = mode === 'all' ? 'all' : 'flooded';
+      const b1 = document.getElementById('chipFilterFlooded');
+      const b2 = document.getElementById('chipFilterAll');
+      if (b1) b1.classList.toggle('active', m5StreetFilterMode === 'flooded');
+      if (b2) b2.classList.toggle('active', m5StreetFilterMode === 'all');
+      renderFloodOverviewList();
+    }
+
+    async function refreshM5FloodMapLive() {
+      const orig = document.getElementById('originSelect').value;
+      const pA = selectedPlace('origin', orig);
+      const dateVal = (document.getElementById('departureDateInput') && document.getElementById('departureDateInput').value) || '2026-11-21';
+      const timeVal = (document.getElementById('departureTimeInput') && document.getElementById('departureTimeInput').value) || '17:30';
+      const vehTier = activeVehicle ? activeVehicle.tier : 'SCOOTER_AUTO';
+      const hSafeM = activeVehicle ? activeVehicle.h_safe_m : 0.20;
+      const badgeEl = document.getElementById('m5WeatherBadgeText');
+      if (badgeEl) badgeEl.textContent = '⏳ Đang gọi Open-Meteo Weather Forecast...';
+      const data = await loadM5FloodMap5km({ lat: pA.lat, lon: pA.lon, dateVal, timeVal, vehTier, hSafeM, forceRefresh: true });
+      if (data && data.weather_forecast) {
+        const wf = data.weather_forecast;
+        if (wf.mode === 'live_open_meteo' || wf.mode === 'live_open_meteo_with_surge') {
+          showFabToast(`🌦️ Open-Meteo Live OK · Mưa ${wf.rainfall_1h_mm} mm · ${wf.capture_file || ''}`, 3500);
+        } else {
+          showFabToast(`ℹ️ ${wf.fallback_reason === 'outside_live_6h_horizon' ? 'Ngoài cửa sổ dự báo 6h hiện tại — bấm 🕒 để test Live!' : 'Dùng kịch bản M5 (' + (wf.fallback_reason || 'offline') + ')'}`, 3800);
+        }
+      } else {
+        showFabToast('⚠️ Không kết nối được server /api/m5_flood_map', 2800);
+      }
+    }
+
+    function focusFloodStreetOnMap(street) {
+      closeFloodOverviewModal();
+      if (!street || street.focus_lat == null || street.focus_lon == null) return;
+      map.setView([street.focus_lat, street.focus_lon], 16, { animate: true });
+      if (m5FocusHighlightLayer && map.hasLayer(m5FocusHighlightLayer)) {
+        map.removeLayer(m5FocusHighlightLayer);
+      }
+      const color = floodSeverityColor(street.max_depth_cm);
+      m5FocusHighlightLayer = L.circleMarker([street.focus_lat, street.focus_lon], {
+        radius: 14,
+        color: color,
+        fillColor: color,
+        fillOpacity: 0.25,
+        weight: 3
+      }).addTo(map);
+      m5FocusHighlightLayer.bindPopup(
+        `<strong>${escapeHtmlText(street.name)}</strong><br/>Ngập cực đại: <strong style="color:${color};">${street.max_depth_cm} cm</strong> (${floodSeverityLabelVi(street.max_depth_cm)})<br/>Đoạn ngập: ${street.flooded_segments}/${street.total_segments}`
+      ).openPopup();
+    }
+
     function renderFloodOverviewList() {
       const dateVal = (document.getElementById('departureDateInput') && document.getElementById('departureDateInput').value) || '2026-11-21';
       const timeVal = (document.getElementById('departureTimeInput') && document.getElementById('departureTimeInput').value) || '17:30';
@@ -1869,9 +2131,80 @@ html = """<!DOCTYPE html>
       const hydroEl = document.getElementById('hydroReading');
       hydroEl.textContent = hydroVi;
       if (currentLang === 'en') translateDynamicNode(hydroEl, hydroVi);
+
+      const proofEl = document.getElementById('m5WeatherProofBox');
       const listEl = document.getElementById('floodOverviewList');
       if (!listEl) return;
 
+      if (currentM5FloodMap && Array.isArray(currentM5FloodMap.streets)) {
+        const wf = currentM5FloodMap.weather_forecast || {};
+        const sm = currentM5FloodMap.summary || {};
+        if (proofEl) {
+          proofEl.style.display = 'block';
+          const isLive = wf.mode === 'live_open_meteo' || wf.mode === 'live_open_meteo_with_surge';
+          const cacheStr = wf.cache_hit === true ? 'Cache Hit (TTL 30m)' : (wf.cache_hit === false ? 'Fresh Fetch' : 'Scenario');
+          const fileStr = wf.capture_file ? `<br/>File cache: <code>${escapeHtmlText(wf.capture_file)}</code> (${cacheStr})` : '';
+          proofEl.innerHTML = `
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+              <strong>${isLive ? '🌦️ Open-Meteo Weather Forecast (Live)' : '🧪 M5 Forecast Scenario'}</strong>
+              <button type="button" onclick="refreshM5FloodMapLive()" style="background:#fff;border:1px solid #93c5fd;border-radius:6px;padding:2px 7px;font-size:0.7rem;cursor:pointer;color:#1d4ed8;font-weight:600;">🔄 Tải dự báo</button>
+            </div>
+            <div>Model: <code>${escapeHtmlText(wf.model_status || 'N/A')}</code> · Triều: <strong>${wf.tide_level_m ?? '—'} m</strong> · Mưa 1h: <strong>${wf.rainfall_1h_mm ?? '—'} mm</strong> · C_drain: <strong>${wf.effective_drainage_mm_h ?? '—'} mm/h</strong></div>
+            <div>Bán kính 5 km: <strong>${sm.flooded_named_streets || 0}/${sm.total_named_streets || 0}</strong> đường ngập · <strong>${sm.blocked_edges_for_vehicle || 0}</strong> đoạn vượt ${hSafeCm} cm${fileStr}</div>
+          `;
+        }
+
+        const qRaw = (document.getElementById('floodStreetSearch')?.value || '').trim();
+        const qNorm = normalizeViText(qRaw);
+        const filtered = currentM5FloodMap.streets.filter(st => {
+          if (m5StreetFilterMode === 'flooded' && st.max_depth_cm < 1.0) return false;
+          if (qNorm && !normalizeViText(st.name).includes(qNorm)) return false;
+          return true;
+        });
+
+        listEl.replaceChildren();
+        if (!filtered.length) {
+          listEl.textContent = m5StreetFilterMode === 'flooded'
+            ? 'Không có tuyến đường nào bị ngập (≥ 1 cm) khớp bộ lọc trong bán kính 5 km.'
+            : 'Không tìm thấy tuyến đường khớp bộ lọc trong bán kính 5 km.';
+          return;
+        }
+
+        const slice = filtered.slice(0, 250);
+        for (const st of slice) {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'flood-row';
+          button.dataset.blocked = String(!st.passable);
+
+          const left = document.createElement('div');
+          left.style.cssText = 'display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;text-align:left;';
+          const label = document.createElement('strong');
+          label.textContent = st.name;
+          const sub = document.createElement('small');
+          sub.style.cssText = 'font-size:0.69rem;color:#64748b;font-weight:500;';
+          const distStr = st.min_distance_m >= 1000 ? `${(st.min_distance_m / 1000).toFixed(1)} km` : `${st.min_distance_m} m`;
+          sub.textContent = `${st.flooded_segments}/${st.total_segments} đoạn ngập · cách ${distStr}${st.min_elev_m != null ? ' · cao độ ' + st.min_elev_m + ' m' : ''}`;
+          left.append(label, sub);
+
+          const detail = document.createElement('span');
+          detail.style.cssText = `color:${floodSeverityColor(st.max_depth_cm)};font-weight:700;white-space:nowrap;flex-shrink:0;`;
+          detail.textContent = st.max_depth_cm >= 1.0 ? `${st.max_depth_cm} cm` : 'Khô (0 cm)';
+
+          button.append(left, detail);
+          button.onclick = () => focusFloodStreetOnMap(st);
+          listEl.append(button);
+        }
+        if (filtered.length > slice.length) {
+          const note = document.createElement('div');
+          note.style.cssText = 'font-size:0.72rem;color:#64748b;text-align:center;padding:6px;';
+          note.textContent = `Đang hiển thị ${slice.length}/${filtered.length} tuyến đường — gõ tên đường để lọc nhanh.`;
+          listEl.append(note);
+        }
+        return;
+      }
+
+      if (proofEl) proofEl.style.display = 'none';
       const now = Date.now(), ttl = BINH_THANH_GRAPH.overlay.ttl_s * 1000;
       const zones = hydro.zones.filter(z => z.depthCm > 0).map(z => ({...z, source:'Mô hình'}));
       for (const r of communitySnapshot) {
@@ -1977,7 +2310,13 @@ html = """<!DOCTYPE html>
 
     function showAllFloodZonesOnMap() {
       closeFloodOverviewModal();
-      const groupPts = (currentHydrologyData?.zones || []).filter(z => z.depthCm > 0).map(z => [z.lat,z.lon]);
+      const groupPts = [];
+      if (currentM5FloodMap && currentM5FloodMap.segments && currentM5FloodMap.segments.length) {
+        currentM5FloodMap.segments.slice(0, 300).forEach(s => {
+          if (s.coords && s.coords.length) groupPts.push(s.coords[0]);
+        });
+      }
+      (currentHydrologyData?.zones || []).filter(z => z.depthCm > 0).forEach(z => groupPts.push([z.lat,z.lon]));
       communitySnapshot.forEach(h => groupPts.push([h.lat,h.lon]));
       reportedHazardLayers.filter(h => h.type === 'FLOOD' && Date.now() - h.when < (h.verified ? 7200000 : 300000))
         .forEach(h => groupPts.push([h.lat,h.lon]));
@@ -2253,6 +2592,8 @@ html = """<!DOCTYPE html>
       const surgeForThisRoute = pendingRainSurge;
       pendingRainSurge = null;
       if (!surgeForThisRoute) clearM5PonrLayers();
+      // Scan per-road flood depths in a 5 km radius concurrently whenever time/origin changes
+      loadM5FloodMap5km({ lat: pA.lat, lon: pA.lon, dateVal, timeVal, vehTier, hSafeM, rainSurge: surgeForThisRoute });
       try {
         const query = new URLSearchParams({orig, dest, veh: vehTier, tier: vehTier, custom_h: hSafeM, date: dateVal, time: timeVal, client_graph: '1', alternatives: '1'});
         if (orig === 'map') { query.set('orig_lat', pA.lat); query.set('orig_lon', pA.lon); }
@@ -3598,7 +3939,7 @@ html = """<!DOCTYPE html>
         hazardInputPh: 'Nhập hoặc nói chi tiết sự cố...',
         cancelBtn: 'Hủy',
         submitReportBtn: 'Gửi báo cáo',
-        floodModalTitle: '🌊 Danh sách điểm ngập',
+        floodModalTitle: '🌊 Ngập từng tuyến đường (Bán kính 5 km)',
         showAllFloodsBtn: 'Xem trên bản đồ'
       },
       en: {
@@ -3628,7 +3969,7 @@ html = """<!DOCTYPE html>
         hazardInputPh: 'Type or speak hazard details...',
         cancelBtn: 'Cancel',
         submitReportBtn: 'Submit Report',
-        floodModalTitle: '🌊 Active Flood Zones',
+        floodModalTitle: '🌊 Street Flood Levels (5 km Radius)',
         showAllFloodsBtn: 'Show on Map'
       }
     };

@@ -1,9 +1,38 @@
 """Date-indexed hydrology scenario bundled with the Bình Thạnh demo."""
 
+from functools import lru_cache
 import math
 from typing import Any
 
+from .area_config import DEFAULT_AREA_ID, load_area_config, resolve_area_config_path
 from .water_depth import calculate_h_water
+
+_FALLBACK_DRAINAGE_MODEL: dict[str, Any] = {
+    "enabled": True,
+    "method": "tide_rain_regime",
+    "low_tide_capacity_mm_h": 27.5,
+    "heavy_rain_threshold_mm_h": 70.0,
+    "heavy_rain_saturation_mm_h": 80.0,
+    "heavy_rain_capacity_mm_h": 22.5,
+    "tide_choke_threshold_m": 1.32,
+    "tide_full_block_m": 1.60,
+    "high_tide_max_capacity_mm_h": 10.0,
+    "high_tide_min_capacity_mm_h": 0.0,
+}
+
+
+@lru_cache(maxsize=8)
+def load_demo_drainage_model(area_id: str = DEFAULT_AREA_ID) -> dict[str, Any]:
+    """Load the dynamic tide/rain C_drain model from the area M2 config."""
+    try:
+        cfg_path = resolve_area_config_path(area_id, road_source="m2")
+        cfg = load_area_config(cfg_path)
+        model = cfg.get("drainage_model")
+        if isinstance(model, dict) and model.get("enabled", False):
+            return dict(model)
+    except Exception:
+        pass
+    return dict(_FALLBACK_DRAINAGE_MODEL)
 
 
 HYDROLOGY_BASINS = [
@@ -60,7 +89,12 @@ HYDROLOGY_BASINS = [
 ]
 
 
-def compute_hydrology_snapshot(date_str: str = "", time_str: str = "17:30") -> dict[str, Any]:
+def compute_hydrology_snapshot(
+    date_str: str = "",
+    time_str: str = "17:30",
+    *,
+    area_id: str = DEFAULT_AREA_ID,
+) -> dict[str, Any]:
     """Deterministic presentation scenario using modeled tide/rain and the M5 water-depth model."""
     from datetime import date as dt_date
     eff_date = date_str.strip() if date_str and date_str.strip() else "2026-11-21"
@@ -114,6 +148,7 @@ def compute_hydrology_snapshot(date_str: str = "", time_str: str = "17:30") -> d
     else:
         alarm = "An toàn (<1.40m)"
 
+    drainage_model = load_demo_drainage_model(area_id)
     zones_out = []
     for b in HYDROLOGY_BASINS:
         res = calculate_h_water(
@@ -124,9 +159,11 @@ def compute_hydrology_snapshot(date_str: str = "", time_str: str = "17:30") -> d
             drainage_capacity_mm_h=b["drainage_mm_h"],
             basin_connected=True,
             tide_to_road_offset_m=0.0,
+            drainage_model=drainage_model,
         )
-        depth_m = round(res.h_water_m or 0.0, 2)
-        depth_cm = int(round(depth_m * 100))
+        raw_m = res.h_water_m or 0.0
+        depth_cm = int(math.floor(raw_m * 100.0 + 0.5))
+        depth_m = round(depth_cm / 100.0, 2)
         zones_out.append({
             "id": b["id"],
             "name": b["name"],
@@ -137,25 +174,32 @@ def compute_hydrology_snapshot(date_str: str = "", time_str: str = "17:30") -> d
             "z_eff_hondau_m": b["z_eff_hondau_m"],
             "tide_m": tide_m,
             "rain_mm": rain_mm,
-            "tidal_depth_cm": int(round((res.tidal_depth_m or 0.0) * 100)),
-            "rain_ponding_cm": int(round((res.rain_ponding_m or 0.0) * 100)),
+            "base_drainage_mm_h": b["drainage_mm_h"],
+            "effective_drainage_mm_h": round(res.drainage_capacity_mm_h, 2),
+            "tidal_depth_cm": int(math.floor((res.tidal_depth_m or 0.0) * 100.0 + 0.5)),
+            "rain_ponding_cm": int(math.floor((res.rain_ponding_m or 0.0) * 100.0 + 0.5)),
             "depth_cm": depth_cm,
             "depth_m": depth_m,
         })
 
     primary_cm = zones_out[0]["depth_cm"] if zones_out else 0
+    max_cm = max((z["depth_cm"] for z in zones_out), default=0)
     active_count = sum(1 for z in zones_out if z["depth_cm"] >= 5)
     return {
         "date": eff_date,
-        "source": "demo_model",
+        "source": "demo_model_c_drain_v2",
+        "area_id": area_id,
         "time": f"{h:02d}:{m:02d}",
         "tide_phu_an_m": tide_m,
         "tide_alarm": alarm,
         "rainfall_mm": rain_mm,
+        "drainage_model": drainage_model.get("method", "tide_rain_regime"),
+        "effective_drainage_mm_h": zones_out[0]["effective_drainage_mm_h"] if zones_out else None,
         "dem_dataset": "FABDEM V1-2 (NASA/EGM2008)",
         "datum_offset_m": -0.89,
         "primary_depth_cm": primary_cm,
         "primary_depth_m": round(primary_cm / 100.0, 2),
+        "max_flood_depth_cm": max_cm,
         "active_zone_count": active_count,
         "zones": zones_out,
     }

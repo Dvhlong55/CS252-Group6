@@ -85,24 +85,77 @@ html = """<!DOCTYPE html>
     .header-actions {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
     }
     .user-avatar-btn {
       width: 32px;
       height: 32px;
-      border-radius: 50%;
-      background: #eff6ff;
-      border: 1px solid #bfdbfe;
-      color: #2563eb;
+      border-radius: 9px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      color: #334155;
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      transition: all 0.2s;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
     }
     .user-avatar-btn:hover {
-      background: #dbeafe;
-      transform: scale(1.05);
+      background: #f1f5f9;
+      color: #0f172a;
+      border-color: #cbd5e1;
+      transform: translateY(-1px);
+    }
+    .demo-control-pill {
+      position: fixed;
+      bottom: 24px;
+      left: 16px;
+      z-index: 2100;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(10px);
+      border: 1px solid #fed7aa;
+      border-radius: 12px;
+      box-shadow: 0 4px 18px rgba(15, 23, 42, 0.12);
+      padding: 6px 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.3s;
+    }
+    .demo-pill-tag {
+      font-size: 0.66rem;
+      font-weight: 800;
+      color: #ea580c;
+      background: #fff7ed;
+      border: 1px solid #ffedd5;
+      padding: 2px 6px;
+      border-radius: 6px;
+      letter-spacing: 0.04em;
+    }
+    .demo-control-pill button {
+      background: #ea580c;
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.2s;
+    }
+    .demo-control-pill button:hover {
+      background: #c2410c;
+    }
+    @keyframes aiFieldPulse {
+      0% { background: #eef2ff; border-color: #6366f1; }
+      50% { background: #e0e7ff; border-color: #4f46e5; }
+      100% { background: #ffffff; border-color: #cbd5e1; }
+    }
+    .input-ai-filled {
+      animation: aiFieldPulse 1.4s ease-out;
     }
     .lang-toggle-btn {
       height: 30px;
@@ -898,16 +951,17 @@ html = """<!DOCTYPE html>
         </div>
         <span>SmartRoute</span>
       </div>
-      <div class="collapsed-summary" id="collapsedSummary">Hàng Xanh ➔ ĐH Ngoại Thương</div>
+      <div class="collapsed-summary" id="collapsedSummary" onclick="toggleTopPanel()" title="Chạm để mở rộng hoặc thu gọn" style="cursor:pointer;">Hàng Xanh ➔ ĐH Ngoại Thương</div>
       <div class="header-actions">
-        <button class="user-avatar-btn" onclick="openDepartureAdvisorModal()" id="departureAdvisorBtn" title="Biểu đồ khuyến nghị giờ khởi hành vàng" style="width:32px; height:32px; padding:0; font-size:0.82rem; background:#f0fdf4; border-color:#bbf7d0; color:#16a34a;">
-          <span>📊</span>
+        <button class="user-avatar-btn" onclick="openDepartureAdvisorModal()" id="departureAdvisorBtn" title="Khuyến nghị Giờ Khởi Hành Vàng">
+          <svg class="icon" style="width:16px; height:16px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
         </button>
-        <button class="user-avatar-btn" onclick="openRssNewsModal()" id="rssNewsBtn" title="Quét tin ngập từ báo chí (RSS)" style="width:32px; height:32px; padding:0; font-size:0.82rem; background:#fefce8; border-color:#fef08a; color:#ca8a04;">
-          <span>📰</span>
+        <button class="user-avatar-btn" onclick="openRssNewsModal()" id="rssNewsBtn" title="Quét tin ngập báo chí (RSS)">
+          <svg class="icon" style="width:16px; height:16px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M18 14h-8M15 18h-5M10 6h8v4h-8V6Z"/></svg>
         </button>
-        <button class="user-avatar-btn" onclick="openFloodOverviewModal()" id="floodOverviewBtn" title="Vùng ngập mô phỏng và báo cáo cộng đồng" style="width:32px; height:32px; padding:0; font-size:0.78rem; font-weight:700; color:#dc2626; background:#fef2f2; border-color:#fecaca;">
-          <span id="floodCountBadge">0</span>
+        <button class="user-avatar-btn" onclick="openFloodOverviewModal()" id="floodOverviewBtn" title="Tổng quan các điểm ngập" style="position:relative;">
+          <svg class="icon" style="width:16px; height:16px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12c2.5-3 5.5-3 8 0s5.5 3 8 0M2 17c2.5-3 5.5-3 8 0s5.5 3 8 0"/></svg>
+          <span id="floodCountBadge" style="position:absolute; top:-4px; right:-4px; background:#ef4444; color:#fff; font-size:10px; font-weight:700; border-radius:999px; min-width:16px; height:16px; display:flex; align-items:center; justify-content:center; padding:0 3px; border:2px solid #fff;">0</span>
         </button>
         <button class="user-avatar-btn" onclick="openLogin()" id="avatarBtn" title="Cài đặt phương tiện">
           <svg class="icon" style="width:16px; height:16px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
@@ -922,8 +976,11 @@ html = """<!DOCTYPE html>
       <!-- AI Natural Language Routing Assistant Bar -->
       <div style="margin-bottom:8px;">
         <div style="display:flex; gap:6px; align-items:center;">
-          <input type="text" id="aiQueryInput" class="input-box" placeholder="💬 Hỏi AI: 'Từ Hàng Xanh qua Landmark 81 lúc 5h chiều'..." style="font-size:0.77rem; padding:6px 8px; flex:1;" onkeydown="if(event.key==='Enter') executeAiQuery()">
-          <button type="button" onclick="executeAiQuery()" title="Trợ lý AI trích xuất lộ trình" style="background:#4f46e5; color:#fff; border:none; border-radius:8px; padding:0 10px; height:32px; font-size:0.75rem; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:4px; flex-shrink:0;">✨ AI</button>
+          <input type="text" id="aiQueryInput" class="input-box" placeholder="Hỏi AI: 'Từ Hàng Xanh qua Landmark 81 lúc 5h chiều'..." style="font-size:0.77rem; padding:6px 8px; flex:1;" onkeydown="if(event.key==='Enter') executeAiQuery()">
+          <button type="button" onclick="executeAiQuery()" title="Trợ lý AI trích xuất lộ trình" style="background:#4f46e5; color:#fff; border:none; border-radius:8px; padding:0 10px; height:32px; font-size:0.75rem; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:4px; flex-shrink:0;">
+            <svg class="icon" style="width:13px; height:13px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3L12 3z"/></svg>
+            <span>AI</span>
+          </button>
         </div>
         <div id="aiGuardrailsBadge" style="display:none; font-size:0.72rem; padding:4px 8px; border-radius:6px; background:#eef2ff; color:#3730a3; border:1px solid #c7d2fe; margin-top:4px;"></div>
       </div>
@@ -942,7 +999,9 @@ html = """<!DOCTYPE html>
               onfocus="openPlaceDropdown('origin', this.value, true)"
               oninput="openPlaceDropdown('origin', this.value, false)"
               style="padding-right:48px;">
-            <button id="originPick" class="pin-inline-btn" type="button" aria-pressed="false" onclick="pickMapPoint('origin')" title="Chấm chọn điểm đi trên bản đồ" style="position:absolute; right:25px; top:50%; transform:translateY(-50%); background:none; border:none; font-size:12.5px; cursor:pointer; padding:2px 4px; opacity:0.7;">📍</button>
+            <button id="originPick" class="pin-inline-btn" type="button" aria-pressed="false" onclick="pickMapPoint('origin')" title="Chấm chọn điểm đi trên bản đồ" style="position:absolute; right:25px; top:50%; transform:translateY(-50%); background:none; border:none; cursor:pointer; padding:2px 4px; display:flex; align-items:center; justify-content:center; opacity:0.75;">
+              <svg style="width:14px; height:14px;" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+            </button>
             <button type="button" onclick="clearPlaceInput('origin')" title="Xóa để gõ mới" style="position:absolute; right:6px; top:50%; transform:translateY(-50%); background:none; border:none; color:#94a3b8; font-size:15px; cursor:pointer; padding:2px 4px;">&times;</button>
             <div id="originDropdown" style="display:none; position:absolute; left:0; right:0; top:calc(100% + 3px); background:#ffffff; border:1px solid #cbd5e1; border-radius:10px; box-shadow:0 8px 24px rgba(15,23,42,0.18); max-height:210px; overflow-y:auto; z-index:2300; padding:4px;"></div>
           </div>
@@ -954,7 +1013,9 @@ html = """<!DOCTYPE html>
               onfocus="openPlaceDropdown('dest', this.value, true)"
               oninput="openPlaceDropdown('dest', this.value, false)"
               style="padding-right:48px;">
-            <button id="destPick" class="pin-inline-btn" type="button" aria-pressed="false" onclick="pickMapPoint('dest')" title="Chấm chọn điểm đến trên bản đồ" style="position:absolute; right:25px; top:50%; transform:translateY(-50%); background:none; border:none; font-size:12.5px; cursor:pointer; padding:2px 4px; opacity:0.7;">📍</button>
+            <button id="destPick" class="pin-inline-btn" type="button" aria-pressed="false" onclick="pickMapPoint('dest')" title="Chấm chọn điểm đến trên bản đồ" style="position:absolute; right:25px; top:50%; transform:translateY(-50%); background:none; border:none; cursor:pointer; padding:2px 4px; display:flex; align-items:center; justify-content:center; opacity:0.75;">
+              <svg style="width:14px; height:14px;" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+            </button>
             <button type="button" onclick="clearPlaceInput('dest')" title="Xóa để gõ mới" style="position:absolute; right:6px; top:50%; transform:translateY(-50%); background:none; border:none; color:#94a3b8; font-size:15px; cursor:pointer; padding:2px 4px;">&times;</button>
             <div id="destDropdown" style="display:none; position:absolute; left:0; right:0; top:calc(100% + 3px); background:#ffffff; border:1px solid #cbd5e1; border-radius:10px; box-shadow:0 8px 24px rgba(15,23,42,0.18); max-height:210px; overflow-y:auto; z-index:2300; padding:4px;"></div>
           </div>
@@ -996,24 +1057,30 @@ html = """<!DOCTYPE html>
 
 
 
-      <!-- Streamlined Single Primary Start Button & Sudden Rain Injection -->
+      <!-- Streamlined Single Primary Start Button -->
       <div class="nav-actions-bar" style="display:flex; gap:8px;">
         <button type="button" class="btn-start-navigation" id="btnSimulateDrive" onclick="toggleDriveSimulation()" style="flex:1;">
           <svg style="width:18px; height:18px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
           <span id="simLabel">Bắt đầu</span>
         </button>
-        <button type="button" id="btnInjectRain" onclick="injectSuddenRain()" title="Bơm mưa đột ngột & kích hoạt Point of No Return" style="display:none; background:#ea580c; color:#fff; border:none; border-radius:10px; padding:0 12px; font-size:0.75rem; font-weight:700; cursor:pointer; align-items:center; gap:4px;">
-          <span>⚡ Bơm mưa</span>
-        </button>
       </div>
     </div>
+  </div>
+
+  <!-- Floating Demo Controls Pill (Decoupled Presentation Controls) -->
+  <div id="demoControlPill" class="demo-control-pill" style="display:none;">
+    <span class="demo-pill-tag">DEMO LAB</span>
+    <button type="button" id="btnInjectRain" onclick="injectSuddenRain()" title="Mô phỏng mưa cực đoan đột ngột trên đường đi">
+      <svg class="icon" style="width:14px; height:14px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+      <span>Bơm mưa ngập</span>
+    </button>
   </div>
 
   <!-- Floating Quick Voice Toast -->
   <div id="fabHoldToast" class="fab-hold-toast"></div>
 
   <!-- Floating Action Button for Hazard Reporting (Rounded Mic Only) -->
-  <button id="fabReportBtn" class="fab-report-hazard" title="1 click: Mở báo cáo | 2 click: Ghi âm ngay">
+  <button id="fabReportBtn" class="fab-report-hazard" title="Chạm: Báo cáo sự cố | Nhấn giữ: Ghi âm giọng nói (Push-to-Talk)">
     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
       <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
       <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
@@ -1861,10 +1928,21 @@ html = """<!DOCTYPE html>
         button.type = 'button'; button.className = 'flood-row';
         const label = document.createElement('strong'), detail = document.createElement('span');
         label.textContent = z.name;
-        const detailVi = 'Ngập ' + Math.round(z.depthCm) + ' cm';
-        detail.textContent = currentLang === 'en' ? ('Flooded ' + Math.round(z.depthCm) + ' cm') : detailVi;
+        const depth = Math.round(z.depthCm);
+        const vehName = activeVehicle ? activeVehicle.name : 'Xe';
+        const diffCm = depth - hSafeCm;
+        const isBlocked = depth > Math.min(hSafeCm, 50);
+        let detailVi = '';
+        if (isBlocked) {
+          detailVi = `Ngập ${depth}cm (+${diffCm}cm vs ${vehName} ${hSafeCm}cm) [NGUY HIỂM]`;
+        } else {
+          detailVi = `Ngập ${depth}cm (an toàn vs ${vehName} ${hSafeCm}cm) [LƯU THÔNG]`;
+        }
+        detail.textContent = currentLang === 'en'
+          ? (isBlocked ? `Flooded ${depth}cm (+${diffCm}cm vs ${vehName} ${hSafeCm}cm) [DANGER]` : `Flooded ${depth}cm (safe vs ${vehName} ${hSafeCm}cm) [PASSABLE]`)
+          : detailVi;
         if (currentLang === 'en') translateDynamicNode(label, z.name);
-        button.dataset.blocked = String(z.depthCm > Math.min(hSafeCm, 50));
+        button.dataset.blocked = String(isBlocked);
         button.append(label, detail);
         button.onclick = () => focusFloodZoneOnMap(z.lat, z.lon);
         listEl.append(button);
@@ -1969,10 +2047,17 @@ html = """<!DOCTYPE html>
       document.getElementById('loginModal').style.display = 'none';
     }
 
-    function toggleTopPanel() {
+    function toggleTopPanel(forceCollapse = null) {
       const panel = document.getElementById('searchPanel');
       const icon = document.getElementById('topChevronIcon');
-      panel.classList.toggle('collapsed');
+      if (!panel || !icon) return;
+      if (forceCollapse === true) {
+        panel.classList.add('collapsed');
+      } else if (forceCollapse === false) {
+        panel.classList.remove('collapsed');
+      } else {
+        panel.classList.toggle('collapsed');
+      }
       if (panel.classList.contains('collapsed')) {
         icon.innerHTML = '<polyline points="6 9 12 15 18 9"/>';
       } else {
@@ -2364,6 +2449,8 @@ html = """<!DOCTYPE html>
       }
 
       selectActiveRoute(0);
+      // Auto-collapse top search panel on route discovery to maximize map visibility
+      setTimeout(() => toggleTopPanel(true), 600);
     }
 
     // ==========================================
@@ -2493,8 +2580,8 @@ html = """<!DOCTYPE html>
       const lbl = document.getElementById('simLabel');
       if (btn) btn.classList.add('running');
       if (lbl) lbl.innerText = I18N_UI[currentLang].stopNav;
-      const injectBtn = document.getElementById('btnInjectRain');
-      if (injectBtn) injectBtn.style.display = 'inline-flex';
+      const demoPill = document.getElementById('demoControlPill');
+      if (demoPill) demoPill.style.display = 'flex';
 
       const startCoord = activeR.coords[0];
       const nextCoord = activeR.coords[1] || startCoord;
@@ -2564,8 +2651,8 @@ html = """<!DOCTYPE html>
       const lbl = document.getElementById('simLabel');
       if (btn) btn.classList.remove('running');
       if (lbl) lbl.innerText = I18N_UI[currentLang].startNav;
-      const injectBtn = document.getElementById('btnInjectRain');
-      if (injectBtn) injectBtn.style.display = 'none';
+      const demoPill = document.getElementById('demoControlPill');
+      if (demoPill) demoPill.style.display = 'none';
     }
 
     function injectSuddenRain() {
@@ -2656,11 +2743,30 @@ html = """<!DOCTYPE html>
         }
 
         lastAiGuardrails = data;
+        const oBox = document.getElementById('originSearchBox');
+        const dBox = document.getElementById('destSearchBox');
+        const tInput = document.getElementById('departureTimeInput');
+
         document.getElementById('originSelect').value = data.origin_key;
-        document.getElementById('originSearchBox').value = data.origin_label;
+        if (oBox) {
+          oBox.value = data.origin_label;
+          oBox.classList.remove('input-ai-filled');
+          void oBox.offsetWidth;
+          oBox.classList.add('input-ai-filled');
+        }
         document.getElementById('destSelect').value = data.dest_key;
-        document.getElementById('destSearchBox').value = data.dest_label;
-        if (data.departure_time) document.getElementById('departureTimeInput').value = data.departure_time;
+        if (dBox) {
+          dBox.value = data.dest_label;
+          dBox.classList.remove('input-ai-filled');
+          void dBox.offsetWidth;
+          dBox.classList.add('input-ai-filled');
+        }
+        if (data.departure_time && tInput) {
+          tInput.value = data.departure_time;
+          tInput.classList.remove('input-ai-filled');
+          void tInput.offsetWidth;
+          tInput.classList.add('input-ai-filled');
+        }
 
         const foundVeh = VEHICLE_CATALOG.find(v => v.name.toLowerCase() === data.vehicle_name.toLowerCase()) ||
           VEHICLE_CATALOG.find(v => v.tier === data.vehicle_tier);
@@ -2877,36 +2983,50 @@ html = """<!DOCTYPE html>
       const fab = document.getElementById('fabReportBtn');
       if (!fab) return;
 
-      let clickTimer = null;
+      let holdTimer = null;
+      let isHoldTriggered = false;
 
-      fab.addEventListener('click', (e) => {
-        if (quickHoldMode && isRecordingVoice && speechRecognition) {
-          if (clickTimer) {
-            clearTimeout(clickTimer);
-            clickTimer = null;
-          }
-          speechRecognition.stop();
-          return;
-        }
-
-        if (clickTimer) {
-          clearTimeout(clickTimer);
-          clickTimer = null;
+      const handlePressStart = (e) => {
+        isHoldTriggered = false;
+        if (holdTimer) clearTimeout(holdTimer);
+        holdTimer = setTimeout(() => {
+          isHoldTriggered = true;
           if (navigator.vibrate) navigator.vibrate(50);
           startQuickVoiceRecording();
-        } else {
-          clickTimer = setTimeout(() => {
-            clickTimer = null;
-            openHazardModal();
-          }, 250);
+        }, 320);
+      };
+
+      const handlePressEnd = (e) => {
+        if (holdTimer) {
+          clearTimeout(holdTimer);
+          holdTimer = null;
         }
+        if (isHoldTriggered) {
+          // Push-to-Talk: release finger to submit voice report
+          if (isRecordingVoice && speechRecognition) {
+            speechRecognition.stop();
+          }
+        } else {
+          // Short tap opens the standard modal
+          openHazardModal();
+        }
+      };
+
+      fab.addEventListener('pointerdown', handlePressStart);
+      fab.addEventListener('pointerup', handlePressEnd);
+      fab.addEventListener('pointercancel', (e) => {
+        if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+        if (isHoldTriggered && isRecordingVoice && speechRecognition) speechRecognition.stop();
+      });
+      fab.addEventListener('click', (e) => {
+        e.preventDefault();
       });
     }
 
     function startQuickVoiceRecording() {
       const fab = document.getElementById('fabReportBtn');
       if (!speechRecognition) {
-        showFabToast('Trình duyệt không hỗ trợ ghi âm trực tiếp, đang mở bảng báo cáo...', 2000);
+        showFabToast('Trình duyệt không hỗ trợ Web Speech API, đang mở bảng báo cáo...', 2000);
         openHazardModal();
         return;
       }
@@ -2914,7 +3034,7 @@ html = """<!DOCTYPE html>
       quickHoldMode = true;
       quickVoiceTranscript = '';
       if (fab) fab.classList.add('listening-quick');
-      showFabToast('🔴 Đang nghe... Hãy nói sự cố!');
+      showFabToast('🔴 Đang giữ mic & lắng nghe... Thả tay để gửi!');
 
       try {
         if (isRecordingVoice) {
@@ -2980,7 +3100,7 @@ html = """<!DOCTYPE html>
               document.getElementById('hazardReportInput').value = spoken;
               submitHazardReport(true);
             } else {
-              showFabToast('Chưa ghi nhận giọng nói. Hãy nhấp đúp nút mic và nói sự cố!', 2500);
+              showFabToast('Chưa ghi nhận giọng nói. Nhấn giữ nút mic và nói sự cố!', 2500);
             }
           }
         };

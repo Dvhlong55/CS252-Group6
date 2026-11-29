@@ -70,6 +70,7 @@ class HazardReport:
     consensus_probability: float = 0.0
     edge_ids: list[Any] = field(default_factory=list)
     hazard_type: str = "FLOOD"
+    reporter_id: str | None = None
 
     @classmethod
     def from_source(cls, obj: Any) -> HazardReport:
@@ -109,6 +110,7 @@ class HazardReport:
                 verified=bool(obj.get("verified", False)),
                 edge_ids=list(obj.get("edge_ids", [])),
                 hazard_type=str(getattr(kind, "value", kind)).upper(),
+                reporter_id=(str(obj["reporter_id"]) if obj.get("reporter_id") is not None else None),
             )
 
         # Object duck-typing (e.g. Phuc's ParsedHazardReport)
@@ -137,6 +139,11 @@ class HazardReport:
             verified=bool(getattr(obj, "verified", False)),
             edge_ids=list(edges),
             hazard_type=str(getattr(kind, "value", kind)).upper(),
+            reporter_id=(
+                str(getattr(obj, "reporter_id"))
+                if getattr(obj, "reporter_id", None) is not None
+                else None
+            ),
         )
 
 
@@ -157,6 +164,8 @@ class CrowdConsensusFilter:
         self,
         candidate_obj: Any,
         history_objs: list[Any],
+        *,
+        require_distinct_reporters: bool = False,
     ) -> tuple[bool, float, float]:
         """Check if candidate report meets spatiotemporal consensus.
 
@@ -171,10 +180,17 @@ class CrowdConsensusFilter:
 
         has_cand_geo = candidate.latitude is not None and candidate.longitude is not None
         matches: list[HazardReport] = [candidate]
+        seen_reporters: set[str] = set()
+        if require_distinct_reporters and candidate.reporter_id:
+            seen_reporters.add(candidate.reporter_id)
 
         for item in history_objs:
             prior = HazardReport.from_source(item)
             if prior.hazard_type != candidate.hazard_type:
+                continue
+
+            # Anti-spam / Sybil guard: ignore duplicate corroborations from the same reporter
+            if require_distinct_reporters and prior.reporter_id and prior.reporter_id in seen_reporters:
                 continue
 
             # Check temporal window (Report Sec 4.3: <= 300s / 5 minutes)
@@ -182,6 +198,7 @@ class CrowdConsensusFilter:
                 continue
 
             has_prior_geo = prior.latitude is not None and prior.longitude is not None
+            matched_prior = False
 
             # Spatial check: enforce physical distance <= 50m when GPS is available
             if has_cand_geo and has_prior_geo:
@@ -192,13 +209,18 @@ class CrowdConsensusFilter:
                     prior.longitude,  # type: ignore[arg-type]
                 )
                 if dist <= self.max_distance_m:
-                    matches.append(prior)
+                    matched_prior = True
             else:
                 # Fallback to street name match only when GPS coordinates are absent
                 s1 = candidate.street.lower().strip()
                 s2 = prior.street.lower().strip()
                 if s1 and s2 and s1 == s2:
-                    matches.append(prior)
+                    matched_prior = True
+
+            if matched_prior:
+                matches.append(prior)
+                if require_distinct_reporters and prior.reporter_id:
+                    seen_reporters.add(prior.reporter_id)
 
             if len(matches) >= self.quorum_count:
                 # Joint independent probability: P = 1 - PROD(1 - p_i)

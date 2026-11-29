@@ -241,3 +241,8 @@ __marimo__/
 
 # Local Earth Engine project selection (credentials are managed by Earth Engine)
 /configs/earth_engine.local.json
+
+# Runtime SQLite database files
+/data/smartroute.db
+/data/smartroute.db-wal
+/data/smartroute.db-shm

@@ -3161,7 +3161,7 @@ html = """<!DOCTYPE html>
         if (!data || data.error) {
           const lower = query.toLowerCase();
           let orig = 'hang_xanh', origLbl = 'Ngã tư Hàng Xanh';
-          let dest = 'landmark_81', destLbl = 'Landmark 81';
+          let dest = 'landmark81', destLbl = 'Landmark 81';
           if (lower.includes('hutech')) { dest = 'hutech'; destLbl = 'ĐH HUTECH'; }
           else if (lower.includes('ngoại thương') || lower.includes('ftu')) { dest = 'ftu2'; destLbl = 'ĐH Ngoại Thương CS2'; }
           else if (lower.includes('miền đông') || lower.includes('bxmd')) { dest = 'bx_mien_dong'; destLbl = 'Bến Xe Miền Đông'; }
@@ -3196,12 +3196,19 @@ html = """<!DOCTYPE html>
         document.getElementById('destSearchBox').value = data.dest_label;
         if (data.departure_time) document.getElementById('departureTimeInput').value = data.departure_time;
 
-        const foundVeh = VEHICLE_CATALOG.find(v => v.name.toLowerCase() === data.vehicle_name.toLowerCase()) ||
-          VEHICLE_CATALOG.find(v => v.tier === data.vehicle_tier);
-        if (foundVeh) selectVehicle(foundVeh.name);
+        const targetVehLower = String(data.vehicle_name || '').toLowerCase();
+        const foundVehIdx = VEHICLE_CATALOG.findIndex(
+          v => `${v.brand || ''} ${v.model || ''}`.trim().toLowerCase() === targetVehLower
+        );
+        const fallbackVehIdx = foundVehIdx >= 0
+          ? foundVehIdx
+          : VEHICLE_CATALOG.findIndex(v => v.tier === data.vehicle_tier);
+        if (fallbackVehIdx >= 0 && typeof selectModalVehicle === 'function') {
+          selectModalVehicle(fallbackVehIdx);
+        }
 
         badgeEl.style.display = 'block';
-        badgeEl.innerHTML = `<strong>✨ AI Guardrails (${Math.round(data.guardrails.confidence * 100)}%):</strong> Đi từ <em>${data.origin_label}</em> ➔ <em>${data.dest_label}</em> | Xe: <em>${data.vehicle_name}</em> | Giờ: <em>${data.departure_time}</em>`;
+        badgeEl.innerHTML = `<strong>✨ AI Guardrails (${Math.round(data.guardrails.confidence * 100)}%):</strong> Đi từ <em>${escapeHtmlText(data.origin_label)}</em> ➔ <em>${escapeHtmlText(data.dest_label)}</em> | Xe: <em>${escapeHtmlText(data.vehicle_name)}</em> | Giờ: <em>${escapeHtmlText(data.departure_time)}</em>`;
 
         executeRouting();
       } catch (err) {
@@ -3234,7 +3241,7 @@ html = """<!DOCTYPE html>
       const dest = document.getElementById('destSelect').value;
       const dateVal = document.getElementById('departureDateInput').value || '2026-11-21';
       const timeVal = document.getElementById('departureTimeInput').value || '17:30';
-      const vehName = activeVehicle ? activeVehicle.name : 'Honda Vision';
+      const vehName = activeVehicle ? `${activeVehicle.brand || ''} ${activeVehicle.model || ''}`.trim() : 'Honda Vision';
       const vehTier = activeVehicle ? activeVehicle.tier : 'SCOOTER_AUTO';
       const hSafeCm = activeVehicle ? activeVehicle.h_safe_m * 100 : 20.0;
 

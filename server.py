@@ -10,9 +10,11 @@ Serves static frontend + Live backend pipeline connecting:
 
 from __future__ import annotations
 
+import hmac
 import json
 import math
 import os
+import posixpath
 import re
 import sys
 import threading
@@ -840,6 +842,15 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
         elif url.path == "/api/rss_flood_news":
             self.handle_rss_flood_news_api(url.query)
         else:
+            norm_path = posixpath.normpath(url.path)
+            allowed_static = (
+                norm_path in ("/smartroute_demo.html", "/index.html", "/favicon.ico")
+                or norm_path.startswith("/assets/")
+                or norm_path.startswith("/web/static/")
+            )
+            if not allowed_static or ".." in url.path:
+                self.send_error(404, "Not found")
+                return
             super().do_GET()
 
     def do_POST(self):
@@ -990,7 +1001,11 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
         depth = float(params.get("depth", [30.0])[0])
         lat = float(params.get("lat", [10.8062])[0])
         lon = float(params.get("lon", [106.7165])[0])
-        is_official = params.get("official", ["false"])[0].lower() == "true"
+        requested_official = params.get("official", ["false"])[0].lower() == "true"
+        dev_key = os.environ.get("SMARTROUTE_DEV_KEY", "").strip()
+        supplied_key = (self.headers.get("X-Dev-Key", "") if hasattr(self, "headers") and self.headers else "").strip()
+        can_official = (not dev_key) or hmac.compare_digest(supplied_key, dev_key)
+        is_official = bool(requested_official and can_official)
 
         rep = HazardReport(
             street=street,
@@ -1333,21 +1348,20 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
 
         patterns = [
             ("hang_xanh", "Ngã tư Hàng Xanh", r"hàng xanh|hang xanh"),
-            ("landmark_81", "Landmark 81", r"landmark|l81"),
+            ("landmark81", "Landmark 81", r"landmark\s*81|landmark|l81"),
             ("ftu2", "ĐH Ngoại Thương CS2", r"ngoại thương|ftu"),
             ("hutech", "ĐH HUTECH", r"hutech"),
+            ("ba_chieu", "Chợ Bà Chiểu", r"bà chiểu|ba chieu"),
             ("bx_mien_dong", "Bến Xe Miền Đông", r"miền đông|bxmd"),
-            ("cau_binh_trieu", "Cầu Bình Triệu", r"bình triệu|binh trieu"),
-            ("cau_sai_gon", "Cầu Sài Gòn", r"cầu sài gòn|cau sai gon"),
-            ("thao_dien", "Thảo Điền (Quận 2)", r"thảo điền|thao dien"),
-            ("binh_quoi", "Bình Quới (Thanh Đa)", r"bình quới|thanh đa"),
-            ("nguyen_gia_tri", "Đường Nguyễn Gia Trí (D2)", r"d2|nguyễn gia trí|nguyen gia tri"),
+            ("binh_trieu", "Cầu Bình Triệu", r"bình triệu|binh trieu"),
+            ("thanh_da", "Bán đảo Thanh Đa (Bình Quới)", r"bình quới|thanh đa|binh quoi|thanh da"),
+            ("seg_3", "Đường Nguyễn Gia Trí (D2)", r"\bd2\b|nguyễn gia trí|nguyen gia tri"),
             ("ung_van_khiem", "Đường Ung Văn Khiêm", r"ung văn khiêm|ung van khiem"),
-            ("dien_bien_phu", "Đường Điện Biên Phủ", r"điện biên phủ|dien bien phu"),
-            ("dinh_bo_linh", "Đường Đinh Bộ Lĩnh", r"đinh bộ lĩnh|dinh bo linh"),
-            ("bach_dang", "Đường Bạch Đằng", r"bạch đằng|bach dang"),
-            ("xo_viet_nghe_tinh", "Đường Xô Viết Nghệ Tĩnh", r"xô viết|xvnt"),
-            ("quoc_lo_13", "Quốc lộ 13", r"quốc lộ 13|ql13"),
+            ("seg_16", "Đường Điện Biên Phủ", r"điện biên phủ|dien bien phu"),
+            ("seg_22", "Đường Đinh Bộ Lĩnh", r"đinh bộ lĩnh|dinh bo linh"),
+            ("seg_25", "Đường Bạch Đằng", r"bạch đằng|bach dang"),
+            ("seg_13", "Đường Xô Viết Nghệ Tĩnh", r"xô viết|xvnt"),
+            ("seg_67", "Quốc lộ 13", r"quốc lộ 13|ql13"),
         ]
 
         found = []

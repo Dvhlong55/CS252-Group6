@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#2563eb">
+  <title>SmartRoute · Điều Hướng Né Ngập Bình Thạnh</title>
+  <link rel="manifest" href="/static/manifest.json">
+  <link rel="stylesheet" href="/assets/leaflet-1.9.4/leaflet.css?v=3">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/base.css?v=5">
+</head>
+<body>
+  <div class="css-loaded-hide" style="background:#fef3c7;color:#92400e;border:2px solid #f59e0b;padding:14px;margin:12px;border-radius:10px;font-family:sans-serif;font-size:14px;line-height:1.5">
+    <strong>⚠️ Không tải được CSS/JS của SmartRoute!</strong><br>
+    Hãy khởi động lại server bằng lệnh <code>.venv\Scripts\python.exe run_web.py</code> và mở đúng địa chỉ <strong>http://127.0.0.1:8000/</strong> (không mở trực tiếp file <code>user.html</code> hoặc cổng 5500 cũ).
+  </div>
+  <div id="map"></div>
+
+  <!-- Left Control Panel (USER MODE — Real Data Only) -->
+  <aside class="sidebar-panel" id="sidebarPanel">
+    <div class="panel-header">
+      <div class="brand">
+        <span>SmartRoute</span>
+        <span class="mode-pill user">Live User</span>
+      </div>
+      <div class="header-actions">
+        <a id="devSwitchLink" href="/dev" class="icon-btn" style="display:none;background:#fff7ed;border-color:#fdba74;color:#9a3412;text-decoration:none" title="Chuyển sang Dev Simulation">🧪 Dev</a>
+        <button id="btnAccount" type="button" class="icon-btn">👤 Đăng nhập</button>
+        <button id="btnTogglePanel" type="button" class="icon-btn" title="Thu gọn / Mở rộng">⌃</button>
+      </div>
+    </div>
+
+    <div class="panel-scroll">
+      <!-- Natural Language Assistant -->
+      <div class="input-row">
+        <input id="aiQueryInput" class="input-box" type="text" placeholder="✨ VD: Từ Hàng Xanh đi Landmark 81 bằng xe số...">
+        <button id="btnAiParse" type="button" class="btn-secondary" style="white-space:nowrap">✨ AI</button>
+      </div>
+
+      <!-- Real Address Search (PhotonGeocoder) -->
+      <div class="endpoints-wrap">
+        <div class="field-group">
+          <div class="input-row">
+            <input id="originInput" class="input-box" type="text" value="Ngã tư Hàng Xanh" placeholder="Điểm đi (số nhà, tên đường Bình Thạnh)..." autocomplete="off" style="padding-right:62px">
+            <div class="input-inline-actions">
+              <button id="btnUseMyGpsOrigin" type="button" class="mini-btn" title="Dùng GPS hiện tại">🎯</button>
+              <button id="originPinBtn" type="button" class="mini-btn" aria-pressed="false" title="Chấm điểm đi trên bản đồ">📍</button>
+            </div>
+            <div id="originDropdown" class="dropdown-list"></div>
+          </div>
+
+          <div class="input-row">
+            <input id="destInput" class="input-box" type="text" value="ĐH Ngoại Thương CS2" placeholder="Điểm đến (VD: 144 Điện Biên Phủ)..." autocomplete="off" style="padding-right:34px">
+            <div class="input-inline-actions">
+              <button id="destPinBtn" type="button" class="mini-btn" aria-pressed="false" title="Chấm điểm đến trên bản đồ">📍</button>
+            </div>
+            <div id="destDropdown" class="dropdown-list"></div>
+          </div>
+        </div>
+        <button id="btnSwapEndpoints" type="button" class="swap-btn" title="Đảo chiều điểm đi ↔ điểm đến">⇅</button>
+      </div>
+      <div id="pickHint" class="pick-hint" role="status" aria-live="polite"></div>
+
+      <!-- Active Vehicle & Departure Time (Now .. +6h Real Forecast Window) -->
+      <div class="input-row" style="justify-content:space-between">
+        <button id="vehicleBar" type="button" class="btn-secondary" style="flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
+          🛵 <span id="activeVehicleText">Honda Vision (≤ 20 cm)</span>
+        </button>
+        <input id="userDepartTime" type="time" class="input-box" style="width:118px;padding:6px 6px;flex-shrink:0" title="Giờ xuất phát (trong khoảng hiện tại đến +6 giờ)">
+        <button id="btnNowTime" type="button" class="btn-secondary" title="Đặt về bây giờ">Bây giờ</button>
+      </div>
+
+      <!-- Transparent Data Provenance Card -->
+      <div id="provenanceCard" class="provenance-card">Đang kết nối dữ liệu thời tiết & triều cường thực...</div>
+
+      <!-- Quick Action Toolbar (Clear Labels for Mobile & Desktop) -->
+      <div class="chip-row">
+        <button id="btnToggleFloodLayer" type="button" class="chip active">🗺️ Lớp ngập 5km</button>
+        <button id="btnAdvisor" type="button" class="chip">📊 Giờ khởi hành vàng</button>
+        <button id="btnRealNews" type="button" class="chip">📰 Tin ngập báo chí</button>
+      </div>
+
+      <button id="btnFindRoute" type="button" class="btn-primary">Tìm Đường Nhanh & An Toàn</button>
+
+      <!-- Route Cost Breakdown + Uncertainty Ribbon (Decomposition & Abstraction Pillars) -->
+      <div id="routeBreakdownCard" class="breakdown-card" style="display:none"></div>
+    </div>
+  </aside>
+
+  <!-- Bottom Live GPS Navigation Bar -->
+  <div class="bottom-bar">
+    <div id="navInstructionBanner" class="nav-instruction-banner" style="display:none"></div>
+    <div class="bottom-top-row">
+      <div>
+        <div id="etaValue" class="eta-big">— phút</div>
+        <div id="etaSub" class="eta-sub">Đang tính tuyến an toàn...</div>
+      </div>
+      <button id="btnStartGpsNav" type="button" class="nav-btn">🧭 Bắt đầu dẫn đường (GPS)</button>
+    </div>
+  </div>
+
+  <!-- Floating Hazard Report Button -->
+  <button id="fabReport" class="fab-report" title="Báo cáo điểm ngập / sự cố thực tế">🎤</button>
+  <div id="toastBox" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- Account & Vehicle DB Modal -->
+  <div id="accountModal" class="modal-backdrop" style="display:none">
+    <div class="modal-card">
+      <div class="modal-head">
+        <span>Tài khoản & Phương tiện (Database)</span>
+        <button type="button" class="mini-btn" data-close-modal="accountModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="authLoggedOutBox" style="display:flex;flex-direction:column;gap:6px;padding:10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px">
+          <div style="font-size:0.76rem;font-weight:700">Đăng nhập / Đăng ký để lưu xe & địa điểm yêu thích</div>
+          <div class="input-row">
+            <input id="authUser" class="input-box" placeholder="Tên tài khoản">
+            <input id="authPass" class="input-box" type="password" placeholder="Mật khẩu (≥6 ký tự)">
+          </div>
+          <div class="input-row">
+            <button id="btnDoLogin" type="button" class="btn-primary" style="flex:1">Đăng nhập</button>
+            <button id="btnDoRegister" type="button" class="btn-secondary" style="flex:1">Đăng ký mới</button>
+          </div>
+        </div>
+        <div id="authLoggedInBox" style="display:none;justify-content:space-between;align-items:center;padding:10px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px">
+          <span style="font-size:0.8rem">Đã đăng nhập: <strong id="loggedInUserName"></strong></span>
+          <button id="btnDoLogout" type="button" class="btn-secondary">Đăng xuất</button>
+        </div>
+
+        <input id="vehicleSearchInput" class="input-box" placeholder="Tìm xe trong 138+ mẫu (Vision, Wave, Vios, Fortuner...)">
+        <div style="display:flex;gap:6px;align-items:center;padding:8px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:9px">
+          <input id="customVehModel" class="input-box" placeholder="Thêm xe mới..." style="flex:1">
+          <select id="customVehTier" class="input-box" style="width:110px">
+            <option value="SCOOTER_AUTO">Tay ga</option>
+            <option value="MOTORBIKE_MANUAL">Xe số</option>
+            <option value="SEDAN">Sedan</option>
+            <option value="SUV">SUV</option>
+          </select>
+          <input id="customVehCm" type="number" class="input-box" value="20" min="5" max="150" style="width:62px">
+          <button id="btnAddCustomVeh" type="button" class="btn-primary" style="width:auto;padding:8px 10px">+</button>
+        </div>
+        <div id="vehicleListBox" style="max-height:240px;overflow-y:auto"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-primary" data-close-modal="accountModal">Xong / Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Real Hazard Report Modal -->
+  <div id="hazardModal" class="modal-backdrop" style="display:none">
+    <div class="modal-card">
+      <div class="modal-head">
+        <span>Báo cáo sự cố thực tế (Prod DB)</span>
+        <button type="button" class="mini-btn" data-close-modal="hazardModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="chip-row">
+          <button id="btnVoiceHazard" type="button" class="chip">🎤 Nói báo cáo</button>
+          <button id="btnHazardGps" type="button" class="chip">📍 Đính kèm GPS</button>
+        </div>
+        <div class="chip-row">
+          <button type="button" class="chip" data-hazard-preset="Đường Ung Văn Khiêm ngập nửa bánh xe 30cm">Ngập nửa bánh 30cm</button>
+          <button type="button" class="chip" data-hazard-preset="Đường Nguyễn Gia Trí D2 ngập lút bô 35cm">Ngập lút bô 35cm</button>
+          <button type="button" class="chip" data-hazard-preset="Chỗ tôi đang ngập sâu 40cm">Chỗ tôi ngập 40cm</button>
+        </div>
+        <textarea id="hazardTextInput" class="input-box" rows="3" placeholder="VD: Đường Ung Văn Khiêm ngập nửa bánh xe ~30cm..."></textarea>
+        <div id="hazardFeedbackBox" style="display:none;padding:9px;border-radius:9px;font-size:0.77rem"></div>
+        <button id="btnSubmitHazard" type="button" class="btn-primary">Gửi báo cáo xác thực cộng đồng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Departure Advisor Modal -->
+  <div id="advisorModal" class="modal-backdrop" style="display:none">
+    <div class="modal-card">
+      <div class="modal-head">
+        <span>📊 Khuyến nghị giờ khởi hành thực tế</span>
+        <button type="button" class="mini-btn" data-close-modal="advisorModal">✕</button>
+      </div>
+      <div id="advisorBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Real News Modal -->
+  <div id="newsModal" class="modal-backdrop" style="display:none">
+    <div class="modal-card">
+      <div class="modal-head">
+        <span>📰 Tin ngập báo chí chính thống (RSS)</span>
+        <button type="button" class="mini-btn" data-close-modal="newsModal">✕</button>
+      </div>
+      <div id="newsBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Post-Trip Ground-Truth Verification Modal (Critical Thinking Self-Calibration) -->
+  <div id="feedbackModal" class="modal-backdrop" style="display:none">
+    <div class="modal-card">
+      <div class="modal-head">
+        <span>✅ Xác nhận thực tế tuyến vừa đi</span>
+        <button type="button" class="mini-btn" data-close-modal="feedbackModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div style="font-size:0.8rem;color:#475569">Phản hồi của bạn giúp đối chiếu & hiệu chỉnh độ chính xác của mô hình dự báo ngập Bình Thạnh:</div>
+        <div class="input-row">
+          <input id="fbDepthInput" type="number" class="input-box" placeholder="Ước lượng độ sâu (cm, tùy chọn)">
+          <input id="fbCommentInput" class="input-box" placeholder="Ghi chú thêm...">
+        </div>
+        <div class="chip-row">
+          <button type="button" class="btn-secondary" data-fb-cond="dry">☀️ Khô ráo</button>
+          <button type="button" class="btn-secondary" data-fb-cond="shallow">💧 Ngập nhẹ</button>
+          <button type="button" class="btn-secondary" data-fb-cond="deep">🌊 Ngập sâu</button>
+          <button type="button" class="btn-secondary" data-fb-cond="impassable">⛔ Không thể qua</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/assets/leaflet-1.9.4/leaflet.js?v=3"></script>
+  <script src="/static/js/map_core.js?v=4"></script>
+  <script src="/static/js/auth_vehicle.js?v=5"></script>
+  <script src="/static/js/geocoder_search.js?v=3"></script>
+  <script src="/static/js/gps_nav.js?v=3"></script>
+  <script src="/static/js/user_app.js?v=5"></script>
+</body>
+</html>

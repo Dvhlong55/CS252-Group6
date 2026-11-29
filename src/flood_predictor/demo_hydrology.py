@@ -10,6 +10,7 @@ from .water_depth import calculate_h_water
 _FALLBACK_DRAINAGE_MODEL: dict[str, Any] = {
     "enabled": True,
     "method": "tide_rain_regime",
+    "smooth_transition": True,
     "low_tide_capacity_mm_h": 27.5,
     "heavy_rain_threshold_mm_h": 70.0,
     "heavy_rain_saturation_mm_h": 80.0,

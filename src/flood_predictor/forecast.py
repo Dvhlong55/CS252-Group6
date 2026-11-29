@@ -3,6 +3,7 @@
 import argparse
 import csv
 from datetime import date, datetime, timedelta, timezone
+import math
 from pathlib import Path
 
 from . import tomorrow_io
@@ -76,12 +77,45 @@ def select_rain(paths, as_of, provider="open-meteo"):
         if (record.get("rain_unit") != "mm" or record.get("rain_variable") != "rainAccumulation"
                 or record.get("rain_interval") != "preceding_hour"):
             raise ValueError("Expected Tomorrow.io rainAccumulation in mm over the preceding hour")
-        rows = tomorrow_io.normalize(raw)
+        rows = tomorrow_io.normalize(raw, expected_timestep=record.get("timestep", "1h"))
     else:
         rows = normalize(raw, "forecast")
     metadata = {name: value for name, value in record.items() if name != "response"}
     metadata.update(returned_latitude=raw.get("latitude"), returned_longitude=raw.get("longitude"))
     return {at: row["precipitation_mm"] for at, row in rows.items()}, metadata
+
+
+def interpolate_multipoint_rain(
+    point_series: list[tuple[float, float, dict[datetime, float | None]]],
+    target_lat: float,
+    target_lon: float,
+    *,
+    power: float = 2.0,
+) -> dict[datetime, float | None]:
+    """Inverse-distance-weighted (IDW) rainfall interpolation across multi-point forecasts."""
+    if not point_series:
+        return {}
+    if len(point_series) == 1:
+        return dict(point_series[0][2])
+    cos_lat = math.cos(math.radians(target_lat))
+    weights = []
+    for lat, lon, _ in point_series:
+        dist = math.hypot(lat - target_lat, (lon - target_lon) * cos_lat)
+        if dist < 1e-6:
+            return dict(point_series[len(weights)][2])
+        weights.append(1.0 / (dist ** power))
+    all_times = sorted({t for _, _, s in point_series for t in s})
+    blended: dict[datetime, float | None] = {}
+    for t in all_times:
+        num = 0.0
+        den = 0.0
+        for w, (_, _, s) in zip(weights, point_series):
+            val = s.get(t)
+            if val is not None:
+                num += w * val
+                den += w
+        blended[t] = (num / den) if den > 0.0 else None
+    return blended
 
 
 def select_tide(path, as_of, valid_at):
@@ -152,7 +186,9 @@ def prepare_forecast_inputs(mapping, config, *, at, as_of, phu_an_csv, rain_path
 
     bias_cfg = config.get("rain_bias_correction")
     raw_amount, method, level, tide_info = forcing(at)
-    amount, bias_meta = apply_bias_correction(raw_amount, rain_source, bias_cfg)
+    amount, bias_meta = apply_bias_correction(
+        raw_amount, rain_source, bias_cfg, duration_hours=window
+    )
     rain_metadata.update(bias_meta)
     alert_level = config.get("phu_an_alert_level_m")
     alert_reason = None
@@ -168,7 +204,9 @@ def prepare_forecast_inputs(mapping, config, *, at, as_of, phu_an_csv, rain_path
         valid_at = first + timedelta(hours=offset)
         hourly_lead = (valid_at - as_of).total_seconds() / 3600
         rain_amount, rain_method, tide_level, tide_quality = forcing(valid_at)
-        corrected_rain, _ = apply_bias_correction(rain_amount, rain_source, bias_cfg)
+        corrected_rain, _ = apply_bias_correction(
+            rain_amount, rain_source, bias_cfg, duration_hours=window
+        )
         hourly.append({
             "valid_at": valid_at.isoformat(), "precipitation_window_mm": corrected_rain,
             "forecast_lead_hours": hourly_lead, "within_telemetry_horizon": 0 <= hourly_lead <= max_lead,

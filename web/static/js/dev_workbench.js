@@ -68,6 +68,115 @@
     `;
   }
 
+  function clearPonrOverlay() {
+    if (mapCtrl && mapCtrl.ponrLayer) mapCtrl.ponrLayer.clearLayers();
+    const card = document.getElementById('ponrStatusCard');
+    if (card) card.style.display = 'none';
+  }
+
+  function renderPonrOverlay(ponr) {
+    clearPonrOverlay();
+    if (!ponr || ponr.status !== 'OK' || !mapCtrl) return;
+
+    const layer = mapCtrl.ponrLayer;
+    const branches = Array.isArray(ponr.escape_branches) ? ponr.escape_branches : [];
+
+    // 1. Escape branches (bright emerald dashed polylines)
+    branches.forEach((b, i) => {
+      if (!b.coords || b.coords.length < 2) return;
+      const poly = L.polyline(b.coords, {
+        color: '#10b981',
+        weight: 5.5,
+        opacity: 0.95,
+        dashArray: '8, 6',
+      }).addTo(layer);
+      poly.bindPopup(
+        `<div style="font-size:12px;line-height:1.45">
+          <strong style="color:#059669">↪ Nhánh thoát hiểm #${i + 1}</strong><br/>
+          Edge ID: <code>${escapeHtml(b.edge_id)}</code>
+        </div>`
+      );
+    });
+
+    // 2. Decision node (teal PONR decision intersection)
+    if (Array.isArray(ponr.decision_point) && ponr.decision_point.length === 2) {
+      L.circleMarker(ponr.decision_point, {
+        radius: 9,
+        color: '#0f766e',
+        fillColor: '#14b8a6',
+        fillOpacity: 0.9,
+        weight: 2.5,
+      }).addTo(layer);
+      const decIcon = L.divIcon({
+        className: 'route-callout-wrap',
+        iconSize: [0, 0],
+        html: `<div class="route-callout" style="background:#0f766e;border-color:#115e59;color:#fff;font-size:0.72rem;font-weight:700">
+          ↪ Ngã tư thoát hiểm (PONR)${ponr.decision_window_s != null ? ` · còn ${Math.round(ponr.decision_window_s)}s` : ''}
+        </div>`,
+      });
+      L.marker(ponr.decision_point, { icon: decIcon, zIndexOffset: 950 })
+        .bindPopup(
+          `<div style="font-size:12px;line-height:1.45">
+            <strong style="color:#0f766e">↪ Ngã tư quyết định thoát hiểm (PONR)</strong><br/>
+            Node ID: <code>${escapeHtml(ponr.decision_node_id)}</code><br/>
+            Khoảng cách: ${ponr.distance_to_decision_node_m != null ? ponr.distance_to_decision_node_m + ' m' : 'N/A'}<br/>
+            Số nhánh thoát: <strong>${branches.length}</strong>
+          </div>`
+        )
+        .addTo(layer);
+    }
+
+    // 3. First threat edge midpoint (red danger zone + badge)
+    if (Array.isArray(ponr.threat_point) && ponr.threat_point.length === 2) {
+      const isCrit = ponr.alert_level === 'CRITICAL' || ponr.point_of_no_return;
+      const stroke = isCrit ? '#dc2626' : '#ea580c';
+      L.circle(ponr.threat_point, {
+        radius: 58,
+        color: stroke,
+        fillColor: isCrit ? '#ef4444' : '#f97316',
+        fillOpacity: 0.25,
+        weight: 2.5,
+      }).addTo(layer);
+      const threatIcon = L.divIcon({
+        className: 'route-callout-wrap',
+        iconSize: [0, 0],
+        html: `<div class="route-callout active danger" style="background:${stroke};border-color:#991b1b;font-size:0.72rem;font-weight:800">
+          ⚡ ${escapeHtml(ponr.alert_level)} · Ngập chặn phía trước
+        </div>`,
+      });
+      L.marker(ponr.threat_point, { icon: threatIcon, zIndexOffset: 980 })
+        .bindPopup(
+          `<div style="font-size:12px;line-height:1.45">
+            <strong style="color:${stroke}">⚡ Cảnh báo M5 Safety Buffer (${escapeHtml(ponr.alert_level)})</strong><br/>
+            ${escapeHtml(ponr.message_vi || '')}<br/>
+            Đệm an toàn nhỏ nhất: <strong>${ponr.min_safety_buffer_s != null ? ponr.min_safety_buffer_s + ' s' : 'N/A'}</strong><br/>
+            Tốc độ nước dâng: <strong>${ponr.max_dh_dt_cm_per_min != null ? ponr.max_dh_dt_cm_per_min + ' cm/phút' : 'N/A'}</strong>
+          </div>`
+        )
+        .addTo(layer);
+    }
+
+    // 4. Compact PONR summary card in sidebar
+    const card = document.getElementById('ponrStatusCard');
+    if (card) {
+      const level = String(ponr.alert_level || 'SAFE');
+      const isDanger = level === 'CRITICAL' || level === 'WARNING' || ponr.point_of_no_return;
+      card.style.display = 'flex';
+      card.style.background = isDanger ? '#fef2f2' : '#f0fdf4';
+      card.style.borderColor = isDanger ? '#fca5a5' : '#86efac';
+      card.innerHTML = `
+        <div style="font-weight:800;color:${isDanger ? '#991b1b' : '#166534'}">
+          ⚡ M5 PONR Simulation · ${escapeHtml(level)}${ponr.point_of_no_return ? ' (ĐÃ QUA PONR)' : ''}
+        </div>
+        <div style="font-size:0.74rem;color:#334155">${escapeHtml(ponr.message_vi || '')}</div>
+        <div class="metric-grid">
+          <div class="metric-cell"><label>Đệm an toàn (min)</label><strong>${ponr.min_safety_buffer_s != null ? Math.round(ponr.min_safety_buffer_s) + ' giây' : 'An toàn'}</strong></div>
+          <div class="metric-cell"><label>Nhánh thoát hiểm</label><strong style="color:#059669">${branches.length} nhánh</strong></div>
+        </div>
+      `;
+    }
+  }
+
   function selectRoute(idx) {
     if (!routeList[idx]) return;
     selectedIdx = idx;
@@ -78,10 +187,12 @@
     document.getElementById('etaValue').style.color = r.blocked ? '#dc2626' : '#059669';
     document.getElementById('etaSub').textContent = `${(r.distance_m / 1000).toFixed(2)} km · ${r.label}`;
     document.getElementById('btnSimDrive').disabled = Boolean(r.blocked);
+    document.getElementById('btnInjectRain').disabled = false;
   }
 
-  async function runDevRouting() {
+  async function runDevRouting(opts = {}) {
     stopSimDrive();
+    if (!opts.keepPonr) clearPonrOverlay();
     const s = getSimParams();
     const params = new URLSearchParams({
       veh: s.tier,
@@ -139,6 +250,8 @@
       document.getElementById('etaValue').textContent = 'NO_SAFE_ROUTE';
       document.getElementById('etaValue').style.color = '#dc2626';
       document.getElementById('etaSub').textContent = data.explanation || 'Mọi tuyến đều vượt ngưỡng chịu ngập H_safe.';
+      document.getElementById('btnSimDrive').disabled = true;
+      document.getElementById('btnInjectRain').disabled = true;
       return;
     }
 
@@ -209,43 +322,56 @@
       btn.classList.remove('running');
       btn.textContent = '▶️ Mô phỏng lái xe';
     }
-    const rainBtn = document.getElementById('btnInjectRain');
-    if (rainBtn) rainBtn.style.display = 'none';
   }
 
   async function injectSuddenRainPonr() {
-    const r = routeList[selectedIdx];
-    if (!r) return;
+    const r = routeList[selectedIdx] || routeList[0];
+    if (!r) {
+      showToast('⚠️ Hãy chạy định tuyến trước khi bơm mưa PONR.');
+      return;
+    }
     const s = getSimParams();
-    const progressRatio = Math.min(0.9, simStep / Math.max(1, r.coords.length - 1));
-    const resp = await fetch('/api/dev/safety-buffer', {
-      method: 'POST',
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        orig: endpoints.origin.key || 'map',
-        dest: endpoints.dest.key || 'map',
-        orig_lat: endpoints.origin.lat,
-        orig_lon: endpoints.origin.lon,
-        dest_lat: endpoints.dest.lat,
-        dest_lon: endpoints.dest.lon,
-        date: s.dateVal,
-        time: s.timeVal,
-        veh: s.tier,
-        tier: s.tier,
-        custom_h: s.hSafeM,
-        rain_surge_mm_h: 120,
-        surge_pre_min: 30,
-        progress_ratio: progressRatio,
-        edges: r.edges || [],
-        arrival_times: r.arrival_times || [],
-      }),
-    });
-    const res = await resp.json();
-    showToast(`⚡ M5 ${res.alert_level}: ${res.message_vi || 'Đã bơm mưa +120 mm/h!'}`, 5500);
-    document.getElementById('sliderRainSurge').value = '120';
-    document.getElementById('rainSurgeLabel').textContent = '120 mm/h';
-    await runDevRouting();
+    const surgeMmH = Math.max(120, s.rainSurge);
+    const progressRatio = simTimer ? Math.min(0.9, simStep / Math.max(1, r.coords.length - 1)) : 0.15;
+    const btn = document.getElementById('btnInjectRain');
+    if (btn) btn.disabled = true;
+    try {
+      const resp = await fetch('/api/dev/safety-buffer', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          orig: endpoints.origin.key || 'map',
+          dest: endpoints.dest.key || 'map',
+          orig_lat: endpoints.origin.lat,
+          orig_lon: endpoints.origin.lon,
+          dest_lat: endpoints.dest.lat,
+          dest_lon: endpoints.dest.lon,
+          date: s.dateVal,
+          time: s.timeVal,
+          veh: s.tier,
+          tier: s.tier,
+          custom_h: s.hSafeM,
+          rain_surge_mm_h: surgeMmH,
+          surge_pre_min: 30,
+          progress_ratio: progressRatio,
+          edges: r.edges || [],
+          arrival_times: r.arrival_times || [],
+        }),
+      });
+      const res = await resp.json();
+      if (!resp.ok || res.status !== 'OK') {
+        showToast(`⚠️ Không đánh giá được PONR: ${res.error || res.detail || 'Lỗi máy chủ'}`);
+        return;
+      }
+      showToast(`⚡ M5 ${res.alert_level}: ${res.message_vi || `Đã bơm mưa +${surgeMmH} mm/h!`}`, 5500);
+      document.getElementById('sliderRainSurge').value = String(surgeMmH);
+      document.getElementById('rainSurgeLabel').textContent = `${surgeMmH} mm/h`;
+      await runDevRouting({ keepPonr: true });
+      renderPonrOverlay(res);
+    } finally {
+      if (btn && routeList.length) btn.disabled = false;
+    }
   }
 
   async function injectDevFloodAt(lat, lon) {
@@ -294,6 +420,7 @@
   }
 
   async function resetSandbox() {
+    clearPonrOverlay();
     const resp = await fetch(`/api/dev/session/${encodeURIComponent(simSessionId)}`, {
       method: 'DELETE',
       credentials: 'include',
@@ -402,6 +529,23 @@
     document.querySelectorAll('[data-close-modal]').forEach((btn) => {
       btn.addEventListener('click', () => {
         document.getElementById(btn.getAttribute('data-close-modal')).style.display = 'none';
+      });
+    });
+    document.querySelectorAll('.modal-backdrop').forEach((backdrop) => {
+      backdrop.addEventListener('click', (e) => {
+        if (e.target === backdrop) backdrop.style.display = 'none';
+      });
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      if (pickingMode) {
+        pickingMode = null;
+        document.getElementById('map').classList.remove('picking-point');
+        showToast('Đã hủy chọn điểm trên bản đồ');
+        return;
+      }
+      document.querySelectorAll('.modal-backdrop').forEach((m) => {
+        if (m.style.display === 'flex') m.style.display = 'none';
       });
     });
   }

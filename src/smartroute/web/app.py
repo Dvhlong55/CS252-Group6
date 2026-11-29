@@ -210,6 +210,43 @@ def _normalize_custom_h(raw_h: float | None) -> float | None:
     return raw_h / 100.0 if raw_h > 2.0 else raw_h
 
 
+def _edge_coords_latlon(graph: Any, edge_id: str | None) -> list[list[float]] | None:
+    if not edge_id or graph is None or not hasattr(graph, "edges") or not hasattr(graph, "nodes"):
+        return None
+    try:
+        parts = str(edge_id).split(":")
+        if len(parts) != 3:
+            return None
+        u, v, k = int(parts[0]), int(parts[1]), int(parts[2])
+        if (u, v, k) not in graph.edges:
+            return None
+        geom = graph.edges[u, v, k].get("geometry")
+        if geom is not None:
+            return [[round(float(y), 6), round(float(x), 6)] for x, y in geom.coords]
+        return [
+            [round(float(graph.nodes[u]["y"]), 6), round(float(graph.nodes[u]["x"]), 6)],
+            [round(float(graph.nodes[v]["y"]), 6), round(float(graph.nodes[v]["x"]), 6)],
+        ]
+    except Exception:
+        return None
+
+
+def _edge_midpoint_latlon(graph: Any, edge_id: str | None) -> list[float] | None:
+    coords = _edge_coords_latlon(graph, edge_id)
+    if not coords:
+        return None
+    return coords[len(coords) // 2]
+
+
+def _node_latlon(graph: Any, node_id: int | None) -> list[float] | None:
+    if node_id is None or graph is None or not hasattr(graph, "nodes"):
+        return None
+    if node_id in graph.nodes:
+        node = graph.nodes[node_id]
+        return [round(float(node["y"]), 6), round(float(node["x"]), 6)]
+    return None
+
+
 def create_app(
     settings: WebSettings | None = None,
     resources: RuntimeResources | None = None,
@@ -1034,6 +1071,12 @@ def create_app(
             )
             raw = assessment.to_dict()
             max_dh = raw.get("max_dh_dt_mps")
+            escape_branches: list[dict[str, Any]] = []
+            for eid in raw.get("escape_edge_ids", ()):
+                pts = _edge_coords_latlon(res.graph, eid)
+                if pts:
+                    escape_branches.append({"edge_id": eid, "coords": pts})
+
             return {
                 "status": "OK",
                 "mode": "dev",
@@ -1043,8 +1086,22 @@ def create_app(
                 "reroute_suggested": raw["reroute_suggested"],
                 "threat_status": raw["threat_status"],
                 "first_threat_edge_id": raw["first_threat_edge_id"],
+                "threat_point": _edge_midpoint_latlon(res.graph, raw["first_threat_edge_id"]),
                 "decision_node_id": raw["decision_node_id"],
+                "decision_point": _node_latlon(res.graph, raw["decision_node_id"]),
+                "distance_to_threat_m": (
+                    round(raw["distance_to_threat_m"], 1) if raw.get("distance_to_threat_m") is not None else None
+                ),
+                "distance_to_decision_node_m": (
+                    round(raw["distance_to_decision_node_m"], 1)
+                    if raw.get("distance_to_decision_node_m") is not None
+                    else None
+                ),
+                "decision_window_s": (
+                    round(raw["decision_window_s"], 1) if raw.get("decision_window_s") is not None else None
+                ),
                 "escape_edge_ids": raw["escape_edge_ids"],
+                "escape_branches": escape_branches,
                 "min_safety_buffer_s": round(raw["min_safety_buffer_s"], 1) if raw["min_safety_buffer_s"] is not None else None,
                 "max_dh_dt_cm_per_min": round(float(max_dh) * 6000.0, 3) if isinstance(max_dh, (int, float)) and math.isfinite(max_dh) else None,
                 "message_vi": raw["message_vi"],

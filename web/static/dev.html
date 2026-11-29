@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/css/base.css?v=4">
+  <link rel="stylesheet" href="/static/css/base.css?v=5">
 </head>
 <body class="has-dev-banner">
   <div class="css-loaded-hide" style="background:#fef3c7;color:#92400e;border:2px solid #f59e0b;padding:14px;margin:12px;border-radius:10px;font-family:sans-serif;font-size:14px;line-height:1.5">
@@ -104,7 +104,8 @@
       <div id="devProvenance" class="provenance-card sim">Đang tải kịch bản mô phỏng...</div>
       <button id="btnRunDevRoute" type="button" class="btn-primary dev">Chạy định tuyến mô phỏng (Dev A*)</button>
 
-      <!-- Algorithm Inspector & Route Cost Breakdown -->
+      <!-- Algorithm Inspector, PONR Status & Route Cost Breakdown -->
+      <div id="ponrStatusCard" class="dev-card" style="display:none;background:#fef2f2;border-color:#fca5a5"></div>
       <div id="algoInspectorBox" class="dev-card" style="display:none"></div>
       <div id="routeBreakdownCard" class="breakdown-card" style="display:none"></div>
     </div>
@@ -117,9 +118,9 @@
         <div id="etaValue" class="eta-big">— phút</div>
         <div id="etaSub" class="eta-sub">Chế độ mô phỏng Dev</div>
       </div>
-      <div style="display:flex;gap:6px">
+      <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">
         <button id="btnSimDrive" type="button" class="nav-btn">▶️ Mô phỏng lái xe</button>
-        <button id="btnInjectRain" type="button" class="nav-btn" style="display:none;background:#ea580c">⚡ Bơm mưa PONR</button>
+        <button id="btnInjectRain" type="button" class="nav-btn" style="background:#ea580c" title="Bơm mưa đột ngột +120 mm/h để kiểm tra điểm không thể quay đầu (PONR) & nhánh thoát hiểm">⚡ Bơm mưa PONR</button>
       </div>
     </div>
   </div>
@@ -139,6 +140,6 @@
   <script src="/assets/leaflet-1.9.4/leaflet.js?v=3"></script>
   <script src="/static/js/map_core.js?v=4"></script>
   <script src="/static/js/geocoder_search.js?v=3"></script>
-  <script src="/static/js/dev_workbench.js?v=3"></script>
+  <script src="/static/js/dev_workbench.js?v=5"></script>
 </body>
 </html>

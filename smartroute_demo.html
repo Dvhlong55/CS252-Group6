@@ -1143,38 +1143,87 @@ svg.leaflet-image-layer.leaflet-interactive path {
       box-shadow: 0 4px 14px rgba(220, 38, 38, 0.35);
     }
 
-    /* Floating Action Button (FAB) - Clean Rounded Mic Only */
-    .fab-report-hazard {
-      position: absolute;
+    /* Floating Action Rail - Vertical Stack on Right Edge */
+    .floating-action-rail {
+      position: fixed;
       bottom: 24px;
-      right: 20px;
+      right: 18px;
       z-index: 1000;
-      width: 56px;
-      height: 56px;
-      background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
-      color: #ffffff;
-      border: 3px solid #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .fab-circle-btn {
+      width: 48px;
+      height: 48px;
       border-radius: 50%;
-      padding: 0;
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      box-shadow: 0 8px 24px rgba(220, 38, 38, 0.38);
-      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
       user-select: none;
       -webkit-user-select: none;
       touch-action: manipulation;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      position: relative;
     }
-    .fab-report-hazard:hover {
+    .fab-circle-btn:hover {
       transform: translateY(-2px) scale(1.06);
-      box-shadow: 0 12px 28px rgba(220, 38, 38, 0.48);
     }
-    .fab-report-hazard.holding {
+    .fab-info-btn {
+      background: #ffffff;
+      color: #334155;
+      border: 1.5px solid #cbd5e1;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.12);
+    }
+    .fab-info-btn:hover {
+      background: #f8fafc;
+      border-color: #94a3b8;
+    }
+    .fab-badge {
+      position: absolute;
+      top: -3px;
+      right: -3px;
+      background: #ef4444;
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: 700;
+      border-radius: 999px;
+      min-width: 17px;
+      height: 17px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 3px;
+      border: 2px solid #ffffff;
+    }
+    .fab-ai-btn {
+      background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+      color: #ffffff;
+      border: 2px solid #ffffff;
+      box-shadow: 0 6px 20px rgba(79, 70, 229, 0.38);
+    }
+    .fab-ai-btn:hover {
+      box-shadow: 0 8px 24px rgba(79, 70, 229, 0.5);
+    }
+    .fab-voice-btn {
+      width: 52px;
+      height: 52px;
+      background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+      color: #ffffff;
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 6px 22px rgba(220, 38, 38, 0.38);
+    }
+    .fab-voice-btn:hover {
+      transform: translateY(-2px) scale(1.06);
+      box-shadow: 0 10px 26px rgba(220, 38, 38, 0.48);
+    }
+    .fab-voice-btn.holding {
       transform: scale(1.12);
       box-shadow: 0 0 0 8px rgba(239, 68, 68, 0.35), 0 8px 24px rgba(220, 38, 38, 0.5);
     }
-    .fab-report-hazard.listening-quick {
+    .fab-voice-btn.listening-quick {
       background: #991b1b;
       animation: micPulse 1.2s infinite;
     }
@@ -1184,20 +1233,94 @@ svg.leaflet-image-layer.leaflet-interactive path {
       100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
     }
     .fab-hold-toast {
-      position: absolute;
-      bottom: 88px;
-      right: 20px;
+      position: fixed;
+      bottom: 82px;
+      right: 76px;
       z-index: 1001;
       background: rgba(15, 23, 42, 0.92);
       color: #ffffff;
       padding: 8px 14px;
       border-radius: 12px;
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       font-weight: 600;
       box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
       display: none;
-      max-width: 280px;
+      max-width: 290px;
       backdrop-filter: blur(8px);
+    }
+    .ai-flyout-card {
+      position: fixed;
+      bottom: 82px;
+      right: 76px;
+      width: 320px;
+      max-width: calc(100vw - 32px);
+      background: rgba(255, 255, 255, 0.98);
+      backdrop-filter: blur(16px);
+      border: 1px solid #c7d2fe;
+      border-radius: 14px;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16);
+      z-index: 1100;
+      padding: 12px;
+      animation: flyoutSlide 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes flyoutSlide {
+      from { opacity: 0; transform: translateY(8px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .ai-flyout-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+    .ai-chip-example {
+      font-size: 0.68rem;
+      background: #f1f5f9;
+      color: #475569;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 3px 7px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .ai-chip-example:hover {
+      background: #e0e7ff;
+      color: #3730a3;
+      border-color: #c7d2fe;
+    }
+    .info-hub-tabs {
+      display: flex;
+      background: #f1f5f9;
+      border-radius: 10px;
+      padding: 3px;
+      gap: 3px;
+      margin-bottom: 12px;
+      border: 1px solid #e2e8f0;
+    }
+    .info-hub-tab-btn {
+      flex: 1;
+      border: none;
+      background: transparent;
+      padding: 6px 4px;
+      border-radius: 7px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: #64748b;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .info-hub-tab-btn.active {
+      background: #ffffff;
+      color: #0f172a;
+      font-weight: 700;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+    }
+    .info-hub-tab-btn:hover:not(.active) {
+      color: #1e293b;
     }
 
     /* Apple Maps Navigation Puck (Circle with directional arrow) */
@@ -1477,15 +1600,27 @@ svg.leaflet-image-layer.leaflet-interactive path {
         padding: 7px 12px;
         font-size: 0.82rem;
       }
-      .fab-report-hazard {
+      .floating-action-rail {
         bottom: 14px;
-        right: 10px;
+        right: 12px;
+        gap: 8px;
+      }
+      .fab-circle-btn {
+        width: 44px;
+        height: 44px;
+      }
+      .fab-voice-btn {
         width: 48px;
         height: 48px;
       }
       .fab-hold-toast {
-        bottom: 70px;
-        right: 10px;
+        bottom: 74px;
+        right: 64px;
+      }
+      .ai-flyout-card {
+        bottom: 74px;
+        right: 12px;
+        width: calc(100vw - 24px);
       }
       .leaflet-bottom.leaflet-right {
         bottom: 66px !important;
@@ -1606,16 +1741,6 @@ svg.leaflet-image-layer.leaflet-interactive path {
       </div>
       <div class="collapsed-summary" id="collapsedSummary" onclick="toggleTopPanel()" title="Chạm để mở rộng hoặc thu gọn" style="cursor:pointer;">Hàng Xanh ➔ ĐH Ngoại Thương</div>
       <div class="header-actions">
-        <button class="user-avatar-btn" onclick="openDepartureAdvisorModal()" id="departureAdvisorBtn" title="Khuyến nghị Giờ Khởi Hành Vàng">
-          <svg class="icon" style="width:16px; height:16px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
-        </button>
-        <button class="user-avatar-btn" onclick="openRssNewsModal()" id="rssNewsBtn" title="Quét tin ngập báo chí (RSS)">
-          <svg class="icon" style="width:16px; height:16px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M18 14h-8M15 18h-5M10 6h8v4h-8V6Z"/></svg>
-        </button>
-        <button class="user-avatar-btn" onclick="openFloodOverviewModal()" id="floodOverviewBtn" title="Tổng quan các điểm ngập" style="position:relative;">
-          <svg class="icon" style="width:16px; height:16px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12c2.5-3 5.5-3 8 0s5.5 3 8 0M2 17c2.5-3 5.5-3 8 0s5.5 3 8 0"/></svg>
-          <span id="floodCountBadge" style="position:absolute; top:-4px; right:-4px; background:#ef4444; color:#fff; font-size:10px; font-weight:700; border-radius:999px; min-width:16px; height:16px; display:flex; align-items:center; justify-content:center; padding:0 3px; border:2px solid #fff;">0</span>
-        </button>
         <button class="user-avatar-btn" onclick="openLogin()" id="avatarBtn" title="Cài đặt phương tiện">
           <svg class="icon" style="width:16px; height:16px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
         </button>
@@ -1626,18 +1751,6 @@ svg.leaflet-image-layer.leaflet-interactive path {
     </div>
 
     <div class="collapsible-body" id="collapsibleTopBody">
-      <!-- AI Natural Language Routing Assistant Bar -->
-      <div style="margin-bottom:8px;">
-        <div style="display:flex; gap:6px; align-items:center;">
-          <input type="text" id="aiQueryInput" class="input-box" placeholder="Hỏi AI: 'Từ Hàng Xanh qua Landmark 81 lúc 5h chiều'..." style="font-size:0.77rem; padding:6px 8px; flex:1;" onkeydown="if(event.key==='Enter') executeAiQuery()">
-          <button type="button" onclick="executeAiQuery()" title="Trợ lý AI trích xuất lộ trình" style="background:#4f46e5; color:#fff; border:none; border-radius:8px; padding:0 10px; height:32px; font-size:0.75rem; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:4px; flex-shrink:0;">
-            <svg class="icon" style="width:13px; height:13px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3L12 3z"/></svg>
-            <span>AI</span>
-          </button>
-        </div>
-        <div id="aiGuardrailsBadge" style="display:none; font-size:0.72rem; padding:4px 8px; border-radius:6px; background:#eef2ff; color:#3730a3; border:1px solid #c7d2fe; margin-top:4px;"></div>
-      </div>
-
       <div class="routing-inputs">
         <div class="route-visual">
           <div class="dot-origin"></div>
@@ -1732,15 +1845,59 @@ svg.leaflet-image-layer.leaflet-interactive path {
   <!-- Floating Quick Voice Toast -->
   <div id="fabHoldToast" class="fab-hold-toast"></div>
 
-  <!-- Floating Action Button for Hazard Reporting (Rounded Mic Only) -->
-  <button id="fabReportBtn" class="fab-report-hazard" title="Chạm: Báo cáo sự cố | Nhấn giữ: Ghi âm giọng nói (Push-to-Talk)">
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
-      <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
-      <line x1="12" y1="19" x2="12" y2="23"/>
-      <line x1="8" y1="23" x2="16" y2="23"/>
-    </svg>
-  </button>
+  <!-- Floating Action Rail (Right Vertical Floating Controls Stack) -->
+  <div class="floating-action-rail" id="floatingActionRail">
+    <!-- 1. Info Hub FAB (Top): Unified 3-tab Information Center (Advisor + Flood Radar + RSS News) -->
+    <button id="fabInfoHubBtn" class="fab-circle-btn fab-info-btn" onclick="openInfoHubModal()" title="Bảng tin tổng hợp: Giờ vàng · Điểm ngập · Báo chí RSS">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/>
+        <path d="M18 14h-8M15 18h-5M10 6h8v4h-8V6Z"/>
+      </svg>
+      <span id="floodCountBadge" class="fab-badge">0</span>
+    </button>
+
+    <!-- 2. AI Assistant FAB (Middle, directly above Voice): Natural Language Routing -->
+    <button id="fabAiBtn" class="fab-circle-btn fab-ai-btn" onclick="toggleAiFlyout()" title="Trợ lý AI Tìm Đường Tự Nhiên">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3L12 3z"/>
+      </svg>
+    </button>
+
+    <!-- 3. Voice FAB (Bottom): Push-to-Talk Voice Incident Reporting -->
+    <button id="fabReportBtn" class="fab-circle-btn fab-voice-btn" title="Chạm: Báo cáo sự cố | Nhấn giữ: Ghi âm giọng nói (Push-to-Talk)">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+        <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+        <line x1="12" y1="19" x2="12" y2="23"/>
+        <line x1="8" y1="23" x2="16" y2="23"/>
+      </svg>
+    </button>
+  </div>
+
+  <!-- AI Natural Language Assistant Floating Flyout -->
+  <div id="aiFlyoutCard" class="ai-flyout-card" style="display:none;">
+    <div class="ai-flyout-header">
+      <div style="display:flex; align-items:center; gap:6px;">
+        <div style="width:24px; height:24px; border-radius:7px; background:#eef2ff; color:#4f46e5; display:flex; align-items:center; justify-content:center;">
+          <svg style="width:14px; height:14px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3L12 3z"/></svg>
+        </div>
+        <strong style="font-size:0.83rem; color:#1e293b;">Trợ lý AI Tìm Đường</strong>
+      </div>
+      <button type="button" class="btn-close-modal" onclick="toggleAiFlyout(false)" style="font-size:16px;">✕</button>
+    </div>
+    <div class="ai-flyout-body">
+      <p style="font-size:0.75rem; color:#64748b; margin:0 0 8px 0;">Hỏi tự nhiên bằng câu nói để AI tự trích xuất điểm đi, điểm đến và giờ:</p>
+      <div style="display:flex; gap:6px; align-items:center;">
+        <input type="text" id="aiQueryInput" class="input-box" placeholder="Ví dụ: 'Từ Hàng Xanh qua Landmark 81 lúc 5h chiều'..." style="font-size:0.78rem; padding:7px 9px; flex:1;" onkeydown="if(event.key==='Enter') executeAiQuery()">
+        <button type="button" onclick="executeAiQuery()" style="background:#4f46e5; color:#fff; border:none; border-radius:8px; padding:0 12px; height:34px; font-size:0.75rem; font-weight:700; cursor:pointer; flex-shrink:0;">Tìm</button>
+      </div>
+      <div id="aiGuardrailsBadge" style="display:none; font-size:0.72rem; padding:5px 8px; border-radius:6px; background:#eef2ff; color:#3730a3; border:1px solid #c7d2fe; margin-top:6px;"></div>
+      <div style="display:flex; gap:4px; flex-wrap:wrap; margin-top:8px;">
+        <span class="ai-chip-example" onclick="applyAiExample('Từ Hàng Xanh qua ĐH HUTECH đi xe Vision lúc 17:30')">Hàng Xanh ➔ HUTECH</span>
+        <span class="ai-chip-example" onclick="applyAiExample('Từ Landmark 81 qua ĐH Ngoại Thương đi xe Wave')">Landmark ➔ FTU2</span>
+      </div>
+    </div>
+  </div>
 
   <!-- Floating Haptic & Danger Alert Banner -->
   <div id="hapticAlertBanner" class="haptic-alert-banner" style="display:none;">
@@ -1874,53 +2031,69 @@ svg.leaflet-image-layer.leaflet-interactive path {
     </div>
   </div>
 
-  <!-- Minimalist Flood Overview Modal -->
-  <div id="floodOverviewModal" class="modal-backdrop">
-    <div class="modal-card" style="max-width: 390px; max-height: 82vh; display: flex; flex-direction: column; overflow: hidden; padding: 16px;">
+  <!-- Unified Information Hub Modal (3 Horizontal Tabs: Advisor, Flood Radar, RSS News) -->
+  <div id="infoHubModal" class="modal-backdrop">
+    <div class="modal-card" style="max-width: 440px; max-height: 88vh; display: flex; flex-direction: column; overflow: hidden; padding: 16px;">
       <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
-        <div class="modal-title" style="font-size:0.96rem;">🌊 Danh sách điểm ngập</div>
-        <button type="button" class="btn-close-modal" onclick="closeFloodOverviewModal()">✕</button>
+        <div class="modal-title" style="font-size:0.96rem; display:flex; align-items:center; gap:6px;">
+          <svg style="width:18px; height:18px; color:#2563eb;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M18 14h-8M15 18h-5M10 6h8v4h-8V6Z"/></svg>
+          <span id="infoHubTitle">Bảng tin & Khuyến nghị</span>
+        </div>
+        <button type="button" class="btn-close-modal" onclick="closeInfoHubModal()">✕</button>
       </div>
-      <div id="hydroReading"></div>
-      <div id="floodOverviewList" style="flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:6px; padding-right:2px;"></div>
-      <div style="display:flex; gap:8px; margin-top:10px; padding-top:10px; border-top:1px solid #f1f5f9;">
-        <button type="button" onclick="showAllFloodZonesOnMap()" style="flex:1.2; background:#2563eb; color:#fff; border:none; border-radius:8px; padding:8px; font-size:0.8rem; font-weight:700; cursor:pointer;">Xem trên bản đồ</button>
-        <button type="button" onclick="closeFloodOverviewModal()" style="flex:0.8; background:#f1f5f9; color:#475569; border:none; border-radius:8px; padding:8px; font-size:0.8rem; font-weight:600; cursor:pointer;">Đóng</button>
+
+      <!-- 3 Horizontal Segmented Tabs -->
+      <div class="info-hub-tabs">
+        <button type="button" class="info-hub-tab-btn active" id="tabBtnAdvisor" onclick="switchInfoHubTab('advisor')">
+          <svg style="width:14px; height:14px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+          <span>Giờ vàng</span>
+        </button>
+        <button type="button" class="info-hub-tab-btn" id="tabBtnFlood" onclick="switchInfoHubTab('flood')">
+          <svg style="width:14px; height:14px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12c2.5-3 5.5-3 8 0s5.5 3 8 0M2 17c2.5-3 5.5-3 8 0s5.5 3 8 0"/></svg>
+          <span>Điểm ngập</span>
+        </button>
+        <button type="button" class="info-hub-tab-btn" id="tabBtnRss" onclick="switchInfoHubTab('rss')">
+          <svg style="width:14px; height:14px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/></svg>
+          <span>Báo chí RSS</span>
+        </button>
+      </div>
+
+      <!-- Tab 1: Departure Time Advisor -->
+      <div id="infoTabAdvisor" style="flex:1; display:flex; flex-direction:column; overflow:hidden;">
+        <div style="font-size:0.77rem; color:#475569; margin-bottom:8px;" id="departureAdvisorSummary">Đang tính toán cửa sổ xuất phát tối ưu theo chu kỳ triều...</div>
+        <div id="departureAdvisorChart" style="flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:8px; padding-right:2px;"></div>
+        <div style="display:flex; gap:8px; margin-top:10px; padding-top:8px; border-top:1px solid #f1f5f9;">
+          <button type="button" onclick="applyGoldenDepartureTime()" id="btnApplyGoldenTime" style="flex:1.2; background:#16a34a; color:#fff; border:none; border-radius:8px; padding:8px; font-size:0.8rem; font-weight:700; cursor:pointer;">Áp dụng giờ vàng</button>
+          <button type="button" onclick="closeInfoHubModal()" style="flex:0.8; background:#f1f5f9; color:#475569; border:none; border-radius:8px; padding:8px; font-size:0.8rem; font-weight:600; cursor:pointer;">Đóng</button>
+        </div>
+      </div>
+
+      <!-- Tab 2: Flood Overview & Vehicle Clearance -->
+      <div id="infoTabFlood" style="flex:1; display:none; flex-direction:column; overflow:hidden;">
+        <div id="hydroReading" style="margin-bottom:6px;"></div>
+        <div id="floodOverviewList" style="flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:6px; padding-right:2px;"></div>
+        <div style="display:flex; gap:8px; margin-top:10px; padding-top:8px; border-top:1px solid #f1f5f9;">
+          <button type="button" onclick="showAllFloodZonesOnMap()" style="flex:1.2; background:#2563eb; color:#fff; border:none; border-radius:8px; padding:8px; font-size:0.8rem; font-weight:700; cursor:pointer;">Xem trên bản đồ</button>
+          <button type="button" onclick="closeInfoHubModal()" style="flex:0.8; background:#f1f5f9; color:#475569; border:none; border-radius:8px; padding:8px; font-size:0.8rem; font-weight:600; cursor:pointer;">Đóng</button>
+        </div>
+      </div>
+
+      <!-- Tab 3: RSS Official News Ingestion -->
+      <div id="infoTabRss" style="flex:1; display:none; flex-direction:column; overflow:hidden;">
+        <div style="font-size:0.75rem; color:#64748b; margin-bottom:8px;">Tin tức chính thống từ Tuổi Trẻ, VnExpress, Thanh Niên tại Bình Thạnh:</div>
+        <div id="rssNewsList" style="flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:8px; padding-right:2px;"></div>
+        <div style="display:flex; gap:8px; margin-top:10px; padding-top:8px; border-top:1px solid #f1f5f9;">
+          <button type="button" onclick="injectAllRssToOverlay()" style="flex:1.2; background:#ea580c; color:#fff; border:none; border-radius:8px; padding:8px; font-size:0.8rem; font-weight:700; cursor:pointer;">Nạp tin vào bản đồ</button>
+          <button type="button" onclick="closeInfoHubModal()" style="flex:0.8; background:#f1f5f9; color:#475569; border:none; border-radius:8px; padding:8px; font-size:0.8rem; font-weight:600; cursor:pointer;">Đóng</button>
+        </div>
       </div>
     </div>
   </div>
 
-  <!-- Departure Time Advisor Modal -->
-  <div id="departureAdvisorModal" class="modal-backdrop">
-    <div class="modal-card" style="max-width: 420px; max-height: 85vh; display: flex; flex-direction: column; overflow: hidden; padding: 16px;">
-      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
-        <div class="modal-title" style="font-size:0.96rem;">📊 Khuyến nghị Giờ Khởi Hành Vàng</div>
-        <button type="button" class="btn-close-modal" onclick="closeDepartureAdvisorModal()">✕</button>
-      </div>
-      <div style="font-size:0.78rem; color:#475569; margin-bottom:10px;" id="departureAdvisorSummary">Đang tính toán cửa sổ xuất phát tối ưu theo chu kỳ triều...</div>
-      <div id="departureAdvisorChart" style="flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:8px; padding-right:2px;"></div>
-      <div style="display:flex; gap:8px; margin-top:12px; padding-top:10px; border-top:1px solid #f1f5f9;">
-        <button type="button" onclick="applyGoldenDepartureTime()" id="btnApplyGoldenTime" style="flex:1.2; background:#16a34a; color:#fff; border:none; border-radius:8px; padding:8px; font-size:0.8rem; font-weight:700; cursor:pointer;">Áp dụng giờ vàng</button>
-        <button type="button" onclick="closeDepartureAdvisorModal()" style="flex:0.8; background:#f1f5f9; color:#475569; border:none; border-radius:8px; padding:8px; font-size:0.8rem; font-weight:600; cursor:pointer;">Đóng</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- RSS Flood News Modal -->
-  <div id="rssNewsModal" class="modal-backdrop">
-    <div class="modal-card" style="max-width: 420px; max-height: 85vh; display: flex; flex-direction: column; overflow: hidden; padding: 16px;">
-      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
-        <div class="modal-title" style="font-size:0.96rem;">📰 Quét Tin Ngập Báo Chí (RSS)</div>
-        <button type="button" class="btn-close-modal" onclick="closeRssNewsModal()">✕</button>
-      </div>
-      <div style="font-size:0.76rem; color:#64748b; margin-bottom:10px;">Tin tức chính thống từ Tuổi Trẻ, VnExpress, Thanh Niên tại Bình Thạnh:</div>
-      <div id="rssNewsList" style="flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:8px; padding-right:2px;"></div>
-      <div style="display:flex; gap:8px; margin-top:12px; padding-top:10px; border-top:1px solid #f1f5f9;">
-        <button type="button" onclick="injectAllRssToOverlay()" style="flex:1.2; background:#ea580c; color:#fff; border:none; border-radius:8px; padding:8px; font-size:0.8rem; font-weight:700; cursor:pointer;">Nạp tin vào bản đồ</button>
-        <button type="button" onclick="closeRssNewsModal()" style="flex:0.8; background:#f1f5f9; color:#475569; border:none; border-radius:8px; padding:8px; font-size:0.8rem; font-weight:600; cursor:pointer;">Đóng</button>
-      </div>
-    </div>
-  </div>
+  <!-- Legacy modal IDs preserved for DOM compatibility -->
+  <div id="floodOverviewModal" style="display:none;"></div>
+  <div id="departureAdvisorModal" style="display:none;"></div>
+  <div id="rssNewsModal" style="display:none;"></div>
 
   <script>
     // Embedded Full Binh Thanh Road Graph (9,654 nodes, 21,928 edges)
@@ -2648,12 +2821,11 @@ svg.leaflet-image-layer.leaflet-interactive path {
 
 
     function openFloodOverviewModal() {
-      renderFloodOverviewList();
-      document.getElementById('floodOverviewModal').style.display = 'flex';
+      openInfoHubModal('flood');
     }
 
     function closeFloodOverviewModal() {
-      document.getElementById('floodOverviewModal').style.display = 'none';
+      closeInfoHubModal();
     }
 
     function focusFloodZoneOnMap(lat, lon) {
@@ -3644,8 +3816,71 @@ function browserRoutes(origin, destination, tier, hSafeCm, hour, presetDepthCm, 
         badgeEl.innerHTML = `<strong>✨ AI Guardrails (${Math.round(data.guardrails.confidence * 100)}%):</strong> Đi từ <em>${data.origin_label}</em> ➔ <em>${data.dest_label}</em> | Xe: <em>${data.vehicle_name}</em> | Giờ: <em>${data.departure_time}</em>`;
 
         executeRouting();
+        setTimeout(() => toggleAiFlyout(false), 850);
       } catch (err) {
         badgeEl.innerHTML = '<span style="color:#dc2626;">Không trích xuất được câu lệnh. Vui lòng thử lại.</span>';
+      }
+    }
+
+    function toggleAiFlyout(forceOpen = null) {
+      const flyout = document.getElementById('aiFlyoutCard');
+      if (!flyout) return;
+      if (forceOpen === true) {
+        flyout.style.display = 'block';
+      } else if (forceOpen === false) {
+        flyout.style.display = 'none';
+      } else {
+        flyout.style.display = (flyout.style.display === 'none' || !flyout.style.display) ? 'block' : 'none';
+      }
+      if (flyout.style.display === 'block') {
+        setTimeout(() => {
+          const inp = document.getElementById('aiQueryInput');
+          if (inp) inp.focus();
+        }, 80);
+      }
+    }
+
+    function applyAiExample(text) {
+      const inp = document.getElementById('aiQueryInput');
+      if (inp) inp.value = text;
+      executeAiQuery();
+    }
+
+    function openInfoHubModal(defaultTab = 'advisor') {
+      const modal = document.getElementById('infoHubModal');
+      if (!modal) return;
+      modal.style.display = 'flex';
+      switchInfoHubTab(defaultTab);
+    }
+
+    function closeInfoHubModal() {
+      const modal = document.getElementById('infoHubModal');
+      if (modal) modal.style.display = 'none';
+    }
+
+    function switchInfoHubTab(tabName) {
+      const tabAdvisor = document.getElementById('infoTabAdvisor');
+      const tabFlood = document.getElementById('infoTabFlood');
+      const tabRss = document.getElementById('infoTabRss');
+      const btnAdvisor = document.getElementById('tabBtnAdvisor');
+      const btnFlood = document.getElementById('tabBtnFlood');
+      const btnRss = document.getElementById('tabBtnRss');
+
+      [tabAdvisor, tabFlood, tabRss].forEach(t => { if (t) t.style.display = 'none'; });
+      [btnAdvisor, btnFlood, btnRss].forEach(b => { if (b) b.classList.remove('active'); });
+
+      if (tabName === 'advisor') {
+        if (tabAdvisor) tabAdvisor.style.display = 'flex';
+        if (btnAdvisor) btnAdvisor.classList.add('active');
+        renderDepartureAdvisor();
+      } else if (tabName === 'flood') {
+        if (tabFlood) tabFlood.style.display = 'flex';
+        if (btnFlood) btnFlood.classList.add('active');
+        renderFloodOverviewList();
+      } else if (tabName === 'rss') {
+        if (tabRss) tabRss.style.display = 'flex';
+        if (btnRss) btnRss.classList.add('active');
+        loadRssNews();
       }
     }
 
@@ -3653,15 +3888,11 @@ function browserRoutes(origin, destination, tier, hSafeCm, hour, presetDepthCm, 
     let selectedGoldenTime = '17:30';
 
     async function openDepartureAdvisorModal() {
-      const modal = document.getElementById('departureAdvisorModal');
-      if (!modal) return;
-      modal.style.display = 'flex';
-      renderDepartureAdvisor();
+      openInfoHubModal('advisor');
     }
 
     function closeDepartureAdvisorModal() {
-      const modal = document.getElementById('departureAdvisorModal');
-      if (modal) modal.style.display = 'none';
+      closeInfoHubModal();
     }
 
     async function renderDepartureAdvisor() {
@@ -3750,15 +3981,11 @@ function browserRoutes(origin, destination, tier, hSafeCm, hour, presetDepthCm, 
 
     let cachedRssArticles = [];
     async function openRssNewsModal() {
-      const modal = document.getElementById('rssNewsModal');
-      if (!modal) return;
-      modal.style.display = 'flex';
-      loadRssNews();
+      openInfoHubModal('rss');
     }
 
     function closeRssNewsModal() {
-      const modal = document.getElementById('rssNewsModal');
-      if (modal) modal.style.display = 'none';
+      closeInfoHubModal();
     }
 
     async function loadRssNews() {

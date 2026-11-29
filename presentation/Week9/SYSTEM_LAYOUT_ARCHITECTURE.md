@@ -235,29 +235,36 @@ Giao diện được xây dựng theo phong cách **Apple Maps / Google Maps hi�
 
 ---
 
-### 2. Hệ Thống 4 Modal Chức Năng (Interactive Popups)
+### 2. Trung Tâm Thông Tin Hợp Nhất (Unified Information Hub Modal — 3 Tabs Hàng Ngang)
+Thay thế 3 modal rời rạc và các nút rườm rà trên Header bằng 1 Modal trung tâm duy nhất với thanh điều hướng 3 tab hàng ngang (iOS Segmented Control):
 
-1. **Modal 1: Biểu Đồ Giờ Khởi Hành Vàng (`departureAdvisorModal`):**
+1. **Tab 1: Khuyến nghị Giờ Khởi Hành Vàng (`infoTabAdvisor`):**
    * Hiển thị bảng so sánh 6 mốc thời gian ($+0', +15', +30', +45', +60', +90'$).
    * Vẽ thanh bar chart màu trực quan: Đỏ (Nguy cơ ngập sâu), Xanh dương (Bình thường), Xanh lá (**Giờ Vàng né đỉnh triều**).
-   * Nút *"Áp dụng giờ vàng"* tự động điền mốc giờ tối ưu vào bộ định tuyến.
-2. **Modal 2: Tin Ngập Báo Chí RSS (`rssNewsModal`):**
+   * Nút *"Áp dụng giờ vàng"* tự động điền mốc giờ tối ưu vào bộ định tuyến và đóng modal.
+2. **Tab 2: Tổng Quan Điểm Ngập & Gầm Xe (`infoTabFlood`):**
+   * Danh sách tinh gọn tên đường và độ sâu ngập (cm), so sánh trực tiếp với độ cao gầm xe người dùng: `Ngập 32cm (+12cm vs Honda Vision 20cm) [NGUY HIỂM]`.
+   * Nút *"Xem trên bản đồ"* tự động phóng to bao quát tất cả vùng ngập.
+3. **Tab 3: Tin Ngập Báo Chí RSS (`infoTabRss`):**
    * Liệt kê các bài báo chính thống đã bóc tách từ Tuổi Trẻ, VnExpress, Thanh Niên (Ung Văn Khiêm, D2, Quốc lộ 13).
    * Nút *"Nạp tin vào bản đồ"* đưa ngay các điểm ngập báo chí vào Delta Overlay.
-3. **Modal 3: Tổng Quan Điểm Ngập (`floodOverviewModal`):**
-   * Danh sách tinh gọn tên đường và độ sâu ngập (cm), không hiển thị công thức kỹ thuật gây rối mắt.
-   * Nút *"Xem trên bản đồ"* tự động phóng to bao quát tất cả vùng ngập.
-4. **Modal 4: Cài Đặt Phương Tiện & Ngôn Ngữ (`loginModal`):**
-   * Nút chuyển đổi song ngữ `🇻🇳 VI` và `🇬🇧 EN`.
-   * Danh mục 138 xe máy / ô tô cùng thanh thêm xe mới tinh gọn: `[ Tên xe ] [ Phân loại ] [ cm ] [ + ]`.
 
 ---
 
-### 3. Nút Nổi Báo Cáo Rảnh Tay (Floating Voice FAB — Góc Dưới Phải)
-* Nút tròn màu đỏ cam nổi bật trên bản đồ.
-* Cơ chế 1-chạm: Mở bảng báo cáo sự cố (Ngập nước, Lô cốt, Kẹt xe kèm mức nước mắt cá, nửa bánh, lút bô).
-* Cơ chế 2-chạm: Kích hoạt ngay micro thu âm giọng nói tiếng Việt ("ngập ở chỗ tôi" $\to$ tự ghim GPS hiện tại).
-* Tự động phát âm thanh cảnh báo TTS tiếng Việt và rung phản hồi khi xe đi vào bán kính $150\,\text{m}$ gần vùng ngập.
+### 3. Cột Công Cụ Tròn Nổi Bên Phải (Floating Action Rail)
+Tổ chức thành 3 nút tròn chuẩn iOS đặt dọc theo mép phải màn hình, nằm đúng tầm ngón cái của người lái xe:
+
+1. **[Nút 1 - Trên cùng] Trung Tâm Thông Tin (`fabInfoHubBtn`):**
+   * Nút tròn màu trắng viền xám tinh tế, có gắn **badge số đỏ** hiển thị tổng số điểm ngập đang hoạt động.
+   * Chạm vào: Mở ngay Modal Bảng tin tổng hợp 3 tab (Giờ vàng - Điểm ngập - Báo chí).
+2. **[Nút 2 - Ở giữa] Trợ Lý AI Tìm Đường (`fabAiBtn`):**
+   * Nút tròn màu tím gradient nổi bật với biểu tượng lấp lánh (Sparkles ✨).
+   * Chạm vào: Bật/tắt thanh Flyout chat AI nổi để người dùng hỏi lộ trình tự nhiên (không còn che chắn bản đồ thường trực).
+3. **[Nút 3 - Dưới cùng] Nút Báo Cáo Rảnh Tay Voice FAB (`fabReportBtn`):**
+   * Nút tròn màu đỏ cam nổi bật.
+   * Chạm 1 lần: Mở form báo cáo sự cố thủ công.
+   * Nhấn giữ (Push-to-Talk > 320ms): Rung haptic nhẹ và tự động thu âm giọng nói tiếng Việt, thả tay để gửi báo cáo tức thì.
+   * Tự động phát âm thanh cảnh báo TTS tiếng Việt và rung phản hồi khi xe đi vào bán kính $150\,\text{m}$ gần vùng ngập.
 
 ---
 

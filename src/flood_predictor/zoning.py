@@ -27,19 +27,67 @@ def line_parts(geometry):
             yield from line_parts(child)
 
 
-def build_area_mapping(area_config, road_input, cache_dir=None):
-    config = validate_area_config(area_config)
-    validate_road_input(road_input)
+def _mapping_version(config, road_input):
+    # Immutable checksum-addressed M2 graphs already carry a cryptographic SHA-256
+    # graph_version; hashing that avoids serializing ~10 MB of GeoJSON on cache hits.
+    graph_version = road_input.get("graph_version", "")
+    road_key = (
+        {"graph_version": graph_version, "edge_count": len(road_input["edges"]),
+         "area_id": road_input.get("area_id")}
+        if isinstance(graph_version, str) and graph_version.startswith("sha256:")
+        else road_input
+    )
     identity = {"algorithm": MAPPING_VERSION, "shapely": shapely.__version__,
-                "pyproj": pyproj.__version__, "roads": road_input,
+                "pyproj": pyproj.__version__, "roads": road_key,
                 "area": {k: config[k] for k in ("area_id", "polygon", "polygon_version",
                          "projected_crs", "grid_size_m", "grid_origin_m", "outside_area_policy")}}
-    version = fingerprint(identity)
+    return fingerprint(identity)
+
+
+def load_compact_area_mapping(area_config, road_input, cache_dir):
+    """Load lightweight geometry-free mapping index for fast forecaster preloading."""
+    if not cache_dir:
+        return None
+    version = _mapping_version(area_config, road_input)
+    compact_path = Path(cache_dir) / f"{version}.compact.json"
+    if not compact_path.exists():
+        return None
+    cached = read_json(compact_path)
+    if cached.get("mapping_version") != version:
+        return None
+    return cached
+
+
+def _write_compact_mapping(cache_dir, version, result):
+    compact_path = Path(cache_dir) / f"{version}.compact.json"
+    compact = {
+        "mapping_version": version,
+        "graph_version": result["graph_version"],
+        "area_id": result["area_id"],
+        "zone_ids": [z["zone_id"] for z in result["zones"]],
+        "edge_lengths": result["edge_lengths"],
+        "pieces": [
+            [p["parent_edge_id"], p["edge_piece_id"], p["zone_id"], p["length_m"]]
+            for p in result["pieces"]
+        ],
+    }
+    atomic_json(compact_path, compact, compact=True)
+
+
+def build_area_mapping(area_config, road_input, cache_dir=None, *, trusted_roads=False):
+    config = area_config if trusted_roads else validate_area_config(area_config)
+    validate_road_input(road_input, trusted=trusted_roads)
+    version = _mapping_version(config, road_input)
     path = Path(cache_dir) / f"{version}.json" if cache_dir else None
     if path and path.exists():
         cached = read_json(path)
         if cached.get("mapping_version") != version:
             raise ValueError("Mapping cache identity mismatch")
+        if "road_input" not in cached:
+            cached["road_input"] = road_input
+        compact_path = Path(cache_dir) / f"{version}.compact.json"
+        if not compact_path.exists():
+            _write_compact_mapping(cache_dir, version, cached)
         return {**cached, "cache_hit": True}
     forward = Transformer.from_crs("EPSG:4326", config["projected_crs"], always_xy=True).transform
     inverse = Transformer.from_crs(config["projected_crs"], "EPSG:4326", always_xy=True).transform
@@ -92,5 +140,8 @@ def build_area_mapping(area_config, road_input, cache_dir=None):
               "zones": [zone for zone in zones if zone["zone_id"] in active],
               "pieces": pieces, "edge_lengths": edge_lengths, "cache_hit": False}
     if path:
-        atomic_json(path, result)
+        # Omit redundant road_input copy on disk (re-attached on read) & write compact JSON.
+        to_cache = {k: v for k, v in result.items() if k != "road_input"}
+        atomic_json(path, to_cache, compact=True)
+        _write_compact_mapping(cache_dir, version, result)
     return result

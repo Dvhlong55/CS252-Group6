@@ -28,13 +28,16 @@ def fingerprint(value):
                                      allow_nan=False, separators=(",", ":")).encode()).hexdigest()
 
 
-def atomic_json(path, value):
+def atomic_json(path, value, *, compact=False):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     temp = path.with_name(f".{path.name}.{uuid4().hex}.tmp")
     try:
         with temp.open("w", encoding="utf-8") as stream:
-            json.dump(value, stream, ensure_ascii=False, indent=2, allow_nan=False)
+            if compact:
+                json.dump(value, stream, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+            else:
+                json.dump(value, stream, ensure_ascii=False, indent=2, allow_nan=False)
             stream.flush()
             os.fsync(stream.fileno())
         os.replace(temp, path)
@@ -141,6 +144,21 @@ def validate_area_config(config):
     if "default_tide_model" in config and config["default_tide_model"] is not None:
         if not isinstance(config["default_tide_model"], str) or not config["default_tide_model"].strip():
             raise ValueError("default_tide_model must be a non-empty string")
+    if "hydrology_mode" in config and config["hydrology_mode"] is not None:
+        if config["hydrology_mode"] not in ("b0", "b1_stateful"):
+            raise ValueError("hydrology_mode must be 'b0' or 'b1_stateful'")
+    if "forecast_locations" in config and config["forecast_locations"] is not None:
+        locs = config["forecast_locations"]
+        if not isinstance(locs, list) or not locs:
+            raise ValueError("forecast_locations must be a non-empty list of {latitude, longitude} objects")
+        for item in locs:
+            if not isinstance(item, dict):
+                raise ValueError("Each forecast_locations entry must be an object")
+            lat, lon = item.get("latitude"), item.get("longitude")
+            _number("forecast_locations.latitude", lat)
+            _number("forecast_locations.longitude", lon)
+            if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+                raise ValueError("forecast_locations latitude/longitude out of range")
     validate_parameters(config.get("defaults", {}))
     for level in ("zone_overrides", "edge_overrides"):
         if not isinstance(config.get(level, {}), dict):

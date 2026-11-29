@@ -31,6 +31,8 @@ DEFAULT_M2_ELEVATION_DIR = Path(__file__).resolve().parents[2] / "data/graphs/el
 class M2RoadProvider:
     """Load any area's checksum-validated RoadInput from an M2 export manifest."""
 
+    _VALIDATED_CACHE: dict[tuple[str, str, str], dict] = {}
+
     def __init__(self, directory: str | Path | None = None):
         self.directory = (
             Path(directory) if directory is not None else DEFAULT_M2_ELEVATION_DIR
@@ -63,12 +65,20 @@ class M2RoadProvider:
             )
         if graph_name not in hashes:
             raise ValueError(f"Missing {graph_name} checksum in the M2 export manifest")
-        compressed = (self.directory / road_name).read_bytes()
-        if hashlib.sha256(compressed).hexdigest() != hashes[road_name]:
+        road_path = self.directory / road_name
+        compressed = road_path.read_bytes()
+        digest = hashlib.sha256(compressed).hexdigest()
+        if digest != hashes[road_name]:
             raise ValueError("M2 RoadInput checksum mismatch")
+        cache_key = (str(road_path.resolve()), digest, area_id)
+        cached = self._VALIDATED_CACHE.get(cache_key)
+        if cached is not None:
+            return {**cached, "edges": [dict(e) for e in cached["edges"]]}
         payload = json.loads(gzip.decompress(compressed))
         if payload["graph_version"] != "sha256:" + hashes[graph_name]:
             raise ValueError("M2 RoadInput graph version mismatch")
         if payload.get("area_id", area_id) != area_id:
             raise ValueError("M2 RoadInput area_id does not match selected area")
-        return validate_road_input({**payload, "area_id": area_id})
+        validated = validate_road_input({**payload, "area_id": area_id})
+        self._VALIDATED_CACHE[cache_key] = validated
+        return {**validated, "edges": [dict(e) for e in validated["edges"]]}

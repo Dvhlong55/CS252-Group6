@@ -4,7 +4,7 @@ from .area_config import validate_geometry
 from .water_depth import _number
 
 
-def validate_road_input(payload):
+def validate_road_input(payload, *, trusted=False):
     if not isinstance(payload, dict) or payload.get("schema_version") != "1.0":
         raise ValueError("RoadInput requires schema_version=1.0")
     if payload.get("crs") != "EPSG:4326":
@@ -15,6 +15,8 @@ def validate_road_input(payload):
         raise ValueError("RoadInput.edges must be a list")
     if not payload["edges"]:
         raise ValueError("EMPTY_ROAD_INPUT")
+    if trusted:
+        return payload
     errors, ids, physical = [], set(), {}
     for index, edge in enumerate(payload["edges"]):
         try:
@@ -39,9 +41,11 @@ def validate_road_input(payload):
                 raise ValueError("Missing vertical_datum; use unknown when unavailable")
             if edge.get("road_structure_class") not in {"ground", "bridge", "tunnel", "elevated", "unknown"}:
                 raise ValueError("Invalid road_structure_class")
-            for field in ("length_m", "elevation_uncertainty_m"):
+            for field in ("length_m", "elevation_uncertainty_m", "topographic_runoff_ratio"):
                 if edge.get(field) is not None:
                     _number(field, edge[field], minimum=0)
+            if edge.get("local_depression_m") is not None:
+                _number("local_depression_m", edge["local_depression_m"])
             physical_id = edge.get("physical_segment_id")
             if physical_id is not None:
                 if not isinstance(physical_id, str) or not physical_id.strip():

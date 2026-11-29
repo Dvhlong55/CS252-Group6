@@ -19,6 +19,15 @@ def effective_parameters(config, edge, zone_id, elevation_mode):
         values.update(patch)
         provenance.update({key: origin for key in patch})
     result = {name: values.get(name) for name in HYDRO_FIELDS}
+    # When enabled, let per-edge FABDEM topographic runoff ratio refine the flat area default
+    # while still honoring explicit zone_overrides or edge_overrides.
+    if (
+        config.get("use_edge_runoff_ratio", False)
+        and provenance.get("runoff_accumulation_ratio") in (None, "area_default")
+        and edge.get("topographic_runoff_ratio") is not None
+    ):
+        result["runoff_accumulation_ratio"] = float(edge["topographic_runoff_ratio"])
+        provenance["runoff_accumulation_ratio"] = "payload:topographic_runoff_ratio"
     if result.get("runoff_accumulation_ratio") is None:
         result["runoff_accumulation_ratio"] = 1.0
         provenance["runoff_accumulation_ratio"] = "default_unit_ratio"

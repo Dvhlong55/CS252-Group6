@@ -25,11 +25,15 @@
   },
   "tide_station": "Phu An",
   "default_tide_model": "data/flood/phu_an_2022/calibrated/model.json",
+  "deduplicate_satellite_pixels": true,
+  "use_edge_runoff_ratio": true,
   "rain_bias_correction": {
     "enabled": true,
-    "method": "convective_burst",
+    "method": "smooth_convective",
     "burst_threshold_mm": 2.0,
-    "burst_factor": 6.0,
+    "burst_ramp_end_mm_h": 12.0,
+    "burst_factor": 4.0,
+    "max_corrected_mm_h": 140.0,
     "factors": {
       "open-meteo": 2.0,
       "gee-gsmap": 2.5,
@@ -41,6 +45,7 @@
   "drainage_model": {
     "enabled": true,
     "method": "tide_rain_regime",
+    "smooth_transition": true,
     "low_tide_capacity_mm_h": 27.5,
     "heavy_rain_threshold_mm_h": 70.0,
     "heavy_rain_saturation_mm_h": 80.0,

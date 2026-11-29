@@ -389,6 +389,10 @@ def _get_m5_live_forecaster(
                 live_fc._enforce_as_of_not_future = False
                 live_fc._last_rain_capture = None
                 live_fc._live_rain_defaults = dict(base._live_rain_defaults)
+                live_fc._hydrology_mode = getattr(base, "_hydrology_mode", "b0")
+                live_fc._b1_warmup_hours = getattr(base, "_b1_warmup_hours", 3.0)
+                live_fc._b1_step_minutes = getattr(base, "_b1_step_minutes", 15)
+                live_fc._refresh_lock = threading.RLock()
                 live_fc._store = base._store
                 live_fc._forcing = base._forcing
             else:
@@ -419,14 +423,19 @@ def _weather_forecast_meta(
     capture = fc.last_rain_capture
     eff_c_drain = None
     if effective_drainage_capacity_mm_h is not None:
+        defaults = fc._config.get("defaults", {})
+        base_c = float(defaults.get("drainage_capacity_mm_h", 27.5))
+        offset_m = float(defaults.get("tide_to_road_offset_m", 0.89))
         eff_c_drain = round(
             effective_drainage_capacity_mm_h(
-                base_drainage_mm_h=27.5,
+                base_drainage_mm_h=base_c,
                 tide_level_m=forcing.tide_level_m,
                 rainfall_mm=forcing.rainfall_mm,
                 duration_hours=fc.rain_window_hours,
                 basin_connected=True,
                 drainage_model=fc._store.drainage_model,
+                road_elevation_m=2.0,
+                tide_to_road_offset_m=offset_m,
             ),
             2,
         )
@@ -1798,14 +1807,19 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
         forcing_now = fc._forcing.forcing_at(eval_dt.astimezone(timezone.utc))
         eff_c_drain = None
         if effective_drainage_capacity_mm_h is not None:
+            defaults = fc._config.get("defaults", {})
+            base_c = float(defaults.get("drainage_capacity_mm_h", 27.5))
+            offset_m = float(defaults.get("tide_to_road_offset_m", 0.89))
             eff_c_drain = round(
                 effective_drainage_capacity_mm_h(
-                    base_drainage_mm_h=27.5,
+                    base_drainage_mm_h=base_c,
                     tide_level_m=forcing_now.tide_level_m,
                     rainfall_mm=forcing_now.rainfall_mm,
                     duration_hours=fc.rain_window_hours,
                     basin_connected=True,
                     drainage_model=fc._store.drainage_model,
+                    road_elevation_m=2.0,
+                    tide_to_road_offset_m=offset_m,
                 ),
                 2,
             )
@@ -1915,6 +1929,10 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
                 "data_status": point.data_status,
                 "model_status": point.model_status,
                 "reason_codes": list(point.reason_codes),
+                "h_p10_m": point.h_p10_m,
+                "h_p50_m": point.h_p50_m,
+                "h_p90_m": point.h_p90_m,
+                "uncertainty_m": point.uncertainty_m,
             },
             "window": [
                 {

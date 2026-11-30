@@ -141,3 +141,14 @@ exactly. V3-TD rejects α < 1. The RiskPenalty slope 4.0 and the mode values are
 design assumptions, not calibrated. The alpha* = 0.5517 in
 presentation/Week7/simulation.py is still a single two-corridor illustration.
 Tests: tests/routing/test_alpha_objective.py.
+
+## QĐ18: two-leg V_hub transfer (2026-12-01)
+routing/multimodal.plan_multimodal returns the direct route when it is usable.
+Otherwise it evaluates every hub in HUBS (5 pilot points reusing verified
+landmark coordinates): leg 1 with the traveller's vehicle/clearance, a fixed
+transfer (600 s, design assumption), leg 2 with a high-clearance vehicle (SUV,
+0.50 m) departing at t0 + leg1 + transfer, and picks the lowest total. Both legs
+are full plan_route calls with the hard gate and verification. Hub list and
+transfer times are assumptions to be replaced by real stops/dwell data; the
+server endpoint is not wired yet. Point of No Return lives in
+flood_predictor.safety_buffer (M5). Tests: tests/routing/test_multimodal.py.

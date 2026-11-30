@@ -93,12 +93,14 @@ try:
     from input_understanding.citywide_geocoder import (
         HCMC_CENTER as _HCMC_CENTER,
         _in_hcmc as _is_in_hcmc,
+        reverse_geocode_hcmc as _vietmap_reverse_geocode,
         search_hcmc_places as _search_hcmc_places,
     )
 except Exception as _geo_exc:
     print(f"[*] Note: Citywide geocoder unavailable ({_geo_exc})")
     _HCMC_CENTER = (10.7769, 106.7009)
     _is_in_hcmc = lambda lat, lon: (10.35 <= lat <= 11.17 and 106.35 <= lon <= 107.05)  # noqa: E731
+    _vietmap_reverse_geocode = None
     _search_hcmc_places = None
 
 try:
@@ -2618,7 +2620,17 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
             return self.send_json_response({"ok": False, "error": "Invalid lat/lon"})
         label = f"{lat:.5f}, {lon:.5f}"
         subtitle = "TP. Hồ Chí Minh"
-        if _osm_reverse_geocode is not None:
+        resolved = False
+        if _vietmap_reverse_geocode is not None:
+            try:
+                vrev = _vietmap_reverse_geocode(lat, lon)
+                if vrev and vrev.get("display"):
+                    label = vrev.get("name") or vrev["display"]
+                    subtitle = vrev.get("address") or subtitle
+                    resolved = True
+            except Exception:
+                pass
+        if not resolved and _osm_reverse_geocode is not None:
             try:
                 rev = _osm_reverse_geocode(lat, lon)
                 if rev is not None:

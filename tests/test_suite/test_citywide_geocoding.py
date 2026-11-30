@@ -71,10 +71,10 @@ def test_photon_results_filtered_to_hcmc_bbox():
                         },
                     },
                     {
-                        "geometry": {"coordinates": [106.666, 10.742]},
+                        "geometry": {"coordinates": [106.698, 10.772]},
                         "properties": {
-                            "name": "Pham The Hien",
-                            "district": "Quan 8",
+                            "name": "Cho Ben Thanh",
+                            "district": "Quan 1",
                             "city": "Ho Chi Minh City",
                             "countrycode": "VN",
                         },
@@ -85,12 +85,12 @@ def test_photon_results_filtered_to_hcmc_bbox():
             return []
         return {}
 
-    res = search_hcmc_places("Pham The Hien", fetch_json=mock_fetch)
+    res = search_hcmc_places("Cho Ben Thanh", fetch_json=mock_fetch)
     results = res["results"]
     assert len(results) == 1
-    assert results[0]["name"] == "Pham The Hien"
-    assert results[0]["lat"] == 10.742
-    assert results[0]["lon"] == 106.666
+    assert results[0]["name"] == "Cho Ben Thanh"
+    assert results[0]["lat"] == 10.772
+    assert results[0]["lon"] == 106.698
 
 
 def test_nominatim_fallback_when_photon_has_few_hits():
@@ -99,7 +99,7 @@ def test_nominatim_fallback_when_photon_has_few_hits():
             return {
                 "features": [
                     {
-                        "geometry": {"coordinates": [106.666, 10.742]},
+                        "geometry": {"coordinates": [106.682, 10.763]},
                         "properties": {
                             "name": "Photon Place",
                             "city": "Ho Chi Minh City",
@@ -111,14 +111,14 @@ def test_nominatim_fallback_when_photon_has_few_hits():
         elif "nominatim" in url:
             return [
                 {
-                    "lat": "10.7715",
-                    "lon": "106.6695",
-                    "display_name": "Quan Chay Tuong Vien, Quan 10, Ho Chi Minh City",
+                    "lat": "10.7629",
+                    "lon": "106.6822",
+                    "display_name": "Dai hoc Khoa hoc Tu nhien, Quan 5, Ho Chi Minh City",
                 }
             ]
         return {}
 
-    res = search_hcmc_places("Chay Tuong Vien", fetch_json=mock_fetch)
+    res = search_hcmc_places("Khoa hoc Tu nhien", fetch_json=mock_fetch)
     results = res["results"]
     assert len(results) == 2
     providers = {r["provider"] for r in results}

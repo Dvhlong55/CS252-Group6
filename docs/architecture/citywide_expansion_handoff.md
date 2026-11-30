@@ -96,12 +96,15 @@ Wire `src/input_understanding/citywide_geocoder.py` directly into the FastAPI ap
 Configure the following environment variables in your local deployment environment. All variables are optional and include safe operational fallbacks:
 
 ```env
-# Geocoding & Tier-1 Places Provider
-GOOGLE_MAPS_API_KEY=AIzaSyD-XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+# Tier-1 Vietnam Geocoding & Places Provider (recommended)
+VIETMAP_API_KEY=<your_vietmap_api_key>
+
+# Optional Google Maps Geocoding & Places Provider
+GOOGLE_MAPS_API_KEY=<your_google_maps_api_key>
 
 # Realtime Database Sync for Crowd & RSS Reports
-FIREBASE_DB_URL=https://smartroute-hcmc-default-rtdb.asia-southeast1.firebasedatabase.app/
+FIREBASE_DB_URL=https://<your-project>-default-rtdb.asia-southeast1.firebasedatabase.app/
 
 # Hugging Face Model Hub Token (for M5 / LLM Intent Parsers if applicable)
-HF_TOKEN=hf_XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+HF_TOKEN=<your_hf_token>
 ```

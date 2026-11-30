@@ -35,5 +35,5 @@ def test_control_pair_unchanged(rows):
 
 def test_no_flood_above_clearance_means_ok(rows):
     for r in rows:
-        if float(r["depth_m"]) <= float(r["h_safe_m"]):
+        if float(r["depth_m"]) < float(r["h_safe_m"]):
             assert r["after_status"] == "OK", r

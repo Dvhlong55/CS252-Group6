@@ -53,11 +53,11 @@ def traffic_speed_factor(epoch_s: float) -> float:
 
 
 def water_drag_factor(depth_m: float, h_safe_m: float) -> float:
-    """Dimensionless resistance. Depth above clearance makes the edge impassable."""
+    """Dimensionless resistance. Depth at or above clearance (QĐ2: H >= H_safe) is impassable."""
     if (
         not math.isfinite(depth_m)
         or depth_m < 0
-        or depth_m > min(h_safe_m, _FLOOD_LIMIT)
+        or depth_m >= min(h_safe_m, _FLOOD_LIMIT)
     ):
         return math.inf
     if depth_m <= _FLOOD_THRESHOLD:

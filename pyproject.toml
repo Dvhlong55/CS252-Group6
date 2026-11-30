@@ -20,7 +20,7 @@ include = ["smartroute*"]
 "smartroute.routing" = ["*.yaml"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests/routing"]
+testpaths = ["tests"]
 addopts = "-m 'not network'"
 markers = ["network: explicit live OSM download", "perf: full graph performance", "slow: seeded safety sweep"]
 

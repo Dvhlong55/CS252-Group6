@@ -3,15 +3,17 @@
 from __future__ import annotations
 
 import math
+import weakref
+from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from functools import lru_cache
 from time import perf_counter
-from typing import cast
+from typing import Any, cast
 
 import networkx as nx
 import osmnx as ox
 
-from .access import road_access
+from .access import PUBLIC, road_access
 from .adapters import load_integrations
 from .alternatives import alternatives
 from .config import CONFIG
@@ -19,8 +21,41 @@ from .costs import ReferenceCost
 from .graph_builder import load_graph
 from .search import astar, dijkstra, great_circle_m
 from .temporal import FIFOEnvelopeCost, ForecastOverlay
-from .types import EdgeId, HazardOverlay, HazardState, RouteResult, RouteStatus, Vehicle
-from .verify import verify_route
+from .types import (
+    CostBreakdown,
+    CostFunction,
+    EdgeId,
+    HazardOverlay,
+    HazardState,
+    RouteResult,
+    RouteStatus,
+    Vehicle,
+)
+from .verify import first_live_hazard_edge, live_hazard_limit, verify_route
+
+# F-0004: how many times to search again after the verifier rejects a route
+# because a live/forecast hazard blocks one of its edges at arrival time.
+MAX_VERIFIER_REROUTES = 3
+# F-0011: nearby-node fallback when the nearest snapped nodes are disconnected.
+SNAP_CANDIDATES = 6
+SNAP_PAIR_ATTEMPTS = 12
+
+
+class _Excluding:
+    """Search-only wrapper: forbid edges the arrival-time verifier rejected."""
+
+    def __init__(self, base: CostFunction, banned: set[EdgeId]) -> None:
+        self.base, self.banned = base, banned
+        for name in ("objective_unit", "clearance_m", "label"):
+            if hasattr(base, name):
+                setattr(self, name, getattr(base, name))
+
+    def __call__(
+        self, edge: EdgeId, data: Mapping[str, Any], t_arrival: float, vehicle: Vehicle
+    ) -> tuple[float, CostBreakdown]:
+        if edge in self.banned:
+            return math.inf, CostBreakdown(hazard_s=math.inf)
+        return self.base(edge, data, t_arrival, vehicle)
 
 
 @dataclass(frozen=True)
@@ -89,6 +124,74 @@ def _snap(
     return int(node)
 
 
+_CORE_CACHE: weakref.WeakKeyDictionary[nx.MultiDiGraph, dict[bool, frozenset[int]]] = (
+    weakref.WeakKeyDictionary()
+)
+
+
+def _public_core(graph: nx.MultiDiGraph, vehicle: Vehicle) -> frozenset[int]:
+    """Largest strongly connected set of nodes over this vehicle's public roads.
+
+    Snapping into a dead-end stub, one-way spur or gated compound leaves the
+    trip unroutable; candidates from this core can always reach each other.
+    """
+    per_graph = _CORE_CACHE.setdefault(graph, {})
+    if vehicle.car_like not in per_graph:
+        public = [
+            (u, v, k)
+            for u, v, k, d in graph.edges(keys=True, data=True)
+            if road_access(d, vehicle) == PUBLIC
+        ]
+        # MultiDiGraph.edge_subgraph takes (u, v, key); the stubs only know 2-tuples.
+        components = nx.strongly_connected_components(graph.edge_subgraph(public))  # type: ignore[arg-type]
+        per_graph[vehicle.car_like] = frozenset(max(components, key=len, default=()))
+    return per_graph[vehicle.car_like]
+
+
+def snap_endpoints(
+    origin: tuple[float, float] | int, destination: tuple[float, float] | int,
+    graph: nx.MultiDiGraph, vehicle: Vehicle,
+) -> tuple[int, int]:
+    """Snap a request's origin/destination to vehicle-eligible node ids."""
+    source = _snap(origin, graph, vehicle=vehicle)
+    target = source if origin == destination else _snap(
+        destination, graph, vehicle=vehicle, destination=True
+    )
+    return source, target
+
+
+def _snap_pairs(
+    origin: tuple[float, float],
+    destination: tuple[float, float],
+    graph: nx.MultiDiGraph,
+    vehicle: Vehicle,
+) -> list[tuple[int, int, float, float]]:
+    """Candidate (source, target, metres, metres) pairs within the snap limit.
+
+    Up to SNAP_CANDIDATES nodes per side from the vehicle's public core,
+    ordered by total snap distance; at most SNAP_PAIR_ATTEMPTS pairs.
+    """
+    limit = float(CONFIG["snap_limit_m"])
+    core = _public_core(graph, vehicle)
+
+    def near(point: tuple[float, float], destination_side: bool) -> list[tuple[float, int]]:
+        lat, lon = float(point[0]), float(point[1])
+        found = sorted(
+            (great_circle_m(lat, lon, d["y"], d["x"]), n)
+            for n, d in graph.nodes(data=True)
+            if n in core
+        )
+        return [(dist, int(n)) for dist, n in found[:SNAP_CANDIDATES] if dist <= limit]
+
+    pairs = sorted(
+        (a + b, s, t, a, b)
+        for a, s in near(origin, False)
+        for b, t in near(destination, True)
+        if s != t
+    )
+    return [(s, t, a, b) for _, s, t, a, b in pairs[:SNAP_PAIR_ATTEMPTS]]
+
+
 def plan_route(
     origin: tuple[float, float] | int,
     destination: tuple[float, float] | int,
@@ -109,6 +212,8 @@ def plan_route(
     actual edge-arrival times. The verifier also rechecks the original live overlay
     at those times. Optimality is with respect to the labelled snapshot, not future
     unobserved conditions. For reproducibility, callers must version external feeds.
+    The objective is seconds only; there is no risk-preference alpha (see
+    docs/routing/DECISIONS.md, F-0006).
     """
     started = perf_counter()
     try:
@@ -128,10 +233,7 @@ def plan_route(
         if not isinstance(k_alternatives, int) or k_alternatives < 0:
             raise ValueError("Alternative count must be a nonnegative integer")
         graph = default_graph() if graph is None else graph
-        if clearance_m is not None and cost_model == "V3-TD":
-            raise ValueError("Custom clearance is supported by the departure snapshot")
-        source = _snap(origin, graph, vehicle=vehicle)
-        target = source if origin == destination else _snap(destination, graph, vehicle=vehicle, destination=True)
+        source, target = snap_endpoints(origin, destination, graph, vehicle)
         bindings = load_integrations()
         live_overlay = overlay if overlay is not None else bindings.overlay
         frozen = None
@@ -152,6 +254,7 @@ def plan_route(
                 depart_at,
                 overlay=cast(ForecastOverlay | None, live_overlay),
                 integrations=bindings,
+                clearance_m=clearance_m,
             )
         else:
             cost = ReferenceCost(
@@ -162,11 +265,61 @@ def plan_route(
                 clearance_m=clearance_m,
             )
         search = astar if algorithm == "astar" else dijkstra
-        result = search(graph, source, target, cost, depart_at, vehicle)
-        result = replace(result, cost_model=cost.label)
-        result = verify_route(
-            graph, result, cost, depart_at, vehicle, overlay=live_overlay
-        )
+        limit = live_hazard_limit(cost, vehicle)
+
+        def verified(src: int, dst: int) -> tuple[RouteResult, set[EdgeId]]:
+            banned: set[EdgeId] = set()
+            rejected: RouteResult | None = None
+            while True:
+                search_cost = _Excluding(cost, banned) if banned else cost
+                searched = search(graph, src, dst, search_cost, depart_at, vehicle)
+                searched = replace(searched, cost_model=cost.label)
+                checked = verify_route(
+                    graph, searched, cost, depart_at, vehicle, overlay=live_overlay
+                )
+                if rejected is not None and searched.status == RouteStatus.NO_SAFE_ROUTE:
+                    # No detour exists: keep the verifier's reason, not an empty result.
+                    return rejected, set()
+                if (
+                    checked.status != RouteStatus.NO_SAFE_ROUTE
+                    or searched.status not in (RouteStatus.OK, RouteStatus.DEGRADED_DATA)
+                    or len(banned) >= MAX_VERIFIER_REROUTES
+                ):
+                    return checked, banned
+                # The departure snapshot missed a hazard that blocks this edge at
+                # its arrival time: exclude it and search again (F-0004).
+                blocked = first_live_hazard_edge(searched, live_overlay, limit)
+                if blocked is None or blocked in banned:
+                    return checked, banned
+                rejected = rejected or checked
+                banned.add(blocked)
+
+        result, banned = verified(source, target)
+        snap_note = None
+        if (
+            result.status == RouteStatus.NO_SAFE_ROUTE
+            and not isinstance(origin, int)
+            and not isinstance(destination, int)
+            and source != target
+            and search(
+                graph, source, target, ReferenceCost("V2", integrations=bindings),
+                depart_at, vehicle,
+            ).status == RouteStatus.NO_SAFE_ROUTE
+        ):
+            # F-0011: the nearest nodes are not connected even with no hazards
+            # (dead-end/one-way stub). Try other road nodes within the snap
+            # limit; a hazard-blocked trip never reaches this branch.
+            for src, dst, d_src, d_dst in _snap_pairs(origin, destination, graph, vehicle):
+                if (src, dst) == (source, target):
+                    continue
+                candidate, candidate_banned = verified(src, dst)
+                if candidate.status in (RouteStatus.OK, RouteStatus.DEGRADED_DATA):
+                    result, banned = candidate, candidate_banned
+                    snap_note = (
+                        f"Nearest road nodes were not connected; snapped origin "
+                        f"{d_src:.1f} m and destination {d_dst:.1f} m to nodes {src}->{dst}."
+                    )
+                    break
         if result.status in (RouteStatus.OK, RouteStatus.DEGRADED_DATA):
             others = (
                 []
@@ -182,6 +335,13 @@ def plan_route(
                 )
             )
             reasons = list(result.explanation)
+            if snap_note is not None:
+                reasons.append(snap_note)
+            for edge in sorted(banned):
+                name = graph.get_edge_data(*edge).get("name", str(edge))
+                reasons.append(
+                    f"Rerouted around {name}: blocked at arrival time by a live/forecast hazard."
+                )
             reasons.append(
                 "FIFO conservative forecast; closures persist within this request; TD alternatives are deferred."
                 if cost_model == "V3-TD"
@@ -190,12 +350,12 @@ def plan_route(
             if frozen is not None:
                 for edge, state in sorted(frozen.states.items()):
                     limit = min(clearance_m or vehicle.h_safe, CONFIG["flood"]["universal_limit_m"])
-                    if state.depth_m > limit or "CLOSED" in state.flags:
+                    if state.depth_m >= limit or "CLOSED" in state.flags:
                         name = graph.get_edge_data(*edge).get("name", str(edge))
                         reason = (
                             "CLOSED"
                             if "CLOSED" in state.flags
-                            else f"estimated depth {state.depth_m:.2f} m > {vehicle.value} limit {limit:.2f} m"
+                            else f"estimated depth {state.depth_m:.2f} m >= {vehicle.value} limit {limit:.2f} m"
                         )
                         reasons.append(f"Excluded {name}: {reason}.")
                         if len(reasons) >= 6:

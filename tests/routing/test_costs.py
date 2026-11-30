@@ -28,9 +28,12 @@ DATA = {"length": 960.0, "speed_base_mps": 10.0, "car_ok": True}
         (0.3, Vehicle.SCOOTER_AUTO, math.inf),
         (0.049, Vehicle.SUV, 96),
         (0.05, Vehicle.SUV, 96),
-        (0.5, Vehicle.SUV, 288),
+        # QĐ2 / F-0001: depth equal to H_safe is already impassable.
+        (0.499, Vehicle.SUV, 96 * (1 + 2 * 0.449 / 0.45)),
+        (0.5, Vehicle.SUV, math.inf),
         (0.501, Vehicle.SUV, math.inf),
-        (0.2, Vehicle.SCOOTER_AUTO, 288),
+        (0.199, Vehicle.SCOOTER_AUTO, 96 * (1 + 2 * 0.149 / 0.15)),
+        (0.2, Vehicle.SCOOTER_AUTO, math.inf),
         (0.201, Vehicle.SCOOTER_AUTO, math.inf),
     ],
 )
@@ -137,8 +140,8 @@ def test_pothole_uses_wet_speed_and_obeys_closures_and_expiry():
     state = HazardState(0.2, flags, pothole_diameter_m=0.5)
     overlay = DictOverlay({EDGE: state}, decay_per_min=0, ttl_s=60)
     cost = ReferenceCost("V3", overlay=overlay, congestion_factor=1)
-    # Scooter at clearance moves at 10/3 m/s; the pothole adds no further delay.
-    assert cost(EDGE, DATA, 0, Vehicle.SCOOTER_AUTO)[0] == pytest.approx(288)
+    # Scooter at exactly its clearance is forbidden (QĐ2: H >= H_safe, F-0001).
+    assert math.isinf(cost(EDGE, DATA, 0, Vehicle.SCOOTER_AUTO)[0])
     # SUV at the same depth moves at 6 m/s, so only 10*(1/4 - 1/6) is added.
     assert cost(EDGE, DATA, 0, Vehicle.SUV)[0] == pytest.approx(
         160 + 10 * (1 / 4 - 1 / 6)

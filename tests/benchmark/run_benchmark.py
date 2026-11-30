@@ -72,7 +72,7 @@ def score(graph, edges, truth, vehicle, t0):
         state = truth.get((u, v, k), t0)
         depth = state.depth_m if state else 0.0
         max_depth = max(max_depth, depth)
-        if depth > vehicle.h_safe:
+        if depth >= vehicle.h_safe:  # QĐ2: H >= H_safe is unsafe
             unsafe += 1
         seconds, _ = cost((u, v, k), graph.edges[u, v, k], t0, vehicle)
         total += seconds

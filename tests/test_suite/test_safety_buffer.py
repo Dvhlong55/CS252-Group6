@@ -558,6 +558,8 @@ def test_input_validation(linear_tide_fixtures):
         fc.evaluate_route_safety(["demo-a", "demo-b"], AS_OF, 0.20, arrival_times=[AS_OF])
 
 
+# Wall-clock assertion (spawn_ms < 25): select out with -m 'not perf' on slow machines.
+@pytest.mark.perf
 def test_real_binh_thanh_m2_rain_surge_pnr_and_latency():
     m2_path = ROOT / "data/graphs/elevation/binh_thanh.road_input.json.gz"
     tide_model_path = ROOT / "data/flood/phu_an_2022/calibrated/model.json"

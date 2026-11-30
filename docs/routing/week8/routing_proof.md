@@ -1,15 +1,15 @@
 # Bằng chứng routing tuần 8
 
-Lệnh: `/Users/bao/Documents/ChatGPT/CS252/CS252-Group6-demo/.venv/bin/python scripts/week8_routing_proof.py`.
+Lệnh: `/Users/bao/Documents/ChatGPT/CS252/CS252-Group6/audit_2026-11-30/venv/bin/python scripts/week8_routing_proof.py`.
 
 Snapshot `2026-11-16T17:30:00+07:00`; ngập **32 cm là dữ liệu mô phỏng**, không phải đo thực địa.
-Import process mới **1.355 s**; không xóa cache filesystem. Không tính import/startup vào latency request đã sẵn sàng.
+Import process mới **1.296 s**; không xóa cache filesystem. Không tính import/startup vào latency request đã sẵn sàng.
 Dry/flood dùng cùng giờ để tách tác động overlay; một warm-up rồi đo mỗi tổ hợp một lần. p50 là median; p95 dùng nearest rank. Latency gồm snap, snapshot, search, verify; không sinh alternatives.
 
 | Đồ thị | Nodes / edges | Load (s) | Load + route đầu (s) | A* n / max / p50 / p95 (ms) | Gap max (m) | Trạng thái / kết quả |
 |---|---:|---:|---:|---:|---:|---|
-| runtime_GB | 9654 / 21928 | 0.793 | 0.829 | 160 / 121.890 / 30.349 / 83.864 | 179.698 | {'OK': 160} / PASS |
-| required_drive_GA | 3160 / 6979 | 0.257 | 0.265 | 160 / 57.616 / 10.783 / 21.469 | 179.698 | {'OK': 148, 'NO_SAFE_ROUTE': 12} / PASS |
+| runtime_GB | 9654 / 21928 | 0.720 | 0.805 | 160 / 138.114 / 51.445 / 97.789 | 179.698 | {'OK': 160} / PASS |
+| required_drive_GA | 3160 / 6979 | 0.248 | 0.257 | 160 / 84.523 / 13.759 / 44.959 | 179.698 | {'OK': 148, 'NO_SAFE_ROUTE': 12} / PASS |
 
 Runtime dùng `binh_thanh.graphml.gz` (G-B); file `_drive` được kiểm riêng (G-A), không dùng số của graph này để mô tả graph kia.
 
@@ -20,15 +20,17 @@ Connectivity PASS: kiểm khoảng cách polyline, cặp cạnh chung node, edge
 Toàn bộ tổ hợp có tuyến OK: PASS; trạng thái `{'OK': 160}`. G-A có thể cô lập điểm snap FTU2 khi ngập; không đổi NO_SAFE_ROUTE sang OSRM để che việc này.
 An toàn PASS: 60 tổ hợp flood xe gầm thấp, 0 vi phạm; 26 cạnh ngập mô phỏng.
 Mọi lối ra ngập: ['NO_SAFE_ROUTE', 'NO_SAFE_ROUTE', 'NO_SAFE_ROUTE', 'NO_SAFE_ROUTE']; giữ nguyên NO_SAFE_ROUTE, không fallback.
-Cặp scooter đổi đường / SUV lội: ba_chieu→ftu2, bx_mien_dong→hutech, binh_trieu→hutech.
+Cặp scooter đổi đường / SUV lội: ba_chieu→ftu2, bx_mien_dong→ftu2, bx_mien_dong→hutech, binh_trieu→ftu2, binh_trieu→hutech.
 
 | SUV qua vùng | Độ sâu tại lúc đến cạnh (m) | Khoảng cách (m) |
 |---|---:|---:|
-| ba_chieu_ftu2_SUV_flood | 0.2764 | 3232.7 |
-| bx_mien_dong_hutech_SUV_flood | 0.2808 | 3061.0 |
-| binh_trieu_hutech_SUV_flood | 0.2881 | 2787.4 |
+| ba_chieu_ftu2_SUV_flood | 0.2615 | 3232.7 |
+| bx_mien_dong_ftu2_SUV_flood | 0.2675 | 2715.2 |
+| bx_mien_dong_hutech_SUV_flood | 0.2675 | 2950.5 |
+| binh_trieu_ftu2_SUV_flood | 0.2709 | 2461.1 |
+| binh_trieu_hutech_SUV_flood | 0.2709 | 2696.4 |
 
-Bề mặt của 488 cạnh đã dùng: `{'unknown': 488}`. Geometry/cạnh OSM chứng minh tuyến bám mạng đường; **chưa kiểm chứng mọi đoạn là đường nhựa**.
+Bề mặt của 472 cạnh đã dùng: `{'unknown': 472}`. Geometry/cạnh OSM chứng minh tuyến bám mạng đường; **chưa kiểm chứng mọi đoạn là đường nhựa**.
 
 ### Proxy loại đường (không chứng nhận mặt nhựa)
 
@@ -47,26 +49,26 @@ Tỷ lệ dùng tổng chiều dài cạnh của từng tuyến làm mẫu số;
 
 | Tuyến | Chiều dài (m) | Loại đường: tỷ lệ chiều dài | Cạnh cần xem xét |
 |---|---:|---|---|
-| `hang_xanh_ftu2_SCOOTER_AUTO_dry` | 1896.3 | primary: 18.44%; residential: 14.93%; service: 7.70%; tertiary: 13.73%; trunk: 42.93%; trunk_link: 2.27% | không có |
-| `hang_xanh_ftu2_SCOOTER_AUTO_flood` | 1896.3 | primary: 18.44%; residential: 14.93%; service: 7.70%; tertiary: 13.73%; trunk: 42.93%; trunk_link: 2.27% | không có |
-| `hang_xanh_ftu2_MOTORBIKE_MANUAL_dry` | 1896.3 | primary: 18.44%; residential: 14.93%; service: 7.70%; tertiary: 13.73%; trunk: 42.93%; trunk_link: 2.27% | không có |
-| `hang_xanh_ftu2_MOTORBIKE_MANUAL_flood` | 1896.3 | primary: 18.44%; residential: 14.93%; service: 7.70%; tertiary: 13.73%; trunk: 42.93%; trunk_link: 2.27% | không có |
+| `hang_xanh_ftu2_SCOOTER_AUTO_dry` | 1557.1 | primary: 37.72%; service: 9.38%; tertiary: 52.89% | không có |
+| `hang_xanh_ftu2_SCOOTER_AUTO_flood` | 1144.6 | primary: 21.79%; residential: 9.24%; service: 42.86%; tertiary: 26.10% | không có |
+| `hang_xanh_ftu2_MOTORBIKE_MANUAL_dry` | 1557.1 | primary: 37.72%; service: 9.38%; tertiary: 52.89% | không có |
+| `hang_xanh_ftu2_MOTORBIKE_MANUAL_flood` | 1144.6 | primary: 21.79%; residential: 9.24%; service: 42.86%; tertiary: 26.10% | không có |
 | `hang_xanh_ftu2_SEDAN_dry` | 1896.3 | primary: 18.44%; residential: 14.93%; service: 7.70%; tertiary: 13.73%; trunk: 42.93%; trunk_link: 2.27% | không có |
 | `hang_xanh_ftu2_SEDAN_flood` | 1896.3 | primary: 18.44%; residential: 14.93%; service: 7.70%; tertiary: 13.73%; trunk: 42.93%; trunk_link: 2.27% | không có |
 | `hang_xanh_ftu2_SUV_dry` | 1896.3 | primary: 18.44%; residential: 14.93%; service: 7.70%; tertiary: 13.73%; trunk: 42.93%; trunk_link: 2.27% | không có |
 | `hang_xanh_ftu2_SUV_flood` | 1896.3 | primary: 18.44%; residential: 14.93%; service: 7.70%; tertiary: 13.73%; trunk: 42.93%; trunk_link: 2.27% | không có |
-| `hang_xanh_hutech_SCOOTER_AUTO_dry` | 1376.7 | primary: 31.04%; service: 6.70%; trunk: 59.13%; trunk_link: 3.13% | không có |
-| `hang_xanh_hutech_SCOOTER_AUTO_flood` | 1376.7 | primary: 31.04%; service: 6.70%; trunk: 59.13%; trunk_link: 3.13% | không có |
-| `hang_xanh_hutech_MOTORBIKE_MANUAL_dry` | 1376.7 | primary: 31.04%; service: 6.70%; trunk: 59.13%; trunk_link: 3.13% | không có |
-| `hang_xanh_hutech_MOTORBIKE_MANUAL_flood` | 1376.7 | primary: 31.04%; service: 6.70%; trunk: 59.13%; trunk_link: 3.13% | không có |
+| `hang_xanh_hutech_SCOOTER_AUTO_dry` | 1206.3 | primary: 27.12%; residential: 29.93%; service: 29.73%; tertiary: 13.22% | không có |
+| `hang_xanh_hutech_SCOOTER_AUTO_flood` | 1206.3 | primary: 27.12%; residential: 29.93%; service: 29.73%; tertiary: 13.22% | không có |
+| `hang_xanh_hutech_MOTORBIKE_MANUAL_dry` | 1206.3 | primary: 27.12%; residential: 29.93%; service: 29.73%; tertiary: 13.22% | không có |
+| `hang_xanh_hutech_MOTORBIKE_MANUAL_flood` | 1206.3 | primary: 27.12%; residential: 29.93%; service: 29.73%; tertiary: 13.22% | không có |
 | `hang_xanh_hutech_SEDAN_dry` | 1376.7 | primary: 31.04%; service: 6.70%; trunk: 59.13%; trunk_link: 3.13% | không có |
 | `hang_xanh_hutech_SEDAN_flood` | 1376.7 | primary: 31.04%; service: 6.70%; trunk: 59.13%; trunk_link: 3.13% | không có |
 | `hang_xanh_hutech_SUV_dry` | 1376.7 | primary: 31.04%; service: 6.70%; trunk: 59.13%; trunk_link: 3.13% | không có |
 | `hang_xanh_hutech_SUV_flood` | 1376.7 | primary: 31.04%; service: 6.70%; trunk: 59.13%; trunk_link: 3.13% | không có |
-| `hang_xanh_landmark81_SCOOTER_AUTO_dry` | 1779.3 | primary: 25.85%; primary_link: 6.52%; residential: 22.89%; service: 3.39%; trunk: 41.35% | [8269060750, 8269093222, 0]; [8269093222, 8269060754, 0] |
-| `hang_xanh_landmark81_SCOOTER_AUTO_flood` | 1779.3 | primary: 25.85%; primary_link: 6.52%; residential: 22.89%; service: 3.39%; trunk: 41.35% | [8269060750, 8269093222, 0]; [8269093222, 8269060754, 0] |
-| `hang_xanh_landmark81_MOTORBIKE_MANUAL_dry` | 1779.3 | primary: 25.85%; primary_link: 6.52%; residential: 22.89%; service: 3.39%; trunk: 41.35% | [8269060750, 8269093222, 0]; [8269093222, 8269060754, 0] |
-| `hang_xanh_landmark81_MOTORBIKE_MANUAL_flood` | 1779.3 | primary: 25.85%; primary_link: 6.52%; residential: 22.89%; service: 3.39%; trunk: 41.35% | [8269060750, 8269093222, 0]; [8269093222, 8269060754, 0] |
+| `hang_xanh_landmark81_SCOOTER_AUTO_dry` | 1776.3 | primary: 47.31%; primary_link: 5.18%; residential: 22.93%; service: 3.40%; trunk: 21.18% | [8269060750, 8269093222, 0]; [8269093222, 8269060754, 0] |
+| `hang_xanh_landmark81_SCOOTER_AUTO_flood` | 1776.3 | primary: 47.31%; primary_link: 5.18%; residential: 22.93%; service: 3.40%; trunk: 21.18% | [8269060750, 8269093222, 0]; [8269093222, 8269060754, 0] |
+| `hang_xanh_landmark81_MOTORBIKE_MANUAL_dry` | 1776.3 | primary: 47.31%; primary_link: 5.18%; residential: 22.93%; service: 3.40%; trunk: 21.18% | [8269060750, 8269093222, 0]; [8269093222, 8269060754, 0] |
+| `hang_xanh_landmark81_MOTORBIKE_MANUAL_flood` | 1776.3 | primary: 47.31%; primary_link: 5.18%; residential: 22.93%; service: 3.40%; trunk: 21.18% | [8269060750, 8269093222, 0]; [8269093222, 8269060754, 0] |
 | `hang_xanh_landmark81_SEDAN_dry` | 1779.3 | primary: 25.85%; primary_link: 6.52%; residential: 22.89%; service: 3.39%; trunk: 41.35% | [8269060750, 8269093222, 0]; [8269093222, 8269060754, 0] |
 | `hang_xanh_landmark81_SEDAN_flood` | 1779.3 | primary: 25.85%; primary_link: 6.52%; residential: 22.89%; service: 3.39%; trunk: 41.35% | [8269060750, 8269093222, 0]; [8269093222, 8269060754, 0] |
 | `hang_xanh_landmark81_SUV_dry` | 1779.3 | primary: 25.85%; primary_link: 6.52%; residential: 22.89%; service: 3.39%; trunk: 41.35% | [8269060750, 8269093222, 0]; [8269093222, 8269060754, 0] |
@@ -95,18 +97,18 @@ Tỷ lệ dùng tổng chiều dài cạnh của từng tuyến làm mẫu số;
 | `ba_chieu_ftu2_SEDAN_flood` | 3784.7 | primary: 50.76%; residential: 13.28%; secondary: 2.24%; service: 4.19%; tertiary: 6.88%; trunk: 21.51%; trunk_link: 1.14% | không có |
 | `ba_chieu_ftu2_SUV_dry` | 3215.2 | primary: 59.98%; residential: 6.83%; secondary: 2.64%; service: 4.94%; tertiary: 25.62% | không có |
 | `ba_chieu_ftu2_SUV_flood` | 3232.7 | primary: 59.65%; residential: 14.01%; secondary: 2.63%; service: 4.91%; tertiary: 18.80% | không có |
-| `ba_chieu_hutech_SCOOTER_AUTO_dry` | 3265.1 | primary: 61.22%; residential: 6.72%; secondary: 2.60%; service: 3.21%; trunk: 24.93%; trunk_link: 1.32% | không có |
-| `ba_chieu_hutech_SCOOTER_AUTO_flood` | 3265.1 | primary: 61.22%; residential: 6.72%; secondary: 2.60%; service: 3.21%; trunk: 24.93%; trunk_link: 1.32% | không có |
-| `ba_chieu_hutech_MOTORBIKE_MANUAL_dry` | 3265.1 | primary: 61.22%; residential: 6.72%; secondary: 2.60%; service: 3.21%; trunk: 24.93%; trunk_link: 1.32% | không có |
-| `ba_chieu_hutech_MOTORBIKE_MANUAL_flood` | 3265.1 | primary: 61.22%; residential: 6.72%; secondary: 2.60%; service: 3.21%; trunk: 24.93%; trunk_link: 1.32% | không có |
+| `ba_chieu_hutech_SCOOTER_AUTO_dry` | 2864.4 | primary: 58.24%; residential: 20.27%; secondary: 2.96%; service: 12.96%; tertiary: 5.57% | không có |
+| `ba_chieu_hutech_SCOOTER_AUTO_flood` | 2864.4 | primary: 58.24%; residential: 20.27%; secondary: 2.96%; service: 12.96%; tertiary: 5.57% | không có |
+| `ba_chieu_hutech_MOTORBIKE_MANUAL_dry` | 2864.4 | primary: 58.24%; residential: 20.27%; secondary: 2.96%; service: 12.96%; tertiary: 5.57% | không có |
+| `ba_chieu_hutech_MOTORBIKE_MANUAL_flood` | 2864.4 | primary: 58.24%; residential: 20.27%; secondary: 2.96%; service: 12.96%; tertiary: 5.57% | không có |
 | `ba_chieu_hutech_SEDAN_dry` | 3265.1 | primary: 61.22%; residential: 6.72%; secondary: 2.60%; service: 3.21%; trunk: 24.93%; trunk_link: 1.32% | không có |
 | `ba_chieu_hutech_SEDAN_flood` | 3265.1 | primary: 61.22%; residential: 6.72%; secondary: 2.60%; service: 3.21%; trunk: 24.93%; trunk_link: 1.32% | không có |
 | `ba_chieu_hutech_SUV_dry` | 3265.1 | primary: 61.22%; residential: 6.72%; secondary: 2.60%; service: 3.21%; trunk: 24.93%; trunk_link: 1.32% | không có |
 | `ba_chieu_hutech_SUV_flood` | 3265.1 | primary: 61.22%; residential: 6.72%; secondary: 2.60%; service: 3.21%; trunk: 24.93%; trunk_link: 1.32% | không có |
-| `ba_chieu_landmark81_SCOOTER_AUTO_dry` | 3667.7 | primary: 55.38%; primary_link: 3.16%; residential: 17.09%; secondary: 2.31%; service: 1.99%; trunk: 20.06% | [8269060750, 8269093222, 0]; [8269093222, 8269060754, 0] |
-| `ba_chieu_landmark81_SCOOTER_AUTO_flood` | 3667.7 | primary: 55.38%; primary_link: 3.16%; residential: 17.09%; secondary: 2.31%; service: 1.99%; trunk: 20.06% | [8269060750, 8269093222, 0]; [8269093222, 8269060754, 0] |
-| `ba_chieu_landmark81_MOTORBIKE_MANUAL_dry` | 3667.7 | primary: 55.38%; primary_link: 3.16%; residential: 17.09%; secondary: 2.31%; service: 1.99%; trunk: 20.06% | [8269060750, 8269093222, 0]; [8269093222, 8269060754, 0] |
-| `ba_chieu_landmark81_MOTORBIKE_MANUAL_flood` | 3667.7 | primary: 55.38%; primary_link: 3.16%; residential: 17.09%; secondary: 2.31%; service: 1.99%; trunk: 20.06% | [8269060750, 8269093222, 0]; [8269093222, 8269060754, 0] |
+| `ba_chieu_landmark81_SCOOTER_AUTO_dry` | 3664.7 | primary: 65.81%; primary_link: 2.51%; residential: 17.10%; secondary: 2.32%; service: 1.99%; trunk: 10.27% | [8269060750, 8269093222, 0]; [8269093222, 8269060754, 0] |
+| `ba_chieu_landmark81_SCOOTER_AUTO_flood` | 3664.7 | primary: 65.81%; primary_link: 2.51%; residential: 17.10%; secondary: 2.32%; service: 1.99%; trunk: 10.27% | [8269060750, 8269093222, 0]; [8269093222, 8269060754, 0] |
+| `ba_chieu_landmark81_MOTORBIKE_MANUAL_dry` | 3664.7 | primary: 65.81%; primary_link: 2.51%; residential: 17.10%; secondary: 2.32%; service: 1.99%; trunk: 10.27% | [8269060750, 8269093222, 0]; [8269093222, 8269060754, 0] |
+| `ba_chieu_landmark81_MOTORBIKE_MANUAL_flood` | 3664.7 | primary: 65.81%; primary_link: 2.51%; residential: 17.10%; secondary: 2.32%; service: 1.99%; trunk: 10.27% | [8269060750, 8269093222, 0]; [8269093222, 8269060754, 0] |
 | `ba_chieu_landmark81_SEDAN_dry` | 3667.7 | primary: 55.38%; primary_link: 3.16%; residential: 17.09%; secondary: 2.31%; service: 1.99%; trunk: 20.06% | [8269060750, 8269093222, 0]; [8269093222, 8269060754, 0] |
 | `ba_chieu_landmark81_SEDAN_flood` | 3667.7 | primary: 55.38%; primary_link: 3.16%; residential: 17.09%; secondary: 2.31%; service: 1.99%; trunk: 20.06% | [8269060750, 8269093222, 0]; [8269093222, 8269060754, 0] |
 | `ba_chieu_landmark81_SUV_dry` | 3667.7 | primary: 55.38%; primary_link: 3.16%; residential: 17.09%; secondary: 2.31%; service: 1.99%; trunk: 20.06% | [8269060750, 8269093222, 0]; [8269093222, 8269060754, 0] |
@@ -134,15 +136,15 @@ Tỷ lệ dùng tổng chiều dài cạnh của từng tuyến làm mẫu số;
 | `bx_mien_dong_ftu2_SEDAN_dry` | 2704.2 | primary: 35.79%; secondary: 36.73%; service: 7.69%; tertiary: 19.79% | không có |
 | `bx_mien_dong_ftu2_SEDAN_flood` | 3317.7 | primary: 29.17%; residential: 9.08%; secondary: 48.67%; service: 6.27%; tertiary: 6.81% | không có |
 | `bx_mien_dong_ftu2_SUV_dry` | 2704.2 | primary: 35.79%; secondary: 36.73%; service: 7.69%; tertiary: 19.79% | không có |
-| `bx_mien_dong_ftu2_SUV_flood` | 3317.7 | primary: 29.17%; residential: 9.08%; secondary: 48.67%; service: 6.27%; tertiary: 6.81% | không có |
+| `bx_mien_dong_ftu2_SUV_flood` | 2715.2 | primary: 35.65%; residential: 6.84%; secondary: 33.69%; service: 7.66%; tertiary: 16.16% | không có |
 | `bx_mien_dong_hutech_SCOOTER_AUTO_dry` | 2939.6 | primary: 35.57%; secondary: 33.79%; service: 5.24%; tertiary: 25.40% | không có |
 | `bx_mien_dong_hutech_SCOOTER_AUTO_flood` | 3333.7 | primary: 31.37%; residential: 28.30%; secondary: 21.41%; service: 6.27%; tertiary: 12.65% | không có |
 | `bx_mien_dong_hutech_MOTORBIKE_MANUAL_dry` | 2939.6 | primary: 35.57%; secondary: 33.79%; service: 5.24%; tertiary: 25.40% | không có |
 | `bx_mien_dong_hutech_MOTORBIKE_MANUAL_flood` | 3333.7 | primary: 31.37%; residential: 28.30%; secondary: 21.41%; service: 6.27%; tertiary: 12.65% | không có |
 | `bx_mien_dong_hutech_SEDAN_dry` | 2939.6 | primary: 35.57%; secondary: 33.79%; service: 5.24%; tertiary: 25.40% | không có |
-| `bx_mien_dong_hutech_SEDAN_flood` | 3998.7 | primary: 69.01%; residential: 4.12%; service: 3.85%; tertiary: 1.58%; trunk: 20.36%; trunk_link: 1.08% | không có |
+| `bx_mien_dong_hutech_SEDAN_flood` | 3880.6 | primary: 73.94%; service: 3.97%; trunk: 20.98%; trunk_link: 1.11% | không có |
 | `bx_mien_dong_hutech_SUV_dry` | 2939.6 | primary: 35.57%; secondary: 33.79%; service: 5.24%; tertiary: 25.40% | không có |
-| `bx_mien_dong_hutech_SUV_flood` | 3061.0 | primary: 34.16%; residential: 11.46%; secondary: 29.88%; service: 5.03%; tertiary: 19.46% | không có |
+| `bx_mien_dong_hutech_SUV_flood` | 2950.5 | primary: 35.44%; residential: 6.30%; secondary: 31.00%; service: 5.22%; tertiary: 22.04% | không có |
 | `bx_mien_dong_landmark81_SCOOTER_AUTO_dry` | 4002.7 | primary: 28.71%; residential: 9.44%; secondary: 58.80%; service: 3.05% | [8269060750, 8269093222, 0]; [8269093222, 8269060754, 0] |
 | `bx_mien_dong_landmark81_SCOOTER_AUTO_flood` | 4002.7 | primary: 28.71%; residential: 9.44%; secondary: 58.80%; service: 3.05% | [8269060750, 8269093222, 0]; [8269093222, 8269060754, 0] |
 | `bx_mien_dong_landmark81_MOTORBIKE_MANUAL_dry` | 4002.7 | primary: 28.71%; residential: 9.44%; secondary: 58.80%; service: 3.05% | [8269060750, 8269093222, 0]; [8269093222, 8269060754, 0] |
@@ -174,15 +176,15 @@ Tỷ lệ dùng tổng chiều dài cạnh của từng tuyến làm mẫu số;
 | `binh_trieu_ftu2_SEDAN_dry` | 2441.6 | residential: 0.42%; secondary: 5.48%; service: 5.98%; tertiary: 88.12% | không có |
 | `binh_trieu_ftu2_SEDAN_flood` | 3055.0 | residential: 10.20%; secondary: 24.71%; service: 4.78%; tertiary: 60.31% | không có |
 | `binh_trieu_ftu2_SUV_dry` | 2441.6 | residential: 0.42%; secondary: 5.48%; service: 5.98%; tertiary: 88.12% | không có |
-| `binh_trieu_ftu2_SUV_flood` | 3055.0 | residential: 10.20%; secondary: 24.71%; service: 4.78%; tertiary: 60.31% | không có |
+| `binh_trieu_ftu2_SUV_flood` | 2461.1 | residential: 7.55%; secondary: 36.74%; service: 5.94%; tertiary: 49.77% | không có |
 | `binh_trieu_hutech_SCOOTER_AUTO_dry` | 2676.9 | primary: 2.90%; residential: 0.38%; secondary: 4.99%; service: 3.44%; tertiary: 88.27% | không có |
-| `binh_trieu_hutech_SCOOTER_AUTO_flood` | 3110.6 | primary: 2.50%; residential: 44.05%; secondary: 9.88%; service: 4.73%; tertiary: 38.83% | không có |
+| `binh_trieu_hutech_SCOOTER_AUTO_flood` | 3079.6 | primary: 2.52%; residential: 30.63%; secondary: 22.84%; service: 4.78%; tertiary: 39.22% | không có |
 | `binh_trieu_hutech_MOTORBIKE_MANUAL_dry` | 2676.9 | primary: 2.90%; residential: 0.38%; secondary: 4.99%; service: 3.44%; tertiary: 88.27% | không có |
-| `binh_trieu_hutech_MOTORBIKE_MANUAL_flood` | 3110.6 | primary: 2.50%; residential: 44.05%; secondary: 9.88%; service: 4.73%; tertiary: 38.83% | không có |
+| `binh_trieu_hutech_MOTORBIKE_MANUAL_flood` | 3079.6 | primary: 2.52%; residential: 30.63%; secondary: 22.84%; service: 4.78%; tertiary: 39.22% | không có |
 | `binh_trieu_hutech_SEDAN_dry` | 2676.9 | primary: 2.90%; residential: 0.38%; secondary: 4.99%; service: 3.44%; tertiary: 88.27% | không có |
-| `binh_trieu_hutech_SEDAN_flood` | 3696.3 | primary: 6.03%; residential: 0.28%; secondary: 24.86%; service: 2.49%; tertiary: 60.73%; trunk: 5.17%; trunk_link: 0.44% | không có |
+| `binh_trieu_hutech_SEDAN_flood` | 3763.5 | primary: 64.04%; service: 2.45%; tertiary_link: 10.73%; trunk: 21.63%; trunk_link: 1.15% | không có |
 | `binh_trieu_hutech_SUV_dry` | 2676.9 | primary: 2.90%; residential: 0.38%; secondary: 4.99%; service: 3.44%; tertiary: 88.27% | không có |
-| `binh_trieu_hutech_SUV_flood` | 2787.4 | primary: 2.79%; residential: 6.29%; secondary: 4.80%; service: 3.31%; tertiary: 82.82% | không có |
+| `binh_trieu_hutech_SUV_flood` | 2696.4 | primary: 2.88%; residential: 6.89%; secondary: 33.54%; service: 3.42%; tertiary: 53.27% | không có |
 | `binh_trieu_landmark81_SCOOTER_AUTO_dry` | 3740.1 | primary: 4.84%; residential: 10.38%; secondary: 39.95%; service: 1.61%; tertiary: 43.22% | [8269060750, 8269093222, 0]; [8269093222, 8269060754, 0] |
 | `binh_trieu_landmark81_SCOOTER_AUTO_flood` | 3740.1 | primary: 4.84%; residential: 10.38%; secondary: 39.95%; service: 1.61%; tertiary: 43.22% | [8269060750, 8269093222, 0]; [8269093222, 8269060754, 0] |
 | `binh_trieu_landmark81_MOTORBIKE_MANUAL_dry` | 3740.1 | primary: 4.84%; residential: 10.38%; secondary: 39.95%; service: 1.61%; tertiary: 43.22% | [8269060750, 8269093222, 0]; [8269093222, 8269060754, 0] |
@@ -221,14 +223,14 @@ Cặp scooter đổi đường / SUV lội: bx_mien_dong→hutech, binh_trieu→
 
 | SUV qua vùng | Độ sâu tại lúc đến cạnh (m) | Khoảng cách (m) |
 |---|---:|---:|
-| hang_xanh_ftu2_SUV_flood | 0.3079 | 1427.6 |
-| ba_chieu_ftu2_SUV_flood | 0.2793 | 3049.1 |
-| bx_mien_dong_ftu2_SUV_flood | 0.2828 | 2423.3 |
-| bx_mien_dong_hutech_SUV_flood | 0.2828 | 2762.7 |
-| binh_trieu_ftu2_SUV_flood | 0.2881 | 2211.5 |
-| binh_trieu_hutech_SUV_flood | 0.2881 | 2550.9 |
+| hang_xanh_ftu2_SUV_flood | 0.3028 | 1427.6 |
+| ba_chieu_ftu2_SUV_flood | 0.2655 | 3049.1 |
+| bx_mien_dong_ftu2_SUV_flood | 0.2704 | 2423.3 |
+| bx_mien_dong_hutech_SUV_flood | 0.2704 | 2762.7 |
+| binh_trieu_ftu2_SUV_flood | 0.2709 | 2231.0 |
+| binh_trieu_hutech_SUV_flood | 0.2709 | 2570.4 |
 
-Bề mặt của 245 cạnh đã dùng: `{'unknown': 245}`. Geometry/cạnh OSM chứng minh tuyến bám mạng đường; **chưa kiểm chứng mọi đoạn là đường nhựa**.
+Bề mặt của 295 cạnh đã dùng: `{'unknown': 295}`. Geometry/cạnh OSM chứng minh tuyến bám mạng đường; **chưa kiểm chứng mọi đoạn là đường nhựa**.
 
 ### Proxy loại đường (không chứng nhận mặt nhựa)
 
@@ -251,18 +253,18 @@ Tỷ lệ dùng tổng chiều dài cạnh của từng tuyến làm mẫu số;
 | `hang_xanh_ftu2_SEDAN_dry` | 1309.2 | primary: 44.87%; tertiary: 55.13% | không có |
 | `hang_xanh_ftu2_SUV_dry` | 1309.2 | primary: 44.87%; tertiary: 55.13% | không có |
 | `hang_xanh_ftu2_SUV_flood` | 1427.6 | primary: 41.14%; residential: 20.77%; tertiary: 38.08% | không có |
-| `hang_xanh_hutech_SCOOTER_AUTO_dry` | 1425.2 | primary: 24.53%; residential: 4.13%; tertiary: 11.19%; trunk: 57.12%; trunk_link: 3.02% | không có |
-| `hang_xanh_hutech_SCOOTER_AUTO_flood` | 1425.2 | primary: 24.53%; residential: 4.13%; tertiary: 11.19%; trunk: 57.12%; trunk_link: 3.02% | không có |
-| `hang_xanh_hutech_MOTORBIKE_MANUAL_dry` | 1425.2 | primary: 24.53%; residential: 4.13%; tertiary: 11.19%; trunk: 57.12%; trunk_link: 3.02% | không có |
-| `hang_xanh_hutech_MOTORBIKE_MANUAL_flood` | 1425.2 | primary: 24.53%; residential: 4.13%; tertiary: 11.19%; trunk: 57.12%; trunk_link: 3.02% | không có |
+| `hang_xanh_hutech_SCOOTER_AUTO_dry` | 1438.6 | primary: 40.83%; residential: 32.52%; tertiary: 26.65% | không có |
+| `hang_xanh_hutech_SCOOTER_AUTO_flood` | 3146.5 | primary: 65.75%; primary_link: 2.92%; residential: 4.66%; tertiary: 5.07%; trunk: 21.08%; trunk_link: 0.52% | không có |
+| `hang_xanh_hutech_MOTORBIKE_MANUAL_dry` | 1438.6 | primary: 40.83%; residential: 32.52%; tertiary: 26.65% | không có |
+| `hang_xanh_hutech_MOTORBIKE_MANUAL_flood` | 3146.5 | primary: 65.75%; primary_link: 2.92%; residential: 4.66%; tertiary: 5.07%; trunk: 21.08%; trunk_link: 0.52% | không có |
 | `hang_xanh_hutech_SEDAN_dry` | 1425.2 | primary: 24.53%; residential: 4.13%; tertiary: 11.19%; trunk: 57.12%; trunk_link: 3.02% | không có |
 | `hang_xanh_hutech_SEDAN_flood` | 1425.2 | primary: 24.53%; residential: 4.13%; tertiary: 11.19%; trunk: 57.12%; trunk_link: 3.02% | không có |
 | `hang_xanh_hutech_SUV_dry` | 1425.2 | primary: 24.53%; residential: 4.13%; tertiary: 11.19%; trunk: 57.12%; trunk_link: 3.02% | không có |
 | `hang_xanh_hutech_SUV_flood` | 1425.2 | primary: 24.53%; residential: 4.13%; tertiary: 11.19%; trunk: 57.12%; trunk_link: 3.02% | không có |
-| `hang_xanh_landmark81_SCOOTER_AUTO_dry` | 1795.1 | primary: 25.62%; primary_link: 6.46%; residential: 26.93%; trunk: 40.98% | không có |
-| `hang_xanh_landmark81_SCOOTER_AUTO_flood` | 1795.1 | primary: 25.62%; primary_link: 6.46%; residential: 26.93%; trunk: 40.98% | không có |
-| `hang_xanh_landmark81_MOTORBIKE_MANUAL_dry` | 1795.1 | primary: 25.62%; primary_link: 6.46%; residential: 26.93%; trunk: 40.98% | không có |
-| `hang_xanh_landmark81_MOTORBIKE_MANUAL_flood` | 1795.1 | primary: 25.62%; primary_link: 6.46%; residential: 26.93%; trunk: 40.98% | không có |
+| `hang_xanh_landmark81_SCOOTER_AUTO_dry` | 1792.1 | primary: 46.89%; primary_link: 5.13%; residential: 26.98%; trunk: 21.00% | không có |
+| `hang_xanh_landmark81_SCOOTER_AUTO_flood` | 1792.1 | primary: 46.89%; primary_link: 5.13%; residential: 26.98%; trunk: 21.00% | không có |
+| `hang_xanh_landmark81_MOTORBIKE_MANUAL_dry` | 1792.1 | primary: 46.89%; primary_link: 5.13%; residential: 26.98%; trunk: 21.00% | không có |
+| `hang_xanh_landmark81_MOTORBIKE_MANUAL_flood` | 1792.1 | primary: 46.89%; primary_link: 5.13%; residential: 26.98%; trunk: 21.00% | không có |
 | `hang_xanh_landmark81_SEDAN_dry` | 1795.1 | primary: 25.62%; primary_link: 6.46%; residential: 26.93%; trunk: 40.98% | không có |
 | `hang_xanh_landmark81_SEDAN_flood` | 1795.1 | primary: 25.62%; primary_link: 6.46%; residential: 26.93%; trunk: 40.98% | không có |
 | `hang_xanh_landmark81_SUV_dry` | 1795.1 | primary: 25.62%; primary_link: 6.46%; residential: 26.93%; trunk: 40.98% | không có |
@@ -288,18 +290,18 @@ Tỷ lệ dùng tổng chiều dài cạnh của từng tuyến làm mẫu số;
 | `ba_chieu_ftu2_SEDAN_dry` | 2930.6 | primary: 65.80%; residential: 6.67%; secondary: 2.90%; tertiary: 24.63% | không có |
 | `ba_chieu_ftu2_SUV_dry` | 2930.6 | primary: 65.80%; residential: 6.67%; secondary: 2.90%; tertiary: 24.63% | không có |
 | `ba_chieu_ftu2_SUV_flood` | 3049.1 | primary: 63.25%; residential: 16.14%; secondary: 2.78%; tertiary: 17.83% | không có |
-| `ba_chieu_hutech_SCOOTER_AUTO_dry` | 3276.9 | primary: 58.62%; residential: 7.76%; secondary: 2.59%; tertiary: 4.87%; trunk: 24.84%; trunk_link: 1.32% | không có |
-| `ba_chieu_hutech_SCOOTER_AUTO_flood` | 3276.9 | primary: 58.62%; residential: 7.76%; secondary: 2.59%; tertiary: 4.87%; trunk: 24.84%; trunk_link: 1.32% | không có |
-| `ba_chieu_hutech_MOTORBIKE_MANUAL_dry` | 3276.9 | primary: 58.62%; residential: 7.76%; secondary: 2.59%; tertiary: 4.87%; trunk: 24.84%; trunk_link: 1.32% | không có |
-| `ba_chieu_hutech_MOTORBIKE_MANUAL_flood` | 3276.9 | primary: 58.62%; residential: 7.76%; secondary: 2.59%; tertiary: 4.87%; trunk: 24.84%; trunk_link: 1.32% | không có |
+| `ba_chieu_hutech_SCOOTER_AUTO_dry` | 3060.1 | primary: 63.02%; residential: 21.68%; secondary: 2.77%; tertiary: 12.53% | không có |
+| `ba_chieu_hutech_SCOOTER_AUTO_flood` | 4489.2 | primary: 42.96%; residential: 27.00%; secondary: 21.96%; tertiary: 8.09% | không có |
+| `ba_chieu_hutech_MOTORBIKE_MANUAL_dry` | 3060.1 | primary: 63.02%; residential: 21.68%; secondary: 2.77%; tertiary: 12.53% | không có |
+| `ba_chieu_hutech_MOTORBIKE_MANUAL_flood` | 4489.2 | primary: 42.96%; residential: 27.00%; secondary: 21.96%; tertiary: 8.09% | không có |
 | `ba_chieu_hutech_SEDAN_dry` | 3276.9 | primary: 58.62%; residential: 7.76%; secondary: 2.59%; tertiary: 4.87%; trunk: 24.84%; trunk_link: 1.32% | không có |
 | `ba_chieu_hutech_SEDAN_flood` | 3276.9 | primary: 58.62%; residential: 7.76%; secondary: 2.59%; tertiary: 4.87%; trunk: 24.84%; trunk_link: 1.32% | không có |
 | `ba_chieu_hutech_SUV_dry` | 3276.9 | primary: 58.62%; residential: 7.76%; secondary: 2.59%; tertiary: 4.87%; trunk: 24.84%; trunk_link: 1.32% | không có |
 | `ba_chieu_hutech_SUV_flood` | 3276.9 | primary: 58.62%; residential: 7.76%; secondary: 2.59%; tertiary: 4.87%; trunk: 24.84%; trunk_link: 1.32% | không có |
-| `ba_chieu_landmark81_SCOOTER_AUTO_dry` | 3646.9 | primary: 55.70%; primary_link: 3.18%; residential: 18.62%; secondary: 2.33%; trunk: 20.17% | không có |
-| `ba_chieu_landmark81_SCOOTER_AUTO_flood` | 3646.9 | primary: 55.70%; primary_link: 3.18%; residential: 18.62%; secondary: 2.33%; trunk: 20.17% | không có |
-| `ba_chieu_landmark81_MOTORBIKE_MANUAL_dry` | 3646.9 | primary: 55.70%; primary_link: 3.18%; residential: 18.62%; secondary: 2.33%; trunk: 20.17% | không có |
-| `ba_chieu_landmark81_MOTORBIKE_MANUAL_flood` | 3646.9 | primary: 55.70%; primary_link: 3.18%; residential: 18.62%; secondary: 2.33%; trunk: 20.17% | không có |
+| `ba_chieu_landmark81_SCOOTER_AUTO_dry` | 3643.8 | primary: 66.19%; primary_link: 2.52%; residential: 18.63%; secondary: 2.33%; trunk: 10.33% | không có |
+| `ba_chieu_landmark81_SCOOTER_AUTO_flood` | 3643.8 | primary: 66.19%; primary_link: 2.52%; residential: 18.63%; secondary: 2.33%; trunk: 10.33% | không có |
+| `ba_chieu_landmark81_MOTORBIKE_MANUAL_dry` | 3643.8 | primary: 66.19%; primary_link: 2.52%; residential: 18.63%; secondary: 2.33%; trunk: 10.33% | không có |
+| `ba_chieu_landmark81_MOTORBIKE_MANUAL_flood` | 3643.8 | primary: 66.19%; primary_link: 2.52%; residential: 18.63%; secondary: 2.33%; trunk: 10.33% | không có |
 | `ba_chieu_landmark81_SEDAN_dry` | 3646.9 | primary: 55.70%; primary_link: 3.18%; residential: 18.62%; secondary: 2.33%; trunk: 20.17% | không có |
 | `ba_chieu_landmark81_SEDAN_flood` | 3646.9 | primary: 55.70%; primary_link: 3.18%; residential: 18.62%; secondary: 2.33%; trunk: 20.17% | không có |
 | `ba_chieu_landmark81_SUV_dry` | 3646.9 | primary: 55.70%; primary_link: 3.18%; residential: 18.62%; secondary: 2.33%; trunk: 20.17% | không có |
@@ -330,7 +332,7 @@ Tỷ lệ dùng tổng chiều dài cạnh của từng tuyến làm mẫu số;
 | `bx_mien_dong_hutech_MOTORBIKE_MANUAL_dry` | 2607.3 | primary: 37.12%; residential: 2.26%; secondary: 38.10%; tertiary: 22.52% | không có |
 | `bx_mien_dong_hutech_MOTORBIKE_MANUAL_flood` | 3552.7 | primary: 27.24%; residential: 18.10%; secondary: 45.45%; tertiary: 9.20% | không có |
 | `bx_mien_dong_hutech_SEDAN_dry` | 2607.3 | primary: 37.12%; residential: 2.26%; secondary: 38.10%; tertiary: 22.52% | không có |
-| `bx_mien_dong_hutech_SEDAN_flood` | 3552.7 | primary: 27.24%; residential: 18.10%; secondary: 45.45%; tertiary: 9.20% | không có |
+| `bx_mien_dong_hutech_SEDAN_flood` | 3867.2 | primary: 72.19%; residential: 1.52%; tertiary: 4.12%; trunk: 21.05%; trunk_link: 1.11% | không có |
 | `bx_mien_dong_hutech_SUV_dry` | 2607.3 | primary: 37.12%; residential: 2.26%; secondary: 38.10%; tertiary: 22.52% | không có |
 | `bx_mien_dong_hutech_SUV_flood` | 2762.7 | primary: 35.04%; residential: 23.39%; secondary: 33.11%; tertiary: 8.47% | không có |
 | `bx_mien_dong_landmark81_SCOOTER_AUTO_dry` | 3956.7 | primary: 29.04%; residential: 11.48%; secondary: 59.48% | không có |
@@ -361,7 +363,7 @@ Tỷ lệ dùng tổng chiều dài cạnh của từng tuyến làm mẫu số;
 | `binh_trieu_ftu2_MOTORBIKE_MANUAL_dry` | 2193.7 | residential: 0.47%; secondary: 6.09%; tertiary: 93.44% | không có |
 | `binh_trieu_ftu2_SEDAN_dry` | 2193.7 | residential: 0.47%; secondary: 6.09%; tertiary: 93.44% | không có |
 | `binh_trieu_ftu2_SUV_dry` | 2193.7 | residential: 0.47%; secondary: 6.09%; tertiary: 93.44% | không có |
-| `binh_trieu_ftu2_SUV_flood` | 2211.5 | residential: 13.87%; secondary: 6.05%; tertiary: 80.08% | không có |
+| `binh_trieu_ftu2_SUV_flood` | 2231.0 | residential: 21.62%; secondary: 40.53%; tertiary: 37.85% | không có |
 | `binh_trieu_hutech_SCOOTER_AUTO_dry` | 2406.5 | residential: 2.88%; secondary: 5.56%; tertiary: 91.57% | không có |
 | `binh_trieu_hutech_SCOOTER_AUTO_flood` | 3351.8 | residential: 19.50%; secondary: 22.53%; tertiary: 57.98% | không có |
 | `binh_trieu_hutech_MOTORBIKE_MANUAL_dry` | 2406.5 | residential: 2.88%; secondary: 5.56%; tertiary: 91.57% | không có |
@@ -369,7 +371,7 @@ Tỷ lệ dùng tổng chiều dài cạnh của từng tuyến làm mẫu số;
 | `binh_trieu_hutech_SEDAN_dry` | 2406.5 | residential: 2.88%; secondary: 5.56%; tertiary: 91.57% | không có |
 | `binh_trieu_hutech_SEDAN_flood` | 3351.8 | residential: 19.50%; secondary: 22.53%; tertiary: 57.98% | không có |
 | `binh_trieu_hutech_SUV_dry` | 2406.5 | residential: 2.88%; secondary: 5.56%; tertiary: 91.57% | không có |
-| `binh_trieu_hutech_SUV_flood` | 2550.9 | residential: 18.45%; secondary: 5.24%; tertiary: 76.31% | không có |
+| `binh_trieu_hutech_SUV_flood` | 2570.4 | residential: 25.14%; secondary: 35.18%; tertiary: 39.68% | không có |
 | `binh_trieu_landmark81_SCOOTER_AUTO_dry` | 3755.9 | primary: 4.82%; residential: 12.37%; secondary: 39.78%; tertiary: 43.04% | không có |
 | `binh_trieu_landmark81_SCOOTER_AUTO_flood` | 3755.9 | primary: 4.82%; residential: 12.37%; secondary: 39.78%; tertiary: 43.04% | không có |
 | `binh_trieu_landmark81_MOTORBIKE_MANUAL_dry` | 3755.9 | primary: 4.82%; residential: 12.37%; secondary: 39.78%; tertiary: 43.04% | không có |
@@ -404,10 +406,11 @@ Tỷ lệ dùng tổng chiều dài cạnh của từng tuyến làm mẫu số;
 | Coverage graph hỏng | PASS; `{'osrm_precomputed': 160}`; unavailable=0; đường thẳng=0 |
 | Giới hạn an toàn matrix | 0 tuyến flood xe gầm thấp còn cắt vùng: `[]`; API báo DEGRADED_DATA |
 | Cùng optimum A*/Dijkstra | PASS; 160 cặp đối chiếu |
-| Tổng node mở rộng | A* 429299; Dijkstra 730204 |
-| Dijkstra latency p50 / p95 / max (ms) | 37.758 / 71.913 / 107.851 |
+| Tổng node mở rộng | A* 455227; Dijkstra 665288 |
+| Dijkstra latency p50 / p95 / max (ms) | 53.573 / 104.987 / 298.288 |
 
 `crosses_flood_zone` của fallback dùng kiểm các đỉnh polyline trong hình tròn demo; không phải bản đồ ngập toàn thành phố hay kiểm giao đoạn liên tục. OSRM không có lớp độ sâu ngập. Coverage PASS không đồng nghĩa chứng nhận an toàn fallback ngoài mô phỏng.
 
 Live: `{'status': 'NOT_RUN (offline default)'}`.
+Cohort chứng minh: `hang_xanh`, `ba_chieu`, `bx_mien_dong`, `binh_trieu`, `ftu2`, `hutech`, `landmark81`, `ung_van_khiem`, `thanh_da`. Landmark khác ngoài giới hạn snap 300 m được ghi là loại trừ: required_drive_GA: `seg_39` cách node gần nhất 303.2 m.
 Chi tiết từng tuyến, snap distances, metadata, lệnh và source hashes nằm trong `routing_proof.json`. Không có tải graph/package trong lần đo này.

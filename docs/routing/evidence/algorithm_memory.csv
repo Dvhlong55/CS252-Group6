@@ -1,5 +1,5 @@
 iteration,query_allocation_peak_bytes,measurement
-I1 NetworkX static,576972,one representative query; excluded from latency samples
-I2 Dijkstra,3711740,one representative query; excluded from latency samples
-I3 A*,3565820,one representative query; excluded from latency samples
-I4 A* compiled,2776296,one representative query; excluded from latency samples
+I1 NetworkX static,1110684,one representative query; excluded from latency samples
+I2 Dijkstra,4413412,one representative query; excluded from latency samples
+I3 A*,4139332,one representative query; excluded from latency samples
+I4 A* compiled,3297000,one representative query; excluded from latency samples

@@ -7,7 +7,7 @@ All travel-time and hazard outcomes below are **simulation**. Local latency and 
 
 Three results define this delivery:
 
-- V3 safely completes 269/300 T-base trips, versus 151/300 for V1. [Simulation counts](evidence/kpi_metrics.csv).
+- V3 safely completes 257/300 T-base trips, versus 141/300 for V1. [Simulation counts](evidence/kpi_metrics.csv).
 - Both model-input safety sweeps have zero violations across their 500 cases. [Snapshot](evidence/safety_sweep.json), [TD](evidence/safety_sweep_td.json).
 - Measured p95 is 51.030 ms for snapshot and 182.914 ms for TD. Each uses 200 pairs. [Latency](evidence/performance_summary.csv).
 
@@ -16,17 +16,17 @@ Three results define this delivery:
 
 Travel-time values below are **simulation** (T-base). Latency is a local machine measurement.
 
-Simulation: V3 safely completes 269/300 trips; V1 completes 151/300.
+Simulation: V3 safely completes 257/300 trips; V1 completes 141/300.
 
 | KPI | Original target | Measured | Status | CSV source | Revised target / explanation |
 |---|---|---|---|---|---|
-| ETA MAPE | ≤8% | 11.303 | NOT MET | [kpi_metrics.csv row 2, mape_pct](evidence/kpi_metrics.csv) | unchanged; field validation pending |
+| ETA MAPE | ≤8% | 11.935 | NOT MET | [kpi_metrics.csv row 2, mape_pct](evidence/kpi_metrics.csv) | unchanged; field validation pending |
 | Critical trips | 0% | 0.000 | NOT MEASURABLE IN SIMULATION | [kpi_metrics.csv row 2, critical_trip_pct](evidence/kpi_metrics.csv) | unchanged; field validation pending |
-| Travel-time saving | 15–25% | 8.078 | NOT MET | [kpi_metrics.csv row 2, saving_pct](evidence/kpi_metrics.csv) | unchanged; field validation pending |
+| Travel-time saving | 15–25% | 6.413 | NOT MET | [kpi_metrics.csv row 2, saving_pct](evidence/kpi_metrics.csv) | unchanged; field validation pending |
 | Engine p95 | ≤200 ms | 51.030 | MET | [kpi_metrics.csv row 2, p95_ms](evidence/kpi_metrics.csv) | unchanged |
 
 Savings use paired safe trips only. Unsafe V1 trips have no invented duration.
-Only 151/300 trips enter savings; the rest measure availability, not speed improvement.
+Only 141/300 trips enter savings; the rest measure availability, not speed improvement.
 [Per-scenario analysis](evidence/kpi_analysis.csv) counts identical routes and distance increases.
 The data support censoring and longer safety detours; they do not isolate grid density or congestion amplitude as causes.
 <!-- KPI END -->
@@ -69,8 +69,8 @@ Reject shared mutable state because updates could change a search halfway throug
 
 | Loader | Load s | Peak MiB |
 | --- | --- | --- |
-| whole XML | 1.368 | 517.109 |
-| streaming | 0.855 | 255.500 |
+| whole XML | 1.246 | 687.812 |
+| streaming | 0.789 | 430.781 |
 
 Source: [loader_same_graph.csv](evidence/loader_same_graph.csv).
 
@@ -91,8 +91,8 @@ Reject drive-only coverage when it increases endpoint snapping distances in the 
 
 | Graph | Within 50 m % | Within 100 m % | Mean snap m | Reachable % | Peak MiB | Query p95 ms |
 | --- | --- | --- | --- | --- | --- | --- |
-| G-A | 54.167 | 84.333 | 60.338 | 100 | 226.062 | 9.731 |
-| G-B | 96.500 | 100 | 23.944 | 100 | 256.297 | 34.369 |
+| G-A | 54.167 | 84.333 | 60.338 | 100 | 308.484 | 11.765 |
+| G-B | 96.500 | 100 | 23.944 | 100 | 430.844 | 48.610 |
 
 Source: [graph_coverage.csv](evidence/graph_coverage.csv).
 
@@ -123,9 +123,9 @@ Defer lane/turn expansion because the current inputs lack complete restrictions.
 
 | Model | Safe completion fraction | MAPE % |
 | --- | --- | --- |
-| V3 | 0.897 | 11.303 |
-| V2 | 0.590 | 27.330 |
-| V1 | 0.503 | 36.839 |
+| V3 | 0.857 | 11.935 |
+| V2 | 0.543 | 27.962 |
+| V1 | 0.470 | 37.452 |
 
 Source: [rank_stability.csv](evidence/rank_stability.csv).
 
@@ -172,10 +172,10 @@ Reject raw non-FIFO decay because one settled label can miss a better later arri
 
 | Iteration | p50 ms | p95 ms | Setup ms |
 | --- | --- | --- | --- |
-| I1 NetworkX static | 2.999 | 6.866 | 117.469 |
-| I2 Dijkstra | 19.693 | 37.576 | 0 |
-| I3 A* | 16.005 | 40.682 | 0 |
-| I4 A* compiled | 12.758 | 28.454 | 35.507 |
+| I1 NetworkX static | 4.959 | 10.310 | 98.715 |
+| I2 Dijkstra | 32.287 | 78.082 | 0 |
+| I3 A* | 25.038 | 53.703 | 0 |
+| I4 A* compiled | 22.250 | 46.862 | 98.428 |
 
 Source: [algorithm_summary.csv](evidence/algorithm_summary.csv).
 
@@ -184,10 +184,10 @@ Simulation workload with a changed overlay, vehicle and departure each query; se
 
 | Method | Pairs | p50 ms | p95 ms |
 | --- | --- | --- | --- |
-| I1-dynamic | 50 | 62.755 | 129.724 |
-| I2 Dijkstra | 50 | 12.876 | 82.191 |
-| I3 A* | 50 | 10.879 | 51.070 |
-| I4 compiled per query | 50 | 80.727 | 140.138 |
+| I1-dynamic | 50 | 166.219 | 179.822 |
+| I2 Dijkstra | 50 | 17.957 | 59.106 |
+| I3 A* | 50 | 12.615 | 62.097 |
+| I4 compiled per query | 50 | 66.812 | 152.171 |
 
 Source: [dynamic_i1_summary.csv](evidence/dynamic_i1_summary.csv).
 
@@ -196,8 +196,8 @@ Simulation alternative search: choose bounded penalties over Yen because they yi
 
 | Alternative method | Mean ms | Mean diverse routes |
 | --- | --- | --- |
-| penalty | 55.487 | 1.950 |
-| Yen | 300.813 | 0.150 |
+| penalty | 91.359 | 1.950 |
+| Yen | 507.529 | 0.150 |
 
 Source: [alternative_summary.csv](evidence/alternative_summary.csv).
 
@@ -343,9 +343,9 @@ T-base copies historical assumptions; independence of code does not make those a
 
 | Truth | V3 safe completion | Critical trips | MAPE % | Safety-first rank |
 | --- | --- | --- | --- | --- |
-| T-base | 0.897 | 0 | 11.303 | 1 |
-| T-perturbed | 0.897 | 0 | 12.728 | 1 |
-| T-adversarial | 0.897 | 0 | 26.031 | 1 |
+| T-base | 0.857 | 0 | 11.935 | 1 |
+| T-perturbed | 0.857 | 0 | 13.289 | 1 |
+| T-adversarial | 0.857 | 0 | 26.761 | 1 |
 
 Source: [rank_stability.csv](evidence/rank_stability.csv).
 
@@ -359,8 +359,8 @@ Simulation with the same forecast on each mode; snapshot verification rejects un
 
 | Mode | Trips | Completed | Unsafe returned | p95 ms |
 | --- | --- | --- | --- | --- |
-| V3 | 100 | 50 | 0 | 54.321 |
-| V3-TD | 100 | 97 | 0 | 149.975 |
+| V3 | 100 | 99 | 0 | 134.361 |
+| V3-TD | 100 | 99 | 0 | 158.274 |
 
 Source: [td_summary.csv](evidence/td_summary.csv).
 
@@ -373,10 +373,10 @@ The following **simulation** accounting uses per-trip cost components. This coho
 
 | Scenario | Paired safe | Excluded | Driving saving pp | Signal saving pp | Flood saving pp | Total saving % |
 | --- | --- | --- | --- | --- | --- | --- |
-| S1 | 100 | 0 | 3.532 | 5.788 | 0 | 9.319 |
-| S2 | 33 | 67 | 3.068 | 1.229 | 0.669 | 4.966 |
-| S3 | 18 | 82 | 2.418 | 3.852 | 0.618 | 6.888 |
-| All | 151 | 149 | 3.298 | 4.561 | 0.220 | 8.078 |
+| S1 | 96 | 4 | 2.147 | 5.745 | 0 | 7.892 |
+| S2 | 30 | 70 | 1.258 | 1.088 | 0.594 | 2.941 |
+| S3 | 15 | 85 | -0.896 | 4.044 | 0.743 | 3.892 |
+| All | 141 | 159 | 1.634 | 4.574 | 0.205 | 6.413 |
 
 Source: [saving_components.csv](evidence/saving_components.csv).
 
@@ -387,9 +387,9 @@ Unsafe baseline trips have no invented travel times; their exclusion is explicit
 
 | Truth | V3 MAPE % | Signed driving error pp | Absolute driving error pp | Absolute signal error pp | Absolute flood error pp |
 | --- | --- | --- | --- | --- | --- |
-| T-base | 11.303 | -9.262 | 9.262 | 4.980 | 0.064 |
-| T-perturbed | 12.728 | -10.575 | 10.575 | 5.035 | 0.110 |
-| T-adversarial | 26.031 | -17.564 | 18.939 | 4.093 | 6.423 |
+| T-base | 11.935 | -9.267 | 9.267 | 4.952 | 0.080 |
+| T-perturbed | 13.289 | -10.567 | 10.567 | 4.923 | 0.116 |
+| T-adversarial | 26.761 | -17.895 | 18.986 | 4.003 | 6.720 |
 
 Source: [error_components_summary.csv](evidence/error_components_summary.csv).
 

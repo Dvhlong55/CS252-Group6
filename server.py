@@ -68,7 +68,7 @@ from smartroute.routing.fallback import (
 from smartroute.routing.types import HazardState, Vehicle, edge_from_string
 from smartroute.routing.route_details import terrain_elevations
 
-# Import Nguyen Phuc's M6 LLM Hazard Parser
+# Import Nguyen Phuc's M6 LLM Hazard Parser, Query Parser, RSS Ingestor & Firebase Store
 try:
     from smartroute.hazard_parser.llm_extractor import LLMHazardParser
     PARSER = LLMHazardParser()
@@ -76,6 +76,27 @@ try:
 except Exception as e:
     print(f"[*] Note: LLMHazardParser fallback ({e})")
     PARSER = None
+
+try:
+    from smartroute.hazard_parser.query_parser import parse_user_query as M6_PARSE_USER_QUERY
+    from smartroute.hazard_parser.rss_ingestor import fetch_and_parse_news as M6_FETCH_RSS_NEWS
+    from smartroute.hazard_parser.firebase_store import FirebaseHazardStore
+    FIREBASE_STORE = FirebaseHazardStore()
+    print(f"[*] Nguyen Phuc's M4/M6 Query Parser, RSS Ingestor & Firebase RTDB loaded (configured={FIREBASE_STORE.is_configured}).")
+except Exception as e:
+    print(f"[*] Note: M4/M6 extras unavailable ({e})")
+    M6_PARSE_USER_QUERY = None
+    M6_FETCH_RSS_NEWS = None
+    FIREBASE_STORE = None
+
+# Import Dang Thanh Toan's Lab08 Hugging Face Hazard Sentiment & Intent Analyzer
+try:
+    from smartroute.hf_analyzer.analyzer import HazardSentimentAnalyzer
+    HF_ANALYZER = HazardSentimentAnalyzer()
+    print("[*] Hugging Face Hazard Analyzer loaded (token configured:", HF_ANALYZER.client.has_token, ")")
+except Exception as e:
+    print(f"[*] Note: HazardSentimentAnalyzer unavailable ({e})")
+    HF_ANALYZER = None
 
 # Optional router & flood calculation imports
 try:
@@ -243,6 +264,35 @@ GLOBAL_VERIFIED_REPORTS: list[HazardReport] = []
 REPORT_LOCK = threading.Lock()
 REPORT_RADIUS_M = 80.0  # the disk shown for a community report on the map
 
+# Hydrate verified crowd reports from Firebase RTDB on startup (if configured)
+if FIREBASE_STORE is not None and FIREBASE_STORE.is_configured:
+    try:
+        _fb_res = FIREBASE_STORE.load_active_hazards()
+        for _rec in (_fb_res.get("hazards", []) if isinstance(_fb_res, dict) else []):
+            _lat = _rec.get("lat")
+            _lon = _rec.get("lon")
+            if _lat is None or _lon is None:
+                continue
+            GLOBAL_VERIFIED_REPORTS.append(
+                HazardReport(
+                    street=str(_rec.get("street", "Unknown")),
+                    depth_m=float(_rec.get("depth_m", 0.30)),
+                    severity=str(_rec.get("severity", "medium")),
+                    timestamp=float(_rec.get("timestamp", time.time())),
+                    latitude=float(_lat),
+                    longitude=float(_lon),
+                    confidence=float(_rec.get("confidence", 0.85)),
+                    is_official_bulletin=(str(_rec.get("source", "")).lower() == "rss"),
+                    verified=True,
+                    hazard_type=str(_rec.get("hazard_type", "FLOOD")).upper(),
+                    reporter_id=str(_rec.get("reporter_id", "firebase_sync")),
+                )
+            )
+        if GLOBAL_VERIFIED_REPORTS:
+            print(f"[*] Hydrated {len(GLOBAL_VERIFIED_REPORTS)} active hazard(s) from Firebase RTDB.")
+    except Exception as _fb_exc:
+        print(f"[*] Note: Firebase RTDB startup hydration skipped ({_fb_exc})")
+
 
 def ingest_report(report):
     with REPORT_LOCK:
@@ -254,17 +304,46 @@ def ingest_report(report):
             r for r in GLOBAL_VERIFIED_REPORTS if now - r.timestamp < CONFIG["overlay"]["ttl_s"]
         ]
         committed, updated = GLOBAL_FILTER.ingest_report(report, GLOBAL_PENDING_REPORTS, GLOBAL_VERIFIED_REPORTS)
+        if committed and FIREBASE_STORE is not None and FIREBASE_STORE.is_configured:
+            try:
+                FIREBASE_STORE.save_hazard({
+                    "street": report.street,
+                    "source": "rss" if report.is_official_bulletin else "crowd",
+                    "reporter_id": report.reporter_id or "crowd",
+                    "lat": report.latitude,
+                    "lon": report.longitude,
+                    "hazard_type": report.hazard_type,
+                    "depth_m": report.depth_m,
+                    "severity": report.severity,
+                    "timestamp": report.timestamp,
+                    "confidence": report.confidence,
+                })
+            except Exception as _fb_save_exc:
+                print(f"[*] Note: Firebase RTDB save skipped ({_fb_save_exc})")
         return committed, updated, len(GLOBAL_PENDING_REPORTS), len(GLOBAL_VERIFIED_REPORTS)
 
 
-def active_floods(now):
-    """One consistent snapshot for search, verification and fallback."""
+def active_floods(now, at=None):
+    """One consistent snapshot for search, verification and fallback.
+
+    `now` is the real clock: a report older than its TTL no longer exists.
+    `at` is the departure instant being evaluated (defaults to `now`): the report
+    must already have been filed by then, and it subsides with age at that instant.
+    """
+    at = now if at is None else at
     with REPORT_LOCK:
         reports = tuple(GLOBAL_VERIFIED_REPORTS)
     depths = {}
     for report in reports:
-        age = now - report.timestamp
-        if report.hazard_type != "FLOOD" or not 0 <= age < CONFIG["overlay"]["ttl_s"]:
+        if report.hazard_type != "FLOOD" or not 0.0 <= now - report.timestamp < CONFIG["overlay"]["ttl_s"]:
+            continue
+        age = at - report.timestamp
+        # Grace window: the departure picker has minute granularity and is not refreshed
+        # after page load, so a report filed up to 15 min after the chosen departure is
+        # still treated as present (anything earlier is hidden: it did not exist yet).
+        if -900.0 <= age < 0.0:
+            age = 0.0
+        if not 0.0 <= age < CONFIG["overlay"]["ttl_s"]:
             continue
         point = (report.latitude, report.longitude)
         if (None in point or not -90 <= point[0] <= 90 or not -180 <= point[1] <= 180
@@ -631,10 +710,16 @@ def _flood_severity_band(depth_cm: float) -> str:
     return "DRY"
 
 
-def _parse_local_datetime(date_str: str, time_str: str, default_clock: str = "17:30") -> tuple[datetime, str, str]:
-    eff_date = (date_str or "").strip() or "2026-11-21"
+def _now_vn_date_time() -> tuple[str, str]:
+    now = datetime.fromtimestamp(time.time(), VN_TZ)
+    return now.strftime("%Y-%m-%d"), now.strftime("%H:%M")
+
+
+def _parse_local_datetime(date_str: str, time_str: str, default_clock: str | None = None) -> tuple[datetime, str, str]:
+    now_date, now_clock = _now_vn_date_time()
+    eff_date = (date_str or "").strip() or now_date
     day = datetime.strptime(eff_date, "%Y-%m-%d").date()
-    clock = (time_str or "").strip() or default_clock
+    clock = (time_str or "").strip() or (default_clock or now_clock)
     if not re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d", clock):
         raise ValueError("Giờ khởi hành phải có dạng HH:MM.")
     h, m = map(int, clock.split(":"))
@@ -818,6 +903,8 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
             self.handle_m5_flood_map_api(url.query)
         elif url.path == "/api/rss_flood_news":
             self.handle_rss_flood_news_api(url.query)
+        elif url.path == "/api/hf_analyze":
+            self.handle_hf_analyze_api(url.query)
         else:
             norm_path = posixpath.normpath(url.path)
             allowed_static = (
@@ -848,8 +935,40 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
             self.handle_m5_forecast_api(post_data)
         elif url.path == "/api/m5_flood_map":
             self.handle_m5_flood_map_api(post_data)
+        elif url.path == "/api/hf_analyze":
+            self.handle_hf_analyze_api(post_data)
         else:
             self.send_error(404, "Endpoint not found")
+
+    def handle_hf_analyze_api(self, raw_payload: str):
+        """Analyze Vietnamese/English traffic or flood report via Hugging Face API."""
+        text = ""
+        mode = "auto"
+        stripped = (raw_payload or "").strip()
+        if stripped.startswith("{"):
+            try:
+                body = json.loads(stripped)
+                text = str(body.get("text", "")).strip()
+                mode = str(body.get("mode", "auto")).strip() or "auto"
+            except json.JSONDecodeError:
+                pass
+        else:
+            params = parse_qs(raw_payload)
+            text = params.get("text", [""])[0].strip()
+            mode = params.get("mode", ["auto"])[0].strip() or "auto"
+
+        if not text:
+            self.send_json_response({"status": "ERROR", "error": "Missing 'text' parameter"})
+            return
+        if HF_ANALYZER is None:
+            self.send_json_response({"status": "UNAVAILABLE", "error": "HF_ANALYZER not initialized"})
+            return
+        try:
+            res = HF_ANALYZER.analyze(text, mode=mode)
+            payload = {"status": "OK", **res.to_dict()}
+            self.send_json_response(payload)
+        except Exception as exc:
+            self.send_json_response({"status": "ERROR", "error": str(exc)})
 
     def handle_parse_hazard_api(self, query_string: str):
         params = parse_qs(query_string)
@@ -932,6 +1051,13 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
         )
 
         committed, updated, pending_count, verified_count = ingest_report(rep)
+        hf_payload = None
+        if HF_ANALYZER is not None and (text or "").strip():
+            try:
+                hf_payload = HF_ANALYZER.analyze(text, mode="auto").to_dict()
+            except Exception:
+                hf_payload = None
+
         data = {
             "text": text,
             "parsed": {
@@ -948,6 +1074,8 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
             "pending_count": pending_count,
             "verified_count": verified_count,
         }
+        if hf_payload is not None:
+            data["hf_analysis"] = hf_payload
         self.send_json_response(data)
 
     def handle_vehicles_api(self, query_string: str):
@@ -1006,8 +1134,9 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
 
     def handle_hydrology_api(self, query_string: str):
         params = parse_qs(query_string)
-        date_str = params.get("date", ["2026-11-21"])[0]
-        time_str = params.get("time", ["17:30"])[0]
+        now_date, now_clock = _now_vn_date_time()
+        date_str = params.get("date", [now_date])[0] or now_date
+        time_str = params.get("time", [now_clock])[0] or now_clock
         self.send_json_response(compute_hydrology_snapshot(date_str, time_str))
 
     def handle_route_api(self, query_string: str):
@@ -1017,7 +1146,8 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
         dest_key = params.get("dest", ["ftu2"])[0]
         veh_str = params.get("veh", ["SCOOTER_AUTO"])[0]
         scen = params.get("scen", ["flood"])[0]
-        date_str = params.get("date", ["2026-11-21"])[0]
+        now_date, _ = _now_vn_date_time()
+        date_str = params.get("date", [now_date])[0] or now_date
         time_str = params.get("time", [""])[0]
         t_now = time.time()
         depart_at = t_now
@@ -1071,9 +1201,9 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
         clearance = min(veh_prof.h_safe_m, CONFIG["flood"]["universal_limit_m"])
         flood_depth = hydro["primary_depth_m"]
         is_blocked = any(z["depth_m"] > clearance for z in modeled)
-        # Departure drives the traffic forecast. Community observations come from
-        # one snapshot of the live feed, aged once at request time.
-        floods = active_floods(t_now)
+        # Evaluate community/Firebase reports against the selected departure time so
+        # reports don't appear before they were filed and subside/expire over TTL.
+        floods = active_floods(t_now, depart_at)
         snapshot = {
             "verified_flood_count": len(floods),
             "verified_floods": [{"lat": lat, "lon": lon, "radiusM": REPORT_RADIUS_M, "depthCm": depth * 100}
@@ -1323,6 +1453,72 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
         if not text:
             return self.send_json_response({"error": "Missing query text", "parsed": False})
 
+        # Primary: Nguyen Phuc's M4/M6 parse_user_query (with Guardrails + Google Translate EN->VI)
+        if M6_PARSE_USER_QUERY is not None:
+            try:
+                parsed = M6_PARSE_USER_QUERY(text, auto_translate=True)
+                veh_map = {
+                    "SCOOTER_AUTO": ("Honda Vision", "SCOOTER_AUTO"),
+                    "MOTORBIKE_MANUAL": ("Honda Wave Alpha", "MOTORBIKE_MANUAL"),
+                    "SEDAN": ("Toyota Vios", "SEDAN"),
+                    "SUV": ("Toyota Fortuner", "SUV"),
+                }
+                tier = str(parsed.get("vehicle") or "SCOOTER_AUTO").upper()
+                veh_name, tier = veh_map.get(tier, ("Honda Vision", "SCOOTER_AUTO"))
+                h_safe_cm = round(float(parsed.get("H_safe", 0.20)) * 100.0, 1)
+                _, now_clock = _now_vn_date_time()
+                dep_time = parsed.get("departure_time") or now_clock
+                name_to_key = [
+                    ("hang_xanh", "Ngã tư Hàng Xanh", r"hàng xanh|hang xanh"),
+                    ("landmark81", "Landmark 81", r"landmark\s*81|landmark|l81"),
+                    ("ftu2", "ĐH Ngoại Thương CS2", r"ngoại thương|foreign trade|ftu"),
+                    ("hutech", "ĐH HUTECH", r"hutech"),
+                    ("ba_chieu", "Chợ Bà Chiểu", r"bà chiểu|ba chieu"),
+                    ("bx_mien_dong", "Bến Xe Miền Đông", r"miền đông|mien dong|bxmd"),
+                    ("binh_trieu", "Cầu Bình Triệu", r"bình triệu|binh trieu"),
+                    ("thanh_da", "Bán đảo Thanh Đa (Bình Quới)", r"bình quới|thanh đa|binh quoi|thanh da"),
+                    ("seg_3", "Đường Nguyễn Gia Trí (D2)", r"\bd2\b|nguyễn gia trí|nguyen gia tri"),
+                    ("ung_van_khiem", "Đường Ung Văn Khiêm", r"ung văn khiêm|ung van khiem"),
+                    ("seg_16", "Đường Điện Biên Phủ", r"điện biên phủ|dien bien phu"),
+                    ("seg_22", "Đường Đinh Bộ Lĩnh", r"đinh bộ lĩnh|dinh bo linh"),
+                    ("seg_25", "Đường Bạch Đằng", r"bạch đằng|bach dang"),
+                    ("seg_13", "Đường Xô Viết Nghệ Tĩnh", r"xô viết|xo viet|xvnt"),
+                    ("seg_67", "Quốc lộ 13", r"quốc lộ 13|quoc lo 13|ql13"),
+                ]
+                def _match_key(name: str | None, default_key: str, default_label: str) -> tuple[str, str]:
+                    if not name:
+                        return default_key, default_label
+                    for k, lbl, pat in name_to_key:
+                        if re.search(pat, name, re.IGNORECASE):
+                            return k, lbl
+                    return default_key, name
+
+                orig_key, orig_label = _match_key(parsed.get("origin"), "hang_xanh", "Ngã tư Hàng Xanh")
+                dest_key, dest_label = _match_key(parsed.get("destination"), "ftu2", "ĐH Ngoại Thương CS2")
+                return self.send_json_response({
+                    "raw_text": text,
+                    "translated_text": parsed.get("translated_query"),
+                    "detected_lang": parsed.get("detected_lang"),
+                    "origin_key": orig_key,
+                    "origin_label": orig_label,
+                    "dest_key": dest_key,
+                    "dest_label": dest_label,
+                    "vehicle_name": veh_name,
+                    "vehicle_tier": tier,
+                    "h_safe_cm": h_safe_cm,
+                    "departure_time": dep_time,
+                    "guardrails": {
+                        "confidence": 0.95 if (parsed.get("origin") and parsed.get("destination")) else 0.85,
+                        "intent": "ROUTING_NAVIGATION",
+                        "guardrails_passed": bool(parsed.get("guardrails_passed", True)),
+                        "warnings": parsed.get("warnings", []),
+                        "engine": parsed.get("parser_mode", "m6_query_parser"),
+                    },
+                    "parsed": True,
+                })
+            except Exception as _qp_exc:
+                print(f"[*] Note: M6 parse_user_query fallback ({_qp_exc})")
+
         patterns = [
             ("hang_xanh", "Ngã tư Hàng Xanh", r"hàng xanh|hang xanh"),
             ("landmark81", "Landmark 81", r"landmark\s*81|landmark|l81"),
@@ -1412,8 +1608,9 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
         params = parse_qs(query_string, keep_blank_values=True)
         orig_key = params.get("orig", ["hang_xanh"])[0]
         dest_key = params.get("dest", ["ftu2"])[0]
-        date_str = params.get("date", ["2026-11-21"])[0]
-        time_str = params.get("time", ["17:30"])[0]
+        now_date, now_clock = _now_vn_date_time()
+        date_str = params.get("date", [now_date])[0] or now_date
+        time_str = params.get("time", [now_clock])[0] or now_clock
         veh_str = params.get("veh", params.get("vehicle", ["Honda Vision"]))[0]
         raw_h = params.get("custom_h", params.get("h_safe", ["20.0"]))[0]
         use_live = params.get("live", ["0"])[0] == "1"
@@ -1429,8 +1626,8 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
         try:
             base_dt, eff_date, eff_time = _parse_local_datetime(date_str, time_str, default_clock="17:30")
         except ValueError:
-            base_dt = datetime(2026, 11, 21, 17, 30, tzinfo=VN_TZ)
-            eff_date, eff_time = "2026-11-21", "17:30"
+            base_dt = datetime.now(VN_TZ)
+            eff_date, eff_time = base_dt.strftime("%Y-%m-%d"), base_dt.strftime("%H:%M")
 
         try:
             orig_coord = endpoint(params, "orig", orig_key)
@@ -1658,8 +1855,9 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
                 return str(val[0]) if val else default
             return default if val is None else str(val)
 
-        date_str = _get_str("date", "2026-11-21")
-        time_str = _get_str("time", "17:30")
+        now_date, now_clock = _now_vn_date_time()
+        date_str = _get_str("date", now_date)
+        time_str = _get_str("time", now_clock)
         veh_str = _get_str("veh", _get_str("vehicle", "SCOOTER_AUTO"))
         tier_str = _get_str("tier", veh_str if veh_str in Vehicle._value2member_map_ else "SCOOTER_AUTO")
         raw_h = _get_str("custom_h", _get_str("h_safe_m", _get_str("h_safe", "")))
@@ -1849,8 +2047,8 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
 
         try:
             eval_dt, eff_date, eff_time = _parse_local_datetime(
-                _get_str("date", "2026-11-21"),
-                _get_str("time", "17:30"),
+                _get_str("date", ""),
+                _get_str("time", ""),
             )
             horizon_min = max(15, min(360, int(float(_get_str("horizon_min", "120") or 120))))
             step_min = max(5, min(60, int(float(_get_str("step_min", "15") or 15))))
@@ -1958,8 +2156,8 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
 
         try:
             eval_dt, eff_date, eff_time = _parse_local_datetime(
-                _get_str("date", "2026-11-21"),
-                _get_str("time", "17:30"),
+                _get_str("date", ""),
+                _get_str("time", ""),
             )
             radius_m = max(200.0, min(15000.0, float(_get_str("radius_m", "5000") or 5000.0)))
             min_depth_cm = max(0.0, float(_get_str("min_depth_cm", "1.0") or 1.0))
@@ -2162,58 +2360,108 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
             "latency_ms": round((time.perf_counter() - started) * 1000, 1),
         })
 
+    _RSS_CACHE: dict[bool, tuple[float, dict[str, Any]]] = {}
+    _RSS_CACHE_TTL_S = 300.0
+
     def handle_rss_flood_news_api(self, query_string: str):
-        articles = [
-            {
-                "id": "rss_1",
-                "source": "Tuổi Trẻ Online",
-                "timestamp": "17:15 · 21/11/2026",
-                "headline": "Đường D2 (Nguyễn Gia Trí) ngập sâu hơn 30cm, sinh viên bì bõm dắt xe chết máy",
-                "street": "Nguyễn Gia Trí (D2)",
-                "depth_cm": 32.0,
-                "hazard_type": "FLOOD",
-                "lat": 10.8033,
-                "lon": 106.7161,
-                "verified": True,
-            },
-            {
-                "id": "rss_2",
-                "source": "VnExpress",
-                "timestamp": "17:20 · 21/11/2026",
-                "headline": "Tuyến Ung Văn Khiêm ngập sâu nửa bánh xe giờ tan tầm, giao thông ùn tắc kéo dài",
-                "street": "Ung Văn Khiêm",
-                "depth_cm": 35.0,
-                "hazard_type": "FLOOD",
-                "lat": 10.8068,
-                "lon": 106.7180,
-                "verified": True,
-            },
-            {
-                "id": "rss_3",
-                "source": "Thanh Niên",
-                "timestamp": "16:50 · 21/11/2026",
-                "headline": "Triều cường dâng cao gây ngập 40cm dưới chân cầu Bình Triệu (Quốc lộ 13)",
-                "street": "Quốc lộ 13",
-                "depth_cm": 40.0,
-                "hazard_type": "FLOOD",
-                "lat": 10.8166,
-                "lon": 106.7118,
-                "verified": True,
-            },
-            {
-                "id": "rss_4",
-                "source": "Người Lao Động",
-                "timestamp": "17:05 · 21/11/2026",
-                "headline": "Cầu cạn Nguyễn Hữu Cảnh ngập cục bộ trước tòa nhà The Manor",
-                "street": "Nguyễn Hữu Cảnh",
-                "depth_cm": 28.0,
-                "hazard_type": "FLOOD",
-                "lat": 10.7925,
-                "lon": 106.7185,
-                "verified": True,
-            },
-        ]
-        self.send_json_response({"articles": articles, "total": len(articles), "status": "LIVE_FEED_READY"})
+        params = parse_qs(query_string)
+        force_fallback = params.get("fallback", ["0"])[0] == "1"
+        explicit_inject = params.get("inject", ["0"])[0] == "1"
+        force_refresh = params.get("force_refresh", ["0"])[0] == "1"
+        if M6_FETCH_RSS_NEWS is not None:
+            try:
+                now_ts = time.time()
+                cached = self._RSS_CACHE.get(force_fallback)
+                if (
+                    cached is not None
+                    and not force_refresh
+                    and not explicit_inject
+                    and (now_ts - cached[0]) < self._RSS_CACHE_TTL_S
+                ):
+                    payload = dict(cached[1], cache_hit=True, injected_count=0)
+                    return self.send_json_response(payload)
+
+                res = M6_FETCH_RSS_NEWS(
+                    use_fallback_if_empty=force_fallback,
+                    force_fallback=force_fallback,
+                    timeout_s=5.0,
+                    use_llm=False,
+                )
+                articles = []
+                injected_count = 0
+                for idx, item in enumerate(res.get("hazards", []), start=1):
+                    p = item.get("parsed") or {}
+                    depth_m = p.get("depth_m")
+                    depth_cm = round(float(depth_m) * 100.0, 1) if depth_m is not None else 30.0
+                    is_fb = bool(item.get("is_fallback", False))
+                    art = {
+                        "id": f"rss_{idx}",
+                        "source": item.get("source", "RSS"),
+                        "timestamp": item.get("published") or res.get("fetched_at", ""),
+                        "headline": item.get("title", ""),
+                        "url": item.get("link", ""),
+                        "street": p.get("street_name") or p.get("street") or "TP.HCM",
+                        "depth_cm": depth_cm,
+                        "hazard_type": str(p.get("hazard_type", "FLOOD")).upper(),
+                        "lat": float(p["lat"]) if p.get("lat") is not None else 10.8033,
+                        "lon": float(p["lon"]) if p.get("lon") is not None else 106.7161,
+                        "verified": True,
+                        "is_fallback": is_fb,
+                    }
+                    articles.append(art)
+                    # Auto-inject live RSS floods directly into server overlay + Firebase RTDB;
+                    # only inject historical fallback articles when explicitly requested (?inject=1).
+                    # Deduplicate against active RSS bulletins within 30 min so subsiding isn't reset.
+                    if (not is_fb) or explicit_inject:
+                        with REPORT_LOCK:
+                            already_active = any(
+                                r.is_official_bulletin
+                                and r.street == art["street"]
+                                and (now_ts - r.timestamp) < 1800.0
+                                for r in GLOBAL_VERIFIED_REPORTS
+                            )
+                        if not already_active:
+                            rep = HazardReport(
+                                street=art["street"],
+                                depth_m=art["depth_cm"] / 100.0,
+                                severity="high" if art["depth_cm"] >= 30.0 else "medium",
+                                timestamp=now_ts,
+                                latitude=art["lat"],
+                                longitude=art["lon"],
+                                confidence=0.95,
+                                is_official_bulletin=True,
+                                verified=True,
+                                hazard_type=art["hazard_type"],
+                                reporter_id=f"rss:{art['source']}",
+                            )
+                            committed, _, _, _ = ingest_report(rep)
+                            if committed:
+                                injected_count += 1
+                payload = {
+                    "articles": articles,
+                    "total": len(articles),
+                    "injected_count": injected_count,
+                    "cache_hit": False,
+                    "mode": res.get("mode", "live_rss"),
+                    "feeds_checked": res.get("feeds_checked", 0),
+                    "raw_entries_scanned": res.get("raw_entries_scanned", 0),
+                    "fetched_at": res.get("fetched_at", ""),
+                    "status": "LIVE_FEED_READY" if not force_fallback else "FALLBACK_DEMO_MODE",
+                }
+                self._RSS_CACHE[force_fallback] = (now_ts, payload)
+                return self.send_json_response(payload)
+            except Exception as _rss_exc:
+                print(f"[*] Note: M6 RSS ingestor error ({_rss_exc})")
+
+        self.send_json_response({
+            "articles": [],
+            "total": 0,
+            "injected_count": 0,
+            "mode": "live_rss",
+            "feeds_checked": 0,
+            "raw_entries_scanned": 0,
+            "status": "LIVE_FEED_EMPTY",
+        })
 
     def send_json_response(self, data: Any):
         encoded = json.dumps(data, ensure_ascii=False).encode("utf-8")

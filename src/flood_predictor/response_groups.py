@@ -11,16 +11,68 @@ from .zoning import LENGTH_TOLERANCE_M
 HYDRO_FIELDS = ("basin_connected", "drainage_capacity_mm_h", "tide_to_road_offset_m", "local_tide_transfer_id", "runoff_accumulation_ratio")
 
 
-def effective_parameters(config, edge, zone_id, elevation_mode):
+def _edge_midpoint_lonlat(edge):
+    geom = edge.get("geometry")
+    if not isinstance(geom, dict):
+        return None
+    coords = geom.get("coordinates")
+    if not coords:
+        return None
+    if geom.get("type") == "LineString" and isinstance(coords[0], (list, tuple)):
+        pt = coords[len(coords) // 2]
+        return float(pt[0]), float(pt[1])
+    if geom.get("type") == "MultiLineString" and coords[0]:
+        line = coords[0]
+        pt = line[len(line) // 2]
+        return float(pt[0]), float(pt[1])
+    return None
+
+
+def match_subregion_overrides(config, edge=None, *, lon=None, lat=None):
+    """Return matching ``(subregion_id, parameters)`` pairs for a point or edge midpoint."""
+    entries = config.get("subregion_overrides")
+    if not entries:
+        return []
+    if (lon is None or lat is None) and edge is not None:
+        mid = _edge_midpoint_lonlat(edge)
+        if mid is not None:
+            lon, lat = mid
+    if lon is None or lat is None:
+        return []
+    matches = []
+    pt = None
+    for entry in entries:
+        bbox = entry.get("bbox")
+        if bbox is not None:
+            west, south, east, north = bbox
+            if not (west <= lon <= east and south <= lat <= north):
+                continue
+        poly = entry.get("polygon")
+        if poly is not None:
+            from shapely.geometry import Point, shape as _shape
+            if pt is None:
+                pt = Point(lon, lat)
+            if not _shape(poly).covers(pt):
+                continue
+        matches.append((entry["id"], entry["parameters"]))
+    return matches
+
+
+def effective_parameters(config, edge, zone_id, elevation_mode, *, subregion_matches=None):
     values, provenance = {}, {}
-    for origin, patch in (("area_default", config.get("defaults", {})),
-                          (f"zone:{zone_id}", config.get("zone_overrides", {}).get(zone_id, {})),
-                          (f"edge:{edge['edge_id']}", config.get("edge_overrides", {}).get(edge["edge_id"], {}))):
+    layers = [("area_default", config.get("defaults", {}))]
+    if subregion_matches is None and config.get("subregion_overrides"):
+        subregion_matches = match_subregion_overrides(config, edge)
+    for sub_id, sub_patch in (subregion_matches or ()):
+        layers.append((f"subregion:{sub_id}", sub_patch))
+    layers.append((f"zone:{zone_id}", config.get("zone_overrides", {}).get(zone_id, {})))
+    layers.append((f"edge:{edge['edge_id']}", config.get("edge_overrides", {}).get(edge["edge_id"], {})))
+    for origin, patch in layers:
         values.update(patch)
         provenance.update({key: origin for key in patch})
     result = {name: values.get(name) for name in HYDRO_FIELDS}
     # When enabled, let per-edge FABDEM topographic runoff ratio refine the flat area default
-    # while still honoring explicit zone_overrides or edge_overrides.
+    # while still honoring explicit subregion/zone/edge overrides.
     if (
         config.get("use_edge_runoff_ratio", False)
         and provenance.get("runoff_accumulation_ratio") in (None, "area_default")

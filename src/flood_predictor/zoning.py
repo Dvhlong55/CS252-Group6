@@ -1,5 +1,7 @@
 """Versioned road/cell overlay in metres, without modifying the M2 graph."""
 
+import gzip
+import json
 import math
 from pathlib import Path
 
@@ -17,6 +19,8 @@ from .road_input import validate_road_input
 MAPPING_VERSION = "grid-overlay-v1"
 PRECISION_M = 0.000001
 LENGTH_TOLERANCE_M = 0.0001
+DEFAULT_MAX_GRID_CELLS = 10000
+COMPACT_GZIP_EDGE_THRESHOLD = 50000
 
 
 def line_parts(geometry):
@@ -49,7 +53,13 @@ def load_compact_area_mapping(area_config, road_input, cache_dir):
     if not cache_dir:
         return None
     version = _mapping_version(area_config, road_input)
-    compact_path = Path(cache_dir) / f"{version}.compact.json"
+    base_dir = Path(cache_dir)
+    gz_path = base_dir / f"{version}.compact.json.gz"
+    if gz_path.exists():
+        cached = json.loads(gzip.decompress(gz_path.read_bytes()).decode("utf-8"))
+        if cached.get("mapping_version") == version:
+            return cached
+    compact_path = base_dir / f"{version}.compact.json"
     if not compact_path.exists():
         return None
     cached = read_json(compact_path)
@@ -59,7 +69,8 @@ def load_compact_area_mapping(area_config, road_input, cache_dir):
 
 
 def _write_compact_mapping(cache_dir, version, result):
-    compact_path = Path(cache_dir) / f"{version}.compact.json"
+    base_dir = Path(cache_dir)
+    base_dir.mkdir(parents=True, exist_ok=True)
     compact = {
         "mapping_version": version,
         "graph_version": result["graph_version"],
@@ -71,7 +82,13 @@ def _write_compact_mapping(cache_dir, version, result):
             for p in result["pieces"]
         ],
     }
-    atomic_json(compact_path, compact, compact=True)
+    if len(result.get("edge_lengths", {})) >= COMPACT_GZIP_EDGE_THRESHOLD:
+        gz_path = base_dir / f"{version}.compact.json.gz"
+        raw = json.dumps(compact, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode("utf-8")
+        gz_path.write_bytes(gzip.compress(raw, compresslevel=6))
+    else:
+        compact_path = base_dir / f"{version}.compact.json"
+        atomic_json(compact_path, compact, compact=True)
 
 
 def build_area_mapping(area_config, road_input, cache_dir=None, *, trusted_roads=False):
@@ -86,7 +103,8 @@ def build_area_mapping(area_config, road_input, cache_dir=None, *, trusted_roads
         if "road_input" not in cached:
             cached["road_input"] = road_input
         compact_path = Path(cache_dir) / f"{version}.compact.json"
-        if not compact_path.exists():
+        compact_gz_path = Path(cache_dir) / f"{version}.compact.json.gz"
+        if not compact_path.exists() and not compact_gz_path.exists():
             _write_compact_mapping(cache_dir, version, cached)
         return {**cached, "cache_hit": True}
     forward = Transformer.from_crs("EPSG:4326", config["projected_crs"], always_xy=True).transform
@@ -98,8 +116,11 @@ def build_area_mapping(area_config, road_input, cache_dir=None, *, trusted_roads
     size, (ox, oy) = config["grid_size_m"], config["grid_origin_m"]
     x0, x1 = math.floor((xmin - ox) / size), math.floor((xmax - ox) / size)
     y0, y1 = math.floor((ymin - oy) / size), math.floor((ymax - oy) / size)
-    if (x1 - x0 + 1) * (y1 - y0 + 1) > 10000:
-        raise ValueError("Grid exceeds 10,000 cells; increase grid_size_m or reduce the area")
+    max_cells = int(config.get("max_grid_cells") or DEFAULT_MAX_GRID_CELLS)
+    if (x1 - x0 + 1) * (y1 - y0 + 1) > max_cells:
+        raise ValueError(
+            f"Grid exceeds {max_cells:,} cells; increase grid_size_m, set max_grid_cells, or reduce the area"
+        )
     zones, cells = [], []
     for x in range(x0, x1 + 1):
         for y in range(y0, y1 + 1):

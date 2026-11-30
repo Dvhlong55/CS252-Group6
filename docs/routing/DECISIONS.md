@@ -152,3 +152,10 @@ are full plan_route calls with the hard gate and verification. Hub list and
 transfer times are assumptions to be replaced by real stops/dwell data; the
 server endpoint is not wired yet. Point of No Return lives in
 flood_predictor.safety_buffer (M5). Tests: tests/routing/test_multimodal.py.
+
+## Final report conformance (2026-12-01)
+
+- QĐ8: the signal multiplier is no longer the constant `signal_cf = 1.2`. T_signal = D_base[v] / C_queue(t_arr), with C_queue(t) in [0.4, 1] on its own profile (`routing_config.yaml: queue`, same reference peaks as C_edge, uncalibrated). V3 evaluates C_queue at junction arrival t + T_transit (arrival-time mode) or at departure (snapshot mode); V3-TD samples it hourly like C_edge so each interval stays a step cost. V2 has no queue model unless one is pinned.
+- QĐ2: `signal_delay_table(graph)` memoizes D_base[v] = R_v^2 / (2(R_v + G_v)) per signalised node, cycle from the node's most important incident road. `plan_route` uses it; ad-hoc `ReferenceCost` without a table still reads the cycle per edge. Measured gain is negligible (T1b); the I3 -> I4 gain in T1 comes from `compile_snapshot`.
+- The frozen S1-S3 evidence pins `queue_factor = 1/1.2` (`run_benchmarks.SCENARIO_QUEUE_FACTOR`), the multiplier it was produced with, so `docs/routing/evidence` stays reproducible.
+- QĐ11: `RouteResult.reason_codes`; `plan_route(data_reason_codes=...)` turns OK into DEGRADED_DATA. The web layer derives codes from the hydrology metadata and keeps the last verified floods (`list_active_floods(hold_last_known=True)`).

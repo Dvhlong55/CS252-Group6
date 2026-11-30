@@ -2176,10 +2176,9 @@ class RuntimeResources:
             usable = routed is not None and routed["total_time_s"] is not None
             if routed is not None and not usable:
                 status = "NO_SAFE_ROUTE"
-            elif usable and slot["max_flood_cm"] >= clearance_cm:
-                status = "REROUTED" if rerouted else "DANGER_FLOOD"
             elif usable:
-                status = "SAFE"
+                # A verified route satisfies I1 (H < H_safe on every edge): never "danger".
+                status = "REROUTED" if rerouted else "SAFE"
             else:
                 status = "DANGER_FLOOD" if slot["max_flood_cm"] >= clearance_cm else "SAFE"
             slot.update({

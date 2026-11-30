@@ -76,3 +76,17 @@ Nguồn có thể tái lập trong repo: `docs/routing/evidence/scenario_summary
 ## E. Nội dung chỉ có thể sửa ở báo cáo
 
 Xem `REPORT_CORRECTIONS.md` (số liệu C1–C8, QĐ8 ×2.5 là giả định, QĐ10 mô tả thiếu, QĐ4 tuyến quen thuộc, Google Maps, phân công).
+
+## F. Trạng thái sau khi sửa (nhánh `fix/report-conformance`)
+
+Mọi dòng "CODE" ở trên đã được sửa, mỗi QĐ có test riêng:
+`tests/routing/test_report_conformance_core.py` (QĐ2, 5, 6, 8, 11) và
+`tests/test_suite/test_report_conformance_modules.py` (QĐ5, 11–18, API).
+
+Phát hiện thêm trong lúc sửa (cũng đã sửa):
+- API `/api/route` và `/api/v1/route` chỉ xin **1** tuyến phụ (`k_alternatives=int(want_alt)`), báo cáo nói tối đa 2. Nay là 2 và trả mảng `alternatives`.
+- Advisor gắn nhãn "DANGER_FLOOD" cho cả mốc có tuyến đã kiểm chứng an toàn (I1). Nay tuyến đã kiểm chứng chỉ là SAFE hoặc REROUTED.
+- `build_ui.py` cũ hơn `smartroute_demo.html` đang chạy (thiếu nút đổi chiều, đăng nhập…): build lại sẽ mất tính năng. Vì vậy các sửa UI được vá thẳng vào `smartroute_demo.html` **và** vào `build_ui.py` cho đồng bộ. Cần đồng bộ lại `build_ui.py` với HTML trước lần build sau.
+- `server.py` (máy chủ cũ, Railway không dùng) chỉ được sửa ranh giới ≥; chưa có α/V_hub.
+
+Ngoài phạm vi báo cáo, chưa sửa (audit 30/11): `race` (mất bản ghi khi 2 luồng cùng ghi hàng đợi xe chưa có trong danh mục), `proof` (seg_39 không snap được), `datum` (mốc Phú An chưa xác nhận là Hòn Dấu).

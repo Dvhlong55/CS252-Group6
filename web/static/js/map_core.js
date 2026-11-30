@@ -160,6 +160,21 @@ window.SmartRouteMap = (function () {
       });
     }
 
+    function renderOriginOnly(lat, lon, opts = {}) {
+      routeLayer.clearLayers();
+      if (!Number.isFinite(Number(lat)) || !Number.isFinite(Number(lon))) return;
+      const pinA = L.divIcon({
+        className: 'ab-pin',
+        iconSize: [24, 24],
+        iconAnchor: [12, 12],
+        html: '<div style="width:24px;height:24px;border-radius:50%;background:#059669;color:#fff;border:2.5px solid #fff;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.3)">A</div>',
+      });
+      L.marker([Number(lat), Number(lon)], { icon: pinA }).addTo(routeLayer);
+      if (opts && opts.pan) {
+        map.setView([Number(lat), Number(lon)], Math.max(map.getZoom(), 14), { animate: true });
+      }
+    }
+
     function renderRoutes(routeList, selectedIdx, onSelect) {
       routeLayer.clearLayers();
       if (!routeList || !routeList.length) return;
@@ -295,6 +310,7 @@ window.SmartRouteMap = (function () {
       renderFloodMap,
       setFloodVisible,
       renderVerifiedHazards,
+      renderOriginOnly,
       renderRoutes,
       renderBreakdownCard,
     };

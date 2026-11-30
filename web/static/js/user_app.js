@@ -1,9 +1,14 @@
 /* SmartRoute Production User App (Strictly /api/v1/* Real Data & Prod DB) */
 (function () {
-  const { escapeHtml, showToast, createController } = window.SmartRouteMap;
+  const { escapeHtml, showToast, distanceM, createController } = window.SmartRouteMap;
   const Auth = window.SmartRouteAuth;
   const Geo = window.SmartRouteGeocoder;
   const GpsNav = window.SmartRouteGpsNav;
+
+  const DEFAULT_CENTER = { lat: 10.8045, lon: 106.7145 };
+  const GPS_FLOOD_REFRESH_METERS = 1000;
+  const FLOOD_CACHE_KEY = 'smartroute_user_flood_cache_v1';
+  const FLOOD_CACHE_TTL_MS = 30 * 60 * 1000;
 
   let mapCtrl = null;
   let navigatorCtrl = null;
@@ -14,11 +19,16 @@
   let floodVisible = true;
   let speechRec = null;
   let userGps = null;
+  let gpsWatchId = null;
+  let lastFloodGps = null;
+  let currentFloodData = null;
+  let originIsManual = false;
   let routeReqId = 0;
+  let floodReqId = 0;
 
   const endpoints = {
-    origin: { key: 'hang_xanh', label: 'Ngã tư Hàng Xanh', lat: 10.8016, lon: 106.7115 },
-    dest: { key: 'ftu2', label: 'ĐH Ngoại Thương CS2', lat: 10.8048, lon: 106.7176 },
+    origin: null,
+    dest: null,
   };
 
   function setDefaultNowTime() {
@@ -78,6 +88,168 @@
       const subEl = document.getElementById('etaSub');
       if (subEl) subEl.textContent = '⏳ Đang cập nhật tuyến an toàn & lớp ngập...';
     }
+  }
+
+  function isFloodCacheTimeCompatible(cachedDate, cachedTime, curDate, curTime) {
+    if (!cachedDate || !curDate || cachedDate !== curDate) return false;
+    if (!cachedTime || !curTime) return true;
+    const toMin = (t) => {
+      const parts = String(t).split(':');
+      if (parts.length < 2) return NaN;
+      return Number(parts[0]) * 60 + Number(parts[1]);
+    };
+    const m1 = toMin(cachedTime);
+    const m2 = toMin(curTime);
+    if (!Number.isFinite(m1) || !Number.isFinite(m2)) return false;
+    return Math.abs(m1 - m2) <= 30;
+  }
+
+  function readCachedGpsFloodMap(hSafeM, dateStr, timeStr) {
+    try {
+      const raw = localStorage.getItem(FLOOD_CACHE_KEY);
+      if (!raw) return null;
+      const cached = JSON.parse(raw);
+      if (!cached || !cached.data || cached.data.status !== 'OK') return null;
+      if (!Number.isFinite(cached.lat) || !Number.isFinite(cached.lon) || !Number.isFinite(cached.savedAt)) return null;
+      if (Date.now() - cached.savedAt >= FLOOD_CACHE_TTL_MS) return null;
+      if (Math.abs(Number(cached.hSafeM ?? 0.2) - Number(hSafeM)) >= 0.001) return null;
+      if (!isFloodCacheTimeCompatible(cached.dateStr, cached.timeStr, dateStr, timeStr)) return null;
+      return cached;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function writeCachedGpsFloodMap(entry) {
+    if (!entry || !entry.data || entry.data.status !== 'OK') return;
+    try {
+      localStorage.setItem(
+        FLOOD_CACHE_KEY,
+        JSON.stringify({
+          lat: Number(entry.lat),
+          lon: Number(entry.lon),
+          dateStr: entry.dateStr,
+          timeStr: entry.timeStr,
+          hSafeM: Number(entry.hSafeM),
+          savedAt: Date.now(),
+          data: entry.data,
+        })
+      );
+    } catch (_) {}
+  }
+
+  function applyFloodMapResponse(fmap) {
+    if (!fmap || fmap.status !== 'OK') return;
+    currentFloodData = fmap;
+    mapCtrl.renderFloodMap(fmap);
+    if (fmap.weather_forecast) renderProvenance(fmap.weather_forecast);
+    if (Array.isArray(fmap.verified_floods)) {
+      lastVerifiedFloods = fmap.verified_floods;
+      mapCtrl.renderVerifiedHazards(lastVerifiedFloods);
+    }
+  }
+
+  function enterFloodOnlyMode({ pan = false } = {}) {
+    routeList = [];
+    const breakdownEl = document.getElementById('routeBreakdownCard');
+    if (breakdownEl) breakdownEl.style.display = 'none';
+    const etaEl = document.getElementById('etaValue');
+    const subEl = document.getElementById('etaSub');
+    if (etaEl) {
+      etaEl.textContent = 'Bản đồ ngập 5 km';
+      etaEl.style.color = '#1d4ed8';
+    }
+    if (subEl) {
+      subEl.textContent = 'Để trống điểm đến để chỉ xem ngập · Nhập điểm đến để tìm đường';
+    }
+    const navBtn = document.getElementById('btnStartGpsNav');
+    if (navBtn) navBtn.disabled = true;
+    if (endpoints.origin && Number.isFinite(endpoints.origin.lat) && Number.isFinite(endpoints.origin.lon)) {
+      mapCtrl.renderOriginOnly(endpoints.origin.lat, endpoints.origin.lon, { pan });
+    } else if (mapCtrl) {
+      mapCtrl.routeLayer.clearLayers();
+    }
+  }
+
+  async function fetchAndRenderFloodMap({ lat, lon, saveGpsCache = false } = {}) {
+    const reqId = ++floodReqId;
+    const veh = Auth.state.activeVehicle;
+    const targetLat = Number.isFinite(lat) ? lat : DEFAULT_CENTER.lat;
+    const targetLon = Number.isFinite(lon) ? lon : DEFAULT_CENTER.lon;
+    const floodParams = new URLSearchParams({
+      lat: String(targetLat),
+      lon: String(targetLon),
+      veh: veh.display_name,
+      custom_h: String(veh.h_safe_m),
+      radius_m: '5000',
+    });
+    const timeVal = document.getElementById('userDepartTime')?.value;
+    const dep = resolveDepartureDateTime(timeVal);
+    if (dep) {
+      floodParams.set('date', dep.date);
+      floodParams.set('time', dep.time);
+    }
+    try {
+      const resp = await fetch('/api/v1/flood-map?' + floodParams.toString(), { credentials: 'include' });
+      if (reqId !== floodReqId) return null;
+      if (!resp.ok) return null;
+      const fmap = await resp.json();
+      if (reqId !== floodReqId) return null;
+      if (fmap && fmap.status === 'OK') {
+        applyFloodMapResponse(fmap);
+        if (saveGpsCache && !originIsManual && dep) {
+          writeCachedGpsFloodMap({
+            lat: targetLat,
+            lon: targetLon,
+            dateStr: dep.date,
+            timeStr: dep.time,
+            hSafeM: veh.h_safe_m,
+            data: fmap,
+          });
+        }
+      }
+      return fmap;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  async function resolveTypedEndpoint(role) {
+    const inputEl = document.getElementById(role + 'Input');
+    const text = (inputEl?.value || '').trim();
+    if (!text) return null;
+    const cur = endpoints[role];
+    if (cur && cur.label === text) return cur;
+    const coords = Geo.parseCoords(text);
+    if (coords) {
+      const picked = {
+        key: 'map',
+        label: `${coords.lat.toFixed(5)}, ${coords.lon.toFixed(5)}`,
+        lat: coords.lat,
+        lon: coords.lon,
+      };
+      if (inputEl) inputEl.value = picked.label;
+      return picked;
+    }
+    try {
+      const resp = await fetch(`/api/v1/geocode?q=${encodeURIComponent(text)}&limit=1`, { credentials: 'include' });
+      if (resp.ok) {
+        const data = await resp.json();
+        const top = (data.candidates || [])[0];
+        if (top) {
+          const picked = {
+            key: 'map',
+            label: top.matched_address,
+            lat: top.latitude,
+            lon: top.longitude,
+          };
+          if (inputEl) inputEl.value = picked.label;
+          Geo.saveRecent(picked);
+          return picked;
+        }
+      }
+    } catch (_) {}
+    return false;
   }
 
   function buildEndpointParams(params) {
@@ -148,8 +320,67 @@
     if (navBtn) navBtn.disabled = Boolean(r.blocked);
   }
 
-  async function runRouting() {
+  async function runRouting(opts = {}) {
+    const { skipFloodMap = false, fromFindButton = false } = opts || {};
     const reqId = ++routeReqId;
+
+    if (fromFindButton) {
+      const origTxt = (document.getElementById('originInput')?.value || '').trim();
+      const destTxt = (document.getElementById('destInput')?.value || '').trim();
+      if (!origTxt) {
+        if (userGps) {
+          originIsManual = false;
+          endpoints.origin = { key: 'map', label: 'Vị trí hiện tại (GPS)', lat: userGps.lat, lon: userGps.lon, isGps: true };
+          const oInp = document.getElementById('originInput');
+          if (oInp) oInp.value = endpoints.origin.label;
+        } else if (destTxt) {
+          showToast('⚠️ Vui lòng nhập điểm đi hoặc bật GPS.');
+          return;
+        }
+      } else {
+        const resolvedOrig = await resolveTypedEndpoint('origin');
+        if (resolvedOrig === false) {
+          showToast(`⚠️ Không tìm thấy điểm đi "${origTxt}".`);
+          return;
+        }
+        if (resolvedOrig !== endpoints.origin) {
+          originIsManual = !resolvedOrig.isGps;
+          endpoints.origin = resolvedOrig;
+        }
+      }
+
+      if (!destTxt) {
+        endpoints.dest = null;
+      } else {
+        const resolvedDest = await resolveTypedEndpoint('dest');
+        if (resolvedDest === false) {
+          showToast(`⚠️ Không tìm thấy điểm đến "${destTxt}".`);
+          return;
+        }
+        endpoints.dest = resolvedDest;
+      }
+    }
+
+    const effOrigin =
+      endpoints.origin ||
+      (userGps
+        ? { key: 'map', label: 'Vị trí hiện tại (GPS)', lat: userGps.lat, lon: userGps.lon, isGps: true }
+        : { key: 'map', label: 'Bình Thạnh', lat: DEFAULT_CENTER.lat, lon: DEFAULT_CENTER.lon });
+
+    if (!endpoints.dest) {
+      enterFloodOnlyMode({ pan: originIsManual || fromFindButton });
+      if (!skipFloodMap) {
+        await fetchAndRenderFloodMap({
+          lat: effOrigin.lat,
+          lon: effOrigin.lon,
+          saveGpsCache: !originIsManual && Boolean(userGps),
+        });
+      }
+      return;
+    }
+
+    if (!endpoints.origin) endpoints.origin = effOrigin;
+
     setRouteLoading(true);
 
     const veh = Auth.state.activeVehicle;
@@ -181,7 +412,9 @@
     try {
       const [routeResp, mapResp] = await Promise.all([
         fetch('/api/v1/route?' + params.toString(), { credentials: 'include' }),
-        fetch('/api/v1/flood-map?' + floodParams.toString(), { credentials: 'include' }),
+        skipFloodMap
+          ? Promise.resolve(null)
+          : fetch('/api/v1/flood-map?' + floodParams.toString(), { credentials: 'include' }),
       ]);
       if (reqId !== routeReqId) return;
 
@@ -198,6 +431,12 @@
         document.getElementById('etaSub').textContent = data.explanation || data.detail || 'Vui lòng chọn điểm trong Bình Thạnh hoặc giờ hiện tại..+6h.';
         const navBtn = document.getElementById('btnStartGpsNav');
         if (navBtn) navBtn.disabled = true;
+        if (mapResp && mapResp.ok) {
+          const fmap = await mapResp.json();
+          if (reqId === routeReqId && fmap.status === 'OK') {
+            applyFloodMapResponse(fmap);
+          }
+        }
         return;
       }
 
@@ -225,10 +464,22 @@
         navigatorCtrl.updateActiveRoute(routeList[0], lastVerifiedFloods);
       }
 
-      if (mapResp.ok) {
+      if (mapResp && mapResp.ok) {
         const fmap = await mapResp.json();
         if (reqId !== routeReqId) return;
-        if (fmap.status === 'OK') mapCtrl.renderFloodMap(fmap);
+        if (fmap.status === 'OK') {
+          applyFloodMapResponse(fmap);
+          if (!originIsManual && userGps && dep) {
+            writeCachedGpsFloodMap({
+              lat: endpoints.origin.lat,
+              lon: endpoints.origin.lon,
+              dateStr: dep.date,
+              timeStr: dep.time,
+              hSafeM: veh.h_safe_m,
+              data: fmap,
+            });
+          }
+        }
       }
     } catch (err) {
       if (reqId !== routeReqId) return;
@@ -257,6 +508,7 @@
       showToast('⚠️ Không trích xuất được câu lệnh.');
       return;
     }
+    originIsManual = true;
     endpoints.origin = {
       key: data.origin_key,
       label: data.origin_label,
@@ -281,6 +533,15 @@
   }
 
   async function openDepartureAdvisor() {
+    if (!endpoints.dest) {
+      showToast('⚠️ Vui lòng nhập điểm đến trước khi xem giờ khởi hành vàng.');
+      return;
+    }
+    if (!endpoints.origin) {
+      endpoints.origin = userGps
+        ? { key: 'map', label: 'Vị trí hiện tại (GPS)', lat: userGps.lat, lon: userGps.lon, isGps: true }
+        : { key: 'map', label: 'Bình Thạnh', lat: DEFAULT_CENTER.lat, lon: DEFAULT_CENTER.lon };
+    }
     const modal = document.getElementById('advisorModal');
     const body = document.getElementById('advisorBody');
     modal.style.display = 'flex';
@@ -380,11 +641,14 @@
   function openPostTripFeedback(finishedRoute) {
     const modal = document.getElementById('feedbackModal');
     if (!modal) return;
+    const coords = finishedRoute.coords || [];
+    const fallbackOrig = coords[0] || [DEFAULT_CENTER.lat, DEFAULT_CENTER.lon];
+    const fallbackDest = coords[coords.length - 1] || fallbackOrig;
     modal.dataset.routeJson = JSON.stringify({
-      origin_lat: endpoints.origin.lat,
-      origin_lon: endpoints.origin.lon,
-      dest_lat: endpoints.dest.lat,
-      dest_lon: endpoints.dest.lon,
+      origin_lat: endpoints.origin?.lat ?? fallbackOrig[0],
+      origin_lon: endpoints.origin?.lon ?? fallbackOrig[1],
+      dest_lat: endpoints.dest?.lat ?? fallbackDest[0],
+      dest_lon: endpoints.dest?.lon ?? fallbackDest[1],
       vehicle_tier: Auth.state.activeVehicle.tier,
       h_safe_m: Auth.state.activeVehicle.h_safe_m,
       predicted_max_depth_m: finishedRoute.max_depth_m || 0,
@@ -426,11 +690,110 @@
     };
   }
 
+  function stopIdleGpsTracking() {
+    if (gpsWatchId !== null && navigator.geolocation) {
+      navigator.geolocation.clearWatch(gpsWatchId);
+      gpsWatchId = null;
+    }
+  }
+
+  function startIdleGpsTracking() {
+    const veh = Auth.state.activeVehicle;
+    const timeVal = document.getElementById('userDepartTime')?.value;
+    const dep = resolveDepartureDateTime(timeVal);
+    if (dep) {
+      const cached = readCachedGpsFloodMap(veh.h_safe_m, dep.date, dep.time);
+      if (cached) {
+        lastFloodGps = { lat: cached.lat, lon: cached.lon };
+        applyFloodMapResponse(cached.data);
+      }
+    }
+
+    if (!navigator.geolocation) {
+      if (!currentFloodData) {
+        fetchAndRenderFloodMap({ lat: DEFAULT_CENTER.lat, lon: DEFAULT_CENTER.lon });
+      }
+      return;
+    }
+    if (gpsWatchId !== null) return;
+
+    gpsWatchId = navigator.geolocation.watchPosition(
+      (pos) => {
+        const lat = pos.coords.latitude;
+        const lon = pos.coords.longitude;
+        userGps = { lat, lon };
+        if (navigatorCtrl && navigatorCtrl.isRunning()) return;
+        if (originIsManual) return;
+
+        endpoints.origin = { key: 'map', label: 'Vị trí hiện tại (GPS)', lat, lon, isGps: true };
+        const originInp = document.getElementById('originInput');
+        if (originInp && document.activeElement !== originInp) {
+          originInp.value = endpoints.origin.label;
+        }
+        if (!endpoints.dest) {
+          enterFloodOnlyMode({ pan: !lastFloodGps });
+        }
+
+        const distMoved = lastFloodGps ? distanceM(lastFloodGps.lat, lastFloodGps.lon, lat, lon) : Infinity;
+        if (currentFloodData && lastFloodGps && distMoved <= GPS_FLOOD_REFRESH_METERS) {
+          return;
+        }
+        lastFloodGps = { lat, lon };
+        if (endpoints.dest) {
+          runRouting();
+        } else {
+          fetchAndRenderFloodMap({ lat, lon, saveGpsCache: true });
+        }
+      },
+      () => {
+        if (!originIsManual && !currentFloodData) {
+          fetchAndRenderFloodMap({ lat: DEFAULT_CENTER.lat, lon: DEFAULT_CENTER.lon });
+          showToast('⚠️ Không lấy được GPS, đang hiển thị bản đồ ngập Bình Thạnh.');
+        }
+      },
+      { enableHighAccuracy: true, maximumAge: 30000, timeout: 10000 }
+    );
+  }
+
   function bindEvents() {
     document.getElementById('btnTogglePanel').addEventListener('click', () => {
       document.getElementById('sidebarPanel').classList.toggle('collapsed');
     });
-    document.getElementById('btnFindRoute').addEventListener('click', runRouting);
+    document.getElementById('btnFindRoute').addEventListener('click', () => runRouting({ fromFindButton: true }));
+    ['originInput', 'destInput'].forEach((id) => {
+      const inp = document.getElementById(id);
+      if (!inp) return;
+      inp.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          const drop = document.getElementById(id === 'originInput' ? 'originDropdown' : 'destDropdown');
+          if (!drop || drop.style.display === 'none') {
+            e.preventDefault();
+            runRouting({ fromFindButton: true });
+          }
+        }
+      });
+    });
+    document.getElementById('btnClearOrigin')?.addEventListener('click', () => {
+      originIsManual = false;
+      const originInp = document.getElementById('originInput');
+      if (originInp) {
+        originInp.value = '';
+        originInp.focus();
+      }
+      endpoints.origin = userGps
+        ? { key: 'map', label: 'Vị trí hiện tại (GPS)', lat: userGps.lat, lon: userGps.lon, isGps: true }
+        : null;
+      if (!endpoints.dest) enterFloodOnlyMode();
+    });
+    document.getElementById('btnClearDest')?.addEventListener('click', () => {
+      endpoints.dest = null;
+      const destInp = document.getElementById('destInput');
+      if (destInp) {
+        destInp.value = '';
+        destInp.focus();
+      }
+      enterFloodOnlyMode();
+    });
     document.getElementById('btnAiParse').addEventListener('click', runAiQuery);
     document.getElementById('aiQueryInput').addEventListener('keydown', (e) => {
       if (e.key === 'Enter') runAiQuery();
@@ -439,7 +802,7 @@
       setDefaultNowTime();
       runRouting();
     });
-    document.getElementById('userDepartTime').addEventListener('change', runRouting);
+    document.getElementById('userDepartTime').addEventListener('change', () => runRouting());
     document.getElementById('btnToggleFloodLayer').addEventListener('click', (e) => {
       floodVisible = !floodVisible;
       e.currentTarget.classList.toggle('active', floodVisible);
@@ -450,6 +813,11 @@
 
     // Swap origin <-> destination
     document.getElementById('btnSwapEndpoints')?.addEventListener('click', () => {
+      if (!endpoints.origin || !endpoints.dest) {
+        showToast('⚠️ Cần có cả điểm đi và điểm đến để đảo chiều.');
+        return;
+      }
+      originIsManual = true;
       const prevOrigin = endpoints.origin;
       endpoints.origin = endpoints.dest;
       endpoints.dest = prevOrigin;
@@ -486,8 +854,10 @@
       if (!navigator.geolocation) return showToast('⚠️ Trình duyệt không hỗ trợ GPS.');
       navigator.geolocation.getCurrentPosition(
         (pos) => {
+          originIsManual = false;
           userGps = { lat: pos.coords.latitude, lon: pos.coords.longitude };
-          endpoints.origin = { key: 'map', label: 'Vị trí hiện tại (GPS)', lat: userGps.lat, lon: userGps.lon };
+          lastFloodGps = { lat: userGps.lat, lon: userGps.lon };
+          endpoints.origin = { key: 'map', label: 'Vị trí hiện tại (GPS)', lat: userGps.lat, lon: userGps.lon, isGps: true };
           document.getElementById('originInput').value = endpoints.origin.label;
           runRouting();
         },
@@ -590,12 +960,18 @@
     });
   }
 
+  window.addEventListener('pagehide', stopIdleGpsTracking);
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) startIdleGpsTracking();
+  });
+
   window.addEventListener('DOMContentLoaded', async () => {
     mapCtrl = createController('map');
     mapCtrl.map.on('click', (e) => {
       if (!pickingRole) return;
       const role = pickingRole;
       setPickingRole(null);
+      if (role === 'origin') originIsManual = true;
       endpoints[role] = {
         key: 'map',
         label: `${e.latlng.lat.toFixed(5)}, ${e.latlng.lng.toFixed(5)}`,
@@ -611,7 +987,7 @@
       onOffRouteReroute: (lat, lon) => {
         endpoints.origin = { key: 'map', label: 'Vị trí GPS', lat, lon };
         document.getElementById('originInput').value = endpoints.origin.label;
-        runRouting();
+        runRouting({ skipFloodMap: true });
       },
       onFinish: openPostTripFeedback,
     });
@@ -621,6 +997,7 @@
       dropdownEl: document.getElementById('originDropdown'),
       getSavedPlaces: () => Auth.state.savedPlaces,
       onSelect: (p) => {
+        originIsManual = true;
         endpoints.origin = { key: p.key || 'map', label: p.label, lat: p.lat, lon: p.lon };
         runRouting();
       },
@@ -638,8 +1015,9 @@
     setDefaultNowTime();
     initVoiceInput();
     bindEvents();
-    await Auth.init(runRouting);
-    await runRouting();
+    await Auth.init(() => runRouting());
+    enterFloodOnlyMode();
+    startIdleGpsTracking();
 
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('/static/sw.js').catch(() => {});

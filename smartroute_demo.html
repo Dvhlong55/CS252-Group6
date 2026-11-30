@@ -2,7 +2,11 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="theme-color" content="#2563eb">
+  <link rel="manifest" href="/manifest.json">
   <title>SmartRoute - Điều Hướng & Cảnh Báo Ngập Đô Thị</title>
   <!-- Leaflet CSS & JS -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -921,11 +925,14 @@
 
 
 
-      <!-- Streamlined Single Primary Start Button -->
-      <div class="nav-actions-bar">
-        <button type="button" class="btn-start-navigation" id="btnSimulateDrive" onclick="toggleDriveSimulation()">
+      <!-- Streamlined Single Primary Start Button + Mobile GPS Toggle -->
+      <div class="nav-actions-bar" style="display:flex; gap:8px;">
+        <button type="button" class="btn-start-navigation" id="btnSimulateDrive" onclick="toggleDriveSimulation()" style="flex:1;">
           <svg style="width:18px; height:18px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
           <span id="simLabel">Bắt đầu</span>
+        </button>
+        <button type="button" id="btnMobileGps" onclick="toggleMobileGps()" title="Bật GPS điện thoại" style="padding:0 14px; border-radius:12px; border:1px solid #cbd5e1; background:#ffffff; color:#0f172a; font-size:0.84rem; font-weight:600; cursor:pointer;">
+          📍 GPS
         </button>
       </div>
     </div>
@@ -96081,14 +96088,15 @@
         const globalIdx = VEHICLE_CATALOG.indexOf(v);
         const isSel = (globalIdx === selectedVehicleIndex);
         const icon = TIER_ICONS[v.tier] || "🛵";
-        const hCm = Math.round(v.h_safe_m * 100);
+        const tierNames = { SCOOTER_AUTO: "Tay ga", MOTORBIKE_MANUAL: "Xe số", SEDAN: "Ô tô con", SUV: "Gầm cao" };
+        const tierLabel = tierNames[v.tier] || "Xe máy";
         return `
           <div class="modal-veh-item ${isSel ? 'selected' : ''}" onclick="selectModalVehicle(${globalIdx})" id="modalVehItem_${globalIdx}">
             <div class="veh-item-left">
               <span class="veh-icon-badge">${icon}</span>
               <span class="veh-model-name">${v.brand} ${v.model}</span>
             </div>
-            <div class="veh-badge-hsafe">Chịu ngập: ${hCm} cm</div>
+            <div class="veh-badge-hsafe">${tierLabel}</div>
           </div>
         `;
       }).join('');
@@ -96132,13 +96140,12 @@
     function updateCurrentVehicleDisplay() {
       if (!activeVehicle) return;
       const icon = TIER_ICONS[activeVehicle.tier] || "🛵";
-      const hCm = Math.round(activeVehicle.h_safe_m * 100);
       const iconEl = document.getElementById('currentVehIcon');
       const nameEl = document.getElementById('currentVehName');
       const specEl = document.getElementById('currentVehSpec');
       if (iconEl) iconEl.innerText = icon;
       if (nameEl) nameEl.innerText = `${activeVehicle.brand} ${activeVehicle.model}`;
-      if (specEl) specEl.innerText = `(Chịu ngập: ${hCm} cm)`;
+      if (specEl) specEl.innerText = '';
     }
 
     function setCurrentTime() {
@@ -96380,7 +96387,7 @@
 
       let data = null;
       try {
-        const query = new URLSearchParams({orig, dest, veh: vehTier, tier: vehTier, custom_h: hSafeM, time: timeVal});
+        const query = new URLSearchParams({orig, dest, veh: vehTier, tier: vehTier, time: timeVal});
         const resp = await fetch('/api/route?' + query, {cache: 'no-store'});
         if (resp.ok) {
           data = await resp.json();
@@ -96720,7 +96727,56 @@
       if (banner) banner.style.display = 'none';
     }
 
+    let gpsWatchId = null;
+    let gpsUserMarker = null;
+
+    function unlockMobileAudio() {
+      if ('speechSynthesis' in window) {
+        try { window.speechSynthesis.speak(new SpeechSynthesisUtterance('')); } catch (e) {}
+      }
+    }
+
+    function toggleMobileGps() {
+      const btn = document.getElementById('btnMobileGps');
+      if (gpsWatchId !== null) {
+        navigator.geolocation.clearWatch(gpsWatchId);
+        gpsWatchId = null;
+        if (gpsUserMarker) { map.removeLayer(gpsUserMarker); gpsUserMarker = null; }
+        if (btn) { btn.style.background = '#ffffff'; btn.style.color = '#0f172a'; btn.innerText = '📍 GPS'; }
+        return;
+      }
+      if (!('geolocation' in navigator)) {
+        alert('Trình duyệt không hỗ trợ GPS.');
+        return;
+      }
+      unlockMobileAudio();
+      if (btn) { btn.style.background = '#2563eb'; btn.style.color = '#ffffff'; btn.innerText = '📍 Đang định vị'; }
+      gpsWatchId = navigator.geolocation.watchPosition(
+        (pos) => {
+          const { latitude, longitude } = pos.coords;
+          if (!gpsUserMarker) {
+            gpsUserMarker = L.circleMarker([latitude, longitude], {
+              radius: 8, color: '#ffffff', weight: 3, fillColor: '#2563eb', fillOpacity: 1
+            }).addTo(map);
+            map.setView([latitude, longitude], 16);
+          } else {
+            gpsUserMarker.setLatLng([latitude, longitude]);
+          }
+          if (typeof checkSimulatedHazardsProximity === 'function') {
+            checkSimulatedHazardsProximity(latitude, longitude);
+          }
+        },
+        (err) => {
+          alert('Cần mở bằng HTTPS để dùng GPS điện thoại (' + err.message + ').');
+          if (btn) { btn.style.background = '#ffffff'; btn.style.color = '#0f172a'; btn.innerText = '📍 GPS'; }
+          gpsWatchId = null;
+        },
+        { enableHighAccuracy: true, maximumAge: 5000, timeout: 10000 }
+      );
+    }
+
     async function toggleDriveSimulation() {
+      unlockMobileAudio();
       if (isSimulating) {
         stopDriveSimulation();
         return;

@@ -70,6 +70,8 @@ class HazardReport:
     consensus_probability: float = 0.0
     edge_ids: list[Any] = field(default_factory=list)
     hazard_type: str = "FLOOD"
+    source_type: str = "citizen"
+    source_id: str | None = None
 
     @classmethod
     def from_source(cls, obj: Any) -> HazardReport:
@@ -94,7 +96,11 @@ class HazardReport:
 
             ts = parse_timestamp_seconds(obj.get("timestamp", 0.0))
             is_off = bool(obj.get("is_official_bulletin", obj.get("is_official", False)))
-            conf = float(obj.get("confidence", 0.95 if is_off else 0.80))
+            source_type = str(obj.get("source_type", "official" if is_off else "citizen"))
+            default_conf = 0.95 if is_off else (0.85 if source_type == "rss_news" else 0.80)
+            conf = float(obj.get("confidence", default_conf))
+            raw_sid = obj.get("source_id") or obj.get("url") or obj.get("article_url") or obj.get("user_id")
+            source_id = str(raw_sid) if raw_sid is not None else None
 
             kind = obj.get("hazard_type", "FLOOD")
             return cls(
@@ -109,6 +115,8 @@ class HazardReport:
                 verified=bool(obj.get("verified", False)),
                 edge_ids=list(obj.get("edge_ids", [])),
                 hazard_type=str(getattr(kind, "value", kind)).upper(),
+                source_type=source_type,
+                source_id=source_id,
             )
 
         # Object duck-typing (e.g. Phuc's ParsedHazardReport)
@@ -121,9 +129,12 @@ class HazardReport:
         lat = getattr(obj, "latitude", None)
         lon = getattr(obj, "longitude", None)
         is_off = getattr(obj, "is_official_bulletin", False)
-        conf = float(getattr(obj, "confidence", 0.95 if is_off else 0.80))
+        source_type = str(getattr(obj, "source_type", "official" if is_off else "citizen"))
+        default_conf = 0.95 if is_off else (0.85 if source_type == "rss_news" else 0.80)
+        conf = float(getattr(obj, "confidence", default_conf))
         edges = getattr(obj, "edge_ids", [])
         kind = getattr(obj, "hazard_type", "FLOOD")
+        raw_sid = getattr(obj, "source_id", None) or getattr(obj, "url", None)
 
         return cls(
             street=street,
@@ -137,6 +148,8 @@ class HazardReport:
             verified=bool(getattr(obj, "verified", False)),
             edge_ids=list(edges),
             hazard_type=str(getattr(kind, "value", kind)).upper(),
+            source_type=source_type,
+            source_id=str(raw_sid) if raw_sid is not None else None,
         )
 
 
@@ -175,6 +188,9 @@ class CrowdConsensusFilter:
         for item in history_objs:
             prior = HazardReport.from_source(item)
             if prior.hazard_type != candidate.hazard_type:
+                continue
+            # Deduplicate same RSS article / user submission so it cannot self-quorum
+            if candidate.source_id and prior.source_id and candidate.source_id == prior.source_id:
                 continue
 
             # Check temporal window (Report Sec 4.3: <= 300s / 5 minutes)

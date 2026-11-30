@@ -1,0 +1,10 @@
+{
+  "name": "SmartRoute — Định tuyến né ngập",
+  "short_name": "SmartRoute",
+  "description": "Trợ lý định tuyến đô thị né ngập & cảnh báo nguy hiểm thời gian thực",
+  "start_url": "/smartroute_demo.html",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#2563eb",
+  "orientation": "portrait"
+}

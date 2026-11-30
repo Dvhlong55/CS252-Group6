@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 from pathlib import Path
 
@@ -18,8 +19,10 @@ from smartroute.web.config import WebSettings  # noqa: E402
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run SmartRoute FastAPI production/dev server.")
-    parser.add_argument("--host", default="127.0.0.1", help="Bind host (default: 127.0.0.1)")
-    parser.add_argument("--port", type=int, default=8000, help="Bind port (default: 8000)")
+    platform_port = os.environ.get("PORT")
+    default_host = os.environ.get("HOST") or ("0.0.0.0" if platform_port else "127.0.0.1")
+    parser.add_argument("--host", default=default_host, help="Bind address (default: %(default)s)")
+    parser.add_argument("--port", type=int, default=platform_port or "8000", help="Listen port (default: %(default)s)")
     args = parser.parse_args()
 
     settings = WebSettings.from_env()

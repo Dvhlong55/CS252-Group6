@@ -547,6 +547,11 @@ def create_app(
     # HEALTH & SYSTEM STATUS
     # =========================================================================
 
+    @app.get("/healthz", include_in_schema=False)
+    def hosting_health():
+        # The app has initialized SQLite. Keep probes independent of optional models and network services.
+        return {"status": "OK", "server": "fastapi"}
+
     @app.get("/api/v1/health")
     def health_check():
         return {
@@ -1477,12 +1482,12 @@ def create_app(
         }
 
     @app.api_route("/api/parse_hazard", methods=["GET", "POST"])
-    async def integrated_parse_hazard(
+    def integrated_parse_hazard(
         request: Request,
+        params: dict[str, Any] = Depends(_extract_request_params),
         reporter_id: str = Depends(get_reporter_fingerprint),
     ):
         enforce_rate_limit(request, "hazards", cfg.rate_limit_hazards_per_10m, 600.0)
-        params = await _extract_request_params(request)
         text = _param_str(params, "text", "")
         raw_lat = _param_str(params, "lat", "").strip()
         raw_lon = _param_str(params, "lon", "").strip()
@@ -1567,8 +1572,7 @@ def create_app(
         return compute_hydrology_snapshot(date or now_date, time_str or now_clock)
 
     @app.api_route("/api/translate", methods=["GET", "POST"])
-    async def integrated_translate(request: Request):
-        params = await _extract_request_params(request)
+    def integrated_translate(params: dict[str, Any] = Depends(_extract_request_params)):
         source = _param_str(params, "source", "vi").strip() or "vi"
         target = _param_str(params, "target", "en").strip() or "en"
         texts = params.get("texts")
@@ -1580,19 +1584,17 @@ def create_app(
         return res.translate_texts(items, source=source, target=target)
 
     @app.api_route("/api/parse_query", methods=["GET", "POST"])
-    async def integrated_parse_query(
-        request: Request,
+    def integrated_parse_query(
+        params: dict[str, Any] = Depends(_extract_request_params),
         user: dict[str, Any] | None = Depends(get_optional_user),
     ):
-        params = await _extract_request_params(request)
         text = _param_str(params, "text", "").strip()
         if not text:
             return {"error": "Missing query text", "parsed": False}
         return res.parse_natural_query(text, user_id=user["id"] if user else None, prefer_m6=True)
 
     @app.api_route("/api/departure_advisor", methods=["GET", "POST"])
-    async def integrated_departure_advisor(request: Request):
-        params = await _extract_request_params(request)
+    def integrated_departure_advisor(params: dict[str, Any] = Depends(_extract_request_params)):
         try:
             orig_lat = _param_opt_float(params, "orig_lat")
             orig_lon = _param_opt_float(params, "orig_lon")
@@ -1624,18 +1626,15 @@ def create_app(
         )
 
     @app.api_route("/api/safety_buffer", methods=["GET", "POST"])
-    async def integrated_safety_buffer(request: Request):
-        params = await _extract_request_params(request)
+    def integrated_safety_buffer(params: dict[str, Any] = Depends(_extract_request_params)):
         return res.compute_integrated_safety_buffer(params)
 
     @app.api_route("/api/m5_forecast", methods=["GET", "POST"])
-    async def integrated_m5_forecast(request: Request):
-        params = await _extract_request_params(request)
+    def integrated_m5_forecast(params: dict[str, Any] = Depends(_extract_request_params)):
         return res.compute_m5_forecast(params)
 
     @app.api_route("/api/m5_flood_map", methods=["GET", "POST"])
-    async def integrated_m5_flood_map(request: Request):
-        params = await _extract_request_params(request)
+    def integrated_m5_flood_map(params: dict[str, Any] = Depends(_extract_request_params)):
         try:
             lat = _param_opt_float(params, "lat")
             lon = _param_opt_float(params, "lon")
@@ -1680,8 +1679,7 @@ def create_app(
         )
 
     @app.api_route("/api/hf_analyze", methods=["GET", "POST"])
-    async def integrated_hf_analyze(request: Request):
-        params = await _extract_request_params(request)
+    def integrated_hf_analyze(params: dict[str, Any] = Depends(_extract_request_params)):
         text = _param_str(params, "text", "").strip()
         mode = _param_str(params, "mode", "auto").strip() or "auto"
         return res.analyze_hf_hazard(text, mode=mode)

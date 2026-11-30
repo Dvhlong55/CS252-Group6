@@ -74,3 +74,21 @@ def test_advisor_never_labels_a_verified_route_as_danger(srv):
     for s in routed:
         assert s["route_max_depth_cm"] < res["h_safe_cm"]
         assert s["status"] in ("SAFE", "REROUTED"), s
+
+
+def test_advisor_slots_carry_arrival_time_and_flood_points(srv):
+    """Report output 4 / INVENTORY B7: each DepartureSlot has t0, t_arrival,
+    ETA and n_flood; the UI prints "Đến nơi HH:MM · N điểm ngập" from them."""
+    res = _call(srv, "handle_departure_advisor_api", urlencode(dict(
+        orig="hang_xanh", dest="ftu2", date="2025-11-03", time="17:30",
+        vehicle="Honda Vision", tier="SCOOTER_AUTO", h_safe="20",
+    )))
+    routed = [s for s in res["slots"] if s["distance_m"] is not None]
+    assert routed
+    for s in routed:
+        assert isinstance(s["n_flood"], int) and s["n_flood"] >= 0
+        assert s["arrive_at"] is not None
+        h, m = map(int, s["time"].split(":"))
+        expected = (h * 60 + m + s["eta_minutes"]) % (24 * 60)
+        ah, am = map(int, s["arrival_time"].split(":"))
+        assert abs((ah * 60 + am) - expected) <= 1, s

@@ -2204,6 +2204,7 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
             route_eta: float | None = None
             route_dist_m: float | None = None
             route_max_cm = 0.0
+            n_flood: int | None = None
             rerouted = False
             no_safe = False
             baseline_depth_cm = max(demo_max_cm, round(m5_max_m * 100.0, 1))
@@ -2245,6 +2246,12 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
                         route_eta = round(res.total_time_s / 60.0, 1)
                         route_dist_m = round(res.distance_m, 1)
                         route_max_cm = round(res.max_depth_m * 100.0, 1)
+                        # n_flood: contiguous runs of wet edges (H >= 5 cm) on the verified path.
+                        n_flood, prev_wet = 0, False
+                        for e in res.edges:
+                            wet = depths.get(e, 0.0) >= 0.05
+                            n_flood += wet and not prev_wet
+                            prev_wet = wet
                         if dry_edges:
                             rerouted = max((depths.get(e, 0.0) for e in dry_edges), default=0.0) >= clearance_m
                 except Exception:
@@ -2277,6 +2284,11 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
                 "m5_wet_edge_count": m5_wet_count,
                 "dh_dt_cm_per_min": dh_dt_cm_min,
                 "eta_minutes": eta,
+                "arrive_at": slot_dt.timestamp() + route_eta * 60.0 if route_eta is not None else None,
+                "arrival_time": (
+                    (slot_dt + timedelta(minutes=route_eta)).strftime("%H:%M") if route_eta is not None else None
+                ),
+                "n_flood": n_flood,
                 "distance_m": route_dist_m,
                 "is_rerouted": rerouted,
                 "status": status,

@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from functools import lru_cache
 from time import perf_counter
-from typing import cast
+from typing import Any, cast
 
 import networkx as nx
 import osmnx as ox
@@ -19,8 +20,38 @@ from .costs import ReferenceCost
 from .graph_builder import load_graph
 from .search import astar, dijkstra, great_circle_m
 from .temporal import FIFOEnvelopeCost, ForecastOverlay
-from .types import EdgeId, HazardOverlay, HazardState, RouteResult, RouteStatus, Vehicle
-from .verify import verify_route
+from .types import (
+    CostBreakdown,
+    CostFunction,
+    EdgeId,
+    HazardOverlay,
+    HazardState,
+    RouteResult,
+    RouteStatus,
+    Vehicle,
+)
+from .verify import first_live_hazard_edge, live_hazard_limit, verify_route
+
+# F-0004: how many times to search again after the verifier rejects a route
+# because a live/forecast hazard blocks one of its edges at arrival time.
+MAX_VERIFIER_REROUTES = 3
+
+
+class _Excluding:
+    """Search-only wrapper: forbid edges the arrival-time verifier rejected."""
+
+    def __init__(self, base: CostFunction, banned: set[EdgeId]) -> None:
+        self.base, self.banned = base, banned
+        for name in ("objective_unit", "clearance_m", "label"):
+            if hasattr(base, name):
+                setattr(self, name, getattr(base, name))
+
+    def __call__(
+        self, edge: EdgeId, data: Mapping[str, Any], t_arrival: float, vehicle: Vehicle
+    ) -> tuple[float, CostBreakdown]:
+        if edge in self.banned:
+            return math.inf, CostBreakdown(hazard_s=math.inf)
+        return self.base(edge, data, t_arrival, vehicle)
 
 
 @dataclass(frozen=True)
@@ -162,11 +193,27 @@ def plan_route(
                 clearance_m=clearance_m,
             )
         search = astar if algorithm == "astar" else dijkstra
-        result = search(graph, source, target, cost, depart_at, vehicle)
-        result = replace(result, cost_model=cost.label)
-        result = verify_route(
-            graph, result, cost, depart_at, vehicle, overlay=live_overlay
-        )
+        banned: set[EdgeId] = set()
+        limit = live_hazard_limit(cost, vehicle)
+        while True:
+            search_cost = _Excluding(cost, banned) if banned else cost
+            searched = search(graph, source, target, search_cost, depart_at, vehicle)
+            searched = replace(searched, cost_model=cost.label)
+            result = verify_route(
+                graph, searched, cost, depart_at, vehicle, overlay=live_overlay
+            )
+            if (
+                result.status != RouteStatus.NO_SAFE_ROUTE
+                or searched.status not in (RouteStatus.OK, RouteStatus.DEGRADED_DATA)
+                or len(banned) >= MAX_VERIFIER_REROUTES
+            ):
+                break
+            # The departure snapshot missed a hazard that blocks this edge at
+            # its arrival time: exclude it and search again (F-0004).
+            blocked = first_live_hazard_edge(searched, live_overlay, limit)
+            if blocked is None or blocked in banned:
+                break
+            banned.add(blocked)
         if result.status in (RouteStatus.OK, RouteStatus.DEGRADED_DATA):
             others = (
                 []
@@ -182,6 +229,11 @@ def plan_route(
                 )
             )
             reasons = list(result.explanation)
+            for edge in sorted(banned):
+                name = graph.get_edge_data(*edge).get("name", str(edge))
+                reasons.append(
+                    f"Rerouted around {name}: blocked at arrival time by a live/forecast hazard."
+                )
             reasons.append(
                 "FIFO conservative forecast; closures persist within this request; TD alternatives are deferred."
                 if cost_model == "V3-TD"

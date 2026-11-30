@@ -140,13 +140,14 @@ def test_custom_thresholds_and_complete_flood_snapshot(demo, monkeypatch):
     point = demo.route()["coords"][0]
     for _ in range(2):
         demo.call("parse_hazard", post=True, text="Ở đây ngập 32 cm", lat=point[0], lon=point[1])
-    assert demo.route(custom_h=.31)["status"] == "NO_SAFE_ROUTE"
-    allowed = demo.route(custom_h=.32)
+    # QĐ2 / F-0001: depth equal to the clearance (.32) is impassable.
+    assert demo.route(custom_h=.32)["status"] == "NO_SAFE_ROUTE"
+    allowed = demo.route(custom_h=.33)
     assert allowed["status"] == "OK" and allowed["max_depth_m"] == pytest.approx(.32)
     assert allowed["details"]["water_delay_s"] > 0
     assert allowed["verified_floods"] == [{"lat":point[0], "lon":point[1], "depthCm":32, "radiusM":80}]
     monkeypatch.setattr(demo.module, "ROUTER_AVAILABLE", False)
-    snapshot = demo.route(custom_h=.32, client_graph=1)
+    snapshot = demo.route(custom_h=.33, client_graph=1)
     assert snapshot["status"] == "ROUTING_UNAVAILABLE" and snapshot["verified_floods"] == allowed["verified_floods"]
 
 

@@ -140,8 +140,8 @@ class DevSafetyBufferRequest(BaseModel):
     orig_lon: float | None = None
     dest_lat: float | None = None
     dest_lon: float | None = None
-    date: str = "2026-11-21"
-    time: str = "17:30"
+    date: str = ""
+    time: str = ""
     veh: str = "SCOOTER_AUTO"
     tier: str = "SCOOTER_AUTO"
     custom_h: float | None = None
@@ -184,8 +184,8 @@ def _parse_local_dt(date_str: str | None, time_str: str | None, *, default_now: 
     if default_now and not date_str and not time_str:
         return datetime.now(VN_TZ)
     now_vn = datetime.now(VN_TZ)
-    eff_date = (date_str or "").strip() or (now_vn.strftime("%Y-%m-%d") if default_now else "2026-11-21")
-    eff_time = (time_str or "").strip() or (now_vn.strftime("%H:%M") if default_now else "17:30")
+    eff_date = (date_str or "").strip() or now_vn.strftime("%Y-%m-%d")
+    eff_time = (time_str or "").strip() or now_vn.strftime("%H:%M")
     day = datetime.strptime(eff_date, "%Y-%m-%d").date()
     if not re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d", eff_time):
         raise ValueError("Giờ khởi hành phải có dạng HH:MM.")
@@ -851,8 +851,8 @@ def create_app(
         veh: str = Query(default="SCOOTER_AUTO"),
         tier: str = Query(default="SCOOTER_AUTO"),
         custom_h: float | None = Query(default=None),
-        date: str = Query(default="2026-11-21"),
-        time_str: str = Query(default="17:30", alias="time"),
+        date: str = Query(default=""),
+        time_str: str = Query(default="", alias="time"),
         rain_surge_mm_h: float = Query(default=0.0, ge=0.0, le=500.0),
         surge_pre_min: float = Query(default=25.0, ge=0.0, le=180.0),
         use_demo_scenario: bool = Query(default=True),
@@ -894,8 +894,8 @@ def create_app(
         veh: str = Query(default="SCOOTER_AUTO"),
         custom_h: float | None = Query(default=None),
         radius_m: float = Query(default=5000.0, ge=200.0, le=15000.0),
-        date: str = Query(default="2026-11-21"),
-        time_str: str = Query(default="17:30", alias="time"),
+        date: str = Query(default=""),
+        time_str: str = Query(default="", alias="time"),
         rain_surge_mm_h: float = Query(default=0.0, ge=0.0, le=500.0),
         surge_pre_min: float = Query(default=25.0, ge=0.0, le=180.0),
         sim_session_id: str = Query(default="default_dev"),
@@ -1118,8 +1118,8 @@ def create_app(
         orig_lon: float | None = Query(default=None),
         dest_lat: float | None = Query(default=None),
         dest_lon: float | None = Query(default=None),
-        date: str = Query(default="2026-11-21"),
-        time_str: str = Query(default="17:30", alias="time"),
+        date: str = Query(default=""),
+        time_str: str = Query(default="", alias="time"),
         veh: str = Query(default="SCOOTER_AUTO"),
         tier: str = Query(default="SCOOTER_AUTO"),
         custom_h: float | None = Query(default=None),

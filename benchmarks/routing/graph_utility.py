@@ -2,7 +2,6 @@
 
 import json
 import random
-import resource
 import subprocess
 import sys
 import time
@@ -171,12 +170,41 @@ def benchmark(graph, write):
 if __name__ == "__main__" and len(sys.argv) == 3 and sys.argv[1] == "--memory":
     start = time.perf_counter()
     graph = load_graph(Path(sys.argv[2]))
+    try:
+        import resource
+        _peak_rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / (
+            1024**2 if sys.platform == "darwin" else 1024
+        )
+    except ImportError:
+        import ctypes
+        from ctypes import wintypes
+
+        class _PMC(ctypes.Structure):
+            _fields_ = [
+                ("cb", wintypes.DWORD),
+                ("PageFaultCount", wintypes.DWORD),
+                ("PeakWorkingSetSize", ctypes.c_size_t),
+                ("WorkingSetSize", ctypes.c_size_t),
+                ("QuotaPeakPagedPoolUsage", ctypes.c_size_t),
+                ("QuotaPagedPoolUsage", ctypes.c_size_t),
+                ("QuotaPeakNonPagedPoolUsage", ctypes.c_size_t),
+                ("QuotaNonPagedPoolUsage", ctypes.c_size_t),
+                ("PagefileUsage", ctypes.c_size_t),
+                ("PeakPagefileUsage", ctypes.c_size_t),
+            ]
+
+        pmc = _PMC(cb=ctypes.sizeof(_PMC))
+        h = ctypes.windll.kernel32.GetCurrentProcess()
+        _peak_rss = (
+            pmc.PeakWorkingSetSize / (1024**2)
+            if ctypes.windll.psapi.GetProcessMemoryInfo(h, ctypes.byref(pmc), pmc.cb)
+            else 0.0
+        )
     print(
         json.dumps(
             dict(
                 load_s=time.perf_counter() - start,
-                peak_rss_mib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
-                / (1024**2 if sys.platform == "darwin" else 1024),
+                peak_rss_mib=_peak_rss,
                 nodes=len(graph),
                 edges=graph.number_of_edges(),
             )

@@ -521,8 +521,8 @@
     document.getElementById('btnAddCustomVeh').addEventListener('click', () => {
       const m = document.getElementById('customVehModel').value.trim();
       const t = document.getElementById('customVehTier').value;
-      const cm = document.getElementById('customVehCm').value;
-      if (m) Auth.addCustomVehicle(m, t, cm);
+      const tierDefaults = { SCOOTER_AUTO: 20, MOTORBIKE_MANUAL: 30, SEDAN: 25, SUV: 50 };
+      if (m) Auth.addCustomVehicle(m, t, tierDefaults[t] || 20);
     });
     document.getElementById('btnDoLogin').addEventListener('click', async () => {
       try {

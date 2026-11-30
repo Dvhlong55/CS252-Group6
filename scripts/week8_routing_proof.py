@@ -24,6 +24,36 @@ ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "docs/routing/week8"
 ORIGINS = ("hang_xanh", "ba_chieu", "bx_mien_dong", "binh_trieu")
 DESTINATIONS = ("ftu2", "hutech", "landmark81", "ung_van_khiem", "thanh_da")
+# The proof cohort is exactly these landmarks (audit F-0013). Other entries in
+# server.LANDMARKS (e.g. city-wide segments) are reported as exclusions with
+# their distance to the nearest road node, never silently snapped.
+PROOF_COHORT = tuple(dict.fromkeys(ORIGINS + DESTINATIONS))
+
+
+def snap_cohort(landmarks, graph, snap, distance_m):
+    """Snap the proof cohort; return (snap_m, exclusions) for every landmark.
+
+    A cohort landmark that cannot be snapped is a hard failure. Any other
+    landmark beyond the 300 m snap limit becomes an exclusion record.
+    """
+    snap_m, excluded = {}, {}
+    for key, point in landmarks.items():
+        try:
+            node = snap(point, graph)
+        except ValueError as error:
+            if key in PROOF_COHORT:
+                raise ValueError(f"Proof cohort landmark {key}: {error}") from error
+            nearest = min(
+                distance_m(point, (d["y"], d["x"])) for _, d in graph.nodes(data=True)
+            )
+            excluded[key] = {
+                "reason": "outside pilot snap limit",
+                "error": str(error),
+                "nearest_node_m": round(nearest, 1),
+            }
+            continue
+        snap_m[key] = distance_m(point, (graph.nodes[node]["y"], graph.nodes[node]["x"]))
+    return snap_m, excluded
 TIERS = ("SCOOTER_AUTO", "MOTORBIKE_MANUAL", "SEDAN", "SUV")
 SNAPSHOT = "2026-11-16T17:30:00+07:00"
 DEPTH_M = 0.32  # Simulated demo data, never an observed flood measurement.
@@ -407,11 +437,7 @@ def run_offline():
             r.status.value == "NO_SAFE_ROUTE" and not r.coords and astar_usable(r)
             for r in trapped
         )
-        snapped = {k: api._snap(v, graph) for k, v in landmarks.items()}
-        snap_m = {
-            k: haversine_m(landmarks[k], (graph.nodes[n]["y"], graph.nodes[n]["x"]))
-            for k, n in snapped.items()
-        }
+        snap_m, snap_exclusions = snap_cohort(landmarks, graph, api._snap, haversine_m)
         old_edge = (366419346, 12437015526, 0)
         old_data = graph.get_edge_data(*old_edge)
         result = {
@@ -443,7 +469,9 @@ def run_offline():
                 for r in wading
             ],
             "recommended_pairs": recommended,
+            "proof_cohort": list(PROOF_COHORT),
             "snap_distances_m": snap_m,
+            "snap_exclusions": snap_exclusions,
             "road_evidence": {
                 "unique_used_edges": len(used_edges),
                 "highway_counts": dict(highways),
@@ -709,6 +737,9 @@ def markdown(data):
         "`crosses_flood_zone` của fallback dùng kiểm các đỉnh polyline trong hình tròn demo; không phải bản đồ ngập toàn thành phố hay kiểm giao đoạn liên tục. OSRM không có lớp độ sâu ngập. Coverage PASS không đồng nghĩa chứng nhận an toàn fallback ngoài mô phỏng.",
         "",
         f"Live: `{data.get('live', {'status': 'NOT_RUN (offline default)'})}`.",
+        "Cohort chứng minh: " + ", ".join(f"`{k}`" for k in PROOF_COHORT) + ". Landmark khác ngoài giới hạn snap 300 m được ghi là loại trừ: "
+        + ("; ".join(f"{name}: `{k}` cách node gần nhất {v['nearest_node_m']} m" for name, g in data["graphs"].items() for k, v in g.get("snap_exclusions", {}).items()) or "không có")
+        + ".",
         "Chi tiết từng tuyến, snap distances, metadata, lệnh và source hashes nằm trong `routing_proof.json`. Không có tải graph/package trong lần đo này.",
         "",
     ]

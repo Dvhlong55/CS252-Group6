@@ -48,3 +48,30 @@ def test_road_proxy_flags_list_and_semicolon_access_tags():
         "access_requires_review",
         "service_requires_review",
     }
+
+
+def test_snap_cohort_reports_out_of_pilot_landmarks_as_exclusions():
+    """F-0013: a city-wide landmark beyond 300 m must not abort the proof."""
+    graph = nx.MultiDiGraph()
+    graph.add_node(1, y=10.80, x=106.71)
+
+    def snap(point, _graph):
+        if point[0] > 10.9:
+            raise ValueError("Nearest road node is more than 300 m away")
+        return 1
+
+    def dist(a, b):
+        return abs(a[0] - b[0]) * 111_000
+
+    landmarks = {key: (10.80, 106.71) for key in proof.PROOF_COHORT}
+    landmarks["seg_39"] = (11.0, 106.71)
+    snap_m, excluded = proof.snap_cohort(landmarks, graph, snap, dist)
+    assert set(snap_m) == set(proof.PROOF_COHORT)
+    assert excluded["seg_39"]["nearest_node_m"] == 22200.0
+    landmarks[proof.ORIGINS[0]] = (11.0, 106.71)
+    try:
+        proof.snap_cohort(landmarks, graph, snap, dist)
+    except ValueError as error:
+        assert proof.ORIGINS[0] in str(error)
+    else:
+        raise AssertionError("a cohort landmark outside the pilot must fail the proof")

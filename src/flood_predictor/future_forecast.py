@@ -54,6 +54,7 @@ from .road_provider import M2RoadProvider
 from .water_depth import (
     DepthUncertainty as DepthUncertainty,
     HistoricalWaterEstimator,
+    _compile_drainage_params,
     _utc,
     calculate_h_water,
     estimate_depth_uncertainty,
@@ -698,7 +699,7 @@ class _ForecastForcingCache:
                                 if bulletin.estimator is not None else None)
             rain = {}
             for t in steps:
-                mm, _ = self._rain_estimator.rainfall_at(t, step_hours)
+                mm, _ = self._rain_estimator._rainfall(t, step_hours)
                 if mm is not None and self._apply_rain_bias:
                     mm, _ = apply_bias_correction(
                         mm, self.rain_source, self.bias_cfg, duration_hours=step_hours
@@ -837,6 +838,7 @@ class _CompiledEdgeStore:
         self.elevation_mode = elevation_mode
         self.allow_assumed = bool(config.get("allow_assumed_tide_datum", False))
         self.drainage_model: dict[str, Any] | None = config.get("drainage_model")
+        self.compiled_drainage: tuple | None = _compile_drainage_params(self.drainage_model)
         self.mapping_cache_dir = mapping_cache_dir
 
         self.edge_index: dict[str, dict[str, Any]] = {
@@ -1170,7 +1172,10 @@ class _CompiledEdgeStore:
             if hydrology_mode == "b1_stateful" and b1_steps is not None:
                 step_rains, step_tides = b1_steps
                 storage = np.zeros(n_vec, dtype=np.float64)
+                has_storage = False
                 for r_mm, t_m in zip(step_rains, step_tides):
+                    if not has_storage and r_mm == 0.0:
+                        continue
                     eff_c = self._effective_drainage_vectorized(
                         tide_level_m=t_m,
                         rainfall_mm=r_mm,
@@ -1179,7 +1184,9 @@ class _CompiledEdgeStore:
                     net_mm = r_mm - eff_c * b1_step_hours
                     if b1_recession_scale != 1.0:
                         net_mm = np.where(net_mm < 0.0, net_mm * b1_recession_scale, net_mm)
-                    storage = np.maximum(0.0, storage + net_mm * self._vec_runoff / 1000.0)
+                    storage += net_mm * self._vec_runoff / 1000.0
+                    np.maximum(storage, 0.0, out=storage)
+                    has_storage = bool(np.any(storage > 0.0))
                 rain_ponding = storage
             else:
                 eff_drain = self._effective_drainage_vectorized(
@@ -1220,6 +1227,7 @@ class _CompiledEdgeStore:
                 b1_steps=b1_steps,
                 b1_step_hours=b1_step_hours,
                 b1_recession_scale=b1_recession_scale,
+                _compiled_drainage=self.compiled_drainage,
             )
             if evaluated["h_water_m"] is not None:
                 depths[idx] = evaluated["h_water_m"]
@@ -1235,54 +1243,57 @@ class _CompiledEdgeStore:
         duration_hours: float,
     ) -> np.ndarray:
         """Vectorized equivalent of ``effective_drainage_capacity_mm_h``."""
-        cfg = self.drainage_model
+        dm_params = self.compiled_drainage
         base = self._vec_drain
-        if not cfg or not cfg.get("enabled", False):
+        if dm_params is None:
             return base
+
+        (
+            heavy_lo,
+            heavy_hi,
+            heavy_span,
+            heavy_cap_scalar,
+            tide_choke,
+            tide_block,
+            tide_span,
+            high_max,
+            high_min,
+            smooth_transition,
+            has_fb,
+            max_fb,
+            full_fb,
+            fb_span,
+        ) = dm_params
 
         # Low-tide / disconnected rain-saturation curve
         intensity_mm_h = float(rainfall_mm) / float(duration_hours)
-        heavy_lo = float(cfg.get("heavy_rain_threshold_mm_h", 70.0))
-        heavy_hi = float(cfg.get("heavy_rain_saturation_mm_h", 80.0))
-        heavy_cap_scalar = float(cfg.get("heavy_rain_capacity_mm_h", 22.5))
         if intensity_mm_h <= heavy_lo:
             low_tide_eff = base
-        elif intensity_mm_h >= heavy_hi or heavy_hi == heavy_lo:
+        elif intensity_mm_h >= heavy_hi or heavy_span == 0.0:
             low_tide_eff = np.minimum(base, heavy_cap_scalar)
         else:
-            frac = (intensity_mm_h - heavy_lo) / (heavy_hi - heavy_lo)
+            frac = (intensity_mm_h - heavy_lo) / heavy_span
             capped = np.minimum(base, heavy_cap_scalar)
             low_tide_eff = base - frac * (base - capped)
 
-        tide_choke = float(cfg.get("tide_choke_threshold_m", 1.32))
-        tide_block = float(cfg.get("tide_full_block_m", 1.60))
-        high_max = float(cfg.get("high_tide_max_capacity_mm_h", 10.0))
-        high_min = float(cfg.get("high_tide_min_capacity_mm_h", 0.0))
-        smooth_transition = bool(
-            cfg.get("smooth_transition", False) or cfg.get("method") == "tide_rain_smooth"
-        )
         if tide_level_m is not None and tide_level_m > tide_choke:
-            if tide_level_m >= tide_block or tide_block == tide_choke:
+            if tide_level_m >= tide_block or tide_span == 0.0:
                 choked = np.minimum(low_tide_eff, high_min)
             elif smooth_transition:
-                t_frac = (tide_level_m - tide_choke) / (tide_block - tide_choke)
+                t_frac = (tide_level_m - tide_choke) / tide_span
                 smooth = t_frac * t_frac * (3.0 - 2.0 * t_frac)
                 min_cap = np.minimum(low_tide_eff, high_min)
                 choked = low_tide_eff - smooth * (low_tide_eff - min_cap)
             else:
-                t_frac = (tide_level_m - tide_choke) / (tide_block - tide_choke)
+                t_frac = (tide_level_m - tide_choke) / tide_span
                 tide_cap = high_max - t_frac * (high_max - high_min)
                 choked = np.minimum(low_tide_eff, tide_cap)
-            max_fb_raw = cfg.get("tide_choke_max_freeboard_m")
-            if max_fb_raw is not None:
-                max_fb = float(max_fb_raw)
-                full_fb_raw = cfg.get("tide_choke_full_freeboard_m")
-                full_fb = 0.0 if full_fb_raw is None else float(full_fb_raw)
+            if has_fb:
                 freeboard = self._vec_elev - (float(tide_level_m) + self._vec_offset)
-                if max_fb == full_fb:
+                if fb_span == 0.0:
                     choke_weight = np.where(freeboard <= full_fb, 1.0, 0.0)
                 else:
-                    choke_weight = np.clip((max_fb - freeboard) / (max_fb - full_fb), 0.0, 1.0)
+                    choke_weight = np.clip((max_fb - freeboard) / fb_span, 0.0, 1.0)
                 tide_eff = low_tide_eff - choke_weight * (low_tide_eff - choked)
             else:
                 tide_eff = choked
@@ -1302,6 +1313,7 @@ def evaluate_compiled_edge(
     b1_steps: tuple[list[float], list[float | None]] | None = None,
     b1_step_hours: float = 0.25,
     b1_recession_scale: float = 1.0,
+    _compiled_drainage: tuple | None = None,
 ) -> dict[str, Any]:
     """Evaluate one compiled edge at one forcing point with exact M5 parity."""
     known_parts: list[tuple[float, float, float, str, float]] = []
@@ -1336,6 +1348,50 @@ def evaluate_compiled_edge(
             reasons.update(missing)
             continue
 
+        if hydrology_mode == "b1_stateful" and b1_steps is not None:
+            piece_reasons: list[str] = []
+            if piece.basin_connected and forcing.tide_level_m is None:
+                piece_reasons.append("MISSING_TIDE")
+                if forcing.tide_reason:
+                    piece_reasons.append(forcing.tide_reason)
+            if forcing.rainfall_mm is None:
+                piece_reasons.append("MISSING_RAIN")
+                piece_reasons.append(forcing.rain_method)
+            if piece_reasons:
+                reasons.update(piece_reasons)
+                continue
+            tidal_m = (
+                max(0.0, float(forcing.tide_level_m) + float(effective_offset) - float(piece.road_elevation_m))  # type: ignore[arg-type]
+                if piece.basin_connected
+                else 0.0
+            )
+            step_rains, step_tides = b1_steps
+            storage_hist = simulate_ponding_state(
+                step_rain_mm=step_rains,
+                step_tide_m=step_tides,
+                step_hours=b1_step_hours,
+                road_elevation_m=float(piece.road_elevation_m),  # type: ignore[arg-type]
+                drainage_capacity_mm_h=float(piece.drainage_capacity_mm_h),  # type: ignore[arg-type]
+                basin_connected=bool(piece.basin_connected),
+                tide_to_road_offset_m=float(effective_offset),  # type: ignore[arg-type]
+                runoff_accumulation_ratio=piece.runoff_accumulation_ratio,
+                drainage_model=drainage_model,
+                recession_scale=b1_recession_scale,
+                _validated=True,
+                _compiled_drainage=_compiled_drainage,
+            )
+            ponding_m = storage_hist[-1] if storage_hist else 0.0
+            known_parts.append(
+                (
+                    tidal_m + ponding_m,
+                    tidal_m,
+                    ponding_m,
+                    piece.zone_id,
+                    piece.length_m,
+                )
+            )
+            continue
+
         result = calculate_h_water(
             road_elevation_m=float(piece.road_elevation_m),  # type: ignore[arg-type]
             tide_level_m=forcing.tide_level_m,
@@ -1358,22 +1414,6 @@ def evaluate_compiled_edge(
         if result.h_water_m is not None:
             ponding_m = float(result.rain_ponding_m)  # type: ignore[arg-type]
             tidal_m = float(result.tidal_depth_m)  # type: ignore[arg-type]
-            if hydrology_mode == "b1_stateful" and b1_steps is not None:
-                step_rains, step_tides = b1_steps
-                storage_hist = simulate_ponding_state(
-                    step_rain_mm=step_rains,
-                    step_tide_m=step_tides,
-                    step_hours=b1_step_hours,
-                    road_elevation_m=float(piece.road_elevation_m),  # type: ignore[arg-type]
-                    drainage_capacity_mm_h=float(piece.drainage_capacity_mm_h),  # type: ignore[arg-type]
-                    basin_connected=bool(piece.basin_connected),
-                    tide_to_road_offset_m=float(effective_offset),  # type: ignore[arg-type]
-                    runoff_accumulation_ratio=piece.runoff_accumulation_ratio,
-                    drainage_model=drainage_model,
-                    recession_scale=b1_recession_scale,
-                    _validated=True,
-                )
-                ponding_m = storage_hist[-1] if storage_hist else ponding_m
             known_parts.append(
                 (
                     tidal_m + ponding_m,
@@ -2257,6 +2297,7 @@ class FutureFloodForecaster:
             b1_steps=b1_steps,
             b1_step_hours=self._b1_step_minutes / 60.0,
             b1_recession_scale=self._b1_recession_scale,
+            _compiled_drainage=self._store.compiled_drainage,
         )
         elev_sigma = (
             compiled.elevation_uncertainty_m

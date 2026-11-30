@@ -103,6 +103,44 @@ def estimate_depth_uncertainty(
     return DepthUncertainty(round(p10, 4), round(p50, 4), round(p90, 4), round(sigma, 4))
 
 
+def _compile_drainage_params(drainage_model: dict | None) -> tuple | None:
+    """Pre-extract scalar parameters from a validated drainage_model dict."""
+    if not drainage_model or not drainage_model.get("enabled", False):
+        return None
+    heavy_lo = float(drainage_model.get("heavy_rain_threshold_mm_h", 70.0))
+    heavy_hi = float(drainage_model.get("heavy_rain_saturation_mm_h", 80.0))
+    heavy_cap_cfg = float(drainage_model.get("heavy_rain_capacity_mm_h", 22.5))
+    tide_choke = float(drainage_model.get("tide_choke_threshold_m", 1.32))
+    tide_block = float(drainage_model.get("tide_full_block_m", 1.60))
+    high_max = float(drainage_model.get("high_tide_max_capacity_mm_h", 10.0))
+    high_min = float(drainage_model.get("high_tide_min_capacity_mm_h", 0.0))
+    smooth_transition = bool(
+        drainage_model.get("smooth_transition", False)
+        or drainage_model.get("method") == "tide_rain_smooth"
+    )
+    max_fb_raw = drainage_model.get("tide_choke_max_freeboard_m")
+    has_fb = max_fb_raw is not None
+    max_fb = float(max_fb_raw) if has_fb else 0.0
+    full_fb_raw = drainage_model.get("tide_choke_full_freeboard_m") if has_fb else None
+    full_fb = 0.0 if full_fb_raw is None else float(full_fb_raw)
+    return (
+        heavy_lo,
+        heavy_hi,
+        heavy_hi - heavy_lo,
+        heavy_cap_cfg,
+        tide_choke,
+        tide_block,
+        tide_block - tide_choke,
+        high_max,
+        high_min,
+        smooth_transition,
+        has_fb,
+        max_fb,
+        full_fb,
+        max_fb - full_fb,
+    )
+
+
 def simulate_ponding_state(
     *,
     step_rain_mm: list[float] | tuple[float, ...],
@@ -117,6 +155,7 @@ def simulate_ponding_state(
     initial_storage_m: float = 0.0,
     recession_scale: float = 1.0,
     _validated: bool = False,
+    _compiled_drainage: tuple | None = None,
 ) -> list[float]:
     """B1 stateful street-ponding balance across sequential steps of ``step_hours``.
 
@@ -133,9 +172,13 @@ def simulate_ponding_state(
     if len(step_rain_mm) != len(step_tide_m):
         raise ValueError("step_rain_mm and step_tide_m must have equal length")
 
-    dm_enabled = bool(drainage_model and drainage_model.get("enabled", False))
-    if dm_enabled and not _validated:
-        validate_drainage_model(drainage_model)
+    if _compiled_drainage is not None:
+        dm_params = _compiled_drainage
+    else:
+        dm_enabled = bool(drainage_model and drainage_model.get("enabled", False))
+        if dm_enabled and not _validated:
+            validate_drainage_model(drainage_model)
+        dm_params = _compile_drainage_params(drainage_model) if dm_enabled else None
 
     storage = float(initial_storage_m)
     history: list[float] = []
@@ -144,10 +187,14 @@ def simulate_ponding_state(
     accum_factor = float(runoff_accumulation_ratio) / 1000.0
     recess_factor = accum_factor * float(recession_scale)
 
-    if not dm_enabled or normal_cap == 0.0:
+    if dm_params is None or normal_cap == 0.0:
         drain_step = normal_cap * step_hours
         for rain_mm in step_rain_mm:
-            net_mm = float(rain_mm) - drain_step
+            r_val = float(rain_mm)
+            if storage == 0.0 and r_val == 0.0:
+                history.append(0.0)
+                continue
+            net_mm = r_val - drain_step
             if net_mm >= 0.0:
                 storage += net_mm * accum_factor
             else:
@@ -155,30 +202,31 @@ def simulate_ponding_state(
             history.append(storage)
         return history
 
-    assert drainage_model is not None
-    heavy_lo = float(drainage_model.get("heavy_rain_threshold_mm_h", 70.0))
-    heavy_hi = float(drainage_model.get("heavy_rain_saturation_mm_h", 80.0))
-    heavy_cap = min(normal_cap, float(drainage_model.get("heavy_rain_capacity_mm_h", 22.5)))
-    heavy_span = heavy_hi - heavy_lo
-    tide_choke = float(drainage_model.get("tide_choke_threshold_m", 1.32))
-    tide_block = float(drainage_model.get("tide_full_block_m", 1.60))
-    tide_span = tide_block - tide_choke
-    high_max = float(drainage_model.get("high_tide_max_capacity_mm_h", 10.0))
-    high_min = float(drainage_model.get("high_tide_min_capacity_mm_h", 0.0))
-    smooth_transition = bool(
-        drainage_model.get("smooth_transition", False)
-        or drainage_model.get("method") == "tide_rain_smooth"
-    )
-    max_fb_raw = drainage_model.get("tide_choke_max_freeboard_m")
-    has_fb = road_elevation_m is not None and max_fb_raw is not None
-    max_fb = float(max_fb_raw) if has_fb else 0.0
-    full_fb_raw = drainage_model.get("tide_choke_full_freeboard_m") if has_fb else None
-    full_fb = 0.0 if full_fb_raw is None else float(full_fb_raw)
-    fb_span = max_fb - full_fb
+    (
+        heavy_lo,
+        heavy_hi,
+        heavy_span,
+        heavy_cap_cfg,
+        tide_choke,
+        tide_block,
+        tide_span,
+        high_max,
+        high_min,
+        smooth_transition,
+        has_fb_cfg,
+        max_fb,
+        full_fb,
+        fb_span,
+    ) = dm_params
+    heavy_cap = normal_cap if normal_cap < heavy_cap_cfg else heavy_cap_cfg
+    has_fb = has_fb_cfg and road_elevation_m is not None
     road_elev_minus_offset = float(road_elevation_m) - float(tide_to_road_offset_m) if has_fb else 0.0
 
     for rain_mm, tide_m in zip(step_rain_mm, step_tide_m):
         r_val = float(rain_mm)
+        if storage == 0.0 and r_val == 0.0:
+            history.append(0.0)
+            continue
         intensity_mm_h = r_val * inv_step_h
         if intensity_mm_h <= heavy_lo:
             low_tide_eff = normal_cap

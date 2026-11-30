@@ -1,0 +1,17 @@
+{
+  "name": "SmartRoute - Điều Hướng Né Ngập",
+  "short_name": "SmartRoute",
+  "description": "Trợ lý định tuyến đô thị né ngập & cảnh báo rủi ro (Bình Thạnh Pilot)",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0F2942",
+  "theme_color": "#0F2942",
+  "icons": [
+    {
+      "src": "/smartroute_icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

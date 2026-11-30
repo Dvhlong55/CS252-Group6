@@ -964,7 +964,8 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
 
 
 def run_server(port=5500):
-    server_address = ("127.0.0.1", port)
+    host = os.environ.get("HOST", "0.0.0.0")
+    server_address = (host, port)
     httpd = ThreadingHTTPServer(server_address, SmartRouteHandler)
     print(f"\n========================================================")
     print(f"SmartRoute Live Web Visualizer is Running!")
@@ -974,7 +975,7 @@ def run_server(port=5500):
 
 
 if __name__ == "__main__":
-    port = 5500
+    port = int(os.environ.get("PORT", 5500))
     if len(sys.argv) > 1:
         try:
             port = int(sys.argv[1])

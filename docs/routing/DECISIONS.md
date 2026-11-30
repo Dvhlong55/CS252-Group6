@@ -127,3 +127,15 @@ The builder CLI --refresh-origins reproduces the sample using the cached or
 downloaded source tile; only the260KB sample and CDLA-Permissive2.0 agreement
 are committed. Footprints are ML/imagery-derived, not verified entrances or demand.
 Source: https://github.com/microsoft/GlobalMLBuildingFootprints .
+
+## F-0006: no risk-preference α in the router (audit 2026-11-30)
+The production objective is travel time in seconds. Flood risk enters only as
+the QĐ2 hard gate (H >= H_safe => +inf) and the water-drag speed factor; there
+is no α-weighted RiskPenalty term. plan_route therefore takes no alpha argument,
+and an alpha value extracted by hazard_parser.query_parser does not change any
+route. The three α profiles and alpha* = 0.5517 in presentation/Week7/simulation.py
+are a single two-corridor slide experiment (one wet corridor vs one dry detour,
+RiskPenalty = base_time * 4 * ratio in seconds); they were never run on the
+Binh Thanh graph and must be labelled that way on the slide. Wiring α into the
+router would need a unit-consistent RiskPenalty in seconds and multi-corridor
+tests first; tests/routing/test_alpha_scope.py pins the current contract.

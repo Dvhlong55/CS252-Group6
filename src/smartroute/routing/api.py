@@ -140,6 +140,8 @@ def plan_route(
     actual edge-arrival times. The verifier also rechecks the original live overlay
     at those times. Optimality is with respect to the labelled snapshot, not future
     unobserved conditions. For reproducibility, callers must version external feeds.
+    The objective is seconds only; there is no risk-preference alpha (see
+    docs/routing/DECISIONS.md, F-0006).
     """
     started = perf_counter()
     try:

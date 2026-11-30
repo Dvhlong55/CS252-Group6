@@ -1,0 +1,3 @@
+name,lat,lon,source
+Ngã tư Hàng Xanh,10.8014,106.7113,tests/benchmark/scenarios/SC2 (OD1 origin; from T0.4 OD list)
+Chợ Bà Chiểu,10.80053,106.699264,tests/benchmark/scenarios/SC3 (OD1 origin; Google Maps link on vietnamairlines.com)

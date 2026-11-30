@@ -49,12 +49,14 @@ REPORT_RADIUS_M = 80.0
 
 try:
     from flood_predictor import (
+        CitywideFloodForecaster,
         DEFAULT_AREA_ID,
         FutureFloodForecaster,
         effective_drainage_capacity_mm_h,
     )
     M5_AVAILABLE = True
 except Exception:
+    CitywideFloodForecaster = None  # type: ignore[assignment]
     DEFAULT_AREA_ID = "binh_thanh"
     FutureFloodForecaster = None  # type: ignore[assignment]
     effective_drainage_capacity_mm_h = None  # type: ignore[assignment]
@@ -514,6 +516,9 @@ def _route_osrm_citywide(
     flood_depth: float,
     veh_prof: Any,
     started: float,
+    *,
+    citywide_m5: Any = None,
+    depart_dt_utc: datetime | None = None,
 ) -> dict[str, Any] | None:
     """City-wide HCMC OSRM routing fallback when endpoints fall outside the loaded district graph."""
     try:
@@ -537,6 +542,40 @@ def _route_osrm_citywide(
             dist_m = round(float(r.get("distance", 0.0)), 1)
             dur_s = round(float(r.get("duration", 0.0)) * speed_scale, 1)
             rep_d = float(depth_on_route(coords))
+            m5_poly = None
+            m5_max_d = 0.0
+            if citywide_m5 is not None and depart_dt_utc is not None and coords:
+                try:
+                    poly_res = citywide_m5.predict_polyline(
+                        [(float(c[0]), float(c[1])) for c in coords],
+                        depart_dt_utc,
+                        h_safe_m=clearance,
+                        sample_step_m=200.0,
+                    )
+                    if poly_res.max_depth_m is not None:
+                        m5_max_d = float(poly_res.max_depth_m)
+                        m5_poly = {
+                            "model_status": poly_res.model_status,
+                            "coverage_sources": list(poly_res.coverage_sources),
+                            "max_depth_m": round(m5_max_d, 4),
+                            "flooded_sample_count": poly_res.flooded_sample_count,
+                            "total_sample_count": poly_res.total_sample_count,
+                            "exceeds_h_safe": poly_res.exceeds_h_safe,
+                            "worst_point": (
+                                {
+                                    "lat": poly_res.worst_point.lat,
+                                    "lon": poly_res.worst_point.lon,
+                                    "h_water_m": poly_res.worst_point.h_water_m,
+                                    "tide_station_id": poly_res.worst_point.tide_station_id,
+                                    "model_status": poly_res.worst_point.model_status,
+                                }
+                                if poly_res.worst_point is not None
+                                else None
+                            ),
+                        }
+                except Exception:
+                    m5_poly = None
+            eff_depth = max(rep_d, m5_max_d)
             return {
                 "coords": coords,
                 "distance_m": dist_m,
@@ -545,7 +584,9 @@ def _route_osrm_citywide(
                 "edges": [],
                 "arrival_times": [],
                 "reported_depth_m": rep_d,
-                "blocked": rep_d > clearance,
+                "effective_depth_m": eff_depth,
+                "m5_poly": m5_poly,
+                "blocked": eff_depth > clearance,
                 "details": {
                     "edge_count": len(coords),
                     "terrain_edges": 0,
@@ -554,7 +595,7 @@ def _route_osrm_citywide(
                     "signal_count": 0,
                     "signal_s": 0.0,
                     "water_delay_s": 0.0,
-                    "max_depth_cm": round(rep_d * 100.0, 1),
+                    "max_depth_cm": round(eff_depth * 100.0, 1),
                     "underpasses": [],
                 },
             }
@@ -565,7 +606,7 @@ def _route_osrm_citywide(
         alt = next((r for r in formatted if r is not chosen), None)
         rerouted = bool(formatted[0]["blocked"] and not chosen["blocked"])
         comparison = (
-            {**alt, "depth_cm": round(alt["reported_depth_m"] * 100.0, 1)}
+            {**alt, "depth_cm": round(alt["effective_depth_m"] * 100.0, 1)}
             if (want_alt and alt is not None)
             else None
         )
@@ -582,16 +623,16 @@ def _route_osrm_citywide(
             "status": "NO_SAFE_ROUTE" if chosen["blocked"] else "OK",
             "latency_ms": round((time.perf_counter() - started) * 1000, 1),
             "reported_depth_on_route_cm": round(chosen["reported_depth_m"] * 100.0, 1),
-            "max_depth_m": chosen["reported_depth_m"],
-            "margin_m": round(clearance - chosen["reported_depth_m"], 3),
+            "max_depth_m": chosen["effective_depth_m"],
+            "margin_m": round(clearance - chosen["effective_depth_m"], 3),
             "is_rerouted": rerouted,
             "comparison": comparison,
-            "crosses_flood_zone": chosen["reported_depth_m"] > 0,
+            "crosses_flood_zone": chosen["effective_depth_m"] > 0,
             "flood_depth_cm": round(flood_depth * 100),
             "vehicle_safe_cm": round(veh_prof.h_safe_m * 100),
-            "m5_safety": None,
+            "m5_safety": chosen["m5_poly"],
             "alert": {"triggered": rerouted, "message": "Đã đổi tuyến né điểm ngập." if rerouted else ""},
-            "explanation": "City-wide HCMC routing (OSRM + live Firebase/RSS flood overlay).",
+            "explanation": "City-wide HCMC routing (OSRM + M5 multi-station/FABDEM + live Firebase/RSS overlay).",
         }
     except Exception:
         return None
@@ -1602,7 +1643,6 @@ class RuntimeResources:
         import numpy as np
 
         spatial = _get_spatial_index(fc, self.graph)
-        depths_m, valid_mask = fc.depth_arrays_at(query_dt)
 
         mid_lat = spatial["mid_lat"]
         mid_lon = spatial["mid_lon"]
@@ -1613,6 +1653,7 @@ class RuntimeResources:
         in_radius = in_graph & (dist_m <= radius_m)
 
         radius_indices = np.flatnonzero(in_radius)
+        depths_m, valid_mask = fc.depth_arrays_at(query_dt, subset_indices=radius_indices)
         valid_in_radius = in_radius & valid_mask
         depths_cm = np.where(valid_in_radius, depths_m * 100.0, -1.0)
         wet_1cm_mask = valid_in_radius & (depths_cm >= 1.0)
@@ -3372,16 +3413,71 @@ class RuntimeResources:
             return {"status": "INVALID_INPUT", "error": str(exc)}
 
         edge_id = _get_str("edge_id", "").strip()
+        req_lat: float | None = None
+        req_lon: float | None = None
         if not edge_id:
             lat_s, lon_s = _get_str("lat", ""), _get_str("lon", "")
-            if lat_s and lon_s and self.router_available and self.graph is not None:
+            if lat_s and lon_s:
                 try:
-                    nearest = _edge_lookup(self.graph).nearest(float(lat_s), float(lon_s))
-                    edge_id = nearest.edge_id if hasattr(nearest, "edge_id") else nearest["edge_id"]
-                except Exception as exc:
+                    req_lat, req_lon = float(lat_s), float(lon_s)
+                except ValueError as exc:
                     return {"status": "INVALID_INPUT", "error": str(exc)}
+                if self.router_available and self.graph is not None:
+                    try:
+                        nearest = _edge_lookup(self.graph).nearest(req_lat, req_lon)
+                        cand_id = nearest.edge_id if hasattr(nearest, "edge_id") else nearest["edge_id"]
+                        dist_snap = getattr(nearest, "distance_m", None)
+                        if dist_snap is None or float(dist_snap) <= 300.0:
+                            edge_id = cand_id
+                    except Exception:
+                        edge_id = ""
             else:
                 return {"status": "INVALID_INPUT", "error": "Cần cung cấp edge_id hoặc cặp lat/lon."}
+
+        # City-wide HCMC fallback when (lat, lon) lies outside the Bình Thạnh M2 graph
+        if not edge_id and req_lat is not None and req_lon is not None and CitywideFloodForecaster is not None and _is_in_hcmc(req_lat, req_lon):
+            hydro = compute_hydrology_snapshot(eff_date, eff_time, area_id="hcmc")
+            dt_utc = eval_dt.astimezone(timezone.utc)
+            base_rain = float(hydro["rainfall_mm"]) + max(0.0, rain_surge_mm_h)
+            series = {dt_utc + timedelta(hours=h): base_rain for h in range(-3, 8)}
+            try:
+                cw = CitywideFloodForecaster(
+                    as_of=dt_utc,
+                    rain_series=series,
+                    enforce_as_of_not_future=False,
+                )
+                pt = cw.predict_point(req_lat, req_lon, dt_utc)
+                return {
+                    "status": "OK",
+                    "scope": "hcmc_citywide",
+                    "edge_id": pt.edge_id,
+                    "source_area_id": pt.source_area_id,
+                    "date": eff_date,
+                    "time": eff_time,
+                    "forecast": {
+                        "valid_at": pt.valid_at.isoformat(),
+                        "h_water_m": pt.h_water_m,
+                        "tidal_depth_m": pt.tidal_depth_m,
+                        "rain_ponding_m": pt.rain_ponding_m,
+                        "road_elevation_m": pt.road_elevation_m,
+                        "tide_level_m": pt.tide_level_m,
+                        "tide_station_id": pt.tide_station_id,
+                        "rainfall_mm": pt.rainfall_mm,
+                        "basin_connected": pt.basin_connected,
+                        "data_status": pt.data_status,
+                        "model_status": pt.model_status,
+                        "reason_codes": list(pt.reason_codes),
+                        "h_p10_m": pt.h_p10_m,
+                        "h_p50_m": pt.h_p50_m,
+                        "h_p90_m": pt.h_p90_m,
+                        "uncertainty_m": pt.uncertainty_m,
+                    },
+                    "latency_ms": round((time.perf_counter() - started) * 1000.0, 1),
+                }
+            except Exception:
+                pass
+        if not edge_id:
+            return {"status": "INVALID_INPUT", "error": "Cần cung cấp edge_id hoặc cặp lat/lon hợp lệ trong phạm vi phủ sóng."}
 
         hydro = compute_hydrology_snapshot(eff_date, eff_time)
         live_param = _get_str("live", "auto").lower()

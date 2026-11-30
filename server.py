@@ -2341,7 +2341,6 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
         import numpy as np
 
         spatial = _get_m5_edge_spatial_index(fc, GRAPH)
-        depths_m, valid_mask = fc.depth_arrays_at(query_dt)
 
         mid_lat = spatial["mid_lat"]
         mid_lon = spatial["mid_lon"]
@@ -2352,6 +2351,7 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
         in_radius = in_graph & (dist_m <= radius_m)
 
         radius_indices = np.flatnonzero(in_radius)
+        depths_m, valid_mask = fc.depth_arrays_at(query_dt, subset_indices=radius_indices)
         valid_in_radius = in_radius & valid_mask
         depths_cm = np.where(valid_in_radius, depths_m * 100.0, -1.0)
         wet_1cm_mask = valid_in_radius & (depths_cm >= 1.0)

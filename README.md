@@ -25,6 +25,18 @@
 
 - **Project Title:** Context-Aware Dynamic Routing Assistant Minimizing Real-World Urban Travel Time
 
+### FastAPI web service
+
+Install the backend dependencies with `python -m pip install -r requirements.txt` and start
+the integrated web UI and API with `python run_web.py`. Locally the UI opens at
+`http://127.0.0.1:8000/`. On Railway, `railway.toml` starts the same launcher on the
+platform's `PORT` and checks `/healthz`. Use `/api/v1/health` for routing and forecast status.
+
+Accounts, saved places, and reports use SQLite. For persistence across deployments, set
+`SMARTROUTE_DB_PATH` to a file on the service's persistent volume. Keep the existing database
+path when upgrading a service that already has one. Mount a new volume separately from the
+repository's `data/` directory so the packaged routing graphs remain available.
+
 Rainfall and tide inputs for the Binh Thanh pilot now support **GEE GSMaP / IMERG**
 and **local UTide harmonic reconstruction**. The command-line default is GSMaP
 with a supplied station model. First configure an Earth Engine project and fit a

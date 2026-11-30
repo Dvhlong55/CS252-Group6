@@ -1,0 +1,3 @@
+[deploy]
+startCommand = "python run_web.py"
+healthcheckPath = "/healthz"

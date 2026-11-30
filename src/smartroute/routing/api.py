@@ -147,6 +147,18 @@ def _public_core(graph: nx.MultiDiGraph, vehicle: Vehicle) -> frozenset[int]:
     return per_graph[vehicle.car_like]
 
 
+def snap_endpoints(
+    origin: tuple[float, float] | int, destination: tuple[float, float] | int,
+    graph: nx.MultiDiGraph, vehicle: Vehicle,
+) -> tuple[int, int]:
+    """Snap a request's origin/destination to vehicle-eligible node ids."""
+    source = _snap(origin, graph, vehicle=vehicle)
+    target = source if origin == destination else _snap(
+        destination, graph, vehicle=vehicle, destination=True
+    )
+    return source, target
+
+
 def _snap_pairs(
     origin: tuple[float, float],
     destination: tuple[float, float],
@@ -220,10 +232,7 @@ def plan_route(
         if not isinstance(k_alternatives, int) or k_alternatives < 0:
             raise ValueError("Alternative count must be a nonnegative integer")
         graph = default_graph() if graph is None else graph
-        if clearance_m is not None and cost_model == "V3-TD":
-            raise ValueError("Custom clearance is supported by the departure snapshot")
-        source = _snap(origin, graph, vehicle=vehicle)
-        target = source if origin == destination else _snap(destination, graph, vehicle=vehicle, destination=True)
+        source, target = snap_endpoints(origin, destination, graph, vehicle)
         bindings = load_integrations()
         live_overlay = overlay if overlay is not None else bindings.overlay
         frozen = None
@@ -244,6 +253,7 @@ def plan_route(
                 depart_at,
                 overlay=cast(ForecastOverlay | None, live_overlay),
                 integrations=bindings,
+                clearance_m=clearance_m,
             )
         else:
             cost = ReferenceCost(

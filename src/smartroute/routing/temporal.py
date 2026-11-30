@@ -74,7 +74,9 @@ class FIFOEnvelopeCost:
         horizon_s: float = 7200,
         congestion_factor: float | None = None,
         integrations: Integrations | None = None,
+        clearance_m: float | None = None,
     ) -> None:
+        """clearance_m: optional vehicle clearance in metres (overrides H_safe)."""
         if (
             not math.isfinite(depart_at)
             or not math.isfinite(horizon_s)
@@ -87,6 +89,7 @@ class FIFOEnvelopeCost:
             )
         self.depart_at, self.end = depart_at, depart_at + horizon_s
         self.overlay = overlay
+        self.clearance_m = clearance_m
         self.hours = (
             tuple(
                 float(t)
@@ -109,6 +112,7 @@ class FIFOEnvelopeCost:
                     else congestion_factor
                 ),
                 integrations=integrations,
+                clearance_m=clearance_m,
             )
             for t in (depart_at, *self.hours)
         ]

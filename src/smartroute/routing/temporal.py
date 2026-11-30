@@ -18,7 +18,7 @@ from types import MappingProxyType
 from typing import Any
 
 from .adapters import Integrations
-from .costs import ReferenceCost, traffic_speed_factor
+from .costs import ReferenceCost, queue_factor, traffic_speed_factor
 from .types import CostBreakdown, EdgeId, HazardState, Vehicle
 
 
@@ -75,6 +75,7 @@ class FIFOEnvelopeCost:
         congestion_factor: float | None = None,
         integrations: Integrations | None = None,
         clearance_m: float | None = None,
+        signal_table: Mapping[int, float] | None = None,
     ) -> None:
         """clearance_m: optional vehicle clearance in metres (overrides H_safe)."""
         if (
@@ -113,6 +114,9 @@ class FIFOEnvelopeCost:
                 ),
                 integrations=integrations,
                 clearance_m=clearance_m,
+                # C_queue is sampled like C_edge so each interval stays a step cost.
+                queue_factor=queue_factor(t) if congestion_factor is None else 1.0,
+                signal_table=signal_table,
             )
             for t in (depart_at, *self.hours)
         ]

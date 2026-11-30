@@ -941,7 +941,7 @@ class CitywideFloodForecaster:
         worst = max(valid, key=lambda r: float(r.h_water_m)) if valid else None  # type: ignore[arg-type]
         max_depth = worst.h_water_m if worst is not None else None
         flooded_count = sum(1 for r in valid if (r.h_water_m or 0.0) >= 0.01)
-        exceeds = bool(h_safe_m is not None and max_depth is not None and max_depth > h_safe_m)
+        exceeds = bool(h_safe_m is not None and max_depth is not None and max_depth >= h_safe_m)
         sources = tuple(
             sorted(
                 {

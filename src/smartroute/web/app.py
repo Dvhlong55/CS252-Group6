@@ -746,6 +746,7 @@ def create_app(
         time_str: str | None = Query(default=None, alias="time"),
         alternatives: bool = Query(default=True),
         rain_surge_mm_h: float | None = Query(default=None),
+        alpha: str | None = Query(default=None, description="QĐ5: SAFE/BALANCED/URGENT or a number in [0.20, 1]"),
         user: dict[str, Any] | None = Depends(get_optional_user),
     ):
         enforce_rate_limit(request, "route", cfg.rate_limit_routes_per_min, 60.0)
@@ -769,6 +770,7 @@ def create_app(
                 custom_h_safe_m=h_safe_m,
                 user_id=user["id"] if user else None,
                 want_alternatives=alternatives,
+                alpha=alpha,
             )
         except ValueError as exc:
             return JSONResponse(status_code=400, content={"status": "INVALID_INPUT", "coords": [], "explanation": str(exc)})
@@ -814,7 +816,7 @@ def create_app(
         veh: str = Query(default="SCOOTER_AUTO"),
         tier: str = Query(default="SCOOTER_AUTO"),
         custom_h: float | None = Query(default=None),
-        horizon_min: int = Query(default=120, ge=15, le=240),
+        horizon_min: int = Query(default=120, ge=15, le=120),
         step_min: int = Query(default=15, ge=15, le=60),
     ):
         try:
@@ -1002,6 +1004,7 @@ def create_app(
         include_prod: bool = Query(default=False),
         alternatives: bool = Query(default=True),
         inspect_algo: bool = Query(default=True),
+        alpha: str | None = Query(default=None),
         _gate: dict[str, Any] = Depends(require_dev_access),
     ):
         try:
@@ -1024,6 +1027,7 @@ def create_app(
                 surge_pre_min=surge_pre_min,
                 use_demo_scenario=use_demo_scenario,
                 inspect_algo=inspect_algo,
+                alpha=alpha,
             )
         except ValueError as exc:
             return JSONResponse(status_code=400, content={"status": "INVALID_INPUT", "coords": [], "explanation": str(exc)})
@@ -1265,7 +1269,7 @@ def create_app(
         veh: str = Query(default="SCOOTER_AUTO"),
         tier: str = Query(default="SCOOTER_AUTO"),
         custom_h: float | None = Query(default=None),
-        horizon_min: int = Query(default=120, ge=15, le=240),
+        horizon_min: int = Query(default=120, ge=15, le=120),
         step_min: int = Query(default=15, ge=15, le=60),
         sim_session_id: str = Query(default="default_dev"),
         _gate: dict[str, Any] = Depends(require_dev_access),
@@ -1346,6 +1350,7 @@ def create_app(
             want_alt=_param_str(p, "alternatives", "0") == "1",
             client_graph=_param_str(p, "client_graph", "0") == "1",
             user_id=user["id"] if user else None,
+            alpha=_param_str(p, "alpha", "") or _param_str(p, "mode", "") or None,
         )
 
     @app.get("/api/vehicles")
@@ -1467,7 +1472,7 @@ def create_app(
             environment="prod",
             reporter_id=reporter_id,
             source_type="official" if is_official else "crowd",
-            require_distinct_reporters=False,
+            require_distinct_reporters=True,  # QĐ14: distinct accounts
         )
         if ingested["verified"]:
             res.sync_hazard_to_firebase(rep)
@@ -1530,7 +1535,7 @@ def create_app(
             reporter_id=reporter_id,
             source_type="crowd",
             raw_text=text,
-            require_distinct_reporters=False,
+            require_distinct_reporters=True,  # QĐ14: distinct accounts
         )
         if ingested["verified"]:
             res.sync_hazard_to_firebase(rep)

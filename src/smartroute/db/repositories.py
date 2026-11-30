@@ -639,8 +639,15 @@ class HazardRepository:
         environment: str = "prod",
         sim_session_id: str | None = None,
         include_prod_in_dev: bool = False,
+        hold_last_known: bool = False,
+        hold_max_s: float = 6 * 3600.0,
     ) -> dict[tuple[float, float], float]:
-        """Return decayed active verified flood depths keyed by (lat, lon) strictly isolated by env."""
+        """Return decayed active verified flood depths keyed by (lat, lon) strictly isolated by env.
+
+        hold_last_known (QĐ11/QĐ13 fail-closed): when input feeds are degraded,
+        verified floods whose TTL ran out within hold_max_s are kept at their last
+        reported depth (no decay) instead of silently disappearing.
+        """
         rows = self.list_reports(
             now=now,
             environment=environment,
@@ -649,10 +656,35 @@ class HazardRepository:
             hazard_type="FLOOD",
             include_prod_in_dev=include_prod_in_dev,
         )
+        if hold_last_known:
+            rows = rows + self.list_reports(
+                now=now - hold_max_s,
+                environment=environment,
+                sim_session_id=sim_session_id,
+                status="expired",
+                hazard_type="FLOOD",
+                include_prod_in_dev=include_prod_in_dev,
+            ) + [
+                r for r in self.list_reports(
+                    now=now - hold_max_s,
+                    environment=environment,
+                    sim_session_id=sim_session_id,
+                    status="verified",
+                    hazard_type="FLOOD",
+                    include_prod_in_dev=include_prod_in_dev,
+                )
+                if float(r["expires_at_epoch"]) <= now
+            ]
         depths: dict[tuple[float, float], float] = {}
         for r in rows:
             age = now - float(r["created_at_epoch"])
-            if not (0.0 <= age < self.verified_ttl_s):
+            held = hold_last_known and (
+                r.get("status") == "expired" or float(r["expires_at_epoch"]) <= now or age >= self.verified_ttl_s
+            )
+            if held:
+                if not (0.0 <= age < hold_max_s):
+                    continue
+            elif not (0.0 <= age < self.verified_ttl_s):
                 continue
             lat, lon = r["latitude"], r["longitude"]
             depth_m = float(r["depth_m"])
@@ -660,7 +692,7 @@ class HazardRepository:
                 continue
             if not math.isfinite(depth_m) or depth_m <= 0.0:
                 continue
-            decayed = depth_m * math.exp(-self.decay_per_min * age / 60.0)
+            decayed = depth_m if held else depth_m * math.exp(-self.decay_per_min * age / 60.0)
             point = (float(lat), float(lon))
             depths[point] = max(depths.get(point, 0.0), decayed)
         return depths

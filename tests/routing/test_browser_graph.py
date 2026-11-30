@@ -15,7 +15,7 @@ from scipy.sparse.csgraph import dijkstra
 from flood_predictor.demo_hydrology import compute_hydrology_snapshot
 from smartroute.routing.adapters import load_integrations
 from smartroute.routing.api import SnapshotOverlay, default_graph
-from smartroute.routing.costs import ReferenceCost
+from smartroute.routing.costs import ReferenceCost, signal_delay_table
 from smartroute.routing.fallback import demo_flood_edges, edges_in_zone
 from smartroute.routing.graph_builder import ROOT
 from smartroute.routing.search import great_circle_m
@@ -41,7 +41,9 @@ def test_every_browser_edge_matches_its_source():
     assert len(edges) == graph.number_of_edges()
     ids = dict(zip(graph, range(len(nodes))))
     wet = set(demo_flood_edges(graph))
-    dry = ReferenceCost("V2", integrations=load_integrations())
+    d_base = signal_delay_table(graph)
+    # V2 has C_queue = 1, so its signal term is exactly the memoized D_base[v] (QĐ2).
+    dry = ReferenceCost("V2", integrations=load_integrations(), signal_table=d_base)
     for row, (u, v, key, data) in zip(edges, graph.edges(keys=True, data=True)):
         a, b, base, length, access, delay, mids, flooded, *overrides = row
         assert (a, b, length, base) == (ids[u], ids[v], data["length"], data["travel_time_s"])
@@ -82,7 +84,8 @@ def check_browser_queries(probe):
         rows = list(group)
         clock = (hour - 7) * 3600
         overlay = SnapshotOverlay(preset if hour == 17.5 else {}, False)
-        cost = ReferenceCost("V3", snapshot_at=clock, overlay=overlay, integrations=load_integrations())
+        cost = ReferenceCost("V3", snapshot_at=clock, overlay=overlay, integrations=load_integrations(),
+                             signal_table=signal_delay_table(graph))
         weights = []
         access = []
         arcs = {}

@@ -3,7 +3,7 @@
 Builds on ``FutureFloodForecaster`` to compute:
 1. Local water rising rate ``dH/dt`` (m/s, m/h, cm/min) decomposed into tidal
    and rainfall-ponding components.
-2. Exact time-to-unsafe (when ``H_water(e, t) > H_safe``) via lookahead sampling
+2. Exact time-to-unsafe (when ``H_water(e, t) >= H_safe``, QĐ3C/QĐ18) via lookahead sampling
    plus bisection refinement on the true M5 forecast curve, and remaining
    ``Safety Buffer = time_to_unsafe_s - crossing_time_s``.
 3. Route-level **Point of No Return** scan identifying the first threatened
@@ -524,7 +524,7 @@ def _refine_crossing_time(
             if fc.h_water_m is None:
                 # Stop conservatively at the known-unsafe upper bound if a gap appears.
                 return right
-            if fc.h_water_m > h_safe_m:
+            if fc.h_water_m >= h_safe_m:
                 left, right = prev_t, probe_t
                 found_unsafe = True
                 break
@@ -589,7 +589,7 @@ def compute_edge_safety_buffer(
     """Compute remaining safe time (Safety Buffer) before an edge exceeds ``H_safe``.
 
     ``safety_buffer_s = time_to_unsafe_s - crossing_time_s``:
-    - ``UNSAFE_NOW``: already ``H(t) > H_safe`` at entry time.
+    - ``UNSAFE_NOW``: already ``H(t) >= H_safe`` at entry time.
     - ``CRITICAL``: ``H(t) <= H_safe`` now, but water exceeds ``H_safe`` before
       the vehicle finishes traversing the segment (``safety_buffer_s <= 0``).
     - ``WARNING``: passable through crossing, but ``0 < safety_buffer_s <= warning_buffer_s``.
@@ -738,8 +738,8 @@ def compute_edge_safety_buffer(
         if (
             first_crossing_bracket is None
             and not hit_gap_before_crossing
-            and h0 <= clearance
-            and fc.h_water_m > clearance
+            and h0 < clearance
+            and fc.h_water_m >= clearance
         ):
             first_crossing_bracket = (prev_time, ts)
         prev_time = ts
@@ -748,7 +748,7 @@ def compute_edge_safety_buffer(
     truncated = horizon_truncated or hit_gap_before_crossing
 
     # Case 1: Already flooded above H_safe at entry time.
-    if h0 > clearance:
+    if h0 >= clearance:
         return EdgeSafetyBuffer(
             edge_id=key,
             graph_version=forecaster.graph_version,
@@ -1074,7 +1074,7 @@ def _is_escape_edge_safe(
         shared_grid=shared_grid,
     )
     series = forecaster.predict_edge_series(edge_id, sample_times)
-    if not series or series[0].h_water_m is None or series[0].h_water_m > h_safe_m:
+    if not series or series[0].h_water_m is None or series[0].h_water_m >= h_safe_m:
         return False
 
     prev_t = sample_times[0]
@@ -1085,7 +1085,7 @@ def _is_escape_edge_safe(
             hit_gap = True
             break
         last_valid = ts
-        if fc.h_water_m > h_safe_m:
+        if fc.h_water_m >= h_safe_m:
             # True crossing is strictly inside (prev_t, ts].
             max_possible_buf = (ts - entry_time).total_seconds() - crossing_time_s
             if max_possible_buf <= warning_buffer_s:

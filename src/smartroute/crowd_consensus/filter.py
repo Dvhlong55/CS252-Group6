@@ -164,6 +164,12 @@ class HazardReport:
         )
 
 
+# QĐ14: a cluster is committed only if P_event = 1 - prod(1 - p_i) >= TAU_CONF.
+# 0.80 is the report's example threshold, a design assumption to calibrate.
+TAU_CONF = 0.80
+OFFICIAL_P = 0.99
+
+
 class CrowdConsensusFilter:
     """Spatiotemporal quorum filter for crowd-sourced flood & hazard reports."""
 
@@ -172,19 +178,27 @@ class CrowdConsensusFilter:
         quorum_count: int = 2,
         max_distance_m: float = 50.0,
         max_time_window_s: float = 300.0,
+        tau_conf: float = TAU_CONF,
     ) -> None:
+        if not 0.0 < tau_conf <= 1.0:
+            raise ValueError("tau_conf must be in (0, 1]")
         self.quorum_count = quorum_count
         self.max_distance_m = max_distance_m
         self.max_time_window_s = max_time_window_s
+        self.tau_conf = tau_conf
 
     def evaluate(
         self,
         candidate_obj: Any,
         history_objs: list[Any],
         *,
-        require_distinct_reporters: bool = False,
+        require_distinct_reporters: bool = True,
     ) -> tuple[bool, float, float]:
-        """Check if candidate report meets spatiotemporal consensus.
+        """Check if candidate report meets spatiotemporal consensus (QĐ14).
+
+        Cluster = same hazard type, Haversine d <= 50 m, |dt| <= 300 s, reports
+        from distinct accounts (by default), K >= quorum_count; committed only
+        when the Noisy-OR P_event >= tau_conf. Official bulletins bypass with 0.99.
 
         Returns:
             (is_verified: bool, consensus_probability: float, aggregated_depth_m: float)
@@ -193,7 +207,7 @@ class CrowdConsensusFilter:
 
         # Principle: Official authoritative broadcasts bypass citizen quorum
         if candidate.is_official_bulletin:
-            return True, 0.99, candidate.depth_m
+            return True, OFFICIAL_P, candidate.depth_m
 
         has_cand_geo = candidate.latitude is not None and candidate.longitude is not None
         matches: list[HazardReport] = [candidate]
@@ -210,7 +224,7 @@ class CrowdConsensusFilter:
             if require_distinct_reporters and prior.reporter_id and prior.reporter_id in seen_reporters:
                 continue
 
-            # Check temporal window (Report Sec 4.3: <= 300s / 5 minutes)
+            # Check temporal window (Report QĐ14: <= 300s / 5 minutes)
             if abs(candidate.timestamp - prior.timestamp) > self.max_time_window_s:
                 continue
 
@@ -239,24 +253,22 @@ class CrowdConsensusFilter:
                 if require_distinct_reporters and prior.reporter_id:
                     seen_reporters.add(prior.reporter_id)
 
-            if len(matches) >= self.quorum_count:
-                # Joint independent probability: P = 1 - PROD(1 - p_i)
-                unreliable_prod = 1.0
-                depth_sum = 0.0
-                weight_sum = 0.0
-
-                for m in matches:
-                    unreliable_prod *= (1.0 - min(0.95, m.confidence))
-                    w = m.confidence
-                    depth_sum += m.depth_m * w
-                    weight_sum += w
-
-                consensus_prob = min(0.99, 1.0 - unreliable_prod)
-                # Weighted average depth with conservative floor to maximum depth reported
-                agg_depth = depth_sum / weight_sum if weight_sum > 0 else candidate.depth_m
-                agg_depth = max(agg_depth, max(m.depth_m for m in matches))
-
+        if len(matches) >= self.quorum_count:
+            # Noisy-OR: P = 1 - PROD(1 - p_i), p_i capped at 0.95 per crowd report.
+            unreliable_prod = 1.0
+            depth_sum = 0.0
+            weight_sum = 0.0
+            for m in matches:
+                unreliable_prod *= (1.0 - min(0.95, m.confidence))
+                depth_sum += m.depth_m * m.confidence
+                weight_sum += m.confidence
+            consensus_prob = min(0.99, 1.0 - unreliable_prod)
+            # Weighted average depth with conservative floor to maximum depth reported
+            agg_depth = depth_sum / weight_sum if weight_sum > 0 else candidate.depth_m
+            agg_depth = max(agg_depth, max(m.depth_m for m in matches))
+            if consensus_prob >= self.tau_conf:
                 return True, consensus_prob, agg_depth
+            return False, consensus_prob, candidate.depth_m
 
         # Uncorroborated single citizen report (attenuated confidence)
         return False, candidate.confidence * 0.5, candidate.depth_m

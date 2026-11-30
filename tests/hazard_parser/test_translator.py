@@ -154,7 +154,7 @@ def test_parser_integration_auto_translate(monkeypatch):
     assert parsed["origin"] == "Bến xe Miền Đông"
     assert parsed["destination"] == "HUTECH"
     assert parsed["departure_time"] == "17:30"
-    assert parsed["alpha"] == 0.95
+    assert parsed["alpha"] == 0.30  # QĐ5 Safe mode
     assert parsed["detected_lang"] == "en"
     assert parsed["translated_query"] is not None
 

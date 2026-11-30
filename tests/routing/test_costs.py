@@ -90,14 +90,15 @@ def test_gaussian_traffic_at_local_peaks():
 
 def test_water_drag_only_slows_rolling_motion():
     overlay = DictOverlay({EDGE: HazardState(0.30)}, decay_per_min=0, ttl_s=7200)
-    cost = ReferenceCost("V3", overlay=overlay)
+    # C_queue pinned at its peak floor 0.4: T_signal = 33.75 / 0.4 (QĐ8).
+    cost = ReferenceCost("V3", overlay=overlay, queue_factor=0.4)
     w, parts = cost(EDGE, {**DATA, "signal": True}, 3600, Vehicle.SUV)
     drag = 1 + 2 * (0.30 - 0.05) / (0.50 - 0.05)
     transit = 960 / (10 * 0.4 / drag)
     assert parts.drive_s == pytest.approx(240)
     assert parts.hazard_s == pytest.approx(transit - 240)
-    assert parts.signal_s == pytest.approx(40.5)
-    assert w == pytest.approx(transit + 40.5)
+    assert parts.signal_s == pytest.approx(84.375)
+    assert w == pytest.approx(transit + 84.375)
     assert parts.total == pytest.approx(w)
 
 
@@ -116,13 +117,15 @@ def test_pothole_delay(diameter, length, speed, delay):
     state = HazardState(
         flags=frozenset({"POTHOLE"}), pothole_diameter_m=diameter, severity="HIGH"
     )
-    cost = ReferenceCost("V3", overlay=DictOverlay({EDGE: state}), congestion_factor=1)
+    cost = ReferenceCost(
+        "V3", overlay=DictOverlay({EDGE: state}), congestion_factor=1, queue_factor=1
+    )
     data = dict(length=length, speed_base_mps=speed, signal=True)
     value, parts = cost(EDGE, data, 0, Vehicle.SUV)
     assert parts.drive_s == pytest.approx(length / speed)
-    assert parts.signal_s == pytest.approx(40.5)
+    assert parts.signal_s == pytest.approx(33.75)
     assert parts.hazard_s == pytest.approx(delay)
-    assert value == pytest.approx(length / speed + 40.5 + delay)
+    assert value == pytest.approx(length / speed + 33.75 + delay)
 
 
 @pytest.mark.parametrize("severity,delay", [(None, 1.5), ("LOW", 0.6), ("HIGH", 2.4)])

@@ -154,7 +154,8 @@ def scenarios(
             for vehicle in (Vehicle.SCOOTER_AUTO, Vehicle.SUV):
                 for model in ("V1", "V2", "V3"):
                     cost = ReferenceCost(
-                        model, overlay=overlay, snapshot_at=0, congestion_factor=cf
+                        model, overlay=overlay, snapshot_at=0, congestion_factor=cf,
+                        queue_factor=SCENARIO_QUEUE_FACTOR,
                     )
                     route = astar(graph, source, target, cost, 0, vehicle)
                     from truth import PARAMS, evaluate_route
@@ -597,6 +598,13 @@ def track_comparisons(
     return rows, graph_rows
 
 
+# The controlled S1-S3 experiment pins C_edge per scenario (cf). It pins C_queue
+# the same way, to the constant 1/1.2 signal multiplier the frozen evidence was
+# produced with, so docs/routing/evidence stays reproducible after QĐ8 added a
+# time-of-day C_queue(t) to the live router.
+SCENARIO_QUEUE_FACTOR = 1 / 1.2
+
+
 def monte_carlo(
     graph: nx.MultiDiGraph,
     source: int,
@@ -613,7 +621,8 @@ def monte_carlo(
     for label, depth in [("expected depth", 0.16), ("depth +5cm margin", 0.21)]:
         overlay = DictOverlay({edge: HazardState(depth)}, decay_per_min=0)
         cost = ReferenceCost(
-            "V3", overlay=overlay, snapshot_at=0, congestion_factor=0.6
+            "V3", overlay=overlay, snapshot_at=0, congestion_factor=0.6,
+            queue_factor=SCENARIO_QUEUE_FACTOR,
         )
         choices[label] = astar(graph, source, target, cost, 0, vehicle)
     rows = []

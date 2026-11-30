@@ -115,6 +115,8 @@ class RouteResult:
     objective_unit: str = "s"
     delta_distance_m: float = 0.0
     delta_eta_s: float = 0.0
+    # QĐ11: machine-readable reasons for DEGRADED_DATA / NO_SAFE_ROUTE.
+    reason_codes: list[str] = field(default_factory=list)
 
     def to_dict(self, *, include_telemetry: bool = False) -> dict[str, Any]:
         """Strict JSON; inf becomes null. Observed latency is opt-in, nondeterministic."""
@@ -148,6 +150,7 @@ class RouteResult:
             "objective_unit": self.objective_unit,
             "delta_distance_m": self.delta_distance_m,
             "delta_eta_s": self.delta_eta_s,
+            "reason_codes": list(self.reason_codes),
             **({"latency_ms": self.latency_ms} if include_telemetry else {}),
         }
 
@@ -162,6 +165,7 @@ class RouteResult:
             **{k: math.inf if v is None else v for k, v in values["breakdown"].items()}
         )
         values["alternatives"] = [cls.from_dict(a) for a in values["alternatives"]]
+        values["reason_codes"] = list(values.get("reason_codes", []))
         for key in ("total_time_s", "objective_cost"):
             if values[key] is None:
                 values[key] = math.inf

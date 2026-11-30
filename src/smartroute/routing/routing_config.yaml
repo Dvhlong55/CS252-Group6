@@ -6,13 +6,16 @@ vehicles:
   SUV: {h_safe_m: 0.50, car_like: true, speed_factor: 1.0}
 # km/h; conservative urban defaults, legal maxspeed caps these where available.
 speed_kph: {motorway: 60, trunk: 50, primary: 40, secondary: 35, tertiary: 30, residential: 25, living_street: 15, service: 15, unclassified: 25, default: 20}
-# seconds; incoming signal-node cost, expected uniform arrival.
-signal: {red_s: 90, green_s: 30, congestion_multiplier: 1.2}
+# seconds; signal-node cycle (R, G) for the uniform-arrival delay D_base = R^2 / (2(R+G)).
+signal: {red_s: 90, green_s: 30}
 signal_by_highway:
   primary: {red_s: 90, green_s: 30}
   secondary: {red_s: 60, green_s: 40}
 # Gaussian speed reduction around the morning and evening peaks (local ICT hours).
 traffic: {peak_hours: [8.0, 17.75], sigma_hours: 1.0, min_speed_factor: 0.4}
+# QĐ8 junction queue factor C_queue(t) in [0.4, 1]: T_signal = D_base[v] / C_queue(t_arr).
+# Same reference peaks as C_edge (v1) but a separate, uncalibrated design assumption.
+queue: {peak_hours: [8.0, 17.75], sigma_hours: 1.0, min_factor: 0.4}
 # Flood depths in metres; report's policy boundaries and dimensionless multiplier.
 flood: {threshold_m: 0.05, universal_limit_m: 0.50, tier_multiplier: 2.0}
 # Simulation assumptions. Use severity as a size proxy only for unmeasured potholes.

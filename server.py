@@ -947,7 +947,7 @@ def _route_osrm_citywide(
                 "edges": [],
                 "arrival_times": [],
                 "reported_depth_m": rep_d,
-                "blocked": rep_d > clearance,
+                "blocked": rep_d >= clearance,
                 "details": {
                     "edge_count": len(coords),
                     "terrain_edges": 0,
@@ -1664,7 +1664,7 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
         tier_key = vehicle_enum.value
         clearance = min(veh_prof.h_safe_m, CONFIG["flood"]["universal_limit_m"])
         flood_depth = hydro["primary_depth_m"]
-        is_blocked = any(z["depth_m"] > clearance for z in modeled)
+        is_blocked = any(z["depth_m"] >= clearance for z in modeled)
         # Evaluate community/Firebase reports against the selected departure time so
         # reports don't appear before they were filed and subside/expire over TTL.
         floods = active_floods(t_now, depart_at)
@@ -1676,7 +1676,7 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
             "observed_at": t_now,
             "hydrology": hydro,
         }
-        blocked_points = [point for point, depth in floods.items() if depth > clearance]
+        blocked_points = [point for point, depth in floods.items() if depth >= clearance]
 
         def avoids_reports(coords):
             return not any(intersects_report(coords, lat, lon, REPORT_RADIUS_M) for lat, lon in blocked_points)
@@ -1710,7 +1710,7 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
                     if m5_fc is not None:
                         m5_wet_fused = _merge_m5_depths_into(m5_fc, eval_query_dt, depths, GRAPH)
                         if m5_wet_fused > 0:
-                            is_blocked = is_blocked or any(d > clearance for d in depths.values())
+                            is_blocked = is_blocked or any(d >= clearance for d in depths.values())
                 overlay = SnapshotOverlay({edge: HazardState(depth) for edge, depth in depths.items()}, False)
                 want_alt = params.get("alternatives") == ["1"]
                 res = plan_route(orig_coord, dest_coord, depart_at, vehicle_enum, overlay=overlay,
@@ -1734,7 +1734,7 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
                         "distance_m": 0, "is_rerouted": False, "crosses_flood_zone": None, "explanation": res.explanation,
                     })
                 reported_depth = depth_on_route(res.coords)
-                if reported_depth > clearance:
+                if reported_depth >= clearance:
                     return self.send_json_response({**snapshot, "engine": "astar_offline", "status": "NO_SAFE_ROUTE",
                                                     "coords": [], "total_time_s": None, "eta_minutes": None})
 
@@ -1790,7 +1790,7 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
                     dry = plan_route(res.nodes[0], res.nodes[-1], depart_at, vehicle_enum,
                                      clearance_m=veh_prof.h_safe_m, graph=GRAPH, k_alternatives=0)
                     dry_depth = max((depths.get(edge, 0.0) for edge in dry.edges), default=0.0)
-                    rerouted = dry_depth > clearance
+                    rerouted = dry_depth >= clearance
                     if want_alt and rerouted:
                         comparison = {**route_fields(dry), "blocked": True, "depth_cm": dry_depth * 100}
                 if comparison is None and res.alternatives:
@@ -1829,7 +1829,7 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
         # 4. Fallback chain: precomputed OSRM matrix -> live OSRM (2 s timeout)
         def accepts_fallback(coords):
             return avoids_reports(coords) and not any(
-                z["depth_m"] > clearance and intersects_report(coords, z["lat"], z["lon"], z["radius_m"])
+                z["depth_m"] >= clearance and intersects_report(coords, z["lat"], z["lon"], z["radius_m"])
                 for z in modeled
             )
 
@@ -2246,7 +2246,7 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
                         route_dist_m = round(res.distance_m, 1)
                         route_max_cm = round(res.max_depth_m * 100.0, 1)
                         if dry_edges:
-                            rerouted = max((depths.get(e, 0.0) for e in dry_edges), default=0.0) > clearance_m
+                            rerouted = max((depths.get(e, 0.0) for e in dry_edges), default=0.0) >= clearance_m
                 except Exception:
                     pass
 
@@ -2706,7 +2706,7 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
         depths_cm = np.where(valid_in_radius, depths_m * 100.0, -1.0)
         wet_1cm_mask = valid_in_radius & (depths_cm >= 1.0)
         wet_5cm_mask = valid_in_radius & (depths_cm >= 5.0)
-        blocked_mask = valid_in_radius & (depths_m > clearance_m)
+        blocked_mask = valid_in_radius & (depths_m >= clearance_m)
 
         names = spatial["names"]
         lengths_m = spatial["lengths_m"]

@@ -169,7 +169,10 @@ class ParsedHazardReport:
             "street_name": self.street_name,
             "hazard_type": self.hazard_type.value,
             "depth_m": round(self.depth_m, 2),
+            # QĐ16 report schema {street_name, estimated_depth_cm, severity, source_type}.
+            "estimated_depth_cm": round(self.depth_m * 100.0, 1),
             "severity": self.severity.value,
+            "source_type": "official" if self.is_official_bulletin else "crowd",
             "location_desc": self.location_desc,
             "coordinates": coords,
             "timestamp": self.timestamp,

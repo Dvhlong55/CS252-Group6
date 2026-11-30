@@ -66,16 +66,20 @@ class InMemoryDeltaOverlay:
         else:
             self.stale_threshold_s = 900.0
 
-        # Map: EdgeId (u, v, key) -> HazardState
-        self._edge_table: dict[tuple[int, int, int], HazardState] = dict(entries or {})
-        # Map: canonical street name -> HazardState
-        self._street_table: dict[str, HazardState] = {}
-        # Map: EdgeId -> expiration timestamp
-        self._expiry_table: dict[tuple[int, int, int], float] = {
-            e: (s.t_report + self.default_ttl_s) for e, s in self._edge_table.items()
-        }
-        # Map: canonical street name -> expiration timestamp
-        self._street_expiry_table: dict[str, float] = {}
+        # QĐ13 copy-on-write snapshot: writers build new tables and swap this one
+        # tuple reference atomically; readers take the tuple once, lock-free, and
+        # therefore always see one consistent version.
+        # (EdgeId -> HazardState, street -> HazardState, EdgeId -> expiry, street -> expiry)
+        edges = dict(entries or {})
+        self._tables: tuple[
+            dict[tuple[int, int, int], HazardState],
+            dict[str, HazardState],
+            dict[tuple[int, int, int], float],
+            dict[str, float],
+        ] = (edges, {}, {e: (s.t_report + self.default_ttl_s) for e, s in edges.items()}, {})
+        self._version = 0
+        # QĐ11/QĐ13: while input feeds are degraded, TTL expiry never clears a record.
+        self._data_degraded = False
 
         self._lock = threading.RLock()
         if updated_at is not None:
@@ -88,6 +92,42 @@ class InMemoryDeltaOverlay:
         else:
             self._last_update_ts = time.time()
         self._safety_hold: bool = False
+
+    # Read-only views of the current snapshot (kept for callers and tests).
+    @property
+    def _edge_table(self) -> dict[tuple[int, int, int], HazardState]:
+        return self._tables[0]
+
+    @property
+    def _street_table(self) -> dict[str, HazardState]:
+        return self._tables[1]
+
+    @property
+    def _expiry_table(self) -> dict[tuple[int, int, int], float]:
+        return self._tables[2]
+
+    @property
+    def _street_expiry_table(self) -> dict[str, float]:
+        return self._tables[3]
+
+    @property
+    def version(self) -> int:
+        """Monotonic snapshot version, bumped on every copy-on-write swap."""
+        return self._version
+
+    def _swap(self, edges, streets, expiry, street_expiry) -> None:
+        """Publish a new immutable snapshot with one reference assignment."""
+        self._tables = (edges, streets, expiry, street_expiry)
+        self._version += 1
+
+    def set_data_status(self, degraded: bool) -> None:
+        """Mark input feeds DEGRADED_DATA (True) or OK (False); see QĐ11/QĐ13."""
+        with self._lock:
+            self._data_degraded = bool(degraded)
+
+    @property
+    def data_degraded(self) -> bool:
+        return self._data_degraded
 
     def set_safety_hold(self, active: bool) -> None:
         """Activate or deactivate the Safety Hold rule (lambda = 0)."""
@@ -139,7 +179,7 @@ class InMemoryDeltaOverlay:
         flags_set = set()
         if report.hazard_type == HazardType.FLOOD:
             flags_set.add("FLOOD")
-            if report.depth_m > 0.50:  # Strictly > 0.50m (Report Sec 4.3: SUV passable up to 0.50m)
+            if report.depth_m >= 0.50:  # H >= 0.50 m blocks every class, incl. SUV (QĐ3B/3C)
                 flags_set.add("CLOSED")
         elif report.hazard_type == HazardType.POTHOLE:
             flags_set.add("POTHOLE")
@@ -164,13 +204,14 @@ class InMemoryDeltaOverlay:
         edges_to_update = list(custom_edges or report.edge_ids)
 
         with self._lock:
-            self._street_table[report.street_name] = hazard_state
-            self._street_expiry_table[report.street_name] = expires_at
-            self._last_update_ts = now
-
+            edges, streets, expiry, street_expiry = (dict(t) for t in self._tables)
+            streets[report.street_name] = hazard_state
+            street_expiry[report.street_name] = expires_at
             for edge in edges_to_update:
-                self._edge_table[edge] = hazard_state
-                self._expiry_table[edge] = expires_at
+                edges[edge] = hazard_state
+                expiry[edge] = expires_at
+            self._swap(edges, streets, expiry, street_expiry)
+            self._last_update_ts = now
 
         return len(edges_to_update)
 
@@ -196,7 +237,7 @@ class InMemoryDeltaOverlay:
         norm_type = (hazard_type or "FLOOD").upper()
         if "FLOOD" in norm_type or "NGAP" in norm_type:
             flags_set.add("FLOOD")
-            if depth_m > 0.50 or closed_for_vehicle:
+            if depth_m >= 0.50 or closed_for_vehicle:
                 flags_set.add("CLOSED")
         elif "CONSTRUCTION" in norm_type or "LO_COT" in norm_type:
             flags_set.add("CONSTRUCTION")
@@ -219,8 +260,10 @@ class InMemoryDeltaOverlay:
         )
 
         with self._lock:
-            self._edge_table[edge] = hazard_state
-            self._expiry_table[edge] = expires_at
+            edges, streets, expiry, street_expiry = (dict(t) for t in self._tables)
+            edges[edge] = hazard_state
+            expiry[edge] = expires_at
+            self._swap(edges, streets, expiry, street_expiry)
             self._last_update_ts = now
 
     def _evaluate_decay(
@@ -259,16 +302,16 @@ class InMemoryDeltaOverlay:
         if decayed_depth < 0.05 and not self._safety_hold:
             return None
 
-        # Dynamic closure unlocking: if flood was CLOSED due to deep water (>0.50m)
-        # and receded to <= 0.50m, discard CLOSED to allow SUVs to pass with Tier 2 drag penalty.
+        # Dynamic closure unlocking: if flood was CLOSED due to deep water (>= 0.50m)
+        # and receded below 0.50m, discard CLOSED to allow SUVs to pass with Tier 2 drag penalty.
         # Hard non-flood closures (CONSTRUCTION or manual barricades) MUST retain CLOSED.
         active_flags = set(base_state.flags)
         is_deep_flood_closure = (
             base_state.is_flood
-            and base_state.peak_depth_m > 0.50
+            and base_state.peak_depth_m >= 0.50
             and "CONSTRUCTION" not in base_state.flags
         )
-        if is_deep_flood_closure and decayed_depth <= 0.50:
+        if is_deep_flood_closure and decayed_depth < 0.50:
             active_flags.discard("CLOSED")
 
         return HazardState(
@@ -287,7 +330,7 @@ class InMemoryDeltaOverlay:
     def _is_persistent_closure(state: HazardState) -> bool:
         """Non-flood CLOSED barricades persist until explicitly cleared (F-0021)."""
         return "CLOSED" in state.flags and not (
-            state.is_flood and state.peak_depth_m > 0.50
+            state.is_flood and state.peak_depth_m >= 0.50
         )
 
     def _is_expired_or_dissipated(
@@ -297,7 +340,9 @@ class InMemoryDeltaOverlay:
         if self._is_persistent_closure(state):
             return False
         if query_t > expires_at:
-            return True
+            # QĐ13: TTL clean-up only while feeds are OK. When data is degraded
+            # (or a safety hold is on) the last known hazard is kept (fail-closed).
+            return not (self._data_degraded or self._safety_hold)
         if state.is_flood and not self._safety_hold:
             delta_t = max(0.0, query_t - state.t_report)
             depth = state.peak_depth_m * math.exp(-state.decay_lambda * delta_t)
@@ -312,45 +357,45 @@ class InMemoryDeltaOverlay:
         Computes dynamic exponential decay in a projection-safe manner.
         """
         query_t = t if t is not None else time.time()
-        with self._lock:
-            base_state = self._edge_table.get(edge)
-            if not base_state:
-                return None
+        edges, _, expiry, _ = self._tables  # one consistent snapshot, no lock
+        base_state = edges.get(edge)
+        if not base_state:
+            return None
 
-            # Historical query check: incident not yet reported at query time t
-            if query_t < base_state.t_report:
-                return None
+        # Historical query check: incident not yet reported at query time t
+        if query_t < base_state.t_report:
+            return None
 
-            if self._is_persistent_closure(base_state):
-                return base_state
+        if self._is_persistent_closure(base_state):
+            return base_state
 
-            expires_at = self._expiry_table.get(edge, float("inf"))
-            if self._is_expired_or_dissipated(base_state, expires_at, query_t):
-                return None
+        expires_at = expiry.get(edge, float("inf"))
+        if self._is_expired_or_dissipated(base_state, expires_at, query_t):
+            return None
 
-            return self._evaluate_decay(base_state, query_t)
+        return self._evaluate_decay(base_state, query_t)
 
     def get_by_street(
         self, street_name: str, t: float | None = None
     ) -> HazardState | None:
         """Lookup active hazard state by street name with decay evaluation."""
         now = t if t is not None else time.time()
-        with self._lock:
-            base = self._street_table.get(street_name)
-            if not base:
-                return None
+        _, streets, _, street_expiry = self._tables
+        base = streets.get(street_name)
+        if not base:
+            return None
 
-            if now < base.t_report:
-                return None
+        if now < base.t_report:
+            return None
 
-            if self._is_persistent_closure(base):
-                return base
+        if self._is_persistent_closure(base):
+            return base
 
-            expires_at = self._street_expiry_table.get(street_name, float("inf"))
-            if self._is_expired_or_dissipated(base, expires_at, now):
-                return None
+        expires_at = street_expiry.get(street_name, float("inf"))
+        if self._is_expired_or_dissipated(base, expires_at, now):
+            return None
 
-            return self._evaluate_decay(base, now)
+        return self._evaluate_decay(base, now)
 
     def purge_stale(self, current_time: float | None = None) -> int:
         """Explicit garbage collection purging expired and dissipated hazards.
@@ -362,20 +407,23 @@ class InMemoryDeltaOverlay:
         purged_count = 0
 
         with self._lock:
+            edges, streets, expiry, street_expiry = (dict(t) for t in self._tables)
             # Purge edge table
-            for edge, state in list(self._edge_table.items()):
-                expires_at = self._expiry_table.get(edge, float("inf"))
+            for edge, state in list(edges.items()):
+                expires_at = expiry.get(edge, float("inf"))
                 if self._is_expired_or_dissipated(state, expires_at, now):
-                    self._edge_table.pop(edge, None)
-                    self._expiry_table.pop(edge, None)
+                    edges.pop(edge, None)
+                    expiry.pop(edge, None)
                     purged_count += 1
 
             # Purge street table
-            for street, state in list(self._street_table.items()):
-                expires_at = self._street_expiry_table.get(street, float("inf"))
+            for street, state in list(streets.items()):
+                expires_at = street_expiry.get(street, float("inf"))
                 if self._is_expired_or_dissipated(state, expires_at, now):
-                    self._street_table.pop(street, None)
-                    self._street_expiry_table.pop(street, None)
+                    streets.pop(street, None)
+                    street_expiry.pop(street, None)
+            if purged_count or len(streets) != len(self._tables[1]):
+                self._swap(edges, streets, expiry, street_expiry)
 
         return purged_count
 
@@ -398,10 +446,7 @@ class InMemoryDeltaOverlay:
     def clear(self) -> None:
         """Clear all active hazards from memory."""
         with self._lock:
-            self._edge_table.clear()
-            self._street_table.clear()
-            self._expiry_table.clear()
-            self._street_expiry_table.clear()
+            self._swap({}, {}, {}, {})
             self._last_update_ts = time.time()
             self._safety_hold = False
 

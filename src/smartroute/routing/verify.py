@@ -165,9 +165,13 @@ def verify_route(
             explanation.append(
                 "Hazard feed is stale; verified against available arrival-time reports."
             )
+        codes = [c for c in route.reason_codes if c != "HAZARD_FEED_STALE"]
+        if stale:
+            codes.append("HAZARD_FEED_STALE")
         return replace(
             route,
             status=RouteStatus.DEGRADED_DATA if stale else RouteStatus.OK,
+            reason_codes=codes,
             coords=coords,
             arrival_times=arrival,
             total_time_s=elapsed,
@@ -186,4 +190,5 @@ def verify_route(
             cost_model=route.cost_model,
             nodes_expanded=route.nodes_expanded,
             explanation=[f"Independent verification rejected route: {error}"],
+            reason_codes=["VERIFICATION_REJECTED"],
         )

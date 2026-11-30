@@ -13,14 +13,37 @@ logger = logging.getLogger("smartroute.hazard_parser.query_parser")
 
 DEFAULT_VEHICLE = "SCOOTER_AUTO"
 DEFAULT_H_SAFE = 0.20
-DEFAULT_ALPHA = 0.50
 
+# QĐ5: alpha is the time-priority factor in [ALPHA_MIN, 1]; large alpha = faster.
+ALPHA_MIN = 0.20
+ALPHA_MODES: Dict[str, float] = {"SAFE": 0.30, "BALANCED": 0.60, "URGENT": 0.85}
+DEFAULT_ALPHA = ALPHA_MODES["BALANCED"]
+
+# QĐ3B: same four classes and H_safe (m) as routing_config.yaml / routing.types.Vehicle.
 VEHICLE_CONFIGS: Dict[str, Tuple[str, float]] = {
     "SCOOTER_AUTO": ("SCOOTER_AUTO", 0.20),
-    "MANUAL_MOTO": ("MANUAL_MOTO", 0.25),
-    "SEDAN": ("SEDAN", 0.30),
-    "SUV_PICKUP": ("SUV_PICKUP", 0.45),
+    "SEDAN": ("SEDAN", 0.25),
+    "MOTORBIKE_MANUAL": ("MOTORBIKE_MANUAL", 0.30),
+    "SUV": ("SUV", 0.50),
 }
+
+# Legacy and report spellings of vehicle_class (2.1: scooter, sedan, manual_moto, suv).
+VEHICLE_CLASS_ALIASES: Dict[str, str] = {
+    "SCOOTER": "SCOOTER_AUTO",
+    "SCOOTER_AUTO": "SCOOTER_AUTO",
+    "SEDAN": "SEDAN",
+    "MANUAL_MOTO": "MOTORBIKE_MANUAL",
+    "MOTORBIKE_MANUAL": "MOTORBIKE_MANUAL",
+    "SUV": "SUV",
+    "SUV_PICKUP": "SUV",
+}
+
+
+def normalize_vehicle_class(value: Any) -> Optional[str]:
+    """Map any accepted vehicle_class spelling to the routing enum name, else None."""
+    if value is None:
+        return None
+    return VEHICLE_CLASS_ALIASES.get(str(value).strip().upper())
 
 VEHICLE_ALIASES: Dict[str, str] = {
     "tay ga": "SCOOTER_AUTO",
@@ -38,15 +61,15 @@ VEHICLE_ALIASES: Dict[str, str] = {
     "nvx": "SCOOTER_AUTO",
     "klara": "SCOOTER_AUTO",
     
-    "xe so": "MANUAL_MOTO",
-    "xe số": "MANUAL_MOTO",
-    "wave": "MANUAL_MOTO",
-    "future": "MANUAL_MOTO",
-    "sirius": "MANUAL_MOTO",
-    "exciter": "MANUAL_MOTO",
-    "winner": "MANUAL_MOTO",
-    "dream": "MANUAL_MOTO",
-    "cub": "MANUAL_MOTO",
+    "xe so": "MOTORBIKE_MANUAL",
+    "xe số": "MOTORBIKE_MANUAL",
+    "wave": "MOTORBIKE_MANUAL",
+    "future": "MOTORBIKE_MANUAL",
+    "sirius": "MOTORBIKE_MANUAL",
+    "exciter": "MOTORBIKE_MANUAL",
+    "winner": "MOTORBIKE_MANUAL",
+    "dream": "MOTORBIKE_MANUAL",
+    "cub": "MOTORBIKE_MANUAL",
     
     "o to": "SEDAN",
     "ô tô": "SEDAN",
@@ -62,21 +85,21 @@ VEHICLE_ALIASES: Dict[str, str] = {
     "vf5": "SEDAN",
     "vf3": "SEDAN",
     
-    "suv": "SUV_PICKUP",
-    "gam cao": "SUV_PICKUP",
-    "gầm cao": "SUV_PICKUP",
-    "ban tai": "SUV_PICKUP",
-    "bán tải": "SUV_PICKUP",
-    "fortuner": "SUV_PICKUP",
-    "everest": "SUV_PICKUP",
-    "ranger": "SUV_PICKUP",
-    "cr-v": "SUV_PICKUP",
-    "cx-5": "SUV_PICKUP",
-    "santafe": "SUV_PICKUP",
-    "xpander": "SUV_PICKUP",
-    "innova": "SUV_PICKUP",
-    "vf8": "SUV_PICKUP",
-    "vf9": "SUV_PICKUP",
+    "suv": "SUV",
+    "gam cao": "SUV",
+    "gầm cao": "SUV",
+    "ban tai": "SUV",
+    "bán tải": "SUV",
+    "fortuner": "SUV",
+    "everest": "SUV",
+    "ranger": "SUV",
+    "cr-v": "SUV",
+    "cx-5": "SUV",
+    "santafe": "SUV",
+    "xpander": "SUV",
+    "innova": "SUV",
+    "vf8": "SUV",
+    "vf9": "SUV",
 }
 
 BINH_THANH_ALIASES: Dict[str, str] = {
@@ -143,6 +166,14 @@ BINH_THANH_ALIASES: Dict[str, str] = {
     "cau binh trieu": "Cầu Bình Triệu",
 }
 
+LLM_QUERY_PROMPT = """Bạn trích xuất truy vấn tìm đường tại Bình Thạnh, TP.HCM. Chỉ trả về một JSON:
+{{"origin": str|null, "destination": str|null, "departure_time": "HH:MM"|null,
+ "vehicle_class": "SCOOTER_AUTO"|"SEDAN"|"MOTORBIKE_MANUAL"|"SUV",
+ "alpha": số trong [0.20, 1]}}
+alpha là mức ưu tiên thời gian: 0.30 = ưu tiên an toàn/né ngập, 0.60 = cân bằng (mặc định), 0.85 = đang gấp.
+Không trả ngưỡng chịu ngập. Giờ hiện tại {now}. Câu: {text}"""
+
+
 class UserQueryGuardrails:
     PROMPT_INJECTION_PATTERNS = [
         re.compile(r"ignore\s+(previous|all)\s+instructions", re.IGNORECASE),
@@ -204,9 +235,13 @@ class UserQueryGuardrails:
             alpha_float = DEFAULT_ALPHA
             guardrails_passed = False
 
-        if alpha_float < 0.0:
-            warnings.append(f"Alpha {alpha_float} below 0.0. Clamped.")
-            alpha_float = 0.0
+        if not alpha_float == alpha_float:  # NaN
+            warnings.append(f"Alpha is NaN, defaulting to {DEFAULT_ALPHA}")
+            alpha_float = DEFAULT_ALPHA
+            guardrails_passed = False
+        elif alpha_float < ALPHA_MIN:
+            warnings.append(f"Alpha {alpha_float} below alpha_min {ALPHA_MIN}. Clamped.")
+            alpha_float = ALPHA_MIN
             guardrails_passed = False
         elif alpha_float > 1.0:
             warnings.append(f"Alpha {alpha_float} above 1.0. Clamped.")
@@ -221,20 +256,29 @@ class UserQueryGuardrails:
             dep_time = default_time_str
             guardrails_passed = False
 
-        vehicle = parsed_data.get("vehicle")
-        if vehicle not in VEHICLE_CONFIGS:
-            warnings.append(f"Unknown vehicle tier '{vehicle}', defaulting to {DEFAULT_VEHICLE}")
+        raw_vehicle = parsed_data.get("vehicle_class", parsed_data.get("vehicle"))
+        vehicle = normalize_vehicle_class(raw_vehicle)
+        if vehicle is None:
+            warnings.append(f"Unknown vehicle tier '{raw_vehicle}', defaulting to {DEFAULT_VEHICLE}")
             vehicle = DEFAULT_VEHICLE
             guardrails_passed = False
+        # H_safe is never taken from the LLM: deterministic lookup (QĐ3B, QĐ16).
+        if parsed_data.get("parser_mode") == "llm_guarded" or parsed_data.get("H_safe") is None:
+            h_safe_float = VEHICLE_CONFIGS[vehicle][1]
 
         validated = {
             "origin": parsed_data.get("origin"),
             "destination": parsed_data.get("destination"),
             "departure_time": dep_time,
             "vehicle": vehicle,
+            "vehicle_class": vehicle,
             "vehicle_raw": parsed_data.get("vehicle_raw"),
             "H_safe": round(h_safe_float, 3),
             "alpha": round(alpha_float, 3),
+            "alpha_mode": next(
+                (name for name, value in ALPHA_MODES.items() if abs(value - alpha_float) < 1e-9),
+                "CUSTOM",
+            ),
             "parser_mode": parsed_data.get("parser_mode", "regex_fallback"),
             "detected_lang": parsed_data.get("detected_lang", "vi"),
             "translated_query": parsed_data.get("translated_query"),
@@ -301,7 +345,60 @@ class UserQueryParser:
         return final_dict
 
     def _try_llm_parse(self, text: str, reference_time: datetime) -> Optional[Dict[str, Any]]:
-        return None
+        """QĐ16 step 1: LLM semantic parser returning strict JSON, or None.
+
+        Gemini (responseMimeType=application/json) or an OpenAI-compatible
+        endpoint, with a short timeout so the regex fallback takes over on
+        network loss. The LLM never sets H_safe; guardrails clamp everything.
+        """
+        import json
+
+        import requests
+
+        cleaned, _ = UserQueryGuardrails.sanitize_text(text or "")
+        prompt = LLM_QUERY_PROMPT.format(now=reference_time.strftime("%H:%M"), text=cleaned)
+        timeout = float(os.environ.get("SMARTROUTE_LLM_TIMEOUT_S", "2.0"))
+        if os.environ.get("OPENAI_API_KEY"):
+            res = requests.post(
+                os.environ.get("OPENAI_BASE_URL", "https://api.openai.com/v1") + "/chat/completions",
+                headers={"Authorization": f"Bearer {os.environ['OPENAI_API_KEY']}"},
+                json={
+                    "model": os.environ.get("OPENAI_MODEL", "gpt-4o-mini"),
+                    "temperature": 0,
+                    "response_format": {"type": "json_object"},
+                    "messages": [{"role": "user", "content": prompt}],
+                },
+                timeout=timeout,
+            )
+            res.raise_for_status()
+            raw = res.json()["choices"][0]["message"]["content"]
+        else:
+            model = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
+            res = requests.post(
+                f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+                params={"key": os.environ.get("GEMINI_API_KEY", "")},
+                json={
+                    "contents": [{"parts": [{"text": prompt}]}],
+                    "generationConfig": {"temperature": 0.0, "responseMimeType": "application/json"},
+                },
+                timeout=timeout,
+            )
+            res.raise_for_status()
+            raw = res.json()["candidates"][0]["content"]["parts"][0]["text"]
+        data = json.loads(raw)
+        if not isinstance(data, dict):
+            return None
+        vehicle = normalize_vehicle_class(data.get("vehicle_class")) or DEFAULT_VEHICLE
+        return {
+            "origin": self._resolve_location(data.get("origin")),
+            "destination": self._resolve_location(data.get("destination")),
+            "departure_time": data.get("departure_time"),
+            "vehicle": vehicle,
+            "vehicle_raw": data.get("vehicle_class"),
+            "H_safe": None,
+            "alpha": data.get("alpha", DEFAULT_ALPHA),
+            "warnings": [],
+        }
 
     def _regex_fallback_parse(self, text: str, reference_time: datetime) -> Dict[str, Any]:
         cleaned_text, _ = UserQueryGuardrails.sanitize_text(text or "")
@@ -404,8 +501,8 @@ class UserQueryParser:
         return found_tier, vehicle_raw, h_safe_override
 
     def _extract_alpha(self, text: str) -> float:
-        lower_text = text.lower()
-        norm_text = remove_accents(lower_text)
+        """QĐ5 modes: Safe 0.30 (avoid water), Balanced 0.60 (default), Urgent 0.85."""
+        norm_text = remove_accents(text.lower())
 
         match_explicit = re.search(r"alpha\s*(?:=|la)?\s*([-+]?\d+(?:\.\d+)?)", norm_text)
         if match_explicit:
@@ -414,21 +511,20 @@ class UserQueryParser:
             except ValueError:
                 pass
 
-        max_avoid_phrases = [
-            "ne ngập tuyệt đối", "tranh ngập toi đa", "an toan nhat",
-            "không đi đường ngập", "khong đi đưong ngập", "tranh ngap", "né ngập"
+        safe_phrases = [
+            "ne ngap", "tranh ngap", "an toan", "khong di duong ngap", "uu tien an toan",
+            "xot xe", "kho rao", "safe",
         ]
-        for p in max_avoid_phrases:
-            if remove_accents(p) in norm_text:
-                return 0.95
-
-        fast_phrases = [
-            "nhanh nhất", "di gấp", "trễ giờ", "vội", "nhanh nhat", "tre gio", "voi"
+        urgent_phrases = [
+            "nhanh nhat", "di gap", "dang gap", "tre gio", "voi len", "can gap", "urgent", "fastest",
         ]
-        for p in fast_phrases:
-            if remove_accents(p) in norm_text:
-                return 0.20
-
+        balanced_phrases = ["can bang", "balanced"]
+        if any(re.search(rf"\b{re.escape(p)}\b", norm_text) for p in safe_phrases):
+            return ALPHA_MODES["SAFE"]
+        if any(re.search(rf"\b{re.escape(p)}\b", norm_text) for p in urgent_phrases):
+            return ALPHA_MODES["URGENT"]
+        if any(re.search(rf"\b{re.escape(p)}\b", norm_text) for p in balanced_phrases):
+            return ALPHA_MODES["BALANCED"]
         return DEFAULT_ALPHA
 
     def _extract_origins_and_destinations(self, text: str) -> Tuple[Optional[str], Optional[str]]:
@@ -442,7 +538,15 @@ class UserQueryParser:
             r"đi\s+(?P<dest>.+?)\s+từ\s+(?P<orig>.+)",
         ]
 
-        cleaned = re.sub(r"(?:lúc|vao luc|bay giờ|hôm nay|ngày mai|\d{1,2}h(\d{2})?|\d{1,2}:\d{2}).*", "", text, flags=re.IGNORECASE)
+        # Drop only the time phrase, so "Tầm 17h00 chạy xe ... từ A qua B" keeps A and B.
+        cleaned = re.sub(
+            r"(?:\b(?:vào lúc|vao luc|lúc|tầm|khoảng|bây giờ|bay giờ|hôm nay|ngày mai)\s*)?"
+            r"\d{1,2}\s*(?:h|:|giờ)\s*(?:\d{2})?(?:\s*(?:sáng|chiều|tối))?",
+            " ",
+            text,
+            flags=re.IGNORECASE,
+        )
+        cleaned = re.sub(r"\b(?:bây giờ|bay giờ|hôm nay|ngày mai)\b", " ", cleaned, flags=re.IGNORECASE)
 
         for pat in patterns:
             match = re.search(pat, cleaned, re.IGNORECASE)
@@ -474,7 +578,7 @@ class UserQueryParser:
         if not loc:
             return None
         loc_clean = re.sub(
-            r"(?:,|\s+)(?:lúc|vào lúc|bằng xe|đi xe|xe tay ga|xe máy|xe số|tay ga|ô tô|alpha|né ngập|tránh ngập|nhanh nhất|giúp|nhé).*$",
+            r"(?:,|\s+)(?:lúc|vào lúc|bằng xe|đi xe|xe tay ga|xe máy|xe số|tay ga|ô tô|alpha|né ngập|tránh ngập|nhanh nhất|ưu tiên|cân bằng|đang gấp|đi gấp|giúp|nhé).*$",
             "",
             loc,
             flags=re.IGNORECASE,

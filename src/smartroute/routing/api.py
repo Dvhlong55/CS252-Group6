@@ -17,7 +17,7 @@ from .access import PUBLIC, road_access
 from .adapters import load_integrations
 from .alternatives import alternatives
 from .config import CONFIG
-from .costs import AlphaObjective, ReferenceCost
+from .costs import ALPHA_MODES, AlphaObjective, ReferenceCost, signal_delay_table
 from .graph_builder import load_graph
 from .search import astar, dijkstra, great_circle_m
 from .temporal import FIFOEnvelopeCost, ForecastOverlay
@@ -205,6 +205,7 @@ def plan_route(
     graph: nx.MultiDiGraph | None = None,
     clearance_m: float | None = None,
     alpha: float = 1.0,
+    data_reason_codes: tuple[str, ...] | list[str] = (),
 ) -> RouteResult:
     """Plan a verified route. Coordinates degrees; departure epoch s; costs s.
 
@@ -216,6 +217,9 @@ def plan_route(
     alpha (QĐ5, in [0.20, 1]) orders the search by alpha*T_travel +
     (1-alpha)*RiskPenalty seconds on the V3 snapshot; alpha=1 is time-only. The
     returned ETA and breakdown are always pure seconds (docs/routing/DECISIONS.md).
+    data_reason_codes (QĐ11 fail-closed): caller-detected missing or stale inputs
+    (e.g. TIDE_MISSING, RAIN_FEED_STALE). Any code turns an OK result into
+    DEGRADED_DATA; missing data is never treated as a dry road.
     """
     started = perf_counter()
     try:
@@ -234,6 +238,8 @@ def plan_route(
             raise ValueError("Unknown algorithm/cost model")
         if not isinstance(k_alternatives, int) or k_alternatives < 0:
             raise ValueError("Alternative count must be a nonnegative integer")
+        if isinstance(alpha, str) and alpha.strip().upper() in ALPHA_MODES:
+            alpha = ALPHA_MODES[alpha.strip().upper()]
         if isinstance(alpha, bool) or not isinstance(alpha, (int, float)):
             raise ValueError("alpha must be a number in [0.20, 1]")
         if alpha != 1.0 and cost_model != "V3":
@@ -252,6 +258,7 @@ def plan_route(
                 if state is not None:
                     states[edge] = state
             frozen = SnapshotOverlay(states, live_overlay.is_stale(depart_at))
+        table = signal_delay_table(graph)
         cost: ReferenceCost | FIFOEnvelopeCost
         if cost_model == "V3-TD":
             if live_overlay is not None and type(live_overlay) is not ForecastOverlay:
@@ -261,6 +268,7 @@ def plan_route(
                 overlay=cast(ForecastOverlay | None, live_overlay),
                 integrations=bindings,
                 clearance_m=clearance_m,
+                signal_table=table,
             )
         else:
             cost = ReferenceCost(
@@ -269,6 +277,7 @@ def plan_route(
                 snapshot_at=depart_at,
                 integrations=bindings,
                 clearance_m=clearance_m,
+                signal_table=table,
             )
         search = astar if algorithm == "astar" else dijkstra
         objective: CostFunction = (
@@ -370,7 +379,21 @@ def plan_route(
                         if len(reasons) >= 6:
                             break
             result = replace(result, alternatives=others, explanation=reasons)
-        return replace(result, latency_ms=(perf_counter() - started) * 1000)
+        codes = list(dict.fromkeys([*result.reason_codes, *data_reason_codes]))
+        if result.status == RouteStatus.NO_SAFE_ROUTE and not codes:
+            codes = ["NO_SAFE_ROUTE_HARD_GATE"]
+        if data_reason_codes and result.status == RouteStatus.OK:
+            result = replace(
+                result,
+                status=RouteStatus.DEGRADED_DATA,
+                explanation=[
+                    *result.explanation,
+                    "Input data missing or stale ("
+                    + ", ".join(data_reason_codes)
+                    + "); last known hazards kept, roads are not assumed dry.",
+                ],
+            )
+        return replace(result, reason_codes=codes, latency_ms=(perf_counter() - started) * 1000)
     except (ValueError, TypeError, OverflowError) as error:
         return RouteResult(
             RouteStatus.INVALID_INPUT,

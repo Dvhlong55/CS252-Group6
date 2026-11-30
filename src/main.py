@@ -157,7 +157,7 @@ def run_pipeline(
     overlay.register_hazard(hazard_rep)
     print(f" -> In-Memory Overlay Hash Register: {flood_depth_cm:.1f} cm on {hazard_rep.street_name}")
 
-    is_impassable = (flood_depth_cm > h_safe_cm)
+    is_impassable = (flood_depth_cm >= h_safe_cm)
     print(f" -> Clearance Check: H_water ({flood_depth_cm:.1f} cm) vs H_safe ({h_safe_cm:.1f} cm)")
     if is_impassable:
         print(f" [!] CẢNH BÁO: Mức nước ngập VƯỢT QUÁ khả năng chịu ngập của {veh_name}!")

@@ -10,8 +10,11 @@ from .api import plan_route, snap_endpoints
 from .temporal import ForecastOverlay
 from .types import RouteResult, RouteStatus, Vehicle
 
+# QĐ17: k = 0..8 departures, delta = 15 min, window Delta T = 120 min.
 WINDOW_MINUTES = 120
 STEP_MINUTES = 15
+# A road counts as a flood point when its depth reaches the drag threshold (QĐ7A).
+WET_THRESHOLD_M = 0.05
 
 
 def depths_on_path(route: RouteResult, forecast: ForecastOverlay) -> Iterator[float]:
@@ -30,15 +33,20 @@ def plan_departures(
     graph: nx.MultiDiGraph,
     forecast: ForecastOverlay,
     clearance_m: float | None = None,
+    window_minutes: int = WINDOW_MINUTES,
+    step_minutes: int = STEP_MINUTES,
 ) -> dict[str, Any]:
     """Plan nine departures, including both ends of the two-hour window.
 
-    A flood segment is a contiguous run of wet edges on the verified path.
-    Failed slots retain their time and status. Only OK routes are recommended.
+    A flood segment is a contiguous run of wet edges (H >= 0.05 m) on the
+    verified path. Failed slots retain their time and status. Only OK routes
+    are recommended: earliest arrival t0 + ETA, or the shortest in-vehicle ETA.
     """
+    if step_minutes <= 0 or window_minutes < 0:
+        raise ValueError("Departure window and step must be positive minutes")
     source, target = snap_endpoints(origin, destination, graph, vehicle)
     slots: list[dict[str, Any]] = []
-    for offset in range(0, WINDOW_MINUTES + 1, STEP_MINUTES):
+    for offset in range(0, window_minutes + 1, step_minutes):
         start = depart_at + offset * 60
         route = plan_route(
             source, target, start, vehicle, graph=graph, overlay=forecast,
@@ -47,7 +55,7 @@ def plan_departures(
         if route.status == RouteStatus.INVALID_INPUT:
             raise ValueError(" ".join(route.explanation) or "Invalid departure request")
         usable = route.status in (RouteStatus.OK, RouteStatus.DEGRADED_DATA)
-        wet = (depth > 0 for depth in depths_on_path(route, forecast))
+        wet = (depth >= WET_THRESHOLD_M for depth in depths_on_path(route, forecast))
         slots.append({
             "depart_at": start,
             "status": route.status.value,
@@ -55,6 +63,8 @@ def plan_departures(
             "arrive_at": start + route.total_time_s if usable else None,
             "flood_segments": sum(1 for is_wet, _ in groupby(wet) if is_wet) if usable else None,
             "coords": route.coords if usable else [],
+            "max_depth_m": route.max_depth_m if usable else None,
+            "reason_codes": list(route.reason_codes),
         })
     ok = [slot for slot in slots if slot["status"] == RouteStatus.OK.value]
     fastest = min(ok, key=lambda slot: slot["total_time_s"], default=None)

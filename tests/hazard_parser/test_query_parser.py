@@ -20,7 +20,7 @@ def test_full_vietnamese_query():
     assert res["departure_time"] == "17:30"
     assert res["vehicle"] == "SCOOTER_AUTO"
     assert res["H_safe"] == 0.20
-    assert res["alpha"] == 0.95
+    assert res["alpha"] == 0.30  # QĐ5: "né ngập" -> Safe mode, small alpha
     assert res["guardrails_passed"] is True
 
 
@@ -31,8 +31,8 @@ def test_arrow_syntax_query():
     assert isinstance(res, dict)
     assert res["origin"] == "Ngã tư Hàng Xanh"
     assert res["destination"] == "Landmark 81"
-    assert res["vehicle"] == "SUV_PICKUP"
-    assert res["H_safe"] == 0.45
+    assert res["vehicle"] == "SUV"  # QĐ3B: SUV H_safe = 0.50 m
+    assert res["H_safe"] == 0.50
     assert res["departure_time"] == "18:15"
     assert res["guardrails_passed"] is True
 
@@ -44,9 +44,9 @@ def test_manual_moto_and_fast_preference():
     assert isinstance(res, dict)
     assert res["origin"] == "Chợ Bà Chiểu"
     assert res["destination"] == "Cầu Sài Gòn"
-    assert res["vehicle"] == "MANUAL_MOTO"
-    assert res["H_safe"] == 0.25
-    assert res["alpha"] == 0.20
+    assert res["vehicle"] == "MOTORBIKE_MANUAL"  # QĐ3B: xe số H_safe = 0.30 m
+    assert res["H_safe"] == 0.30
+    assert res["alpha"] == 0.85  # QĐ5: "đi gấp" -> Urgent mode, large alpha
     assert res["guardrails_passed"] is True
 
 
@@ -226,4 +226,4 @@ def test_city_wide_hcmc_flood_corridor_resolution():
     assert res["origin"] == "Huỳnh Tấn Phát"
     assert res["destination"] == "Thảo Điền"
     assert res["departure_time"] == "17:30"
-    assert res["alpha"] == 0.95
+    assert res["alpha"] == 0.30

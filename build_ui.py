@@ -1149,6 +1149,14 @@ html = """<!DOCTYPE html>
         <input type="date" id="departureDateInput" class="time-input-wheel" onchange="onManualDateTimeChange()" style="flex:1.25; padding:5px 8px; font-size:0.78rem;">
         <input type="time" id="departureTimeInput" class="time-input-wheel" onchange="onManualDateTimeChange()" style="flex:0.95; padding:5px 8px; font-size:0.78rem;">
       </div>
+      <!-- QĐ5: three time-risk modes (alpha = time-priority factor) -->
+      <div class="departure-time-bar" style="gap:6px; justify-content:space-between; margin-top:4px;" role="radiogroup" aria-label="Chế độ ưu tiên">
+        <select id="alphaModeSelect" onchange="onAlphaModeChange()" title="Ưu tiên giữa thời gian và rủi ro lội nước nông (α)" style="flex:1; padding:5px 8px; font-size:0.76rem; border-radius:8px; border:1px solid #cbd5e1;">
+          <option value="SAFE">🟢 An toàn (α = 0.30, né nước nông)</option>
+          <option value="BALANCED" selected>🟡 Cân bằng (α = 0.60)</option>
+          <option value="URGENT">🔴 Gấp (α = 0.85, ưu tiên thời gian)</option>
+        </select>
+      </div>
 
       <!-- Live Weather Forecast & 5 km Per-Road Flood Bar -->
       <div id="m5WeatherStatusBar" style="margin-top:6px; margin-bottom:6px; padding:6px 9px; border-radius:9px; background:#f8fafc; border:1px solid #e2e8f0; font-size:0.71rem; color:#334155; display:flex; flex-direction:column; gap:4px;">
@@ -2489,8 +2497,8 @@ html = """<!DOCTYPE html>
         }).addTo(m5FloodMapLayerGroup);
 
         const passBadge = seg.passable
-          ? `<span style="color:#15803d;font-weight:700;">Đi được (≤ ${hSafeCm} cm)</span>`
-          : `<span style="color:#dc2626;font-weight:700;">Vượt ngưỡng xe (> ${hSafeCm} cm)</span>`;
+          ? `<span style="color:#15803d;font-weight:700;">Đi được (< ${hSafeCm} cm)</span>`
+          : `<span style="color:#dc2626;font-weight:700;">Vượt ngưỡng xe (≥ ${hSafeCm} cm)</span>`;
         const elevTxt = seg.elev_m != null ? `${seg.elev_m} m` : 'N/A';
         const infoHtml = `
           <div style="font-size:12px;line-height:1.45;min-width:190px;">
@@ -2763,7 +2771,7 @@ html = """<!DOCTYPE html>
         const depth = Math.round(z.depthCm);
         const vehName = activeVehicle ? activeVehicle.name : 'Xe';
         const diffCm = depth - hSafeCm;
-        const isBlocked = depth > Math.min(hSafeCm, 50);
+        const isBlocked = depth >= Math.min(hSafeCm, 50);
         let detailVi = '';
         if (isBlocked) {
           detailVi = `Ngập ${depth}cm (+${diffCm}cm vs ${vehName} ${hSafeCm}cm) [NGUY HIỂM]`;
@@ -2786,7 +2794,7 @@ html = """<!DOCTYPE html>
       hydroZonesLayerGroup.clearLayers();
       for (const [i, z] of hydro.zones.entries()) {
         if (z.depthCm <= 0) continue;
-        const color = z.depthCm > limit ? '#e5484d' : '#cb770a';
+        const color = z.depthCm >= limit ? '#e5484d' : '#cb770a';
         L.circle([z.lat, z.lon], {radius: z.radiusM || 110, color, fillColor: color, fillOpacity: 0.18, weight: 1.5, interactive: false}).addTo(hydroZonesLayerGroup);
         const ids = i ? BINH_THANH_GRAPH.basin_edges[z.id] : null;
         const affected = ids ? ids.map(id => BINH_THANH_GRAPH.edges[id]) : BINH_THANH_GRAPH.edges.filter(e => e[7]);
@@ -3191,7 +3199,7 @@ html = """<!DOCTYPE html>
       // Scan per-road flood depths in a 5 km radius concurrently whenever time/origin changes
       loadM5FloodMap5km({ lat: pA.lat, lon: pA.lon, dateVal, timeVal, vehTier, hSafeM, rainSurge: surgeForThisRoute });
       try {
-        const query = new URLSearchParams({orig, dest, veh: vehTier, tier: vehTier, custom_h: hSafeM, date: dateVal, time: timeVal, client_graph: '1', alternatives: '1'});
+        const query = new URLSearchParams({orig, dest, veh: vehTier, tier: vehTier, custom_h: hSafeM, date: dateVal, time: timeVal, client_graph: '1', alternatives: '1', alpha: currentAlphaMode()});
         if (orig === 'map') { query.set('orig_lat', pA.lat); query.set('orig_lon', pA.lon); }
         if (dest === 'map') { query.set('dest_lat', pB.lat); query.set('dest_lon', pB.lon); }
         if (surgeForThisRoute && surgeForThisRoute.intensity > 0) {
@@ -3226,6 +3234,7 @@ html = """<!DOCTYPE html>
         if (data.status === 'NO_SAFE_ROUTE' || data.status === 'INVALID_INPUT') {
           showNoRoute(data.status === 'INVALID_INPUT' ? 'Điểm hoặc thời gian khởi hành không hợp lệ.'
             : 'Không tìm được tuyến phù hợp với ngưỡng ngập của xe.');
+          drawMultimodalPlan(data.multimodal);
           return;
         }
       }
@@ -3249,7 +3258,12 @@ html = """<!DOCTYPE html>
           message = 'A* offline · Tính theo giờ khởi hành và các báo cáo đang có hiệu lực.';
         }
         if (isDegraded) {
-          message += ' [DEGRADED_DATA: dữ liệu ngập cũ hoặc suy giảm]';
+          const codes = (data.reason_codes || []).join(', ');
+          message += ` [DEGRADED_DATA: dữ liệu ngập cũ hoặc thiếu${codes ? ' — ' + codes : ''}; không coi đường là khô]`;
+        }
+        if (data.alpha_mode) {
+          const modeVi = {SAFE: 'An toàn', BALANCED: 'Cân bằng', URGENT: 'Gấp', TIME_ONLY: 'Nhanh nhất'}[data.alpha_mode] || data.alpha_mode;
+          message += ` · Chế độ ${modeVi} (α = ${Number(data.alpha).toFixed(2)})`;
         }
       } else {
         if (data && lastVerifiedFloodCount !== (data.verified_floods || []).length) {
@@ -3855,6 +3869,10 @@ html = """<!DOCTYPE html>
           void dBox.offsetWidth;
           dBox.classList.add('input-ai-filled');
         }
+        const alphaSel = document.getElementById('alphaModeSelect');
+        if (alphaSel && data.alpha_mode && ['SAFE', 'BALANCED', 'URGENT'].includes(data.alpha_mode)) {
+          alphaSel.value = data.alpha_mode;  // QĐ16 -> QĐ5: parsed preference drives the route mode
+        }
         if (data.departure_time && tInput) {
           tInput.value = data.departure_time;
           tInput.classList.remove('input-ai-filled');
@@ -4000,7 +4018,8 @@ html = """<!DOCTYPE html>
         const pA = selectedPlace('origin', orig);
         const pB = selectedPlace('dest', dest);
         const [baseH, baseM] = (timeVal || '07:30').split(':').map(n => parseInt(n, 10) || 0);
-        const offsets = [0, 15, 30, 45, 60, 90];
+        const offsets = [0, 15, 30, 45, 60, 75, 90, 105, 120];  // QĐ17: delta 15', Delta T 120'
+
         const computedSlots = [];
         for (const off of offsets) {
           const totalMin = baseH * 60 + baseM + off;
@@ -4104,10 +4123,10 @@ html = """<!DOCTYPE html>
                 ${s.time} ${isGolden ? `<span style="background:#16a34a; color:#fff; font-size:0.65rem; padding:1px 6px; border-radius:4px; margin-left:4px;">${goldenBadge}</span>` : ''}
               </div>
               <div style="font-size:0.75rem; color:#475569;">
-                ETA: <strong>${s.eta_minutes != null ? `${s.eta_minutes} ${minLbl}` : (isEnAdv ? 'No safe route' : 'Không có tuyến')}</strong> | ${floodLbl}: <strong style="color:${s.max_flood_cm > hSafeCm ? '#dc2626' : '#16a34a'};">${s.max_flood_cm} cm</strong>
+                ETA: <strong>${s.eta_minutes != null ? `${s.eta_minutes} ${minLbl}` : (isEnAdv ? 'No safe route' : 'Không có tuyến')}</strong> | ${floodLbl}: <strong style="color:${s.max_flood_cm >= hSafeCm ? '#dc2626' : '#16a34a'};">${s.max_flood_cm} cm</strong>
               </div>
             </div>
-            <div style="font-size:0.68rem; color:#64748b; margin-bottom:4px;">${tideLbl} ${s.tide_m} m${drainInfo}${dhInfo}</div>
+            <div style="font-size:0.68rem; color:#64748b; margin-bottom:4px;">${s.arrival_time ? `${isEnAdv ? 'Arrive' : 'Đến nơi'} ${s.arrival_time} · ` : ''}${s.n_flood != null ? `${s.n_flood} ${isEnAdv ? 'flood points' : 'điểm ngập'} · ` : ''}${tideLbl} ${s.tide_m} m${drainInfo}${dhInfo}</div>
             <div style="height:6px; background:#e2e8f0; border-radius:3px; overflow:hidden;">
               <div style="width:${pct}%; height:100%; background:${barColor}; border-radius:3px; transition:width 0.3s;"></div>
             </div>
@@ -4115,6 +4134,33 @@ html = """<!DOCTYPE html>
         `;
       });
       chartEl.innerHTML = html;
+    }
+
+    function currentAlphaMode() {
+      const el = document.getElementById('alphaModeSelect');
+      return (el && el.value) || 'BALANCED';
+    }
+
+    function onAlphaModeChange() {
+      if (typeof executeRouting === 'function') executeRouting();
+    }
+
+    let multimodalLayer = null;
+    function drawMultimodalPlan(plan) {
+      // QĐ18: two-leg transfer through a fixed V_hub when the private trip is cut off.
+      if (multimodalLayer && typeof map !== 'undefined') { map.removeLayer(multimodalLayer); multimodalLayer = null; }
+      if (!plan || plan.mode !== 'multimodal' || !plan.legs || typeof L === 'undefined') return;
+      multimodalLayer = L.layerGroup();
+      const colors = ['#2563eb', '#7c3aed'];
+      plan.legs.forEach((leg, i) => {
+        if (leg.coords && leg.coords.length > 1) {
+          L.polyline(leg.coords, {color: colors[i % 2], weight: 6, opacity: 0.85, dashArray: i ? '8 6' : null}).addTo(multimodalLayer);
+        }
+      });
+      multimodalLayer.addTo(map);
+      const mins = Math.round(plan.total_time_s / 60);
+      const transfer = Math.round(plan.hub.transfer_s / 60);
+      showFabToast(`🚌 Bị cô lập: gửi xe tại ${plan.hub.name} (chuyển tiếp ~${transfer} phút), đi tiếp bằng phương tiện gầm cao. Tổng ~${mins} phút.`, 7000);
     }
 
     function selectAdvisorSlot(t) {

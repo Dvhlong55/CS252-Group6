@@ -10,9 +10,8 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from flood_predictor.demo_hydrology import HYDROLOGY_BASINS
 from smartroute.routing.access import road_access
-from smartroute.routing.adapters import load_integrations
 from smartroute.routing.config import CONFIG
-from smartroute.routing.costs import signal_delay_s
+from smartroute.routing.costs import signal_delay_table
 from smartroute.routing.fallback import (
     FLOOD_ZONE_LAT,
     FLOOD_ZONE_LON,
@@ -30,7 +29,7 @@ def export_graph(graph):
     index = {node: i for i, node in enumerate(graph)}
     nodes = [[d["y"], d["x"]] for _, d in graph.nodes(data=True)]
     preset = set(demo_flood_edges(graph))
-    integrations = load_integrations()
+    d_base = signal_delay_table(graph)
     edges = []
     indices = {}
     for u, v, key, data in graph.edges(keys=True, data=True):
@@ -46,7 +45,7 @@ def export_graph(graph):
         # particular parallel geometry when reconstructing the winning path.
         access = road_access(data, Vehicle.SCOOTER_AUTO) | (road_access(data, Vehicle.SEDAN) << 2)
         row = [index[u], index[v], data["travel_time_s"], data["length"], access,
-               signal_delay_s(data, integrations), points[1:-1] or None, int(edge in preset)]
+               d_base.get(v, 0.0) if data.get("signal") else 0.0, points[1:-1] or None, int(edge in preset)]
         overrides = {v.value: data["length"] / data[f"speed_{v.value}_mps"] for v in Vehicle
                      if data[f"speed_{v.value}_mps"] != data["speed_SCOOTER_AUTO_mps"]}
         if overrides:
@@ -55,7 +54,7 @@ def export_graph(graph):
     return {
         "nodes": nodes, "edges": edges, "v_max_mps": graph.graph["v_max_mps"],
         "snap_limit_m": CONFIG["snap_limit_m"], "earth_radius_m": CONFIG["earth_radius_m"],
-        "traffic": CONFIG["traffic"], "flood": CONFIG["flood"], "overlay": CONFIG["overlay"],
+        "traffic": CONFIG["traffic"], "queue": CONFIG["queue"], "flood": CONFIG["flood"], "overlay": CONFIG["overlay"],
         "alternatives": CONFIG["alternatives"],
         "preset": {"lat": FLOOD_ZONE_LAT, "lon": FLOOD_ZONE_LON, "radiusM": FLOOD_ZONE_RADIUS_M},
         "basin_edges": {b["id"]: [indices[e] for e in edges_in_zone(graph, b["lat"], b["lon"], b["radius_m"])]

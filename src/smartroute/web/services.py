@@ -107,17 +107,89 @@ except Exception:
 
 try:
     from smartroute.routing.api import SnapshotOverlay, default_graph, plan_route
+    from smartroute.routing.departures import plan_departures
     from smartroute.routing.edge_lookup import EdgeLookup
+    from smartroute.routing.multimodal import plan_multimodal
+    from smartroute.routing.temporal import ForecastOverlay
     from smartroute.underpass import extract_from_graph, warnings_for_route
     ROUTING_IMPORTS_OK = True
 except Exception:
     SnapshotOverlay = None  # type: ignore[assignment]
     default_graph = None  # type: ignore[assignment]
     plan_route = None  # type: ignore[assignment]
+    plan_departures = None  # type: ignore[assignment]
+    plan_multimodal = None  # type: ignore[assignment]
+    ForecastOverlay = None  # type: ignore[assignment]
     EdgeLookup = None  # type: ignore[assignment]
     extract_from_graph = None  # type: ignore[assignment]
     warnings_for_route = None  # type: ignore[assignment]
     ROUTING_IMPORTS_OK = False
+
+# QĐ5: the three UI modes; the colour band follows the mode (Safe green ... Urgent red).
+ALPHA_MODES: dict[str, float] = {"SAFE": 0.30, "BALANCED": 0.60, "URGENT": 0.85}
+ALPHA_BANDS: dict[str, str] = {"SAFE": "GREEN", "BALANCED": "YELLOW", "URGENT": "RED", "TIME_ONLY": "RED"}
+
+
+def resolve_alpha(value: Any) -> tuple[float, str]:
+    """Return (alpha, mode) from a mode name or a number in [0.20, 1]; default time-only 1.0."""
+    if value is None or (isinstance(value, str) and not value.strip()):
+        return 1.0, "TIME_ONLY"
+    if isinstance(value, str) and value.strip().upper() in ALPHA_MODES:
+        mode = value.strip().upper()
+        return ALPHA_MODES[mode], mode
+    alpha = float(value)
+    if not math.isfinite(alpha) or not 0.20 <= alpha <= 1.0:
+        raise ValueError("alpha phải nằm trong [0.20, 1] hoặc là SAFE/BALANCED/URGENT.")
+    mode = next((m for m, a in ALPHA_MODES.items() if abs(a - alpha) < 1e-9), None)
+    return alpha, mode or ("TIME_ONLY" if alpha == 1.0 else "CUSTOM")
+
+
+def data_reason_codes(meta: dict[str, Any] | None) -> list[str]:
+    """QĐ11: reason codes for missing/stale hydrology inputs (empty when all fresh)."""
+    if not meta:
+        return []
+    codes: list[str] = []
+    if meta.get("mode") == "unavailable" or meta.get("model_status") == "UNAVAILABLE":
+        codes.append("M5_UNAVAILABLE")
+    freshness = meta.get("freshness")
+    if freshness == "UNAVAILABLE":
+        codes.append("RAIN_FEED_UNAVAILABLE")
+    elif freshness == "STALE" or meta.get("stale"):
+        codes.append("RAIN_FEED_STALE")
+    if meta.get("tide_level_m") is None:
+        codes.append("TIDE_MISSING")
+    if meta.get("rainfall_1h_mm") is None:
+        codes.append("RAIN_MISSING")
+    return list(dict.fromkeys(codes))
+
+
+def multimodal_payload(
+    orig: Any, dest: Any, depart_at: float, vehicle: Any, graph: Any, overlay: Any, clearance_m: float | None
+) -> dict[str, Any] | None:
+    """QĐ18: two-leg V_hub transfer when the private trip has NO_SAFE_ROUTE."""
+    if plan_multimodal is None:
+        return None
+    try:
+        plan = plan_multimodal(
+            orig, dest, depart_at, vehicle, graph=graph, overlay=overlay, clearance_m=clearance_m
+        )
+    except (ValueError, TypeError):
+        return None
+    if plan.get("mode") != "multimodal":
+        return {"status": plan.get("status"), "mode": plan.get("mode"), "hub": None}
+    for leg in plan["legs"]:
+        leg["coords"] = [list(c) for c in leg.get("coords", [])]
+    return plan
+
+
+def flood_segment_count(depths: list[float]) -> int:
+    """Number of contiguous wet runs (H >= 0.05 m) along a route (QĐ17 n_flood)."""
+    count, wet = 0, False
+    for depth in depths:
+        now_wet = depth >= 0.05
+        count += now_wet and not wet
+        wet = now_wet
+    return count
 
 
 # Canonical landmarks aligned across backend and integrated demo UI
@@ -586,7 +658,7 @@ def _route_osrm_citywide(
                 "reported_depth_m": rep_d,
                 "effective_depth_m": eff_depth,
                 "m5_poly": m5_poly,
-                "blocked": eff_depth > clearance,
+                "blocked": eff_depth >= clearance,
                 "details": {
                     "edge_count": len(coords),
                     "terrain_edges": 0,
@@ -1373,8 +1445,10 @@ class RuntimeResources:
         surge_pre_min: float = 25.0,
         use_demo_scenario: bool = True,
         inspect_algo: bool = False,
+        alpha: Any = None,
     ) -> dict[str, Any]:
         started = time.perf_counter()
+        alpha_value, alpha_mode = resolve_alpha(alpha)
         if mode not in ("prod", "dev"):
             raise ValueError("mode phải là 'prod' hoặc 'dev'.")
         if not self.router_available:
@@ -1400,9 +1474,14 @@ class RuntimeResources:
         depths: dict[tuple[int, int, int], float] = {}
         hydro_demo: dict[str, Any] | None = None
 
+        reason_codes: list[str] = []
         if mode == "prod":
             m5_fc, query_dt, weather_meta = self.resolve_production_hydrology(depart_dt_vn)
-            floods = self.hazards.list_active_floods(t_now, environment="prod")
+            # QĐ11 fail-closed: missing/stale feeds keep the last hazards and degrade status.
+            reason_codes = data_reason_codes(weather_meta)
+            floods = self.hazards.list_active_floods(
+                t_now, environment="prod", hold_last_known=bool(reason_codes)
+            )
         else:
             m5_fc, query_dt, weather_meta, hydro_demo = self.resolve_dev_hydrology(
                 depart_dt_vn,
@@ -1436,8 +1515,10 @@ class RuntimeResources:
         if m5_fc is not None:
             m5_wet_fused = _merge_m5_depths(m5_fc, query_dt, depths, self.graph)
 
-        pruned_edge_count = sum(1 for d in depths.values() if d > clearance)
-        overlay = SnapshotOverlay({edge: HazardState(depth) for edge, depth in depths.items()}, False)
+        pruned_edge_count = sum(1 for d in depths.values() if d >= clearance)
+        overlay = SnapshotOverlay(
+            {edge: HazardState(depth) for edge, depth in depths.items()}, bool(reason_codes)
+        )
         res = plan_route(
             orig_coord,
             dest_coord,
@@ -1446,7 +1527,9 @@ class RuntimeResources:
             overlay=overlay,
             clearance_m=veh_prof.h_safe_m,
             graph=self.graph,
-            k_alternatives=int(want_alternatives),
+            k_alternatives=2 if want_alternatives else 0,
+            alpha=alpha_value,
+            data_reason_codes=reason_codes,
         )
 
         snapshot = {
@@ -1460,6 +1543,10 @@ class RuntimeResources:
             ],
             "depart_at": depart_at,
             "observed_at": t_now,
+            "alpha": alpha_value,
+            "alpha_mode": alpha_mode,
+            "risk_band": ALPHA_BANDS.get(alpha_mode, "YELLOW"),
+            "reason_codes": list(res.reason_codes),
             "vehicle": {
                 "display_name": veh_prof.display_name,
                 "tier": veh_prof.tier,
@@ -1512,6 +1599,9 @@ class RuntimeResources:
                 "distance_m": 0,
                 "is_rerouted": False,
                 "explanation": res.explanation,
+                "multimodal": multimodal_payload(
+                    orig_coord, dest_coord, depart_at, vehicle_enum, self.graph, overlay, veh_prof.h_safe_m
+                ),
             }
 
         def route_fields(route: Any) -> dict[str, Any]:
@@ -1537,8 +1627,15 @@ class RuntimeResources:
                     "terrain_edges": len(terrain),
                     "terrain_min_m": round(min(terrain), 2) if terrain else None,
                     "terrain_max_m": round(max(terrain), 2) if terrain else None,
-                    "underpasses": [w["label"] for w in warnings_for_route(route.edges, _underpasses(self.graph))],
+                    "underpasses": [
+                        w["label"]
+                        for w in warnings_for_route(
+                            route.edges, _underpasses(self.graph), rain_mm_h=weather_meta.get("rainfall_1h_mm")
+                        )
+                    ],
                 },
+                "delta_distance_m": round(route.delta_distance_m, 1),
+                "delta_eta_s": round(route.delta_eta_s, 1),
             }
 
         # Evaluate route-level uncertainty & M5 safety buffer
@@ -1595,7 +1692,7 @@ class RuntimeResources:
                 k_alternatives=0,
             )
             dry_depth = max((depths.get(edge, 0.0) for edge in dry.edges), default=0.0)
-            rerouted = dry_depth > clearance
+            rerouted = dry_depth >= clearance
             if want_alternatives and rerouted:
                 comparison = {**route_fields(dry), "blocked": True, "depth_cm": round(dry_depth * 100.0, 1)}
         if comparison is None and res.alternatives:
@@ -1611,6 +1708,7 @@ class RuntimeResources:
             "margin_m": res.min_clearance_margin_m,
             "is_rerouted": rerouted,
             "comparison": comparison,
+            "alternatives": [route_fields(alt) for alt in res.alternatives],
             "crosses_flood_zone": any(edge in depths for edge in res.edges),
             "m5_wet_edges_fused": m5_wet_fused,
             "m5_safety": m5_safety,
@@ -1666,7 +1764,7 @@ class RuntimeResources:
         depths_cm = np.where(valid_in_radius, depths_m * 100.0, -1.0)
         wet_1cm_mask = valid_in_radius & (depths_cm >= 1.0)
         wet_5cm_mask = valid_in_radius & (depths_cm >= 5.0)
-        blocked_mask = valid_in_radius & (depths_m > clearance_m)
+        blocked_mask = valid_in_radius & (depths_m >= clearance_m)
 
         names = spatial["names"]
         lengths_m = spatial["lengths_m"]
@@ -1901,7 +1999,8 @@ class RuntimeResources:
         sim_session_id: str | None = None,
     ) -> dict[str, Any]:
         """Evaluate departure windows using strict REAL_ONLY (prod) or scenario (dev) hydrology."""
-        horizon_min = max(15, min(240, int(horizon_min)))
+        # QĐ17: delta = 15 min over at most Delta T = 120 min (9 departures by default).
+        horizon_min = max(15, min(120, int(horizon_min)))
         step_min = max(15, min(60, int(step_min)))
         veh_prof = self.vehicles.resolve_clearance(
             veh_query,
@@ -1952,8 +2051,8 @@ class RuntimeResources:
                 m5_curve = {}
 
         slots: list[dict[str, Any]] = []
-        best_slot: dict[str, Any] | None = None
-        best_key: tuple[int, int, float, float] | None = None
+        slot_depths: list[dict[tuple[int, int, int], float]] = []
+        reason_codes = data_reason_codes(weather_meta) if mode == "prod" else []
 
         for off, slot_dt in zip(offsets, slot_dts):
             t_str = slot_dt.strftime("%H:%M")
@@ -1983,104 +2082,41 @@ class RuntimeResources:
                     pass
 
             baseline_depth_cm = max(demo_max_cm, round(m5_max_m * 100.0, 1))
-            route_eta: float | None = None
-            route_dist_m: float | None = None
-            rerouted = False
-            no_safe = False
-
+            depths: dict[tuple[int, int, int], float] = {}
             if self.router_available:
-                try:
-                    depths: dict[tuple[int, int, int], float] = {}
-                    if hydro_demo is not None:
-                        p_d = float(hydro_demo.get("primary_depth_m", 0.0))
-                        if p_d > 0.0:
-                            for e in self.flood_edges:
-                                depths[e] = max(depths.get(e, 0.0), p_d)
-                        for z in hydro_demo.get("zones", [])[1:]:
-                            if z["depth_m"] > 0.0:
-                                for e in _basin_edges(self.graph)[z["id"]]:
-                                    depths[e] = max(depths.get(e, 0.0), float(z["depth_m"]))
-                    for eid, d_m in m5_valid.items():
-                        if d_m > 0.0:
-                            et = edge_from_string(eid)
-                            if et in self.graph.edges:
-                                depths[et] = max(depths.get(et, 0.0), d_m)
-                    for (lat, lon), depth in floods.items():
-                        for edge in report_edges(self.graph, lat, lon):
-                            depths[edge] = max(depths.get(edge, 0.0), depth)
-                    if dry_edges:
-                        dry_max_m = max((depths.get(e, 0.0) for e in dry_edges), default=0.0)
-                        baseline_depth_cm = max(baseline_depth_cm, round(dry_max_m * 100.0, 1))
-
-                    overlay = SnapshotOverlay({e: HazardState(d) for e, d in depths.items()}, False)
-                    r = plan_route(
-                        orig_coord,
-                        dest_coord,
-                        slot_dt.timestamp(),
-                        vehicle_enum,
-                        overlay=overlay,
-                        clearance_m=veh_prof.h_safe_m,
-                        graph=self.graph,
-                        k_alternatives=0,
-                    )
-                    if r.status.value == "NO_SAFE_ROUTE" or not math.isfinite(r.total_time_s):
-                        no_safe = True
-                    else:
-                        route_eta = round(r.total_time_s / 60.0, 1)
-                        route_dist_m = round(r.distance_m, 1)
-                        if dry_edges:
-                            rerouted = max((depths.get(e, 0.0) for e in dry_edges), default=0.0) > clearance_m
-                except Exception:
-                    pass
-
-            if no_safe:
-                eta = 60.0
-                status = "NO_SAFE_ROUTE"
-                rank_penalty = 2
-            elif route_eta is not None:
-                eta = route_eta
-                if baseline_depth_cm > clearance_cm:
-                    status = "REROUTED" if rerouted else "DANGER_FLOOD"
-                    rank_penalty = 0 if rerouted else 1
-                else:
-                    status = "SAFE"
-                    rank_penalty = 0
-            else:
-                eta = 15.0
-                status = "DANGER_FLOOD" if baseline_depth_cm > clearance_cm else "SAFE"
-                rank_penalty = 1 if baseline_depth_cm > clearance_cm else 0
-
-            slot_info = {
+                if hydro_demo is not None:
+                    p_d = float(hydro_demo.get("primary_depth_m", 0.0))
+                    if p_d > 0.0:
+                        for e in self.flood_edges:
+                            depths[e] = max(depths.get(e, 0.0), p_d)
+                    for z in hydro_demo.get("zones", [])[1:]:
+                        if z["depth_m"] > 0.0:
+                            for e in _basin_edges(self.graph)[z["id"]]:
+                                depths[e] = max(depths.get(e, 0.0), float(z["depth_m"]))
+                for eid, d_m in m5_valid.items():
+                    if d_m > 0.0:
+                        et = edge_from_string(eid)
+                        if et in self.graph.edges:
+                            depths[et] = max(depths.get(et, 0.0), d_m)
+                for (lat, lon), depth in floods.items():
+                    for edge in report_edges(self.graph, lat, lon):
+                        depths[edge] = max(depths.get(edge, 0.0), depth)
+                if dry_edges:
+                    dry_max_m = max((depths.get(e, 0.0) for e in dry_edges), default=0.0)
+                    baseline_depth_cm = max(baseline_depth_cm, round(dry_max_m * 100.0, 1))
+            slot_depths.append(depths)
+            slots.append({
                 "offset_min": off,
                 "time": t_str,
                 "tide_m": round(float(tide_m), 2) if tide_m is not None else None,
                 "rainfall_mm": round(float(rain_mm), 1) if rain_mm is not None else None,
                 "effective_drainage_mm_h": eff_drain,
                 "max_flood_cm": round(baseline_depth_cm, 1),
-                "eta_minutes": eta,
-                "distance_m": route_dist_m,
-                "is_rerouted": rerouted,
-                "status": status,
-                "is_golden": False,
-            }
-            rank_key = (rank_penalty, 1 if baseline_depth_cm > clearance_cm else 0, eta, baseline_depth_cm)
-            if best_key is None or rank_key < best_key:
-                best_key = rank_key
-                best_slot = slot_info
-            slots.append(slot_info)
+            })
 
-        if best_slot is not None:
-            best_slot["is_golden"] = True
-
-        time_saved = round(
-            slots[0]["eta_minutes"] - (best_slot["eta_minutes"] if best_slot else slots[0]["eta_minutes"]),
-            1,
-        )
-        rec = (
-            f"Khởi hành lúc {best_slot['time']} giúp tiết kiệm {max(0.0, time_saved)} phút "
-            f"(ngập cực đại {best_slot['max_flood_cm']} cm)."
-            if best_slot and best_slot["offset_min"] > 0
-            else f"Khởi hành ngay lúc {base_dt_vn.strftime('%H:%M')} đang tối ưu ({slots[0]['eta_minutes']} phút, ngập {slots[0]['max_flood_cm']} cm)."
+        summary = self._rank_departure_slots(
+            orig_coord, dest_coord, slot_dts, slots, slot_depths, vehicle_enum,
+            veh_prof.h_safe_m, clearance_m, dry_edges, reason_codes,
         )
         return {
             "mode": mode,
@@ -2088,9 +2124,130 @@ class RuntimeResources:
             "weather_forecast": weather_meta,
             "date": base_dt_vn.strftime("%Y-%m-%d"),
             "base_time": base_dt_vn.strftime("%H:%M"),
-            "optimal_time": best_slot["time"] if best_slot else base_dt_vn.strftime("%H:%M"),
-            "time_saved_min": max(0.0, time_saved),
+            **summary,
+        }
+
+    def _rank_departure_slots(
+        self,
+        orig_coord: tuple[float, float],
+        dest_coord: tuple[float, float],
+        slot_dts: list[datetime],
+        slots: list[dict[str, Any]],
+        slot_depths: list[dict[tuple[int, int, int], float]],
+        vehicle_enum: Vehicle,
+        h_safe_m: float,
+        clearance_m: float,
+        dry_edges: list[tuple[int, int, int]],
+        reason_codes: list[str],
+    ) -> dict[str, Any]:
+        """QĐ17: route every slot with routing.departures.plan_departures on one forecast.
+
+        Slot depths become an immutable step ForecastOverlay (each slot's depths
+        hold until the next slot), so each departure is routed time-dependently
+        (V3-TD). Each slot reports t_arrival, in-vehicle ETA and the number of
+        flood points on its path; the recommended slot is the earliest arrival.
+        """
+        clearance_cm = round(clearance_m * 100.0, 1)
+        plan: dict[str, Any] | None = None
+        if self.router_available and plan_departures is not None and ForecastOverlay is not None:
+            try:
+                edges = set().union(*slot_depths) if slot_depths else set()
+                events = {
+                    edge: [
+                        (dt.timestamp(), HazardState(d[edge]) if d.get(edge, 0.0) > 0.0 else None)
+                        for dt, d in zip(slot_dts, slot_depths)
+                    ]
+                    for edge in edges
+                }
+                step = int(round((slot_dts[1] - slot_dts[0]).total_seconds() / 60)) if len(slot_dts) > 1 else 15
+                window = int(round((slot_dts[-1] - slot_dts[0]).total_seconds() / 60))
+                plan = plan_departures(
+                    orig_coord, dest_coord, slot_dts[0].timestamp(), vehicle_enum,
+                    graph=self.graph, forecast=ForecastOverlay(events, stale=bool(reason_codes)),
+                    clearance_m=h_safe_m, window_minutes=window, step_minutes=step,
+                )
+            except Exception:
+                plan = None
+
+        planned = plan["slots"] if plan is not None else [None] * len(slots)
+        for slot, routed, depths in zip(slots, planned, slot_depths):
+            dry_max = max((depths.get(e, 0.0) for e in dry_edges), default=0.0)
+            rerouted = dry_max >= clearance_m
+            usable = routed is not None and routed["total_time_s"] is not None
+            if routed is not None and not usable:
+                status = "NO_SAFE_ROUTE"
+            elif usable and slot["max_flood_cm"] >= clearance_cm:
+                status = "REROUTED" if rerouted else "DANGER_FLOOD"
+            elif usable:
+                status = "SAFE"
+            else:
+                status = "DANGER_FLOOD" if slot["max_flood_cm"] >= clearance_cm else "SAFE"
+            slot.update({
+                "depart_at": routed["depart_at"] if routed else None,
+                "eta_minutes": round(routed["total_time_s"] / 60.0, 1) if usable else None,
+                "arrive_at": routed["arrive_at"] if usable else None,
+                "arrival_time": (
+                    datetime.fromtimestamp(routed["arrive_at"], VN_TZ).strftime("%H:%M") if usable else None
+                ),
+                "n_flood": routed["flood_segments"] if usable else None,
+                "route_max_depth_cm": (
+                    round(float(routed.get("max_depth_m") or 0.0) * 100.0, 1) if usable else None
+                ),
+                "distance_m": None,
+                "is_rerouted": rerouted,
+                "status": status,
+                "route_status": routed["status"] if routed else None,
+                "is_golden": False,
+                "is_fastest": False,
+            })
+
+        # Prefer verified OK slots; with degraded inputs (QĐ11) still recommend, flagged.
+        usable = [x for x in slots if x.get("arrive_at") is not None]
+        pool = [x for x in usable if x.get("route_status") == "OK"] or usable
+        best = min(pool, key=lambda x: (x["arrive_at"], x["offset_min"]), default=None)
+        fastest = min(pool, key=lambda x: (x["eta_minutes"], x["offset_min"]), default=None)
+        if best is not None:
+            best["is_golden"] = True
+        if fastest is not None:
+            fastest["is_fastest"] = True
+        first = slots[0]
+        arrival_saved = (
+            round((first["arrive_at"] - best["arrive_at"]) / 60.0, 1)
+            if best is not None and first.get("arrive_at") is not None
+            else None
+        )
+        eta_saved = (
+            round(first["eta_minutes"] - fastest["eta_minutes"], 1)
+            if fastest is not None and first.get("eta_minutes") is not None
+            else None
+        )
+        if best is None:
+            rec = "Không có mốc khởi hành nào trong 2 giờ tới có tuyến an toàn; xem phương án trung chuyển."
+        elif best["offset_min"] == 0:
+            rec = (
+                f"Khởi hành ngay lúc {best['time']} đến sớm nhất ({best['arrival_time']}, "
+                f"{best['eta_minutes']} phút lăn bánh, {best['n_flood']} điểm ngập)."
+            )
+        else:
+            saved_txt = f", sớm hơn {arrival_saved} phút so với đi ngay" if arrival_saved and arrival_saved > 0 else ""
+            rec = (
+                f"Khởi hành lúc {best['time']} đến nơi lúc {best['arrival_time']}"
+                f" ({best['eta_minutes']} phút lăn bánh, {best['n_flood']} điểm ngập{saved_txt})."
+            )
+        return {
+            "window_min": int(round((slot_dts[-1] - slot_dts[0]).total_seconds() / 60)),
+            "step_min": int(round((slot_dts[1] - slot_dts[0]).total_seconds() / 60)) if len(slot_dts) > 1 else 0,
+            "optimal_time": best["time"] if best else None,
+            "optimal_arrival_time": best["arrival_time"] if best else None,
+            "fastest_time": fastest["time"] if fastest else None,
+            "arrival_saved_min": arrival_saved,
+            "eta_saved_min": eta_saved,
+            "time_saved_min": max(0.0, arrival_saved or 0.0),
             "h_safe_cm": clearance_cm,
+            "status": plan["status"] if plan is not None else "ROUTING_UNAVAILABLE",
+            "recommendation_degraded": bool(best is not None and best.get("route_status") != "OK"),
+            "reason_codes": reason_codes,
+            "engine": "routing.departures.plan_departures (V3-TD)",
             "slots": slots,
             "recommendation": rec,
         }
@@ -2280,7 +2437,12 @@ class RuntimeResources:
 
         if prefer_m6 and M6_PARSE_USER_QUERY is not None:
             try:
-                parsed = M6_PARSE_USER_QUERY(clean, auto_translate=self.settings.allow_live_network)
+                # QĐ16: LLM semantic parser when live network is allowed, regex fallback otherwise.
+                parsed = M6_PARSE_USER_QUERY(
+                    clean,
+                    auto_translate=self.settings.allow_live_network,
+                    use_llm=self.settings.allow_live_network,
+                )
                 veh_map = {
                     "SCOOTER_AUTO": ("Honda Vision", "SCOOTER_AUTO"),
                     "MOTORBIKE_MANUAL": ("Honda Wave Alpha", "MOTORBIKE_MANUAL"),
@@ -2333,6 +2495,8 @@ class RuntimeResources:
                     "vehicle_tier": tier,
                     "h_safe_cm": h_safe_cm,
                     "departure_time": dep_time,
+                    "alpha": parsed.get("alpha"),
+                    "alpha_mode": parsed.get("alpha_mode"),
                     "guardrails": {
                         "confidence": 0.95 if (parsed.get("origin") and parsed.get("destination")) else 0.85,
                         "intent": "ROUTING_NAVIGATION",
@@ -2404,6 +2568,8 @@ class RuntimeResources:
             "vehicle_tier": tier,
             "h_safe_cm": h_safe_cm,
             "departure_time": dep_time_fallback,
+            "alpha": 0.60,
+            "alpha_mode": "BALANCED",
             "guardrails": {
                 "confidence": confidence,
                 "intent": "ROUTING_NAVIGATION",
@@ -2527,9 +2693,14 @@ class RuntimeResources:
         want_alt: bool = False,
         client_graph: bool = False,
         user_id: str | None = None,
+        alpha: Any = None,
     ) -> dict[str, Any]:
         """Full integrated routing pipeline matching server.py /api/route + DB-backed hazards/vehicles."""
         started = time.perf_counter()
+        try:
+            alpha_value, alpha_mode = resolve_alpha(alpha)
+        except (TypeError, ValueError) as exc:
+            return {"status": "INVALID_INPUT", "coords": [], "explanation": str(exc)}
         now_date, _ = now_vn_date_time()
         eff_date = (date_str or "").strip() or now_date
         t_now = time.time()
@@ -2568,7 +2739,7 @@ class RuntimeResources:
         tier_key = vehicle_enum.value
         clearance = min(veh_prof.h_safe_m, CONFIG["flood"]["universal_limit_m"])
         flood_depth = hydro["primary_depth_m"]
-        is_blocked = any(z["depth_m"] > clearance for z in modeled)
+        is_blocked = any(z["depth_m"] >= clearance for z in modeled)
         floods = self.list_active_floods_at(t_now, depart_at, environment="prod")
         snapshot: dict[str, Any] = {
             "verified_flood_count": len(floods),
@@ -2579,8 +2750,11 @@ class RuntimeResources:
             "depart_at": depart_at,
             "observed_at": t_now,
             "hydrology": hydro,
+            "alpha": alpha_value,
+            "alpha_mode": alpha_mode,
+            "risk_band": ALPHA_BANDS.get(alpha_mode, "YELLOW"),
         }
-        blocked_points = [point for point, depth in floods.items() if depth > clearance]
+        blocked_points = [point for point, depth in floods.items() if depth >= clearance]
 
         def avoids_reports(coords: list[list[float]]) -> bool:
             return not any(intersects_report(coords, lat, lon, REPORT_RADIUS_M) for lat, lon in blocked_points)
@@ -2623,8 +2797,12 @@ class RuntimeResources:
                     if m5_fc is not None:
                         m5_wet_fused = _merge_m5_depths(m5_fc, eval_query_dt, depths, graph)
                         if m5_wet_fused > 0:
-                            is_blocked = is_blocked or any(d > clearance for d in depths.values())
-                overlay = SnapshotOverlay({edge: HazardState(depth) for edge, depth in depths.items()}, False)
+                            is_blocked = is_blocked or any(d >= clearance for d in depths.values())
+                # QĐ11: degraded M5 inputs (when requested) degrade the route status.
+                reason_codes = data_reason_codes(weather_meta) if weather_meta else []
+                overlay = SnapshotOverlay(
+                    {edge: HazardState(depth) for edge, depth in depths.items()}, bool(reason_codes)
+                )
                 res = plan_route(
                     orig_coord,
                     dest_coord,
@@ -2633,8 +2811,11 @@ class RuntimeResources:
                     overlay=overlay,
                     clearance_m=veh_prof.h_safe_m,
                     graph=graph,
-                    k_alternatives=int(want_alt),
+                    k_alternatives=2 if want_alt else 0,
+                    alpha=alpha_value,
+                    data_reason_codes=reason_codes,
                 )
+                snapshot["reason_codes"] = list(res.reason_codes)
                 if custom_points and res.status.value == "INVALID_INPUT":
                     if (
                         self.settings.allow_live_network
@@ -2676,9 +2857,12 @@ class RuntimeResources:
                         "is_rerouted": False,
                         "crosses_flood_zone": None,
                         "explanation": res.explanation,
+                        "multimodal": multimodal_payload(
+                            orig_coord, dest_coord, depart_at, vehicle_enum, graph, overlay, veh_prof.h_safe_m
+                        ),
                     }
                 reported_depth = depth_on_route(res.coords)
-                if reported_depth > clearance:
+                if reported_depth >= clearance:
                     return {
                         **snapshot,
                         "engine": "astar_offline",
@@ -2710,8 +2894,15 @@ class RuntimeResources:
                             "signal_s": round(route.breakdown.signal_s, 1),
                             "water_delay_s": round(route.breakdown.hazard_s, 1),
                             "max_depth_cm": round(route.max_depth_m * 100.0, 1),
-                            "underpasses": [w["label"] for w in warnings_for_route(route.edges, _underpasses(graph))],
+                            "underpasses": [
+                                w["label"]
+                                for w in warnings_for_route(
+                                    route.edges, _underpasses(graph), rain_mm_h=hydro.get("rainfall_mm")
+                                )
+                            ],
                         },
+                        "delta_distance_m": round(route.delta_distance_m, 1),
+                        "delta_eta_s": round(route.delta_eta_s, 1),
                     }
 
                 m5_safety = None
@@ -2755,7 +2946,7 @@ class RuntimeResources:
                         k_alternatives=0,
                     )
                     dry_depth = max((depths.get(edge, 0.0) for edge in dry.edges), default=0.0)
-                    rerouted = dry_depth > clearance
+                    rerouted = dry_depth >= clearance
                     if want_alt and rerouted:
                         comparison = {**route_fields(dry), "blocked": True, "depth_cm": dry_depth * 100.0}
                 if comparison is None and res.alternatives:
@@ -2772,6 +2963,7 @@ class RuntimeResources:
                     "margin_m": res.min_clearance_margin_m,
                     "is_rerouted": rerouted,
                     "comparison": comparison,
+                    "alternatives": [route_fields(alt) for alt in res.alternatives],
                     "crosses_flood_zone": any(edge in depths for edge in res.edges),
                     "flood_depth_cm": round(flood_depth * 100),
                     "vehicle_safe_cm": round(veh_prof.h_safe_m * 100),
@@ -2823,7 +3015,7 @@ class RuntimeResources:
 
         def accepts_fallback(coords: list[list[float]]) -> bool:
             return avoids_reports(coords) and not any(
-                z["depth_m"] > clearance and intersects_report(coords, z["lat"], z["lon"], z["radius_m"])
+                z["depth_m"] >= clearance and intersects_report(coords, z["lat"], z["lon"], z["radius_m"])
                 for z in modeled
             )
 
@@ -3023,8 +3215,9 @@ class RuntimeResources:
         clearance_m = min(veh_prof.h_safe_m, CONFIG["flood"]["universal_limit_m"])
         clearance_cm = round(clearance_m * 100.0, 1)
 
-        eff_horizon = max(15, min(240, int(horizon_min)))
-        eff_step = max(5, min(60, int(step_min)))
+        # QĐ17: delta = 15 min over at most Delta T = 120 min (9 departures by default).
+        eff_horizon = max(15, min(120, int(horizon_min)))
+        eff_step = max(15, min(60, int(step_min)))
         offsets = list(range(0, eff_horizon + 1, eff_step))
         slot_dts = [base_dt + timedelta(minutes=off) for off in offsets]
 
@@ -3066,9 +3259,8 @@ class RuntimeResources:
                 m5_curve = {}
 
         floods = self.list_active_floods_at(time.time(), environment="prod")
-        slots = []
-        best_slot = None
-        best_key: tuple[int, int, float, float] | None = None
+        slots: list[dict[str, Any]] = []
+        slot_depths: list[dict[tuple[int, int, int], float]] = []
 
         for off, slot_dt, hydro in zip(offsets, slot_dts, hydros):
             t_str = slot_dt.strftime("%H:%M")
@@ -3092,124 +3284,49 @@ class RuntimeResources:
                 except Exception:
                     dh_dt_cm_min = None
 
-            route_eta: float | None = None
-            route_dist_m: float | None = None
-            route_max_cm = 0.0
-            rerouted = False
-            no_safe = False
             baseline_depth_cm = max(demo_max_cm, round(m5_max_m * 100.0, 1))
-
+            depths: dict[tuple[int, int, int], float] = {}
             if self.router_available and self.graph is not None:
-                try:
-                    depths: dict[tuple[int, int, int], float] = (
-                        dict.fromkeys(self.flood_edges, hydro["primary_depth_m"]) if hydro["primary_depth_m"] else {}
-                    )
-                    for z in hydro["zones"][1:]:
-                        if z["depth_m"] > 0:
-                            for edge in _basin_edges(self.graph)[z["id"]]:
-                                depths[edge] = max(depths.get(edge, 0.0), z["depth_m"])
-                    for eid, d_m in m5_valid.items():
-                        if d_m > 0.0:
-                            et = edge_from_string(eid)
-                            if et in self.graph.edges:
-                                depths[et] = max(depths.get(et, 0.0), d_m)
-                    for (lat, lon), depth in floods.items():
-                        for edge in report_edges(self.graph, lat, lon):
-                            depths[edge] = max(depths.get(edge, 0.0), depth)
-                    if dry_edges:
-                        dry_max_m = max((depths.get(e, 0.0) for e in dry_edges), default=0.0)
-                        baseline_depth_cm = max(baseline_depth_cm, round(dry_max_m * 100.0, 1))
-                    overlay = SnapshotOverlay({e: HazardState(d) for e, d in depths.items()}, False)
-                    res = plan_route(
-                        orig_coord,
-                        dest_coord,
-                        slot_dt.timestamp(),
-                        vehicle_enum,
-                        overlay=overlay,
-                        clearance_m=veh_prof.h_safe_m,
-                        graph=self.graph,
-                        k_alternatives=0,
-                    )
-                    if res.status.value == "NO_SAFE_ROUTE" or not math.isfinite(res.total_time_s):
-                        no_safe = True
-                    else:
-                        route_eta = round(res.total_time_s / 60.0, 1)
-                        route_dist_m = round(res.distance_m, 1)
-                        route_max_cm = round(res.max_depth_m * 100.0, 1)
-                        if dry_edges:
-                            rerouted = max((depths.get(e, 0.0) for e in dry_edges), default=0.0) > clearance_m
-                except Exception:
-                    pass
-
-            if no_safe:
-                eta = 60.0
-                status = "NO_SAFE_ROUTE"
-                rank_penalty = 2
-            elif route_eta is not None:
-                eta = route_eta
-                if baseline_depth_cm > clearance_cm:
-                    status = "DANGER_FLOOD" if not rerouted else "REROUTED"
-                    rank_penalty = 1 if status == "DANGER_FLOOD" else 0
-                else:
-                    status = "SAFE"
-                    rank_penalty = 0
-            else:
-                is_flooded = baseline_depth_cm > clearance_cm
-                eta = (
-                    round(12.5 + (baseline_depth_cm - clearance_cm) * 0.45 + 10.0, 1)
-                    if is_flooded
-                    else round(12.0 + baseline_depth_cm * 0.15, 1)
-                )
-                status = "DANGER_FLOOD" if is_flooded else "SAFE"
-                rank_penalty = 1 if is_flooded else 0
-
-            slot_info = {
+                depths = dict.fromkeys(self.flood_edges, hydro["primary_depth_m"]) if hydro["primary_depth_m"] else {}
+                for z in hydro["zones"][1:]:
+                    if z["depth_m"] > 0:
+                        for edge in _basin_edges(self.graph)[z["id"]]:
+                            depths[edge] = max(depths.get(edge, 0.0), z["depth_m"])
+                for eid, d_m in m5_valid.items():
+                    if d_m > 0.0:
+                        et = edge_from_string(eid)
+                        if et in self.graph.edges:
+                            depths[et] = max(depths.get(et, 0.0), d_m)
+                for (lat, lon), depth in floods.items():
+                    for edge in report_edges(self.graph, lat, lon):
+                        depths[edge] = max(depths.get(edge, 0.0), depth)
+                if dry_edges:
+                    dry_max_m = max((depths.get(e, 0.0) for e in dry_edges), default=0.0)
+                    baseline_depth_cm = max(baseline_depth_cm, round(dry_max_m * 100.0, 1))
+            slot_depths.append(depths)
+            slots.append({
                 "offset_min": off,
                 "time": t_str,
                 "tide_m": round(tide_m, 2),
                 "rainfall_mm": hydro["rainfall_mm"],
                 "effective_drainage_mm_h": eff_drain,
                 "max_flood_cm": round(baseline_depth_cm, 1),
-                "route_max_depth_cm": route_max_cm,
                 "m5_baseline_max_cm": round(m5_max_m * 100.0, 1),
                 "m5_wet_edge_count": m5_wet_count,
                 "dh_dt_cm_per_min": dh_dt_cm_min,
-                "eta_minutes": eta,
-                "distance_m": route_dist_m,
-                "is_rerouted": rerouted,
-                "status": status,
-                "is_golden": False,
-            }
-            rank_key = (rank_penalty, 1 if baseline_depth_cm > clearance_cm else 0, eta, baseline_depth_cm)
-            if best_key is None or rank_key < best_key:
-                best_key = rank_key
-                best_slot = slot_info
-            slots.append(slot_info)
+            })
 
-        if best_slot:
-            best_slot["is_golden"] = True
-
-        time_saved = round(
-            slots[0]["eta_minutes"] - (best_slot["eta_minutes"] if best_slot else slots[0]["eta_minutes"]),
-            1,
-        )
-        rec = (
-            f"Khởi hành lúc {best_slot['time']} giúp tiết kiệm {max(0.0, time_saved)} phút "
-            f"(ngập cực đại {best_slot['max_flood_cm']} cm, C_drain {best_slot['effective_drainage_mm_h']} mm/h)."
-            if best_slot and best_slot["offset_min"] > 0
-            else f"Khởi hành ngay lúc {eff_time} đang tối ưu ({slots[0]['eta_minutes']} phút, ngập {slots[0]['max_flood_cm']} cm)."
+        summary = self._rank_departure_slots(
+            orig_coord, dest_coord, slot_dts, slots, slot_depths, vehicle_enum,
+            veh_prof.h_safe_m, clearance_m, dry_edges, [],
         )
         return {
             "base_time": eff_time,
             "date": eff_date,
-            "optimal_time": best_slot["time"] if best_slot else eff_time,
-            "time_saved_min": max(0.0, time_saved),
-            "h_safe_cm": clearance_cm,
             "m5_engine": "FutureFloodForecaster" if m5_fc is not None else "demo_hydrology_c_drain_v2",
             "model_status": m5_fc.model_status if m5_fc is not None else "DEMO",
             "drainage_model": load_demo_drainage_model().get("method", "tide_rain_regime"),
-            "slots": slots,
-            "recommendation": rec,
+            **summary,
         }
 
     def compute_integrated_safety_buffer(self, params: dict[str, Any]) -> dict[str, Any]:

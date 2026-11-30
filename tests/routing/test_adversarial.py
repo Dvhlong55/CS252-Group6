@@ -89,7 +89,10 @@ def test_future_flood_is_independently_rejected(toy_graph):
     result = plan_route(
         0, 3, 0, V, graph=toy_graph, overlay=FutureOverlay(), k_alternatives=0
     )
-    assert result.status == RouteStatus.NO_SAFE_ROUTE and not result.edges
+    # The verifier still rejects the snapshot path through (1, 3, 0); since
+    # F-0004 plan_route then excludes that edge and finds the dry detour.
+    assert result.status == RouteStatus.OK
+    assert (1, 3, 0) not in result.edges and result.nodes == [0, 2, 3]
 
 
 def test_missing_cache_fails_closed(monkeypatch):

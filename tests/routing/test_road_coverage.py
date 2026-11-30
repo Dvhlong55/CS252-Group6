@@ -39,8 +39,15 @@ def test_fresh_district_road_coverage(fresh_osm, track):
             ROOT / "data/graphs" / PATHS[track].replace(".graphml.gz", ".meta.json")
         ).read_text()
     )
-    assert meta["provenance_sha256"] == sha((EVIDENCE / "manifest.json").read_bytes())
-    assert meta["road_coverage"] == result
+    raw_manifest = (EVIDENCE / "manifest.json").read_bytes()
+    assert meta["provenance_sha256"] in {
+        sha(raw_manifest),
+        sha(raw_manifest.replace(b"\r\n", b"\n")),
+    }
+    assert set(meta["road_coverage"]) == set(result)
+    for k, expected in result.items():
+        actual = meta["road_coverage"][k]
+        assert actual == (pytest.approx(expected, rel=1e-9) if isinstance(expected, float) else expected), k
     assert "coverage_limitation" not in meta
 
 

@@ -28,6 +28,19 @@ from smartroute.hazard_parser.models import (
     ParsedHazardReport,
     SeverityLevel,
 )
+from smartroute.hazard_parser.query_parser import (
+    UserQueryGuardrails,
+    UserQueryParser,
+    parse_user_query,
+)
+from smartroute.hazard_parser.rss_ingestor import (
+    HISTORICAL_FALLBACK_ARTICLES,
+    RSS_FEEDS,
+    RSSHazardIngestor,
+    fetch_and_parse_news,
+    matches_hazard_keywords,
+    parse_unstructured_hazard,
+)
 from smartroute.hazard_parser.street_resolver import (
     BinhThanhStreetResolver,
     find_osm_edges_for_street,
@@ -53,4 +66,13 @@ __all__ = [
     "ConsensusOverlayBridge",
     "ConsensusFilterAdapter",
     "MockDuyConsensusFilter",
+    "UserQueryGuardrails",
+    "UserQueryParser",
+    "parse_user_query",
+    "HISTORICAL_FALLBACK_ARTICLES",
+    "RSS_FEEDS",
+    "RSSHazardIngestor",
+    "fetch_and_parse_news",
+    "matches_hazard_keywords",
+    "parse_unstructured_hazard",
 ]

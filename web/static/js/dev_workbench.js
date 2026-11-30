@@ -23,8 +23,16 @@
   function getSimParams() {
     const hSafeCm = Number(document.getElementById('sliderHSafe').value || 20);
     const rainSurge = Number(document.getElementById('sliderRainSurge').value || 0);
-    const dateVal = document.getElementById('devDate').value || '2026-11-21';
-    const timeVal = document.getElementById('devTime').value || '17:30';
+    const nowParts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+    }).formatToParts(new Date()).map(p => [p.type, p.value]));
+    const dateEl = document.getElementById('devDate');
+    const timeEl = document.getElementById('devTime');
+    if (dateEl && !dateEl.value) dateEl.value = `${nowParts.year}-${nowParts.month}-${nowParts.day}`;
+    if (timeEl && !timeEl.value) timeEl.value = `${nowParts.hour}:${nowParts.minute}`;
+    const dateVal = (dateEl && dateEl.value) || `${nowParts.year}-${nowParts.month}-${nowParts.day}`;
+    const timeVal = (timeEl && timeEl.value) || `${nowParts.hour}:${nowParts.minute}`;
     const useDemo = document.getElementById('chkDemoScenario').checked;
     const includeProd = document.getElementById('chkIncludeProd').checked;
     const tier = hSafeCm >= 45 ? 'SUV' : hSafeCm >= 30 ? 'MOTORBIKE_MANUAL' : hSafeCm >= 25 ? 'SEDAN' : 'SCOOTER_AUTO';

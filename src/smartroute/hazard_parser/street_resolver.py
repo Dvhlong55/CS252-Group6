@@ -28,7 +28,7 @@ def remove_accents(text: str) -> str:
 
 @dataclass(frozen=True)
 class ResolvedLocation:
-    """Geocoded and normalized street representation in Binh Thanh District."""
+    """Geocoded and normalized street representation across Ho Chi Minh City."""
 
     canonical_name: str
     latitude: float
@@ -37,6 +37,7 @@ class ResolvedLocation:
     known_flood_risk: bool = True
     elevation_z_m: float = 1.35
     candidate_edge_ids: list[tuple[int, int, int]] = field(default_factory=list)
+    district: str = "Bình Thạnh"
 
 
 class BinhThanhStreetResolver:
@@ -46,8 +47,8 @@ class BinhThanhStreetResolver:
     STREET_DATABASE: dict[str, dict] = {
         "Nguyễn Hữu Cảnh": {
             "aliases": ["nguyen huu canh", "nhc", "nguyen huu can", "ham nguyen huu canh", "landmark"],
-            "lat": 10.7952,
-            "lon": 106.7218,
+            "lat": 10.7915,
+            "lon": 106.7175,
             "ward": "Phường 22",
             "elevation_z_m": 1.15,
             "edges": [(1001, 1002, 0), (1002, 1003, 0), (1003, 1004, 0)],
@@ -59,6 +60,14 @@ class BinhThanhStreetResolver:
             "ward": "Phường 25",
             "elevation_z_m": 1.25,
             "edges": [(2001, 2002, 0), (2002, 2003, 0)],
+        },
+        "Bình Quới": {
+            "aliases": ["binh quoi", "duong binh quoi", "thanh da", "ban dao thanh da"],
+            "lat": 10.8226,
+            "lon": 106.7308,
+            "ward": "Phường 27",
+            "elevation_z_m": 1.10,
+            "edges": [(9201, 9202, 0), (9202, 9203, 0)],
         },
         "Đinh Bộ Lĩnh": {
             "aliases": ["dinh bo linh", "dbl", "truoc ben xe mien dong", "ben xe mien dong", "bx mien dong"],
@@ -132,8 +141,82 @@ class BinhThanhStreetResolver:
             "lat": 10.8090,
             "lon": 106.7035,
             "ward": "Phường 12",
+            "district": "Bình Thạnh",
             "elevation_z_m": 1.35,
             "edges": [(9101, 9102, 0)],
+        },
+        # City-wide HCMC flood-prone corridors (extensible via register_corridors)
+        "Huỳnh Tấn Phát": {
+            "aliases": ["huynh tan phat", "htp"],
+            "lat": 10.7325,
+            "lon": 106.7362,
+            "ward": "Phú Thuận",
+            "district": "Quận 7",
+            "elevation_z_m": 1.05,
+            "edges": [(20001, 20002, 0), (20002, 20003, 0)],
+        },
+        "Võ Văn Ngân": {
+            "aliases": ["vo van ngan", "cho thu duc"],
+            "lat": 10.8505,
+            "lon": 106.7580,
+            "ward": "Linh Chiểu",
+            "district": "TP. Thủ Đức",
+            "elevation_z_m": 1.40,
+            "edges": [(20101, 20102, 0), (20102, 20103, 0)],
+        },
+        "Thảo Điền": {
+            "aliases": ["thao dien", "quoc huong", "nguyen van huong"],
+            "lat": 10.8042,
+            "lon": 106.7338,
+            "ward": "Thảo Điền",
+            "district": "TP. Thủ Đức",
+            "elevation_z_m": 1.12,
+            "edges": [(20201, 20202, 0), (20202, 20203, 0)],
+        },
+        "Phạm Thế Hiển": {
+            "aliases": ["pham the hien"],
+            "lat": 10.7418,
+            "lon": 106.6652,
+            "ward": "Phường 4",
+            "district": "Quận 8",
+            "elevation_z_m": 1.15,
+            "edges": [(20301, 20302, 0)],
+        },
+        "Nguyễn Văn Quá": {
+            "aliases": ["nguyen van qua"],
+            "lat": 10.8350,
+            "lon": 106.6295,
+            "ward": "Đông Hưng Thuận",
+            "district": "Quận 12",
+            "elevation_z_m": 1.45,
+            "edges": [(20401, 20402, 0)],
+        },
+        "Phan Huy Ích": {
+            "aliases": ["phan huy ich"],
+            "lat": 10.8315,
+            "lon": 106.6380,
+            "ward": "Phường 14",
+            "district": "Gò Vấp",
+            "elevation_z_m": 1.50,
+            "edges": [(20501, 20502, 0)],
+        },
+        "Lê Văn Lương": {
+            "aliases": ["le van luong"],
+            "lat": 10.7205,
+            "lon": 106.7042,
+            "ward": "Phước Kiển",
+            "district": "Nhà Bè",
+            "elevation_z_m": 1.00,
+            "edges": [(20601, 20602, 0)],
+        },
+        "Âu Cơ": {
+            "aliases": ["au co"],
+            "lat": 10.7865,
+            "lon": 106.6430,
+            "ward": "Phường 10",
+            "district": "Tân Bình",
+            "elevation_z_m": 1.55,
+            "edges": [(20701, 20702, 0)],
         },
     }
 
@@ -144,18 +227,26 @@ class BinhThanhStreetResolver:
         geocoder_fn: Callable[[str], dict[str, Any]] | None = None,
         reverse_geocoder: OSMReverseGeocoder | None = None,
     ) -> None:
-        self.db = custom_database or self.STREET_DATABASE
+        self.db = dict(custom_database) if custom_database is not None else dict(self.STREET_DATABASE)
         self.geocoder_fn = geocoder_fn
         self.reverse_geocoder = reverse_geocoder
-        # Build pre-indexed lookup tables
         self._alias_map: list[tuple[str, str]] = []
+        self._rebuild_alias_index()
+
+    def _rebuild_alias_index(self) -> None:
+        """Build greedy longest-match alias index across all registered corridors."""
+        self._alias_map = []
         for canonical, info in self.db.items():
             canonical_clean = remove_accents(canonical)
             self._alias_map.append((canonical_clean, canonical))
             for alias in info.get("aliases", []):
                 self._alias_map.append((remove_accents(alias), canonical))
-        # Sort aliases by length descending for greedy longest-match
         self._alias_map.sort(key=lambda item: len(item[0]), reverse=True)
+
+    def register_corridors(self, extra_corridors: dict[str, dict]) -> None:
+        """Dynamically register additional HCMC district corridors at runtime."""
+        self.db.update(extra_corridors)
+        self._rebuild_alias_index()
 
     def _build_resolved_location(self, canonical: str) -> ResolvedLocation:
         """Construct a ResolvedLocation value object from canonical DB entry."""
@@ -166,7 +257,8 @@ class BinhThanhStreetResolver:
             longitude=info["lon"],
             ward=info["ward"],
             elevation_z_m=info.get("elevation_z_m", 1.35),
-            candidate_edge_ids=info.get("edges", []),
+            candidate_edge_ids=list(info.get("edges", [])),
+            district=info.get("district", "Bình Thạnh"),
         )
 
     def resolve(

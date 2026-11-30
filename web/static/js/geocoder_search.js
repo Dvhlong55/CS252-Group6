@@ -1,18 +1,31 @@
-/* Real address search via PhotonGeocoder (/api/v1/geocode) + Saved Places + Quick Landmarks */
+/* Real city-wide HCMC address search via /api/geocode + Saved Places + Top 10 Recent Locations */
 window.SmartRouteGeocoder = (function () {
   const esc = window.SmartRouteMap.escapeHtml;
+  const RECENT_KEY = 'smartroute_recent_places_v1';
 
-  const QUICK_LANDMARKS = [
-    { key: 'hang_xanh', name: 'Ngã tư Hàng Xanh', lat: 10.8016, lon: 106.7115 },
-    { key: 'ftu2', name: 'ĐH Ngoại Thương CS2', lat: 10.8048, lon: 106.7176 },
-    { key: 'hutech', name: 'ĐH HUTECH', lat: 10.8021, lon: 106.7145 },
-    { key: 'landmark81', name: 'Landmark 81', lat: 10.7950, lon: 106.7218 },
-    { key: 'ba_chieu', name: 'Chợ Bà Chiểu', lat: 10.8005, lon: 106.6974 },
-    { key: 'ung_van_khiem', name: 'Đường Ung Văn Khiêm', lat: 10.8080, lon: 106.7180 },
-    { key: 'bx_mien_dong', name: 'Bến xe Miền Đông', lat: 10.8143, lon: 106.7117 },
-    { key: 'binh_trieu', name: 'Cầu Bình Triệu', lat: 10.8183, lon: 106.7134 },
-    { key: 'thanh_da', name: 'Bán đảo Thanh Đa', lat: 10.8297, lon: 106.7360 },
-  ];
+  function loadRecents() {
+    try {
+      const list = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]');
+      return Array.isArray(list) ? list.slice(0, 10) : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function saveRecent(item) {
+    if (!item || !item.label || !Number.isFinite(Number(item.lat)) || !Number.isFinite(Number(item.lon))) return;
+    try {
+      const list = loadRecents();
+      const idx = list.findIndex((x) => x.name === item.label || (Math.abs(x.lat - item.lat) < 0.0005 && Math.abs(x.lon - item.lon) < 0.0005));
+      if (idx >= 0) {
+        list[idx].count = (list[idx].count || 1) + 1;
+        list[idx].lastUsedAt = Date.now();
+      } else {
+        list.unshift({ id: 'rp_' + Date.now(), name: item.label, subtitle: item.sub || '', lat: Number(item.lat), lon: Number(item.lon), count: 1, lastUsedAt: Date.now() });
+      }
+      localStorage.setItem(RECENT_KEY, JSON.stringify(list.slice(0, 10)));
+    } catch (_) {}
+  }
 
   function parseCoords(text) {
     const m = String(text || '').trim().match(/^(-?\d+(?:\.\d+)?)\s*[,;]\s*(-?\d+(?:\.\d+)?)$/);
@@ -45,6 +58,7 @@ window.SmartRouteGeocoder = (function () {
           const picked = items[Number(btn.getAttribute('data-idx'))];
           dropdownEl.style.display = 'none';
           inputEl.value = picked.label;
+          saveRecent(picked);
           onSelect(picked);
         });
       });
@@ -69,18 +83,18 @@ window.SmartRouteGeocoder = (function () {
       }));
 
       const qLower = q.toLowerCase();
-      const localMatches = QUICK_LANDMARKS.filter(
-        (l) => !qLower || l.name.toLowerCase().includes(qLower)
-      ).map((l) => ({ label: l.name, sub: 'Địa danh Bình Thạnh', lat: l.lat, lon: l.lon, key: l.key, icon: '📍' }));
+      const recentMatches = loadRecents()
+        .filter((l) => !qLower || (l.name || '').toLowerCase().includes(qLower))
+        .map((l) => ({ label: l.name, sub: l.subtitle || 'Địa điểm gần đây', lat: l.lat, lon: l.lon, key: 'map', icon: '🕒' }));
 
-      if (q.length < 3) {
-        renderItems([...saved, ...localMatches].slice(0, 12));
+      if (q.length < 2) {
+        renderItems([...saved, ...recentMatches].slice(0, 10));
         return;
       }
 
-      // Immediately show saved + local matches while querying live PhotonGeocoder
+      // Immediately show saved + recent matches while querying live geocoder
       const myReq = ++reqCounter;
-      const merged = [...saved.filter((s) => s.label.toLowerCase().includes(qLower)), ...localMatches];
+      const merged = [...saved.filter((s) => s.label.toLowerCase().includes(qLower)), ...recentMatches];
       if (merged.length) renderItems(merged.slice(0, 8));
 
       try {
@@ -113,5 +127,5 @@ window.SmartRouteGeocoder = (function () {
     });
   }
 
-  return { QUICK_LANDMARKS, parseCoords, attachAutocomplete };
+  return { parseCoords, attachAutocomplete, loadRecents, saveRecent };
 })();

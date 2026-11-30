@@ -12,7 +12,7 @@
 % ==============================================================================
 % SLIDE 1: Abstraction of Problem Definition into Formal Specification
 % Re-structured to strictly satisfy instructor feedback:
-% 1. Human-language framing (3-4 lines with standard template)
+% 1. Human-language framing (2 punchy, academic sentences)
 % 2. Concrete Sample Input -> Sample Output
 % 3. Formal Constrained Optimization Model
 % ==============================================================================
@@ -26,8 +26,8 @@
             {\fontsize{8.2pt}{10.2pt}\selectfont\bfseries\textcolor{primaryDark}{1. NATURAL LANGUAGE PROBLEM DEFINITION}}\par
             \vspace{2pt}
             \begin{cardbox}[top=3pt, bottom=3pt, left=5pt, right=5pt]
-                \fontsize{6.8pt}{8.6pt}\selectfont
-                \textbf{System Mission:} Our project allows the commuter to enter or speak their origin, destination, departure time, and vehicle model (or report flood incidents hands-free), and our system will ingest real-time tidal harmonics, NASA DEM road elevations, crowd reports, and signal delays, solve a risk-constrained optimal path, and display the optimal turn-by-turn route, ETA decomposition, and flood hazard warnings to the user.
+                \fontsize{7.0pt}{9.0pt}\selectfont
+                \textbf{System Mission:} Given origin, destination, departure time, and vehicle profile, SmartRoute calculates a risk-constrained optimal path that strictly avoids impassable flood zones. The system unifies real-time tidal harmonics, DEM road elevations, traffic signals, and crowd hazard reports into turn-by-turn navigation with accurate ETA decomposition.
             \end{cardbox}
 
             \vspace{3pt}
@@ -102,32 +102,28 @@
 \end{frame}
 
 % ==============================================================================
-% SLIDE 2: Formal Input/Output Catalog & Data Types (NEW SLIDE REQUIRED BY PROFESSOR)
-% Title matches Slide 1 under "Abstraction of Problem Definition into Formal Specification"
+% SLIDE 2: Formal Input/Output Catalog & Data Types (Streamlined to 5 core rows)
 % ==============================================================================
 \begin{frame}
     \frametitle{Abstraction of Problem Definition into Formal Specification}
-    \framesubtitle{Comprehensive Input/Output Catalog \& Formal Mathematical Data Types}
+    \framesubtitle{Streamlined Input/Output Catalog \& Formal Mathematical Data Types}
 
     \begin{columns}[T, onlytextwidth]
         % Left Column: System Inputs & Data Types
         \begin{column}{0.49\textwidth}
             {\fontsize{8.2pt}{10.2pt}\selectfont\bfseries\textcolor{primaryDark}{FORMAL INPUT SPECIFICATION}}\par
             \vspace{2pt}
-            \begin{cardbox}[top=3pt, bottom=3pt, left=4pt, right=4pt]
-                \fontsize{6.4pt}{8.0pt}\selectfont
-                \begin{tabular}{p{0.26\textwidth} p{0.32\textwidth} p{0.34\textwidth}}
+            \begin{cardbox}[top=4pt, bottom=4pt, left=4pt, right=4pt]
+                \fontsize{6.8pt}{8.8pt}\selectfont
+                \setlength{\tabcolsep}{2.5pt}
+                \begin{tabular}{p{0.25\linewidth} p{0.34\linewidth} p{0.34\linewidth}}
                     \textbf{Entity} & \textbf{Math Domain} & \textbf{Data Type / Schema} \\
                     \hline
                     Origin / Dest $(A, B)$ & $\mathbb{R}^2 \times \mathbb{R}^2$ (WGS84) & \texttt{tuple[float, float]} \\
                     Departure Time $t_0$ & $\mathbb{T} = [0, 86400) \times \text{Date}$ & \texttt{datetime / ISO-8601} \\
-                    Clearance $H_{safe}$ & $\mathbb{R}^+ \subset [0.10, 1.20]\text{ m}$ & \texttt{float} (auto-inferred from Tier) \\
-                    Road Network $G$ & $G = (V, E, W(t))$ & \texttt{MultiDiGraph} ($|V|=9654, |E|=21928$) \\
-                    Road Elevation $z(e)$ & $\mathbb{R} \subset [-1.5, 30.0]\text{ m}$ & \texttt{float} (FABDEM V1-2 GeoTIFF) \\
-                    Tidal Gauge $H_{tide}$ & $\mathbb{R} \subset [0.0, 2.5]\text{ m}$ & \texttt{float} (Phu An Harmonics) \\
-                    Rain Intensity $R(t)$ & $\mathbb{R}^+ \subset [0, 150]\text{ mm/h}$ & \texttt{float} (Open-Meteo / GEE) \\
-                    Crowd Hazards $\{r_i\}$ & $\mathcal{R} \subset \mathbb{R}^2 \times \mathbb{T} \times \mathcal{H} \times \mathbb{R}^+$ & \texttt{list[HazardReport]} \\
-                    Trade-off Factor $\alpha$ & $[0.0, 1.0]$ & \texttt{float} (Driver profile preference) \\
+                    Clearance $H_{safe}$ & $\mathbb{R}^+ \subset [0.10, 1.20]\text{ m}$ & \texttt{float} (Vehicle Tier) \\
+                    Road Network $G$ & $G = (V, E, W(t))$ & \texttt{MultiDiGraph} ($|V|=9654$) \\
+                    Flood Field $H_w(e,t)$ & $\mathbb{R}^+ \text{ (DEM, Tide, Rain)}$ & \texttt{HydrodynamicLayer} \\
                 \end{tabular}
             \end{cardbox}
         \end{column}%
@@ -136,25 +132,22 @@
         \begin{column}{0.485\textwidth}
             {\fontsize{8.2pt}{10.2pt}\selectfont\bfseries\textcolor{primaryDark}{FORMAL OUTPUT SPECIFICATION}}\par
             \vspace{2pt}
-            \begin{cardbox}[top=3pt, bottom=3pt, left=4pt, right=4pt]
-                \fontsize{6.4pt}{8.0pt}\selectfont
-                \begin{tabular}{p{0.27\textwidth} p{0.31\textwidth} p{0.34\textwidth}}
+            \begin{cardbox}[top=4pt, bottom=4pt, left=4pt, right=4pt]
+                \fontsize{6.8pt}{8.8pt}\selectfont
+                \setlength{\tabcolsep}{2.5pt}
+                \begin{tabular}{p{0.25\linewidth} p{0.34\linewidth} p{0.34\linewidth}}
                     \textbf{Output Entity} & \textbf{Math Domain} & \textbf{Data Type / Schema} \\
                     \hline
-                    Optimal Path $P^*$ & $P^* \in \mathcal{P}_{A \to B}(G)$ & \texttt{list[int]} (Ordered OSM Node IDs) \\
-                    Geometry Polyline & $\mathcal{C} \subset \mathbb{R}^2 \times \dots \times \mathbb{R}^2$ & \texttt{GeoJSON LineString} (Curved coords) \\
-                    Transit Time $T_{transit}$ & $\mathbb{R}^+ \text{ (seconds)}$ & \texttt{float} (Kinematic + Hydro drag) \\
-                    Signal Delay $T_{signal}$ & $\mathbb{R}^+ \text{ (seconds)}$ & \texttt{float} (Webster cycle queues) \\
-                    Total Trip ETA & $\mathbb{R}^+ \text{ (minutes)}$ & \texttt{float} ($T_{transit} + T_{signal}$) \\
-                    Max Flood on Path & $\mathbb{R}^+ \subset [0, H_{safe})\text{ cm}$ & \texttt{float} ($\max_{e \in P^*} H_{water}(e, t)$) \\
-                    Alternative Routes & $\{P_1, P_2, P_3\} \subset \mathcal{P}$ & \texttt{list[RouteObject]} (Multi-profile) \\
-                    Hazard Alerts & $\mathcal{A} \subset \mathbb{R}^2 \times \text{Text}$ & \texttt{list[TTSAlert]} ($150\text{ m}$ perimeter) \\
-                    Departure Advice & $\mathbb{T} \times \mathbb{R}^+$ & \texttt{dict} ($t^*$ golden window vs ETA) \\
+                    Optimal Path $P^*$ & $P^* \in \mathcal{P}_{A \to B}(G)$ & \texttt{list[int]} (OSM IDs) \\
+                    Polyline Geometry & $\mathcal{C} \subset \mathbb{R}^2 \times \dots \times \mathbb{R}^2$ & \texttt{GeoJSON LineString} \\
+                    Trip Duration $\tau$ & $\mathbb{R}^+ \text{ (seconds/min)}$ & \texttt{float} ($T_{transit} + T_{signal}$) \\
+                    Alternative Routes & $\{P_1, P_2, P_3\} \subset \mathcal{P}$ & \texttt{list[RouteObject]} \\
+                    Departure Advice & $\mathbb{T} \times \mathbb{R}^+$ & \texttt{dict} ($t^*$ Golden Window) \\
                 \end{tabular}
             \end{cardbox}
             \vspace{2pt}
             \begin{cardbox}[top=2pt, bottom=2pt, left=5pt, right=5pt]
-                \fontsize{6.2pt}{7.8pt}\selectfont
+                \fontsize{6.4pt}{8.0pt}\selectfont
                 \textbf{\textcolor{primaryDark}{Guaranteed Contract:}} Every output route satisfies strict topological continuity: $e_{i}.target = e_{i+1}.source$ and strict physical clearance $H_{water}(e, t) < H_{safe}, \forall e \in P^*$.
             \end{cardbox}
         \end{column}
@@ -347,52 +340,40 @@
 % ==============================================================================
 \begin{frame}
     \frametitle{Pillar 4 $\cdot$ Algorithm Design \& Dynamic $A^*$ Optimization}
-    \framesubtitle{Consistent Heuristic, Admissibility Proof \& Fallback Resiliency}
+    \framesubtitle{Consistent Heuristic, Admissibility Proof \& 3-Tier Resiliency Chain}
     
     \begin{columns}[T, onlytextwidth]
         % Left: Formal Algorithm Spec
         \begin{column}{0.49\textwidth}
-            \begin{cardbox}[top=3pt, bottom=3pt, left=5pt, right=5pt]
+            \begin{cardbox}[top=4pt, bottom=4pt, left=5pt, right=5pt]
                 {\fontsize{7.8pt}{9.5pt}\selectfont\bfseries\textcolor{primaryDark}{DYNAMIC $A^*$ WITH EUCLIDEAN ADMISSIBILITY}}\par
                 \vspace{2pt}
-                \fontsize{6.5pt}{8.2pt}\selectfont
+                \fontsize{6.8pt}{8.6pt}\selectfont
                 \textbf{Evaluation Function:}
                 \[
                     f(u) = g(u) + h(u, B)
                 \]
-                \textbf{Accumulated Path Cost $g(u)$:}
+                \textbf{Cost $g(u)$ \& Admissible Heuristic $h(u, B)$:}
                 \[
-                    g(u) = \sum_{e=(v_i, v_{i+1}) \in P_{A \to u}} W(e, t_i, H_{safe})
+                    g(u) = \sum_{e \in P_{A \to u}} W(e, t_i, H_{safe}), \quad h(u, B) = \alpha \cdot \frac{d_{Euclidean}(u, B)}{V_{max}}
                 \]
-                \textbf{Admissible Heuristic $h(u, B)$:}
-                \[
-                    h(u, B) = \alpha \cdot \frac{d_{Euclidean}(u, B)}{V_{max}}
-                \]
-                \textbf{Optimality Guarantee:} Because $V(e) \le V_{max}$ and $\gamma(H_w) \le 1$, $h(u, B) \le g^*(u, B)$ strictly holds (admissible \& consistent).
+                \textbf{Admissibility Proof:} Since physical velocity $V(e) \le V_{max}$ and hydrodynamic drag damping $\gamma(H_w) \le 1$, $h(u, B) \le g^*(u, B)$ strictly holds everywhere. Triangle inequality preserves monotonicity (consistent heuristic).
             \end{cardbox}
         \end{column}%
         \hfill
         % Right: Verification & Equivalence
         \begin{column}{0.485\textwidth}
-            \begin{cardbox}[top=3pt, bottom=3pt, left=5pt, right=5pt]
-                {\fontsize{7.8pt}{9.5pt}\selectfont\bfseries\textcolor{primaryDark}{VERIFICATION \& 3-LAYER FALLBACK CHAIN}}\par
-                \vspace{2pt}
-                \fontsize{6.5pt}{8.2pt}\selectfont
-                \textbf{Layer 1: Real-time Microservice ($A^*$ on 21,928 edges):}
-                Solves optimal route in $< 45\text{ ms}$ under live dynamic conditions.
-                
-                \vspace{2pt}
-                \textbf{Layer 2: Browser-Embedded Graph Engine:}
-                Client-side JavaScript $A^*$ running on the embedded 9,654-node topology if network disconnects.
-                
-                \vspace{2pt}
-                \textbf{Layer 3: 56,448-Query Dijkstra Equivalence Proof:}
-                Mathematically verified against SciPy sparse Dijkstra across all landmark pairs:
-                \[
-                    \text{Path Discrepancy} = 0.0000\% \quad (56,448 / 56,448 \text{ match})
-                \]
+            \begin{cardbox}[top=4pt, bottom=4pt, left=5pt, right=5pt]
+                {\fontsize{7.8pt}{9.5pt}\selectfont\bfseries\textcolor{primaryDark}{VERIFICATION \& 3-TIER RESILIENCY CHAIN}}\par
+                \vspace{3pt}
+                \fontsize{6.8pt}{8.6pt}\selectfont
+                \textbf{1. Microservice Engine ($< 45\text{ ms}$):} Dynamic $A^*$ on 21,928 edges.
+                \vspace{2pt}\par
+                \textbf{2. In-Browser Engine (Offline):} Zero-network client $A^*$ running on embedded 9,654-node topology.
+                \vspace{2pt}\par
+                \textbf{3. Dijkstra Equivalence Benchmark:} Verified against SciPy sparse Dijkstra across 56,448 OD pairs with \textbf{0.0000\% discrepancy}.
                 \cardrule
-                \textbf{Empirical Suite:} 686 unit tests, 39 routing tests, 3 flood replay scenarios $\to$ \textbf{100\% PASS}.
+                \textbf{Verification Suite:} 686 unit tests $\cdot$ 39 routing tests $\cdot$ \textbf{100\% PASS}.
             \end{cardbox}
         \end{column}
     \end{columns}
@@ -402,21 +383,21 @@
 % SLIDE 7: Live UI Demo & Post-Presentation Upgrades (Week 8 & 9)
 % ==============================================================================
 \begin{frame}
-    \frametitle{System Demonstration \& Post-Presentation Features}
-    \framesubtitle{Bilingual UI, Departure Time Advisor, AI Natural Language Assistant \& RSS Ingestion}
+    \frametitle{System Demonstration \& UI Architecture Upgrades}
+    \framesubtitle{Floating Action Rail, Circular AI \& Voice FABs, Unified 3-Tab Information Hub}
 
     \begin{columns}[T, onlytextwidth]
         \begin{column}{0.32\textwidth}
             \begin{cardbox}
                 \centering
-                {\fontsize{7.5pt}{9.0pt}\selectfont\bfseries\textcolor{primaryDark}{1. AI ASSISTANT \& VOICE}}\par
+                {\fontsize{7.5pt}{9.0pt}\selectfont\bfseries\textcolor{primaryDark}{1. FLOATING ACTION RAIL}}\par
                 \vspace{2pt}
                 \begin{itemize}
                     \setlength{\itemsep}{1.5pt}
-                    \fontsize{6.2pt}{7.8pt}\selectfont
-                    \item \textbf{NL Query Bar:} Translates user phrases into structured routing constraints.
-                    \item \textbf{Hands-free Voice FAB:} 1-tap modal, 2-tap voice incident logging.
-                    \item \textbf{Proactive TTS:} 150m proximity hazard audio warnings.
+                    \fontsize{6.3pt}{7.9pt}\selectfont
+                    \item \textbf{Vertical Rail:} Stack of 3 circular iOS FABs (Voice, AI, Info Hub) at thumb zone.
+                    \item \textbf{Push-to-Talk (PTT):} Tap to inspect, hold to record incident voice report.
+                    \item \textbf{AI Chat Flyout:} On-demand floating query card with input field pulse.
                 \end{itemize}
             \end{cardbox}
         \end{column}%
@@ -424,14 +405,15 @@
         \begin{column}{0.32\textwidth}
             \begin{cardbox}
                 \centering
-                {\fontsize{7.5pt}{9.0pt}\selectfont\bfseries\textcolor{primaryDark}{2. DEPARTURE OPTIMIZATION}}\par
+                {\fontsize{7.5pt}{9.0pt}\selectfont\bfseries\textcolor{primaryDark}{2. UNIFIED INFO HUB (3 TABS)}}\par
                 \vspace{2pt}
                 \begin{itemize}
                     \setlength{\itemsep}{1.5pt}
-                    \fontsize{6.2pt}{7.8pt}\selectfont
-                    \item \textbf{Golden Window Advisor:} 2-hour sliding window departure search.
-                    \item \textbf{Visual Comparison:} ETA savings vs flood depth bar charts.
-                    \item \textbf{Multi-Modal Fallback:} Hub transfer when links are submerged.
+                    \fontsize{6.3pt}{7.9pt}\selectfont
+                    \item \textbf{Segmented Tabs:} 3-in-1 modal replaces cluttered header buttons.
+                    \item \textbf{Tab 1: Golden Advisor:} 2-hour sliding window bar charts.
+                    \item \textbf{Tab 2: Flood Radar:} Depth comparison vs vehicle $H_{safe}$.
+                    \item \textbf{Tab 3: RSS Feed:} Verified news articles ingestion.
                 \end{itemize}
             \end{cardbox}
         \end{column}%
@@ -439,14 +421,14 @@
         \begin{column}{0.32\textwidth}
             \begin{cardbox}
                 \centering
-                {\fontsize{7.5pt}{9.0pt}\selectfont\bfseries\textcolor{primaryDark}{3. LIVE RADAR \& RSS}}\par
+                {\fontsize{7.5pt}{9.0pt}\selectfont\bfseries\textcolor{primaryDark}{3. MINIMALIST MAP UX}}\par
                 \vspace{2pt}
                 \begin{itemize}
                     \setlength{\itemsep}{1.5pt}
-                    \fontsize{6.2pt}{7.8pt}\selectfont
-                    \item \textbf{Bilingual UI:} Instant $\text{VI} \rightleftharpoons \text{EN}$ switching via Google Translate API.
-                    \item \textbf{Flood Overview (Radar):} Live flooded street list without formulas.
-                    \item \textbf{Point of No Return:} In-transit sudden rain re-routing.
+                    \fontsize{6.3pt}{7.9pt}\selectfont
+                    \item \textbf{Zero Header Clutter:} Only Route Summary, Vehicle \& Chevron.
+                    \item \textbf{Auto-Collapse Panel:} Instant map clarity upon route solve.
+                    \item \textbf{Decoupled Demo Lab:} Floating sandbox for flash rain without commuter confusion.
                 \end{itemize}
             \end{cardbox}
         \end{column}
@@ -461,15 +443,15 @@
     \framesubtitle{Computational Thinking Deliverables · Group 06 · APCS/CS252}
 
     \begin{columns}[T, onlytextwidth]
-        \begin{column}{0.55\textwidth}
+        \begin{column}{0.54\textwidth}
             \begin{cardbox}[top=3pt, bottom=3pt, left=5pt, right=5pt]
                 {\fontsize{7.8pt}{9.5pt}\selectfont\bfseries\textcolor{primaryDark}{TEAM ROSTER \& WORK DISTRIBUTION}}\par
                 \vspace{2pt}
-                \fontsize{6.4pt}{8.0pt}\selectfont
+                \fontsize{6.5pt}{8.2pt}\selectfont
                 \begin{itemize}
                     \setlength{\itemsep}{1.0pt}
-                    \item \textbf{Do Viet Hoang Long (25125024) [Leader]:} Architecture, Web UI, Data coordination.
-                    \item \textbf{Nguyen Thai Bao (25125051):} Dynamic $A^*$ routing, graph builder, temporal engine.
+                    \item \textbf{Do Viet Hoang Long (25125024) [Lead]:} Architecture, iOS Web UI, Data integration.
+                    \item \textbf{Nguyen Thai Bao (25125051):} Dynamic $A^*$ routing engine, spatial graph indexing.
                     \item \textbf{Le Quang Nguyen Phuc (25125070):} LLM hazard parser, guardrails, delta overlay.
                     \item \textbf{Pham Trung Duy (25125010):} $P7$ consensus filter, 138-vehicle clearance catalog.
                     \item \textbf{Tran Duc Toan (25125091):} Webster signal delay model, underpass risk detection.
@@ -479,19 +461,19 @@
             \end{cardbox}
         \end{column}%
         \hfill
-        \begin{column}{0.43\textwidth}
+        \begin{column}{0.44\textwidth}
             \begin{cardbox}[top=3pt, bottom=3pt, left=5pt, right=5pt]
-                {\fontsize{7.8pt}{9.5pt}\selectfont\bfseries\textcolor{primaryDark}{ACADEMIC REPOSITORY \& LINKS}}\par
+                {\fontsize{7.8pt}{9.5pt}\selectfont\bfseries\textcolor{primaryDark}{VERIFIED REPOSITORY \& DELIVERABLES}}\par
                 \vspace{2pt}
-                \fontsize{6.4pt}{8.0pt}\selectfont
+                \fontsize{6.5pt}{8.2pt}\selectfont
                 \begin{itemize}
                     \setlength{\itemsep}{1.5pt}
                     \item \textbf{GitHub Repository:} \url{https://github.com/Dvhlong55/CS252-Group6}
-                    \item \textbf{Current Working Branch:} \texttt{demo\_fix}
+                    \item \textbf{Branch:} \texttt{demo\_fix} (Up-to-date with remote)
                     \item \textbf{Deliverable Dossier:} \texttt{report/Week8\_MVP/Group06.zip}
-                    \item \textbf{Total Test Pass Rate:} 100\% (686/686 unit tests, 56,448 Dijkstra verified)
+                    \item \textbf{Verification:} 686/686 Unit Tests $\cdot$ 56,448 Dijkstra Matches
                 \end{itemize}
-                \vspace{4pt}
+                \vspace{3pt}
                 \centering
                 {\fontsize{8.5pt}{10.5pt}\selectfont\bfseries\textcolor{primaryDark}{Thank You for Your Guidance!}}
             \end{cardbox}

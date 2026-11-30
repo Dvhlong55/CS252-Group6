@@ -99,14 +99,15 @@ def compute_hydrology_snapshot(
     area_id: str = DEFAULT_AREA_ID,
 ) -> dict[str, Any]:
     """Deterministic presentation scenario using modeled tide/rain and the M5 water-depth model."""
-    from datetime import date as dt_date
-    eff_date = date_str.strip() if date_str and date_str.strip() else "2026-11-21"
+    from datetime import date as dt_date, datetime as dt_datetime, timedelta as dt_timedelta, timezone as dt_timezone
+    today_vn = dt_datetime.now(dt_timezone(dt_timedelta(hours=7))).date()
+    eff_date = date_str.strip() if date_str and date_str.strip() else today_vn.isoformat()
     try:
         parts_d = [int(x) for x in eff_date.split("-")]
         d_obj = dt_date(parts_d[0], parts_d[1], parts_d[2])
     except Exception:
-        d_obj = dt_date(2026, 11, 21)
-        eff_date = "2026-11-21"
+        d_obj = today_vn
+        eff_date = today_vn.isoformat()
 
     h, m = 17, 30
     if time_str and ":" in time_str:

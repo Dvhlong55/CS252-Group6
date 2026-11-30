@@ -1,0 +1,9 @@
+{
+  "name": "SmartRoute Bình Thạnh",
+  "short_name": "SmartRoute",
+  "description": "Điều hướng né ngập đô thị theo thời gian thực tại Quận Bình Thạnh, TP.HCM",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#2563eb"
+}

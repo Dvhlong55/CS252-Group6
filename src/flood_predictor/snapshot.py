@@ -107,20 +107,37 @@ def publish_snapshot(output, config, mapping, inputs, predictions, *, road_sourc
     return final, manifest
 
 
+class SnapshotReader:
+    """Verify snapshot integrity once and serve O(1) edge lookups."""
+
+    def __init__(self, snapshot_path):
+        self.directory = Path(snapshot_path)
+        self.manifest = read_json(self.directory / "manifest.json")
+        self.time_utc = _utc(self.manifest["time_utc"])
+        edge_file = self.directory / "edge_depths.json"
+        raw_bytes = edge_file.read_bytes()
+        if hashlib.sha256(raw_bytes).hexdigest() != self.manifest["artifacts"]["edge_depths.json"]["sha256"]:
+            raise ValueError("Snapshot integrity mismatch")
+        rows = read_json(edge_file)
+        self._by_edge_id = {row["edge_id"]: {"h_telemetry_m": row["h_water_m"], **row} for row in rows}
+
+    def lookup(self, edge_id, *, t0=None):
+        requested = _utc(t0) if t0 is not None else None
+        if requested is not None and requested != self.time_utc:
+            raise ValueError("Snapshot timestamp does not match requested t0; calculate a new estimate")
+        try:
+            return dict(self._by_edge_id[edge_id])
+        except KeyError:
+            raise KeyError(f"Unknown edge_id in snapshot: {edge_id}") from None
+
+    def __len__(self):
+        return len(self._by_edge_id)
+
+
 def lookup_edge_depth(snapshot_path, edge_id, *, t0=None):
     """Read a snapshot, optionally requiring its time to equal the requested t0.
 
     This is an exact-time lookup, with no interpolation or weather API access.
+    For repeated lookups against the same snapshot, prefer ``SnapshotReader``.
     """
-    requested = _utc(t0) if t0 is not None else None
-    directory = Path(snapshot_path)
-    manifest = read_json(directory / "manifest.json")
-    if requested is not None and requested != _utc(manifest["time_utc"]):
-        raise ValueError("Snapshot timestamp does not match requested t0; calculate a new estimate")
-    edge_file = directory / "edge_depths.json"
-    if hashlib.sha256(edge_file.read_bytes()).hexdigest() != manifest["artifacts"]["edge_depths.json"]["sha256"]:
-        raise ValueError("Snapshot integrity mismatch")
-    for edge in read_json(edge_file):
-        if edge["edge_id"] == edge_id:
-            return {"h_telemetry_m": edge["h_water_m"], **edge}
-    raise KeyError(f"Unknown edge_id in snapshot: {edge_id}")
+    return SnapshotReader(snapshot_path).lookup(edge_id, t0=t0)

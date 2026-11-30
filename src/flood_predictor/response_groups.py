@@ -19,6 +19,15 @@ def effective_parameters(config, edge, zone_id, elevation_mode):
         values.update(patch)
         provenance.update({key: origin for key in patch})
     result = {name: values.get(name) for name in HYDRO_FIELDS}
+    # When enabled, let per-edge FABDEM topographic runoff ratio refine the flat area default
+    # while still honoring explicit zone_overrides or edge_overrides.
+    if (
+        config.get("use_edge_runoff_ratio", False)
+        and provenance.get("runoff_accumulation_ratio") in (None, "area_default")
+        and edge.get("topographic_runoff_ratio") is not None
+    ):
+        result["runoff_accumulation_ratio"] = float(edge["topographic_runoff_ratio"])
+        provenance["runoff_accumulation_ratio"] = "payload:topographic_runoff_ratio"
     if result.get("runoff_accumulation_ratio") is None:
         result["runoff_accumulation_ratio"] = 1.0
         provenance["runoff_accumulation_ratio"] = "default_unit_ratio"
@@ -65,6 +74,7 @@ def predict_area(mapping, inputs, model_config, *, elevation_mode="provided"):
         rain = inputs["rain_sources"][rain_key]
         identity = {"forcing_zone_id": piece["zone_id"], "rain_source_key": rain_key,
                     "tide_source_key": inputs["tide_source_key"], "parameters": params,
+                    "drainage_model": model_config.get("drainage_model"),
                     "road_structure_class": edge["road_structure_class"], "layer": edge.get("layer"),
                     "vertical_datum": datum, "datum_unverified": needs_alignment,
                     "tide_datum_assumed": datum_assumed, "parameter_version": model_config["parameter_version"]}
@@ -86,7 +96,8 @@ def predict_area(mapping, inputs, model_config, *, elevation_mode="provided"):
             else:
                 args = {k: v for k, v in params.items() if k != "local_tide_transfer_id"}
                 result = asdict(calculate_h_water(**args, rainfall_mm=rain["rainfall_mm"],
-                                tide_level_m=inputs["tide_level_m"], duration_hours=inputs["rain_window_hours"]))
+                                tide_level_m=inputs["tide_level_m"], duration_hours=inputs["rain_window_hours"],
+                                drainage_model=model_config.get("drainage_model")))
                 calculation_count += 1
             if forecast_policy is not None:
                 reasons = list(result["reason_codes"])

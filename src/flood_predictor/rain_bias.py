@@ -21,7 +21,7 @@ DEFAULT_BIAS_FACTORS = {
     "gauge-csv": 1.0,
 }
 
-SUPPORTED_METHODS = ("linear", "convective_burst")
+SUPPORTED_METHODS = ("linear", "convective_burst", "smooth_convective")
 
 
 def validate_bias_config(config: Any) -> None:
@@ -39,16 +39,30 @@ def validate_bias_config(config: Any) -> None:
             method = config["method"]
             if method not in SUPPORTED_METHODS:
                 raise ValueError(f"rain_bias_correction method must be one of {SUPPORTED_METHODS}")
+        bt_val: float | None = None
         if "burst_threshold_mm" in config:
             bt = config["burst_threshold_mm"]
             if bt is not None:
                 if isinstance(bt, bool) or not isinstance(bt, (int, float)) or bt < 0:
                     raise ValueError("burst_threshold_mm must be a non-negative number")
+                bt_val = float(bt)
+        if "burst_ramp_end_mm_h" in config:
+            bre = config["burst_ramp_end_mm_h"]
+            if bre is not None:
+                if isinstance(bre, bool) or not isinstance(bre, (int, float)) or bre < 0:
+                    raise ValueError("burst_ramp_end_mm_h must be a non-negative number")
+                if bt_val is not None and float(bre) < bt_val:
+                    raise ValueError("burst_ramp_end_mm_h must be >= burst_threshold_mm")
         if "burst_factor" in config:
             bf = config["burst_factor"]
             if bf is not None:
                 if isinstance(bf, bool) or not isinstance(bf, (int, float)) or bf < 0:
                     raise ValueError("burst_factor must be a non-negative number")
+        if "max_corrected_mm_h" in config:
+            mc = config["max_corrected_mm_h"]
+            if mc is not None:
+                if isinstance(mc, bool) or not isinstance(mc, (int, float)) or mc < 0:
+                    raise ValueError("max_corrected_mm_h must be a non-negative number")
         if "default_factor" in config:
             df = config["default_factor"]
             if df is not None:
@@ -108,25 +122,45 @@ def apply_bias_correction(
     raw_amount_mm: float | None,
     provider: str,
     config: Any = None,
+    *,
+    duration_hours: float = 1.0,
 ) -> tuple[float | None, dict[str, Any]]:
     """Scale rainfall_mm by provider bias factor and optional convective burst scaling.
+
+    Ground rain gauges (``provider == "gauge-csv"``) are direct point observations
+    and are never inflated by gridded convective burst multipliers.
+    ``smooth_convective`` uses a C1 Hermite smoothstep ramp over intensity (mm/h)
+    with an optional physical ceiling (``max_corrected_mm_h``) to avoid step-jump
+    artifacts in ``dH/dt``.
 
     Args:
         raw_amount_mm: Raw integrated rainfall in mm, or None if missing.
         provider: Provider identifier.
         config: Bias correction configuration.
+        duration_hours: Integration window in hours (used to convert total mm to mm/h).
 
     Returns:
         tuple: (corrected_rainfall_mm, bias_metadata_dict)
     """
+    if isinstance(duration_hours, bool) or not isinstance(duration_hours, (int, float)) or duration_hours <= 0:
+        raise ValueError("duration_hours must be positive")
     factor = get_bias_factor(provider, config)
     method = "linear"
     burst_threshold = 2.0
+    burst_ramp_end = 12.0
     burst_factor = 6.0
+    max_corrected_mm_h: float | None = None
+    enabled = True
     if isinstance(config, dict):
-        method = config.get("method", "linear")
-        burst_threshold = float(config.get("burst_threshold_mm", 2.0))
-        burst_factor = float(config.get("burst_factor", 6.0))
+        enabled = bool(config.get("enabled", True))
+        if enabled:
+            method = config.get("method", "linear")
+            burst_threshold = float(config.get("burst_threshold_mm", 2.0))
+            burst_ramp_end = float(config.get("burst_ramp_end_mm_h", max(burst_threshold, 12.0)))
+            burst_factor = float(config.get("burst_factor", 6.0))
+            raw_cap = config.get("max_corrected_mm_h")
+            if raw_cap is not None:
+                max_corrected_mm_h = float(raw_cap)
 
     if raw_amount_mm is None:
         return None, {
@@ -135,22 +169,46 @@ def apply_bias_correction(
             "raw_rainfall_mm": None,
             "bias_applied": False,
             "burst_applied": False,
+            "capped": False,
             "method": method,
         }
 
+    is_ground_gauge = provider == "gauge-csv"
+    intensity_mm_h = float(raw_amount_mm) / float(duration_hours)
     burst_applied = False
     effective_factor = factor
-    if method == "convective_burst" and raw_amount_mm >= burst_threshold:
-        effective_factor = factor * burst_factor
-        burst_applied = True
 
-    corrected = round(raw_amount_mm * effective_factor, 4)
+    if enabled and not is_ground_gauge:
+        if method == "convective_burst" and intensity_mm_h >= burst_threshold:
+            effective_factor = factor * burst_factor
+            burst_applied = True
+        elif method == "smooth_convective" and intensity_mm_h > burst_threshold and burst_factor > 1.0:
+            if burst_ramp_end <= burst_threshold or intensity_mm_h >= burst_ramp_end:
+                smooth = 1.0
+            else:
+                u = (intensity_mm_h - burst_threshold) / (burst_ramp_end - burst_threshold)
+                smooth = u * u * (3.0 - 2.0 * u)
+            effective_factor = factor * (1.0 + smooth * (burst_factor - 1.0))
+            burst_applied = True
+
+    scaled = raw_amount_mm * effective_factor
+    capped = False
+    if enabled and not is_ground_gauge and max_corrected_mm_h is not None:
+        cap_total = max_corrected_mm_h * float(duration_hours)
+        if scaled > cap_total:
+            scaled = cap_total
+            capped = True
+            if raw_amount_mm > 0:
+                effective_factor = scaled / raw_amount_mm
+
+    corrected = round(scaled, 4)
     metadata = {
         "bias_factor": factor,
-        "effective_factor": effective_factor,
+        "effective_factor": round(effective_factor, 6),
         "raw_rainfall_mm": raw_amount_mm,
-        "bias_applied": effective_factor != 1.0,
+        "bias_applied": effective_factor != 1.0 or capped,
         "burst_applied": burst_applied,
+        "capped": capped,
         "method": method,
     }
     return corrected, metadata

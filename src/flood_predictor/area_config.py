@@ -3,14 +3,17 @@
 import hashlib
 import json
 import os
-from pathlib import Path
 import re
+from pathlib import Path
 from uuid import uuid4
 
 from pyproj import CRS
 from shapely.geometry import shape
 
-from .water_depth import _number
+from .water_depth import _number, validate_drainage_model
+
+DEFAULT_AREA_ID = "binh_thanh"
+DEFAULT_AREA_CONFIG_DIR = Path(__file__).resolve().parents[2] / "configs/areas"
 
 PARAMETERS = {"basin_connected", "drainage_capacity_mm_h", "tide_to_road_offset_m",
               "local_tide_transfer_id", "assumed_elevation_m", "runoff_accumulation_ratio"}
@@ -25,13 +28,16 @@ def fingerprint(value):
                                      allow_nan=False, separators=(",", ":")).encode()).hexdigest()
 
 
-def atomic_json(path, value):
+def atomic_json(path, value, *, compact=False):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     temp = path.with_name(f".{path.name}.{uuid4().hex}.tmp")
     try:
         with temp.open("w", encoding="utf-8") as stream:
-            json.dump(value, stream, ensure_ascii=False, indent=2, allow_nan=False)
+            if compact:
+                json.dump(value, stream, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+            else:
+                json.dump(value, stream, ensure_ascii=False, indent=2, allow_nan=False)
             stream.flush()
             os.fsync(stream.fileno())
         os.replace(temp, path)
@@ -80,6 +86,19 @@ def validate_parameters(values):
             _number(name, value, minimum=0 if name in ("drainage_capacity_mm_h", "runoff_accumulation_ratio") else None)
 
 
+def validate_b1_parameters(warmup_hours, step_minutes, recession_scale):
+    if warmup_hours is not None:
+        _number("b1_warmup_hours", warmup_hours, minimum=0)
+        if warmup_hours == 0:
+            raise ValueError("b1_warmup_hours must be positive")
+    if step_minutes is not None and (
+        isinstance(step_minutes, bool) or not isinstance(step_minutes, int) or step_minutes <= 0
+    ):
+        raise ValueError("b1_step_minutes must be a positive integer")
+    if recession_scale is not None:
+        _number("b1_recession_scale", recession_scale, minimum=0)
+
+
 def validate_area_config(config):
     if not isinstance(config, dict):
         raise ValueError("Area config must be an object")
@@ -121,6 +140,41 @@ def validate_area_config(config):
     if "rain_bias_correction" in config:
         from .rain_bias import validate_bias_config
         validate_bias_config(config["rain_bias_correction"])
+    if "drainage_model" in config:
+        validate_drainage_model(config["drainage_model"])
+    if "forecast_location" in config and config["forecast_location"] is not None:
+        loc = config["forecast_location"]
+        if not isinstance(loc, dict):
+            raise ValueError("forecast_location must be an object with latitude and longitude")
+        lat, lon = loc.get("latitude"), loc.get("longitude")
+        _number("forecast_location.latitude", lat)
+        _number("forecast_location.longitude", lon)
+        if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+            raise ValueError("forecast_location latitude/longitude out of range")
+    if "tide_station" in config and config["tide_station"] is not None:
+        if not isinstance(config["tide_station"], str) or not config["tide_station"].strip():
+            raise ValueError("tide_station must be a non-empty string")
+    if "default_tide_model" in config and config["default_tide_model"] is not None:
+        if not isinstance(config["default_tide_model"], str) or not config["default_tide_model"].strip():
+            raise ValueError("default_tide_model must be a non-empty string")
+    if "hydrology_mode" in config and config["hydrology_mode"] is not None:
+        if config["hydrology_mode"] not in ("b0", "b1_stateful"):
+            raise ValueError("hydrology_mode must be 'b0' or 'b1_stateful'")
+    validate_b1_parameters(
+        config.get("b1_warmup_hours"), config.get("b1_step_minutes"), config.get("b1_recession_scale")
+    )
+    if "forecast_locations" in config and config["forecast_locations"] is not None:
+        locs = config["forecast_locations"]
+        if not isinstance(locs, list) or not locs:
+            raise ValueError("forecast_locations must be a non-empty list of {latitude, longitude} objects")
+        for item in locs:
+            if not isinstance(item, dict):
+                raise ValueError("Each forecast_locations entry must be an object")
+            lat, lon = item.get("latitude"), item.get("longitude")
+            _number("forecast_locations.latitude", lat)
+            _number("forecast_locations.longitude", lon)
+            if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+                raise ValueError("forecast_locations latitude/longitude out of range")
     validate_parameters(config.get("defaults", {}))
     for level in ("zone_overrides", "edge_overrides"):
         if not isinstance(config.get(level, {}), dict):
@@ -128,6 +182,39 @@ def validate_area_config(config):
         for values in config.get(level, {}).values():
             validate_parameters(values)
     return config
+
+
+def resolve_area_config_path(area_id: str = DEFAULT_AREA_ID, *, road_source: str = "m2",
+                             config_dir: str | Path | None = None) -> Path:
+    """Resolve ``configs/areas/<area_id>(_m2).json`` for any configured area."""
+    if not isinstance(area_id, str) or not re.fullmatch(r"[A-Za-z0-9_-]+", area_id):
+        raise ValueError("area_id may contain only letters, digits, underscore and dash")
+    if road_source not in ("m2", "fixture"):
+        raise ValueError("road_source must be 'm2' or 'fixture'")
+    base = Path(config_dir) if config_dir is not None else DEFAULT_AREA_CONFIG_DIR
+    candidates = (
+        (base / f"{area_id}_m2.json", base / f"{area_id}.json")
+        if road_source == "m2"
+        else (base / f"{area_id}.json", base / f"{area_id}_m2.json")
+    )
+    for path in candidates:
+        if path.is_file():
+            return path
+    raise FileNotFoundError(f"No area config found for area_id={area_id!r} in {base}")
+
+
+def resolve_area_forecast_location(config: dict) -> tuple[float, float]:
+    """Return representative ``(latitude, longitude)`` from config or polygon interior."""
+    loc = config.get("forecast_location")
+    if isinstance(loc, dict):
+        lat, lon = loc.get("latitude"), loc.get("longitude")
+        _number("forecast_location.latitude", lat)
+        _number("forecast_location.longitude", lon)
+        if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+            raise ValueError("forecast_location latitude/longitude out of range")
+        return float(lat), float(lon)
+    point = shape(config["polygon"]).representative_point()
+    return round(float(point.y), 6), round(float(point.x), 6)
 
 
 def load_area_config(path):

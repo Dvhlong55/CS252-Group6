@@ -11,19 +11,33 @@
     1193200
   ],
   "outside_area_policy": "no_data",
-  "rain_window_hours": 3,
+  "rain_window_hours": 1,
   "max_tide_gap_hours": 12,
   "forecast_max_lead_hours": 6,
   "max_rain_capture_age_hours": 6,
   "max_tide_bulletin_age_hours": 36,
-  "parameter_version": "binh-thanh-b0-phu-an-offset-089-v1",
+  "parameter_version": "binh-thanh-b1-phu-an-offset-089-drain-v4",
+  "hydrology_mode": "b1_stateful",
+  "b1_warmup_hours": 3.0,
+  "b1_step_minutes": 15,
+  "b1_recession_scale": 1.0,
   "allow_assumed_tide_datum": true,
   "tide_datum_offset_reference": "https://vjs.ac.vn/index.php/jse/article/download/9702/pdf/0",
+  "forecast_location": {
+    "latitude": 10.8118,
+    "longitude": 106.7160
+  },
+  "tide_station": "Phu An",
+  "default_tide_model": "data/flood/phu_an_2022/calibrated/model.json",
+  "deduplicate_satellite_pixels": true,
+  "use_edge_runoff_ratio": true,
   "rain_bias_correction": {
     "enabled": true,
-    "method": "convective_burst",
+    "method": "smooth_convective",
     "burst_threshold_mm": 2.0,
-    "burst_factor": 6.0,
+    "burst_ramp_end_mm_h": 12.0,
+    "burst_factor": 3.0,
+    "max_corrected_mm_h": 140.0,
     "factors": {
       "open-meteo": 2.0,
       "gee-gsmap": 2.5,
@@ -32,9 +46,24 @@
       "gauge-csv": 1.0
     }
   },
+  "drainage_model": {
+    "enabled": true,
+    "method": "tide_rain_regime",
+    "smooth_transition": true,
+    "low_tide_capacity_mm_h": 27.5,
+    "heavy_rain_threshold_mm_h": 70.0,
+    "heavy_rain_saturation_mm_h": 80.0,
+    "heavy_rain_capacity_mm_h": 22.5,
+    "tide_choke_threshold_m": 1.32,
+    "tide_full_block_m": 1.60,
+    "high_tide_max_capacity_mm_h": 10.0,
+    "high_tide_min_capacity_mm_h": 0.0,
+    "tide_choke_full_freeboard_m": 0.5,
+    "tide_choke_max_freeboard_m": 1.5
+  },
   "defaults": {
     "basin_connected": true,
-    "drainage_capacity_mm_h": 0,
+    "drainage_capacity_mm_h": 27.5,
     "tide_to_road_offset_m": 0.89,
     "local_tide_transfer_id": "identity",
     "runoff_accumulation_ratio": 5.0

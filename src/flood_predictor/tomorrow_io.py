@@ -51,16 +51,26 @@ def fetch_json(params, *, api_key=None, timeout=30, attempts=3, opener=urlopen, 
         sleep(delay)
 
 
-def normalize(data):
-    """rainAccumulation is mm over the preceding hour at each timestamp.
+_SUPPORTED_TIMESTEPS = {"1h": 60, "15m": 15, "5m": 5}
+
+
+def normalize(data, *, expected_timestep="1h"):
+    """Normalize Tomorrow.io rainAccumulation timeline (1h default, or 15m/5m nowcast).
 
     https://docs.tomorrow.io/reference/data-layers-core
-    The request always specifies metric units and a one-hour timestep.
+    For ``1h``, enforces exact hourly timestamps. For ``15m`` or ``5m`` nowcasts,
+    aggregates complete sub-hourly buckets to hourly totals (missing any sub-step
+    keeps that hour as ``None``) and preserves sub-hourly rates when requested.
     """
+    if expected_timestep not in _SUPPORTED_TIMESTEPS:
+        raise ValueError(f"Unsupported Tomorrow.io timestep: {expected_timestep}")
+    step_minutes = _SUPPORTED_TIMESTEPS[expected_timestep]
     try:
         timelines = data["data"]["timelines"]
-        if len(timelines) != 1 or timelines[0]["timestep"] != "1h":
-            raise DataError("Expected one Tomorrow.io hourly timeline")
+        if len(timelines) != 1 or timelines[0]["timestep"] != expected_timestep:
+            if expected_timestep == "1h":
+                raise DataError("Expected one Tomorrow.io hourly timeline")
+            raise DataError(f"Expected one Tomorrow.io {expected_timestep} timeline")
         intervals = timelines[0]["intervals"]
         times, amounts = [], []
         for interval in intervals:
@@ -69,30 +79,62 @@ def normalize(data):
             amounts.append(interval["values"].get("rainAccumulation"))
     except (KeyError, TypeError, AttributeError) as exc:
         raise DataError("Invalid Tomorrow.io timeline structure") from exc
-    return normalize_hourly({
-        "utc_offset_seconds": 0, "hourly_units": {"precipitation": "mm"},
-        "hourly": {"time": times, "precipitation": amounts},
-    }, "forecast")
+    if expected_timestep == "1h":
+        return normalize_hourly({
+            "utc_offset_seconds": 0, "hourly_units": {"precipitation": "mm"},
+            "hourly": {"time": times, "precipitation": amounts},
+        }, "forecast")
+    # Sub-hourly nowcast (15m / 5m): validate cadence and aggregate complete hours.
+    seen = set()
+    by_hour: dict[datetime, list[float | None]] = {}
+    slots_per_hour = 60 // step_minutes
+    for raw_t, amt in zip(times, amounts):
+        ts = _utc(raw_t)
+        if ts.second or ts.microsecond or ts.minute % step_minutes:
+            raise DataError(f"Expected timestamps on the {expected_timestep} grid")
+        if ts in seen:
+            raise DataError("Duplicate sub-hourly timestamp")
+        seen.add(ts)
+        if amt is not None:
+            if isinstance(amt, bool) or not isinstance(amt, (int, float)) or amt < 0:
+                raise DataError("Invalid rainAccumulation value")
+            amt = float(amt)
+        # Timestamps mark interval end: minute 00 belongs to current hour end;
+        # minutes 15/30/45 belong to the next whole hour end.
+        hour_end = ts if ts.minute == 0 else (ts.replace(minute=0) + timedelta(hours=1))
+        by_hour.setdefault(hour_end, []).append(amt)
+    rows = {}
+    for hour_end in sorted(by_hour):
+        vals = by_hour[hour_end]
+        if len(vals) == slots_per_hour and all(v is not None for v in vals):
+            rows[hour_end] = {"precipitation_mm": round(sum(vals), 6)}
+        else:
+            rows[hour_end] = {"precipitation_mm": None}
+    return rows
 
 
-def capture_rain(latitude, longitude, directory, *, api_key=None, fetcher=None):
+def capture_rain(latitude, longitude, directory, *, api_key=None, fetcher=None, timestep="1h"):
     _number("latitude", latitude)
     _number("longitude", longitude)
     if not (-90 <= latitude <= 90 and -180 <= longitude <= 180):
         raise ValueError("Latitude/longitude out of range")
+    if timestep not in _SUPPORTED_TIMESTEPS:
+        raise ValueError(f"Unsupported Tomorrow.io timestep: {timestep}")
     hour = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0)
+    horizon_hours = 72 if timestep == "1h" else 6
     # Stay inside the six-hour recent-history allowance even between whole hours.
     params = {"location": [latitude, longitude], "fields": ["rainAccumulation"],
-              "timesteps": ["1h"], "units": "metric", "timezone": "UTC",
+              "timesteps": [timestep], "units": "metric", "timezone": "UTC",
               "startTime": (hour - timedelta(hours=5)).isoformat(),
-              "endTime": (hour + timedelta(hours=72)).isoformat()}
+              "endTime": (hour + timedelta(hours=horizon_hours)).isoformat()}
     raw = (fetcher or fetch_json)(params, api_key=api_key)
     available_at = datetime.now(timezone.utc).isoformat()
-    rows = normalize(raw)
+    rows = normalize(raw, expected_timestep=timestep)
     if not any(row["precipitation_mm"] is not None for row in rows.values()):
         raise DataError("Tomorrow.io returned no rainAccumulation values; check field access")
     record = {
         "provider": "tomorrow-io", "product": "forecast", "model": "tomorrow_timelines",
+        "timestep": timestep,
         "available_at": available_at, "url": TIMELINES_URL, "request": params,
         "rain_variable": "rainAccumulation", "rain_unit": "mm",
         "rain_interval": "preceding_hour", "requested_latitude": latitude,

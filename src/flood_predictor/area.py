@@ -7,7 +7,12 @@ from pathlib import Path
 import sys
 from time import perf_counter
 
-from .area_config import load_area_config, validate_area_config
+from .area_config import (
+    DEFAULT_AREA_ID,
+    load_area_config,
+    resolve_area_config_path,
+    validate_area_config,
+)
 from .area_inputs import prepare_area_inputs
 from .forecast import RAIN_PROVIDERS, validate_rain_source
 from .response_groups import effective_parameters, predict_area
@@ -83,7 +88,8 @@ def main():
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description="M5 H_telemetry: area snapshot or direct edge estimate")
-    parser.add_argument("--area-config", help="Override the area config selected by --road-source")
+    parser.add_argument("--area", default=DEFAULT_AREA_ID, help="Configured area_id (e.g. binh_thanh, hcmc)")
+    parser.add_argument("--area-config", help="Override the area config selected by --area and --road-source")
     parser.add_argument("--road-source", choices=("fixture", "m2"), default="fixture")
     parser.add_argument("--fixture-path", default="tests/fixtures/area_roads.json")
     parser.add_argument("--at", "--valid-at", "--t0", help="Target t0 ISO timestamp including timezone")
@@ -121,8 +127,7 @@ def main():
             return 2 if row["h_telemetry_m"] is None else 0
         if not args.at:
             raise ValueError("Supply --at including timezone")
-        default_config = ("configs/areas/binh_thanh_m2.json" if args.road_source == "m2"
-                          else "configs/areas/binh_thanh.json")
+        default_config = resolve_area_config_path(args.area, road_source=args.road_source)
         config = load_area_config(args.area_config or default_config)
         if args.allow_assumed_tide_datum is not None:
             config["allow_assumed_tide_datum"] = args.allow_assumed_tide_datum

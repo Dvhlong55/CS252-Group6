@@ -1,0 +1,866 @@
+{
+  "version": 1,
+  "collection_date_local": "2026-11-30",
+  "description": "20 ngày ngoài tập ban đầu. Thời gian UTC+07. Rain_start/end là cửa sổ lấy mưa lưới để mô phỏng, không nhất thiết trùng cửa sổ đo trạm. reported_gauge giữ tổng trạm và thời lượng đúng theo nguồn, không dùng làm chuỗi đầu vào. Các giới hạn giờ không được bài báo xác nhận là lựa chọn để chạy hồi cứu. Giờ sau nửa đêm có thể viết +1.",
+  "simulation": "ECMWF IFS lịch sử từ Open-Meteo tại điểm dự báo của repo; giờ ghi là cuối giờ tích lũy. Độ sâu từ cấu hình B0 và triều điều hòa tái dựng của repo. Mốc thời gian truy cập không phải thời điểm phát hành dự báo trong quá khứ.",
+  "attribution": "Weather data by Open-Meteo (https://open-meteo.com/), based on ECMWF IFS. https://open-meteo.com/en/docs/historical-weather-api",
+  "events": [
+    {
+      "date": "2017-09-21",
+      "street": "Nguyễn Hữu Cảnh",
+      "rain_start": 16,
+      "rain_end": 17.25,
+      "stat": "sum",
+      "gauge_mm": null,
+      "depth_start": 16,
+      "depth_end": 17.25,
+      "note": "Mưa nhỏ kết hợp triều. Giờ khô ước từ mô tả vận hành. Chưa có điểm đặt thước đo.",
+      "sources": [
+        "https://thanhnien.vn/sieu-may-bom-no-may-15-phut-duong-nguyen-huu-canh-het-ngap-ngay-lap-tuc-185697044.htm"
+      ],
+      "observations": [
+        {
+          "from_ict": "16:30",
+          "to_ict": "16:45",
+          "kind": "wet",
+          "min_cm": null,
+          "max_cm": null,
+          "scope": "pump_service_area",
+          "note": "Đoạn ngập trước khi kích hoạt bơm."
+        },
+        {
+          "from_ict": "17:00",
+          "to_ict": "17:05",
+          "kind": "dry",
+          "min_cm": 0,
+          "max_cm": 0,
+          "scope": "pump_service_area",
+          "note": "Khoảng 15 phút sau khi bơm khởi động lúc 16:45."
+        }
+      ]
+    },
+    {
+      "date": "2017-09-30",
+      "street": "Nguyễn Hữu Cảnh",
+      "rain_start": 18,
+      "rain_end": 20.5,
+      "stat": "sum",
+      "gauge_mm": null,
+      "depth_start": 18,
+      "depth_end": 20.5,
+      "note": "Mốc độ sâu và mốc khô là hai quan sát của cùng trận.",
+      "sources": [
+        "https://vnexpress.net/chu-dau-tu-tran-mua-hom-qua-da-chung-minh-may-bom-rat-hieu-qua-3649264.html"
+      ],
+      "observations": [
+        {
+          "from_ict": "19:20",
+          "to_ict": "19:20",
+          "kind": "estimated_depth",
+          "min_cm": 65,
+          "max_cm": 65,
+          "scope": "pump_service_area",
+          "note": "Độ sâu khi bắt đầu bơm do chủ đầu tư cung cấp."
+        },
+        {
+          "from_ict": "20:25",
+          "to_ict": "20:25",
+          "kind": "dry",
+          "min_cm": 0,
+          "max_cm": 0,
+          "scope": "pump_service_area",
+          "note": "Đoạn đường đã khô theo cùng nguồn."
+        }
+      ],
+      "reported_gauge": {
+        "station": "Phú An",
+        "mm": 93,
+        "duration_minutes": 40,
+        "interval_start": null
+      }
+    },
+    {
+      "date": "2018-05-07",
+      "street": "Nguyễn Hữu Cảnh",
+      "rain_start": 13.5,
+      "rain_end": 15.5,
+      "stat": "sum",
+      "gauge_mm": null,
+      "depth_start": 13.5,
+      "depth_end": 15.5,
+      "note": "Dùng giờ hiện trường của Trang tin Đảng bộ TP. Số đo 30–40 cm bên hông cầu vượt là vị trí khác.",
+      "sources": [
+        "https://hcmcpv.org.vn/tin-tuc/tphcm-mua-lon-gay-ngap-mot-so-tuyen-duong-1491844704",
+        "https://tuoitre.vn/plo/moi-mua-dau-mua-nhieu-duong-o-tphcm-ngap-sau-109481385.htm"
+      ],
+      "observations": [
+        {
+          "from_ict": "14:00",
+          "to_ict": "14:00",
+          "kind": "estimated_depth",
+          "min_cm": 10,
+          "max_cm": 10,
+          "scope": "landmark",
+          "note": "Nhân viên thoát nước trực trước The Manor."
+        },
+        {
+          "from_ict": "14:10",
+          "to_ict": "14:10",
+          "kind": "estimated_depth",
+          "min_cm": 20,
+          "max_cm": 20,
+          "scope": "landmark",
+          "note": "Cùng vị trí trực."
+        },
+        {
+          "from_ict": "14:45",
+          "to_ict": "14:45",
+          "kind": "estimated_depth",
+          "min_cm": 40,
+          "max_cm": 40,
+          "scope": "landmark",
+          "note": "Làn xe máy, làn ô tô ngập nhẹ hơn."
+        },
+        {
+          "from_ict": "15:30",
+          "to_ict": "15:30",
+          "kind": "estimated_depth",
+          "min_cm": 20,
+          "max_cm": 20,
+          "scope": "landmark",
+          "note": "Phóng viên ghi nhận trước tòa nhà."
+        }
+      ],
+      "nearby_osm_node_lon_lat": [
+        106.7184473,
+        10.793332
+      ],
+      "landmark_radius_m": 180,
+      "landmark_note": "Bán kính ghép 180 m quanh điểm Chung cư Manor trên OSM, gồm nhiều đoạn và làn đường.",
+      "reported_gauge": {
+        "station": "Thanh Đa",
+        "mm": 24.1,
+        "duration_minutes": null,
+        "interval_start": "13:30 (giờ bắt đầu trận theo báo cáo nhanh)"
+      }
+    },
+    {
+      "date": "2018-06-01",
+      "street": "Nguyễn Hữu Cảnh",
+      "rain_start": 23.5,
+      "rain_end": 26,
+      "stat": "sum",
+      "gauge_mm": null,
+      "depth_start": 23.5,
+      "depth_end": 26,
+      "note": "Mưa bắt đầu cuối ngày 1/6 và tiếp diễn sáng 2/6; cuối cửa sổ là giả định.",
+      "sources": [
+        "https://vnexpress.net/duong-sai-gon-ngap-lut-banh-xe-trong-dem-du-co-sieu-may-bom-3757929.html"
+      ],
+      "observations": [
+        {
+          "from_ict": "23:30",
+          "to_ict": "02:00+1",
+          "kind": "estimated_depth",
+          "min_cm": 30,
+          "max_cm": 30,
+          "scope": "landmark",
+          "note": "Khoảng 30 cm trước The Manor, không có giờ đo cụ thể."
+        }
+      ],
+      "nearby_osm_node_lon_lat": [
+        106.7184473,
+        10.793332
+      ],
+      "landmark_radius_m": 180,
+      "landmark_note": "Bán kính ghép 180 m quanh điểm Chung cư Manor trên OSM, gồm nhiều đoạn và làn đường."
+    },
+    {
+      "date": "2018-06-28",
+      "street": "Nguyễn Hữu Cảnh",
+      "rain_start": 14.75,
+      "rain_end": 16,
+      "stat": "sum",
+      "gauge_mm": null,
+      "depth_start": 14.75,
+      "depth_end": 16,
+      "note": "Máy bơm vận hành. Thời gian rút giữa hai nguồn lệch khoảng 5 phút.",
+      "sources": [
+        "https://tienphong.vn/sieu-may-bom-giai-cuu-ron-ngap-o-sai-gon-sau-khi-het-mua-10-phut-post1040545.tpo",
+        "https://tuoitre.vn/duong-nguyen-huu-canh-mua-26-phut-cung-ngap-sieu-may-bom-thuc-thu-20180628154409392.htm"
+      ],
+      "observations": [
+        {
+          "from_ict": "15:19",
+          "to_ict": "15:45",
+          "kind": "estimated_depth",
+          "min_cm": 20,
+          "max_cm": 20,
+          "scope": "landmark",
+          "note": "Khoảng 130 m từ The Manor về phía cầu vượt; mức ngập trong khoảng báo cáo."
+        },
+        {
+          "from_ict": "15:40",
+          "to_ict": "15:45",
+          "kind": "dry",
+          "min_cm": 0,
+          "max_cm": 0,
+          "scope": "landmark",
+          "note": "Tiền Phong ghi ráo khoảng 15:40; Trung tâm ghi thời điểm kết thúc ngập 15:45."
+        }
+      ],
+      "nearby_osm_node_lon_lat": [
+        106.7184473,
+        10.793332
+      ],
+      "landmark_radius_m": 180,
+      "landmark_note": "Bán kính ghép 180 m quanh điểm Chung cư Manor trên OSM, gồm nhiều đoạn và làn đường."
+    },
+    {
+      "date": "2018-06-29",
+      "street": "Ung Văn Khiêm",
+      "rain_start": 17,
+      "rain_end": 20,
+      "stat": "sum",
+      "gauge_mm": null,
+      "depth_start": 17,
+      "depth_end": 20,
+      "note": "Báo ghi tối, giờ tan tầm. Khung 17–20 giờ do nhóm chọn.",
+      "sources": [
+        "https://www.hcmcpv.org.vn/tin-tuc/mua-lon-gay-ngap-mot-so-tuyen-duong-1491846064"
+      ],
+      "observations": [
+        {
+          "from_ict": "17:00",
+          "to_ict": "20:00",
+          "kind": "wet_group_range",
+          "min_cm": 20,
+          "max_cm": 30,
+          "scope": "multiple_streets",
+          "note": "Khoảng chung của nhiều tuyến; chỉ xác nhận có ngập ở Ung Văn Khiêm."
+        }
+      ]
+    },
+    {
+      "date": "2021-05-25",
+      "street": "Đặng Thùy Trâm",
+      "rain_start": 14,
+      "rain_end": 16,
+      "stat": "sum",
+      "gauge_mm": null,
+      "depth_start": 14,
+      "depth_end": 16,
+      "note": "Trận sáng đến chiều; khung mô phỏng xét thời điểm đường còn ngập.",
+      "sources": [
+        "https://thanhnien.vn/tran-mua-lich-su-o-tphcm-den-chieu-nguoi-dan-van-bi-bom-quet-nuoc-don-nha-1851071248.htm",
+        "https://congan.com.vn/doi-song/dam-phan-cham-dut-thue-sieu-may-bom-chong-ngap-duong-nguyen-huu-canh_130948.html"
+      ],
+      "observations": [
+        {
+          "from_ict": "15:00",
+          "to_ict": "15:00",
+          "kind": "wet",
+          "min_cm": null,
+          "max_cm": null,
+          "scope": "street",
+          "note": "Nhiều đoạn còn ngập sau mưa, xác nhận lúc 15 giờ."
+        }
+      ],
+      "reported_gauge": {
+        "station": "Nguyễn Hữu Cảnh",
+        "mm": 90.6,
+        "duration_minutes": null,
+        "interval_start": null
+      }
+    },
+    {
+      "date": "2022-06-22",
+      "street": "Nguyễn Xí",
+      "rain_start": 15,
+      "rain_end": 17.5,
+      "stat": "sum",
+      "gauge_mm": null,
+      "depth_start": 15,
+      "depth_end": 17.5,
+      "note": "Cửa sổ buổi chiều ước theo diễn biến và giờ đăng. Số cm ở TP Thủ Đức không gán sang Bình Thạnh.",
+      "sources": [
+        "https://vnexpress.net/nuoc-cuon-cuon-tren-duong-sai-gon-sau-mua-lon-4479068.html"
+      ],
+      "observations": [
+        {
+          "from_ict": "15:00",
+          "to_ict": "17:30",
+          "kind": "wet",
+          "min_cm": null,
+          "max_cm": null,
+          "scope": "street",
+          "note": "Nguồn nêu tên tuyến bị ngập, chưa rõ số nhà và phút quan sát."
+        }
+      ]
+    },
+    {
+      "date": "2022-08-15",
+      "street": "Ung Văn Khiêm",
+      "rain_start": 16.5,
+      "rain_end": 18.5,
+      "stat": "sum",
+      "gauge_mm": null,
+      "depth_start": 16.5,
+      "depth_end": 18.5,
+      "note": "Khoảng 40–50 cm trong bài không định vị riêng tại Ung Văn Khiêm.",
+      "sources": [
+        "https://daidoanket.vn/tp-hcm-mua-lon-vao-gio-tan-so-nhieu-tuyen-duong-ngap-nuoc-ket-xe-10229404.html"
+      ],
+      "observations": [
+        {
+          "from_ict": "16:30",
+          "to_ict": "18:30",
+          "kind": "wet",
+          "min_cm": null,
+          "max_cm": null,
+          "scope": "street",
+          "note": "Khu vực bến xe Miền Đông cũ và Ung Văn Khiêm bị ngập."
+        }
+      ]
+    },
+    {
+      "date": "2022-10-01",
+      "street": "Ung Văn Khiêm",
+      "rain_start": 16,
+      "rain_end": 18.75,
+      "stat": "sum",
+      "gauge_mm": null,
+      "depth_start": 16,
+      "depth_end": 18.75,
+      "note": "Cửa sổ xấp xỉ từ đầu trận đến trước giờ đăng. Mô phỏng toàn tuyến là bao ngoài cho đoạn nêu trong bài.",
+      "sources": [
+        "https://vnexpress.net/duong-tp-hcm-ngap-nua-met-sau-mua-lon-4518046.html"
+      ],
+      "observations": [
+        {
+          "from_ict": "16:00",
+          "to_ict": "18:45",
+          "kind": "estimated_depth",
+          "min_cm": 30,
+          "max_cm": 40,
+          "scope": "street_section",
+          "note": "Đoạn gần 1 km từ Điện Biên Phủ đi vào. Chưa biết điểm và phút chụp."
+        }
+      ]
+    },
+    {
+      "date": "2023-05-15",
+      "street": "Ung Văn Khiêm",
+      "rain_start": 15.75,
+      "rain_end": 16.25,
+      "stat": "sum",
+      "gauge_mm": null,
+      "depth_start": 15.75,
+      "depth_end": 16.25,
+      "note": "Báo dẫn ứng dụng thoát nước, không có độ sâu định lượng.",
+      "sources": [
+        "https://tuoitre.vn/nld/thoi-su/sau-tran-mua-lon-gay-ngap-chieu-nay-thoi-tiet-tp-hcm-va-nam-bo-ra-sao-20230515190501207.htm"
+      ],
+      "observations": [
+        {
+          "from_ict": "16:00",
+          "to_ict": "16:00",
+          "kind": "wet",
+          "min_cm": null,
+          "max_cm": null,
+          "scope": "street",
+          "note": "Báo ghi nhận qua UDI Maps khoảng 16 giờ."
+        }
+      ]
+    },
+    {
+      "date": "2023-06-28",
+      "street": "Đinh Bộ Lĩnh",
+      "rain_start": 16.25,
+      "rain_end": 17.75,
+      "stat": "sum",
+      "gauge_mm": null,
+      "depth_start": 16.25,
+      "depth_end": 17.75,
+      "note": "Khung cuối ước theo giờ đăng.",
+      "sources": [
+        "https://tienphong.vn/post-1546872.tpo"
+      ],
+      "observations": [
+        {
+          "from_ict": "16:15",
+          "to_ict": "17:45",
+          "kind": "wet",
+          "min_cm": null,
+          "max_cm": null,
+          "scope": "street",
+          "note": "Đường ngập cục bộ trong cơn mưa bắt đầu khoảng 16:15."
+        }
+      ]
+    },
+    {
+      "date": "2023-06-29",
+      "street": "Ung Văn Khiêm",
+      "rain_start": 16,
+      "rain_end": 18,
+      "stat": "sum",
+      "gauge_mm": null,
+      "depth_start": 16,
+      "depth_end": 18,
+      "note": "Đây là ngày kế tiếp trận 28/6; xét khả năng phụ thuộc khi chia tập kiểm tra.",
+      "sources": [
+        "https://vnexpress.net/nhieu-duong-sai-gon-ngap-nang-sau-mua-lon-4623370.html"
+      ],
+      "observations": [
+        {
+          "from_ict": "16:00",
+          "to_ict": "18:00",
+          "kind": "wet",
+          "min_cm": null,
+          "max_cm": null,
+          "scope": "street",
+          "note": "Đường bị ngập sau khi mưa bắt đầu khoảng 16 giờ."
+        }
+      ]
+    },
+    {
+      "date": "2024-05-31",
+      "street": "Ung Văn Khiêm",
+      "rain_start": 14,
+      "rain_end": 15.5,
+      "stat": "sum",
+      "gauge_mm": null,
+      "depth_start": 14,
+      "depth_end": 15.5,
+      "note": "Lượng mưa dự báo cho ba giờ tiếp theo trong bản tin không phải số đo.",
+      "sources": [
+        "https://vov.vn/xa-hoi/mua-lon-keo-dai-nhieu-tuyen-duong-tai-tphcm-ngap-sau-post1098744.vov"
+      ],
+      "observations": [
+        {
+          "from_ict": "14:00",
+          "to_ict": "15:30",
+          "kind": "wet",
+          "min_cm": null,
+          "max_cm": null,
+          "scope": "street",
+          "note": "Ngập trong trận mưa bắt đầu lúc 14 giờ; khoảng 15 giờ khu vực vẫn ngập."
+        }
+      ]
+    },
+    {
+      "date": "2024-07-03",
+      "street": "Ung Văn Khiêm",
+      "rain_start": 17,
+      "rain_end": 18.5,
+      "stat": "sum",
+      "gauge_mm": null,
+      "depth_start": 17,
+      "depth_end": 18.5,
+      "note": "Bài tổng hợp đăng 4/7, trận xảy ra 3/7. Chiều dài ngập tính bằng mét.",
+      "sources": [
+        "https://tuoitre.vn/tp-hcm-mua-to-cay-bat-goc-con-mua-den-toi-toan-thanh-pho-20240703180728859.htm",
+        "https://ttbc-hcm.gov.vn/tong-hop-thong-tin-bao-chi-lien-quan-den-tp-hcm-ngay-4-7-2024-1000575.html"
+      ],
+      "observations": [
+        {
+          "from_ict": "17:10",
+          "to_ict": "18:30",
+          "kind": "wet",
+          "min_cm": null,
+          "max_cm": null,
+          "scope": "street_section",
+          "note": "Khoảng 300 m đường ngập; mô tả bằng bánh xe."
+        }
+      ]
+    },
+    {
+      "date": "2025-08-05",
+      "street": "Hẻm 366 Chu Văn An",
+      "rain_start": 18.5,
+      "rain_end": 19.5,
+      "stat": "sum",
+      "gauge_mm": null,
+      "depth_start": 18.5,
+      "depth_end": 19.5,
+      "note": "Dùng chính hẻm trong chú thích ảnh. Mốc 19:30 là giới hạn mô phỏng.",
+      "sources": [
+        "https://hoahoctro.tienphong.vn/mua-lon-bat-ngo-o-tphcm-gay-ngap-lut-nhieu-tuyen-duong-post1766749.tpo",
+        "https://vnexpress.net/ngap-lut-nguoi-va-xe-sau-mua-lon-o-tp-hcm-4923111.html"
+      ],
+      "observations": [
+        {
+          "from_ict": "18:30",
+          "to_ict": "19:30",
+          "kind": "wet",
+          "min_cm": null,
+          "max_cm": null,
+          "scope": "named_alley",
+          "note": "Ảnh nhận diện hẻm 366 ngập. Khoảng một mét được mô tả tại các hẻm lân cận, không gán cho hẻm 366."
+        }
+      ]
+    },
+    {
+      "date": "2025-10-24",
+      "street": "Hẻm 558 Bình Quới",
+      "rain_start": 16,
+      "rain_end": 21,
+      "stat": "sum",
+      "gauge_mm": null,
+      "depth_start": 16,
+      "depth_end": 21,
+      "note": "Khung chiều tối ước tính; điểm sập tường nhà hàng không dùng để đo mặt đường.",
+      "sources": [
+        "https://tuoitre.vn/plo/trieu-cuong-dang-cao-nhieu-ho-dan-o-tphcm-ngap-nang-109877417.htm"
+      ],
+      "observations": [
+        {
+          "from_ict": "16:00",
+          "to_ict": "21:00",
+          "kind": "wet",
+          "min_cm": null,
+          "max_cm": null,
+          "scope": "named_alley",
+          "note": "Ghi nhận triều tràn khu dân cư, dùng máy bơm tại hẻm."
+        }
+      ]
+    },
+    {
+      "date": "2025-11-08",
+      "street": "Đặng Thùy Trâm",
+      "rain_start": 16.5,
+      "rain_end": 18,
+      "stat": "sum",
+      "gauge_mm": null,
+      "depth_start": 16.5,
+      "depth_end": 18,
+      "note": "Mô tả theo bánh xe; không quy đổi ra cm.",
+      "sources": [
+        "https://tuoitre.vn/ngap-nang-trung-tam-tp-hcm-sau-mua-nguoi-di-duong-giat-dien-nghi-tu-moi-noi-ho-nha-dan-20251108180413471.htm"
+      ],
+      "observations": [
+        {
+          "from_ict": "16:45",
+          "to_ict": "18:00",
+          "kind": "wet",
+          "min_cm": null,
+          "max_cm": null,
+          "scope": "street_section",
+          "note": "Cuối tuyến gần công viên và sông ngập sau khoảng 15 phút mưa."
+        }
+      ]
+    },
+    {
+      "date": "2026-09-27",
+      "street": "Bình Quới",
+      "rain_start": 16.5,
+      "rain_end": 17.5,
+      "stat": "sum",
+      "gauge_mm": null,
+      "depth_start": 16.5,
+      "depth_end": 17.5,
+      "note": "Mưa trùng triều; cửa sổ kết thúc ước tính.",
+      "sources": [
+        "https://tuoitre.vn/combo-mua-lon-luc-trieu-cuong-tai-tphcm-khien-nhieu-nguoi-dan-met-moi-100260927174643838.htm"
+      ],
+      "observations": [
+        {
+          "from_ict": "16:30",
+          "to_ict": "17:30",
+          "kind": "wet",
+          "min_cm": null,
+          "max_cm": null,
+          "scope": "street_section",
+          "note": "Đoạn từ số nhà 200 tới 300 Bình Quới."
+        }
+      ]
+    },
+    {
+      "date": "2026-09-28",
+      "street": "Hẻm 352 Bình Quới",
+      "rain_start": 5,
+      "rain_end": 11,
+      "stat": "sum",
+      "gauge_mm": null,
+      "depth_start": 5,
+      "depth_end": 11,
+      "note": "05–11 giờ là khung buổi sáng giả định. Không ghép 50 cm buổi sáng với ảnh chiều.",
+      "sources": [
+        "https://dantri.com.vn/thoi-su/duong-pho-tphcm-menh-mong-nuoc-trong-ngay-trieu-cuong-dat-dinh-20260928154503353.htm"
+      ],
+      "observations": [
+        {
+          "from_ict": "05:00",
+          "to_ict": "11:00",
+          "kind": "estimated_depth",
+          "min_cm": 50,
+          "max_cm": 50,
+          "scope": "named_alley",
+          "note": "Ước lượng buổi sáng của cư dân về các hẻm từ số 200, lấy hẻm 352 làm ví dụ; độ tin cậy thấp."
+        }
+      ]
+    }
+  ],
+  "rain": [
+    {
+      "id": "2017-09-21_ecmwf_ifs",
+      "date": "2017-09-21",
+      "model": "ecmwf_ifs",
+      "url": "https://archive-api.open-meteo.com/v1/archive?latitude=10.8118&longitude=106.716&hourly=precipitation&models=ecmwf_ifs&timezone=Asia%2FHo_Chi_Minh&start_date=2017-09-21&end_date=2017-09-21",
+      "grid": [
+        10.790861,
+        106.71088
+      ],
+      "utc_offset_seconds": 25200,
+      "first_interval_end": "2017-09-21T00:00",
+      "hourly_mm": [0, 0, 0, 0, 0, 0, 0, 0.1, 0.2, 0.2, 1.1, 0.2, 1.1, 0.2, 4.8, 6.9, 1.7, 2.6, 0.8, 0.4, 1.2, 1.5, 1.9, 0.5]
+    },
+    {
+      "id": "2017-09-30_ecmwf_ifs",
+      "date": "2017-09-30",
+      "model": "ecmwf_ifs",
+      "url": "https://archive-api.open-meteo.com/v1/archive?latitude=10.8118&longitude=106.716&hourly=precipitation&models=ecmwf_ifs&timezone=Asia%2FHo_Chi_Minh&start_date=2017-09-30&end_date=2017-09-30",
+      "grid": [
+        10.790861,
+        106.71088
+      ],
+      "utc_offset_seconds": 25200,
+      "first_interval_end": "2017-09-30T00:00",
+      "hourly_mm": [1.6, 0.2, 0, 0, 0, 0, 0, 0, 0, 0.2, 0, 0.2, 0, 0.2, 0.2, 10.1, 0.4, 0.1, 0, 0.6, 0.9, 0, 0, 0]
+    },
+    {
+      "id": "2018-05-07_ecmwf_ifs",
+      "date": "2018-05-07",
+      "model": "ecmwf_ifs",
+      "url": "https://archive-api.open-meteo.com/v1/archive?latitude=10.8118&longitude=106.716&hourly=precipitation&models=ecmwf_ifs&timezone=Asia%2FHo_Chi_Minh&start_date=2018-05-07&end_date=2018-05-07",
+      "grid": [
+        10.790861,
+        106.71088
+      ],
+      "utc_offset_seconds": 25200,
+      "first_interval_end": "2018-05-07T00:00",
+      "hourly_mm": [0, 0, 0, 0, 0, 0, 0, 0, 0.1, 0.1, 0.2, 0.1, 0.2, 0.6, 3.9, 0.9, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
+      "id": "2018-06-01_ecmwf_ifs",
+      "date": "2018-06-01",
+      "model": "ecmwf_ifs",
+      "url": "https://archive-api.open-meteo.com/v1/archive?latitude=10.8118&longitude=106.716&hourly=precipitation&models=ecmwf_ifs&timezone=Asia%2FHo_Chi_Minh&start_date=2018-06-01&end_date=2018-06-02",
+      "grid": [
+        10.790861,
+        106.71088
+      ],
+      "utc_offset_seconds": 25200,
+      "first_interval_end": "2018-06-01T00:00",
+      "hourly_mm": [0.1, 0, 0.4, 1, 0.7, 2.7, 4, 3.5, 0, 0, 0, 0.1, 0.1, 0.1, 0.1, 1.5, 1.4, 0, 0, 0, 2.3, 0, 0, 2.1, 1.5, 0.4, 1, 1.9, 2.8, 3.4, 2.8, 2.3, 0.3, 0.3, 0.2, 0.4, 0.4, 0.5, 0.6, 1.4, 1.9, 3.3, 2.2, 1.6, 0.6, 0.3, 0.2, 0.1]
+    },
+    {
+      "id": "2018-06-28_ecmwf_ifs",
+      "date": "2018-06-28",
+      "model": "ecmwf_ifs",
+      "url": "https://archive-api.open-meteo.com/v1/archive?latitude=10.8118&longitude=106.716&hourly=precipitation&models=ecmwf_ifs&timezone=Asia%2FHo_Chi_Minh&start_date=2018-06-28&end_date=2018-06-28",
+      "grid": [
+        10.790861,
+        106.71088
+      ],
+      "utc_offset_seconds": 25200,
+      "first_interval_end": "2018-06-28T00:00",
+      "hourly_mm": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.1, 0.1, 0.1, 0.1, 0.1, 0.8, 0.7, 2.6, 0, 0, 0, 0, 0, 0.1]
+    },
+    {
+      "id": "2018-06-29_ecmwf_ifs",
+      "date": "2018-06-29",
+      "model": "ecmwf_ifs",
+      "url": "https://archive-api.open-meteo.com/v1/archive?latitude=10.8118&longitude=106.716&hourly=precipitation&models=ecmwf_ifs&timezone=Asia%2FHo_Chi_Minh&start_date=2018-06-29&end_date=2018-06-29",
+      "grid": [
+        10.790861,
+        106.71088
+      ],
+      "utc_offset_seconds": 25200,
+      "first_interval_end": "2018-06-29T00:00",
+      "hourly_mm": [2.6, 2, 0.9, 0, 0, 0, 0, 0, 0.1, 0, 0.1, 0.1, 0.1, 0.1, 0, 0, 5.3, 1.8, 0.8, 0.1, 0, 0, 0, 0]
+    },
+    {
+      "id": "2021-05-25_ecmwf_ifs",
+      "date": "2021-05-25",
+      "model": "ecmwf_ifs",
+      "url": "https://archive-api.open-meteo.com/v1/archive?latitude=10.8118&longitude=106.716&hourly=precipitation&models=ecmwf_ifs&timezone=Asia%2FHo_Chi_Minh&start_date=2021-05-25&end_date=2021-05-25",
+      "grid": [
+        10.790861,
+        106.71088
+      ],
+      "utc_offset_seconds": 25200,
+      "first_interval_end": "2021-05-25T00:00",
+      "hourly_mm": [0.2, 0.4, 0.7, 0.5, 0.4, 0.5, 4.7, 4.3, 1.5, 2.6, 3.9, 0.8, 0.5, 8.3, 4.8, 4.5, 9.4, 11.3, 1.7, 0.7, 1.6, 0.8, 0.4, 0.5]
+    },
+    {
+      "id": "2022-06-22_ecmwf_ifs",
+      "date": "2022-06-22",
+      "model": "ecmwf_ifs",
+      "url": "https://archive-api.open-meteo.com/v1/archive?latitude=10.8118&longitude=106.716&hourly=precipitation&models=ecmwf_ifs&timezone=Asia%2FHo_Chi_Minh&start_date=2022-06-22&end_date=2022-06-22",
+      "grid": [
+        10.790861,
+        106.71088
+      ],
+      "utc_offset_seconds": 25200,
+      "first_interval_end": "2022-06-22T00:00",
+      "hourly_mm": [0.1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.1, 0.1, 0.1, 0.1, 0, 9.2, 4.4, 2.6, 0.4, 0.3, 0, 0, 0.1, 0]
+    },
+    {
+      "id": "2022-08-15_ecmwf_ifs",
+      "date": "2022-08-15",
+      "model": "ecmwf_ifs",
+      "url": "https://archive-api.open-meteo.com/v1/archive?latitude=10.8118&longitude=106.716&hourly=precipitation&models=ecmwf_ifs&timezone=Asia%2FHo_Chi_Minh&start_date=2022-08-15&end_date=2022-08-15",
+      "grid": [
+        10.790861,
+        106.71088
+      ],
+      "utc_offset_seconds": 25200,
+      "first_interval_end": "2022-08-15T00:00",
+      "hourly_mm": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.7, 0.7, 1, 0.2, 0.5, 0, 0, 0.7, 0.8, 0.1, 0.7, 0.8, 0.3, 0]
+    },
+    {
+      "id": "2022-10-01_ecmwf_ifs",
+      "date": "2022-10-01",
+      "model": "ecmwf_ifs",
+      "url": "https://archive-api.open-meteo.com/v1/archive?latitude=10.8118&longitude=106.716&hourly=precipitation&models=ecmwf_ifs&timezone=Asia%2FHo_Chi_Minh&start_date=2022-10-01&end_date=2022-10-01",
+      "grid": [
+        10.790861,
+        106.71088
+      ],
+      "utc_offset_seconds": 25200,
+      "first_interval_end": "2022-10-01T00:00",
+      "hourly_mm": [0.7, 2.1, 2.6, 1, 1.4, 1.3, 1.8, 1.7, 0.9, 1.4, 0.8, 0.4, 0.2, 0.4, 0.1, 3, 4.6, 1.3, 1.1, 0.5, 0.8, 1.3, 0, 0]
+    },
+    {
+      "id": "2023-05-15_ecmwf_ifs",
+      "date": "2023-05-15",
+      "model": "ecmwf_ifs",
+      "url": "https://archive-api.open-meteo.com/v1/archive?latitude=10.8118&longitude=106.716&hourly=precipitation&models=ecmwf_ifs&timezone=Asia%2FHo_Chi_Minh&start_date=2023-05-15&end_date=2023-05-15",
+      "grid": [
+        10.790861,
+        106.71088
+      ],
+      "utc_offset_seconds": 25200,
+      "first_interval_end": "2023-05-15T00:00",
+      "hourly_mm": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0.1, 0.1, 0.1, 0, 0, 1.1, 0.1, 0, 0.9, 0, 0, 0, 0, 0, 0]
+    },
+    {
+      "id": "2023-06-28_ecmwf_ifs",
+      "date": "2023-06-28",
+      "model": "ecmwf_ifs",
+      "url": "https://archive-api.open-meteo.com/v1/archive?latitude=10.8118&longitude=106.716&hourly=precipitation&models=ecmwf_ifs&timezone=Asia%2FHo_Chi_Minh&start_date=2023-06-28&end_date=2023-06-28",
+      "grid": [
+        10.790861,
+        106.71088
+      ],
+      "utc_offset_seconds": 25200,
+      "first_interval_end": "2023-06-28T00:00",
+      "hourly_mm": [1.4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.2, 0.1, 0.2, 0, 0, 2.7, 2.4, 0.2, 0.4, 0.2, 0.5, 0.2, 0.4, 0.1]
+    },
+    {
+      "id": "2023-06-29_ecmwf_ifs",
+      "date": "2023-06-29",
+      "model": "ecmwf_ifs",
+      "url": "https://archive-api.open-meteo.com/v1/archive?latitude=10.8118&longitude=106.716&hourly=precipitation&models=ecmwf_ifs&timezone=Asia%2FHo_Chi_Minh&start_date=2023-06-29&end_date=2023-06-29",
+      "grid": [
+        10.790861,
+        106.71088
+      ],
+      "utc_offset_seconds": 25200,
+      "first_interval_end": "2023-06-29T00:00",
+      "hourly_mm": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0.1, 0.1, 0, 0.2, 0.1, 0, 13.2, 4.1, 0.6, 0.3, 0, 0.1, 0.1, 0, 0]
+    },
+    {
+      "id": "2024-05-31_ecmwf_ifs",
+      "date": "2024-05-31",
+      "model": "ecmwf_ifs",
+      "url": "https://archive-api.open-meteo.com/v1/archive?latitude=10.8118&longitude=106.716&hourly=precipitation&models=ecmwf_ifs&timezone=Asia%2FHo_Chi_Minh&start_date=2024-05-31&end_date=2024-05-31",
+      "grid": [
+        10.790861,
+        106.71088
+      ],
+      "utc_offset_seconds": 25200,
+      "first_interval_end": "2024-05-31T00:00",
+      "hourly_mm": [0.2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.1, 2.1, 8.1, 0.2, 0.5, 0.1, 0.1, 0.8, 2.4, 0, 0, 0, 0]
+    },
+    {
+      "id": "2024-07-03_ecmwf_ifs",
+      "date": "2024-07-03",
+      "model": "ecmwf_ifs",
+      "url": "https://archive-api.open-meteo.com/v1/archive?latitude=10.8118&longitude=106.716&hourly=precipitation&models=ecmwf_ifs&timezone=Asia%2FHo_Chi_Minh&start_date=2024-07-03&end_date=2024-07-03",
+      "grid": [
+        10.790861,
+        106.71088
+      ],
+      "utc_offset_seconds": 25200,
+      "first_interval_end": "2024-07-03T00:00",
+      "hourly_mm": [1.2, 0.8, 0.6, 0.4, 0.1, 0, 0.1, 2, 0.1, 0.1, 0.1, 0.1, 0, 0.1, 0.1, 1.4, 0.4, 0.9, 0.6, 0.1, 0, 0.5, 2.1, 1.8]
+    },
+    {
+      "id": "2025-08-05_ecmwf_ifs",
+      "date": "2025-08-05",
+      "model": "ecmwf_ifs",
+      "url": "https://archive-api.open-meteo.com/v1/archive?latitude=10.8118&longitude=106.716&hourly=precipitation&models=ecmwf_ifs&timezone=Asia%2FHo_Chi_Minh&start_date=2025-08-05&end_date=2025-08-05",
+      "grid": [
+        10.790861,
+        106.71088
+      ],
+      "utc_offset_seconds": 25200,
+      "first_interval_end": "2025-08-05T00:00",
+      "hourly_mm": [2, 0.3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.4, 2.6, 0.7, 0, 0, 0, 0, 0]
+    },
+    {
+      "id": "2025-10-24_ecmwf_ifs",
+      "date": "2025-10-24",
+      "model": "ecmwf_ifs",
+      "url": "https://archive-api.open-meteo.com/v1/archive?latitude=10.8118&longitude=106.716&hourly=precipitation&models=ecmwf_ifs&timezone=Asia%2FHo_Chi_Minh&start_date=2025-10-24&end_date=2025-10-24",
+      "grid": [
+        10.790861,
+        106.71088
+      ],
+      "utc_offset_seconds": 25200,
+      "first_interval_end": "2025-10-24T00:00",
+      "hourly_mm": [0, 0, 1.3, 1.6, 0.3, 0, 0.3, 0.1, 0, 0, 0, 0.1, 0.1, 0.1, 0.5, 11.3, 6.1, 0.6, 0.2, 0.1, 0.2, 0, 0, 0]
+    },
+    {
+      "id": "2025-11-08_ecmwf_ifs",
+      "date": "2025-11-08",
+      "model": "ecmwf_ifs",
+      "url": "https://archive-api.open-meteo.com/v1/archive?latitude=10.8118&longitude=106.716&hourly=precipitation&models=ecmwf_ifs&timezone=Asia%2FHo_Chi_Minh&start_date=2025-11-08&end_date=2025-11-08",
+      "grid": [
+        10.790861,
+        106.71088
+      ],
+      "utc_offset_seconds": 25200,
+      "first_interval_end": "2025-11-08T00:00",
+      "hourly_mm": [0.2, 0, 0, 0, 0, 0, 0, 0, 0.1, 0.1, 0.1, 0, 0, 0.2, 0, 0.1, 1.1, 0.3, 0.1, 0, 0, 0, 0, 0]
+    },
+    {
+      "id": "2026-09-27_ecmwf_ifs",
+      "date": "2026-09-27",
+      "model": "ecmwf_ifs",
+      "url": "https://archive-api.open-meteo.com/v1/archive?latitude=10.8118&longitude=106.716&hourly=precipitation&models=ecmwf_ifs&timezone=Asia%2FHo_Chi_Minh&start_date=2026-09-27&end_date=2026-09-27",
+      "grid": [
+        10.790861,
+        106.71088
+      ],
+      "utc_offset_seconds": 25200,
+      "first_interval_end": "2026-09-27T00:00",
+      "hourly_mm": [0, 0, 0, 0.1, 0.1, 0, 0, 0, 0, 0, 0.1, 0.1, 0, 0, 0.8, 0.2, 2.4, 4.7, 1.1, 0.1, 0, 0, 0, 0]
+    },
+    {
+      "id": "2026-09-28_ecmwf_ifs",
+      "date": "2026-09-28",
+      "model": "ecmwf_ifs",
+      "url": "https://archive-api.open-meteo.com/v1/archive?latitude=10.8118&longitude=106.716&hourly=precipitation&models=ecmwf_ifs&timezone=Asia%2FHo_Chi_Minh&start_date=2026-09-28&end_date=2026-09-28",
+      "grid": [
+        10.790861,
+        106.71088
+      ],
+      "utc_offset_seconds": 25200,
+      "first_interval_end": "2026-09-28T00:00",
+      "hourly_mm": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.1, 0.1, 0.1, 0.1, 1.2, 0.6, 0.2, 0.1, 0, 0.7, 1.3, 0.1, 0]
+    }
+  ]
+}

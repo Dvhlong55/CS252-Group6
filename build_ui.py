@@ -1088,6 +1088,9 @@ html = """<!DOCTYPE html>
       </div>
       <div class="collapsed-summary" id="collapsedSummary" onclick="toggleTopPanel()" title="Chạm để mở rộng hoặc thu gọn" style="cursor:pointer;">Hàng Xanh ➔ ĐH Ngoại Thương</div>
       <div class="header-actions">
+        <button class="user-avatar-btn" onclick="toggleM5FloodMapLayer()" id="m5FloodMapToggleBtn" title="Bật/tắt bản đồ ngập từng tuyến đường (bán kính 5 km)" style="width:32px; height:32px; padding:0; font-size:0.82rem; background:#eff6ff; border-color:#2563eb; color:#1d4ed8;">
+          <span>🗺️</span>
+        </button>
         <button class="user-avatar-btn" onclick="openLogin()" id="avatarBtn" title="Cài đặt phương tiện">
           <svg class="icon" style="width:16px; height:16px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
         </button>
@@ -1141,8 +1144,25 @@ html = """<!DOCTYPE html>
         <button type="button" onclick="setCurrentTime()" title="Lấy ngày giờ hiện tại" style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:8px; width:30px; height:30px; display:flex; align-items:center; justify-content:center; color:#2563eb; cursor:pointer; flex-shrink:0; padding:0;">
           <svg class="icon" style="width:16px; height:16px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
         </button>
-        <input type="date" id="departureDateInput" class="time-input-wheel" value="2026-11-21" onchange="executeRouting()" style="flex:1.25; padding:5px 8px; font-size:0.78rem;">
-        <input type="time" id="departureTimeInput" class="time-input-wheel" value="17:30" onchange="executeRouting()" style="flex:0.95; padding:5px 8px; font-size:0.78rem;">
+        <input type="date" id="departureDateInput" class="time-input-wheel" onchange="onManualDateTimeChange()" style="flex:1.25; padding:5px 8px; font-size:0.78rem;">
+        <input type="time" id="departureTimeInput" class="time-input-wheel" onchange="onManualDateTimeChange()" style="flex:0.95; padding:5px 8px; font-size:0.78rem;">
+      </div>
+
+      <!-- Live Weather Forecast & 5 km Per-Road Flood Bar -->
+      <div id="m5WeatherStatusBar" style="margin-top:6px; margin-bottom:6px; padding:6px 9px; border-radius:9px; background:#f8fafc; border:1px solid #e2e8f0; font-size:0.71rem; color:#334155; display:flex; flex-direction:column; gap:4px;">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+          <span id="m5WeatherBadgeText" style="font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">⏳ Đang quét ngập từng đường bán kính 5 km...</span>
+          <button type="button" onclick="refreshM5FloodMapLive()" title="Tải lại Open-Meteo Weather Forecast mới nhất" style="background:#fff; border:1px solid #cbd5e1; border-radius:6px; padding:2px 6px; font-size:0.7rem; cursor:pointer; flex-shrink:0; color:#0f172a;">🔄</button>
+        </div>
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap; font-size:0.68rem; color:#64748b;">
+          <span id="m5RadiusSummaryText">Bán kính 5 km · —</span>
+          <span style="display:inline-flex; align-items:center; gap:5px; white-space:nowrap;">
+            <span title="Ngập nhẹ 1–10 cm"><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#eab308;margin-right:2px;"></i>&lt;10</span>
+            <span title="Ngập vừa 10–20 cm"><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#f97316;margin-right:2px;"></i>10-20</span>
+            <span title="Ngập sâu 20–40 cm"><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#ef4444;margin-right:2px;"></i>20-40</span>
+            <span title="Ngập rất sâu ≥40 cm"><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#7f1d1d;margin-right:2px;"></i>≥40cm</span>
+          </span>
+        </div>
       </div>
 
       <!-- Action Button -->
@@ -1228,15 +1248,15 @@ html = """<!DOCTYPE html>
         <div style="width:24px; height:24px; border-radius:7px; background:#eef2ff; color:#4f46e5; display:flex; align-items:center; justify-content:center;">
           <svg style="width:14px; height:14px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3L12 3z"/></svg>
         </div>
-        <strong style="font-size:0.83rem; color:#1e293b;">Trợ lý AI Tìm Đường</strong>
+        <strong id="aiFlyoutTitle" style="font-size:0.83rem; color:#1e293b;">Trợ lý AI Tìm Đường</strong>
       </div>
       <button type="button" class="btn-close-modal" onclick="toggleAiFlyout(false)" style="font-size:16px;">✕</button>
     </div>
     <div class="ai-flyout-body">
-      <p style="font-size:0.75rem; color:#64748b; margin:0 0 8px 0;">Hỏi tự nhiên bằng câu nói để AI tự trích xuất điểm đi, điểm đến và giờ:</p>
+      <p id="aiFlyoutDesc" style="font-size:0.75rem; color:#64748b; margin:0 0 8px 0;">Hỏi tự nhiên bằng câu nói để AI tự trích xuất điểm đi, điểm đến và giờ:</p>
       <div style="display:flex; gap:6px; align-items:center;">
         <input type="text" id="aiQueryInput" class="input-box" placeholder="Ví dụ: 'Từ Hàng Xanh qua Landmark 81 lúc 5h chiều'..." style="font-size:0.78rem; padding:7px 9px; flex:1;" onkeydown="if(event.key==='Enter') executeAiQuery()">
-        <button type="button" onclick="executeAiQuery()" style="background:#4f46e5; color:#fff; border:none; border-radius:8px; padding:0 12px; height:34px; font-size:0.75rem; font-weight:700; cursor:pointer; flex-shrink:0;">Tìm</button>
+        <button type="button" id="aiFlyoutSearchBtn" onclick="executeAiQuery()" style="background:#4f46e5; color:#fff; border:none; border-radius:8px; padding:0 12px; height:34px; font-size:0.75rem; font-weight:700; cursor:pointer; flex-shrink:0;">Tìm</button>
       </div>
       <div id="aiGuardrailsBadge" style="display:none; font-size:0.72rem; padding:5px 8px; border-radius:6px; background:#eef2ff; color:#3730a3; border:1px solid #c7d2fe; margin-top:6px;"></div>
       <div style="display:flex; gap:4px; flex-wrap:wrap; margin-top:8px;">
@@ -1291,16 +1311,12 @@ html = """<!DOCTYPE html>
             <div style="font-size:0.75rem; font-weight:600; color:#334155; margin-bottom:6px;">Thêm xe mới</div>
             <div style="display:flex; gap:6px; align-items:center; flex-wrap:nowrap;">
               <input type="text" id="customVehNameInput" class="input-box" placeholder="Tên xe" style="flex:1; min-width:75px; padding:6px 8px; font-size:0.8rem;">
-              <select id="customVehTierSelect" onchange="syncCustomTierDefaultCm(this.value)" style="padding:6px 6px; font-size:0.78rem; border-radius:8px; border:1px solid #cbd5e1; background:#fff;">
+              <select id="customVehTierSelect" style="padding:6px 6px; font-size:0.78rem; border-radius:8px; border:1px solid #cbd5e1; background:#fff;">
                 <option value="SCOOTER_AUTO">🛵 Tay ga</option>
                 <option value="MOTORBIKE_MANUAL">🏍️ Xe số</option>
                 <option value="SEDAN">🚗 Sedan</option>
                 <option value="SUV">🚙 SUV/Bán tải</option>
               </select>
-              <div style="display:flex; align-items:center; gap:3px;">
-                <input type="number" id="customVehCmInput" value="20" min="5" max="150" step="1" class="input-box" style="width:54px; padding:6px 4px; font-size:0.8rem; text-align:center;" title="Độ cao chịu ngập an toàn (cm)">
-                <span style="font-size:0.76rem; color:#475569; font-weight:600;">cm</span>
-              </div>
               <button type="button" onclick="addCustomVehicleFromBar()" title="Thêm xe" style="background:#059669; color:#fff; border:none; border-radius:8px; width:30px; height:30px; display:flex; align-items:center; justify-content:center; font-size:1.05rem; font-weight:700; cursor:pointer; flex-shrink:0; padding:0;">+</button>
             </div>
           </div>
@@ -1354,8 +1370,9 @@ html = """<!DOCTYPE html>
         </div>
 
         <!-- Text Input & Voice Transcript Area -->
-        <div style="display:flex;gap:8px;align-items:center;margin-top:8px">
+        <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap">
           <button type="button" class="chip" onclick="refreshGPS(true)">Dùng vị trí của tôi</button>
+          <button type="button" class="chip" onclick="previewHFAnalysis()" title="Phân tích mức độ khẩn cấp & ý định qua Hugging Face API">🤗 Phân tích HF AI</button>
           <span id="gpsStatus" role="status" style="font-size:12px"></span>
         </div>
         <div style="margin-top:10px;">
@@ -1366,6 +1383,7 @@ html = """<!DOCTYPE html>
         <div id="aiConsensusResult" style="display:none; margin-top:10px; padding:10px 12px; border-radius:10px; background:#f0fdf4; border:1px solid #86efac; font-size:0.8rem; color:#15803d; line-height:1.45;">
           <div id="aiParsedSummary"></div>
           <div id="p7DetailText" style="margin-top:4px; font-weight:600;"></div>
+          <div id="hfAnalysisBadge" style="display:none; margin-top:6px; padding-top:6px; border-top:1px dashed #86efac; font-size:0.75rem; color:#0f172a;"></div>
         </div>
       </div>
 
@@ -1415,9 +1433,15 @@ html = """<!DOCTYPE html>
         </div>
       </div>
 
-      <!-- Tab 2: Flood Overview & Vehicle Clearance -->
+      <!-- Tab 2: Flood Overview & Vehicle Clearance (M5 5 km Street Radar) -->
       <div id="infoTabFlood" style="flex:1; display:none; flex-direction:column; overflow:hidden;">
         <div id="hydroReading" style="margin-bottom:6px;"></div>
+        <div id="m5WeatherProofBox" style="display:none; margin-bottom:8px; padding:7px 9px; border-radius:8px; background:#eff6ff; border:1px solid #bfdbfe; font-size:0.72rem; color:#1e3a8a; line-height:1.45;"></div>
+        <div style="display:flex; gap:6px; align-items:center; margin-bottom:8px;">
+          <input type="text" id="floodStreetSearch" class="input-box" placeholder="Tìm tên đường trong bán kính 5 km..." oninput="renderFloodOverviewList()" style="flex:1; padding:6px 9px; font-size:0.78rem;">
+          <button type="button" id="chipFilterFlooded" class="chip active" onclick="setFloodStreetFilter('flooded')" style="padding:5px 8px; font-size:0.72rem;">Đường ngập</button>
+          <button type="button" id="chipFilterAll" class="chip" onclick="setFloodStreetFilter('all')" style="padding:5px 8px; font-size:0.72rem;">Tất cả (5km)</button>
+        </div>
         <div id="floodOverviewList" style="flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:6px; padding-right:2px;"></div>
         <div style="display:flex; gap:8px; margin-top:10px; padding-top:8px; border-top:1px solid #f1f5f9;">
           <button type="button" onclick="showAllFloodZonesOnMap()" style="flex:1.2; background:#2563eb; color:#fff; border:none; border-radius:8px; padding:8px; font-size:0.8rem; font-weight:700; cursor:pointer;">Xem trên bản đồ</button>
@@ -1550,8 +1574,33 @@ html = """<!DOCTYPE html>
       { id: "hydro_nxi", name: "Nguyễn Xí (Đoạn giao Rạch Lăng)", lat: 10.8125, lon: 106.7075, radiusM: 95, zFabdemM: 1.95, zEffHonDauM: 1.42, drainageMmH: 27.0 }
     ];
 
+    function effectiveDrainageMmH(baseMmH, tideM, rainMm, durationH = 1.0, basinConnected = true) {
+      if (baseMmH <= 0) return 0;
+      const tideChoke = 1.32;
+      const tideBlock = 1.60;
+      const highMax = 10.0;
+      const highMin = 0.0;
+      if (basinConnected && tideM > tideChoke) {
+        let tideCap = highMin;
+        if (tideM < tideBlock && tideBlock > tideChoke) {
+          const frac = (tideM - tideChoke) / (tideBlock - tideChoke);
+          tideCap = highMax - frac * (highMax - highMin);
+        }
+        return Math.min(baseMmH, tideCap);
+      }
+      const intensity = rainMm / durationH;
+      const heavyLo = 70.0;
+      const heavyHi = 80.0;
+      const heavyCap = Math.min(baseMmH, 22.5);
+      if (intensity <= heavyLo) return baseMmH;
+      if (intensity >= heavyHi || heavyHi === heavyLo) return heavyCap;
+      const frac = (intensity - heavyLo) / (heavyHi - heavyLo);
+      return baseMmH - frac * (baseMmH - heavyCap);
+    }
+
     function computeClientHydrology(dateStr, timeStr) {
-      const effDate = (dateStr && dateStr.trim()) ? dateStr.trim() : '2026-11-21';
+      const nowVn = getCurrentVnDateTime();
+      const effDate = (dateStr && dateStr.trim()) ? dateStr.trim() : nowVn.dateStr;
       const refMs = Date.UTC(2026, 10, 21);
       const partsD = effDate.split('-').map(x => parseInt(x, 10));
       const curMs = (partsD.length === 3 && !isNaN(partsD[0])) ? Date.UTC(partsD[0], partsD[1] - 1, partsD[2]) : refMs;
@@ -1581,10 +1630,10 @@ html = """<!DOCTYPE html>
       const alarm = tideM >= 1.60 ? 'BĐ III (>=1.60m)' : (tideM >= 1.50 ? 'BĐ II (>=1.50m)' : (tideM >= 1.40 ? 'BĐ I (>=1.40m)' : 'An toàn (<1.40m)'));
 
       const zones = HYDROLOGY_BASINS.map(b => {
+        const effDrain = effectiveDrainageMmH(b.drainageMmH, tideM, rainMm, 1.0, true);
         const tidalM = Math.max(0, tideM - b.zEffHonDauM);
-        const pondingM = Math.max(0, rainMm - b.drainageMmH * 1.0) / 1000.0;
-        const totalM = Number((tidalM + pondingM).toFixed(2));
-        const depthCm = Math.round(totalM * 100);
+        const pondingM = Math.max(0, rainMm - effDrain * 1.0) / 1000.0;
+        const depthCm = Math.floor((tidalM + pondingM) * 100 + 0.5);
         return {
           id: b.id,
           name: b.name,
@@ -1595,20 +1644,25 @@ html = """<!DOCTYPE html>
           zEffHonDauM: b.zEffHonDauM,
           tideM: tideM,
           rainMm: rainMm,
-          tidalDepthCm: Math.round(tidalM * 100),
-          rainPondingCm: Math.round(pondingM * 100),
+          effectiveDrainageMmH: Number(effDrain.toFixed(2)),
+          tidalDepthCm: Math.floor(tidalM * 100 + 0.5),
+          rainPondingCm: Math.floor(pondingM * 100 + 0.5),
           depthCm: depthCm
         };
       });
 
       const activeCount = zones.filter(z => z.depthCm >= 5).length;
+      const maxDepthCm = zones.reduce((mx, z) => Math.max(mx, z.depthCm), 0);
       return {
         date: effDate,
         time: `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`,
         tidePhuAnM: tideM,
         tideAlarm: alarm,
         rainfallMm: rainMm,
+        effectiveDrainageMmH: zones[0] ? zones[0].effectiveDrainageMmH : null,
+        drainageModel: 'tide_rain_regime',
         primaryDepthCm: zones[0] ? zones[0].depthCm : 0,
+        maxFloodDepthCm: maxDepthCm,
         activeZoneCount: activeCount,
         zones: zones
       };
@@ -1785,6 +1839,13 @@ html = """<!DOCTYPE html>
 
     let map, routeLayer, floodCircle, hazardMarker, startMarker, endMarker;
     let hydroZonesLayerGroup = null;
+    let m5FloodMapLayerGroup = null;
+    let m5FloodCanvasRenderer = null;
+    let currentM5FloodMap = null;
+    let m5FloodMapEnabled = true;
+    let m5FloodMapRequest = 0;
+    let m5StreetFilterMode = 'flooded';
+    let m5FocusHighlightLayer = null;
     let currentHydrologyData = null;
     let selectedVehicleIndex = 0;
     let activeVehicle = VEHICLE_CATALOG[0];
@@ -1863,6 +1924,8 @@ html = """<!DOCTYPE html>
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
       }).addTo(map);
 
+      m5FloodCanvasRenderer = L.canvas({ padding: 0.5 });
+      m5FloodMapLayerGroup = L.layerGroup().addTo(map);
       hydroZonesLayerGroup = L.layerGroup().addTo(map);
       map.on('click', ({latlng}) => { if (pickingRole) setMapPoint(pickingRole, latlng.lat, latlng.lng); });
       document.addEventListener('keydown', e => { if (e.key === 'Escape' && pickingRole) pickMapPoint(pickingRole); });
@@ -1901,18 +1964,14 @@ html = """<!DOCTYPE html>
           container.innerHTML = `
             <div style="padding:14px; text-align:center; background:#f8fafc; border-radius:10px; border:1px dashed #cbd5e1; margin:6px 0;">
               <div style="font-size:0.84rem; font-weight:600; color:#334155; margin-bottom:4px;">Chưa có xe "${safeQ}" trong danh mục</div>
-              <div style="font-size:0.75rem; color:#64748b; margin-bottom:10px;">Nhập loại xe & độ cao chịu ngập (cm) để thêm ngay:</div>
+              <div style="font-size:0.75rem; color:#64748b; margin-bottom:10px;">Chọn phân khúc xe — hệ thống tự tra thông số chịu ngập từ cơ sở dữ liệu:</div>
               <div style="display:flex; justify-content:center; align-items:center; gap:8px; margin-bottom:12px; flex-wrap:wrap;">
-                <select id="unlistedTierSelect" onchange="const el=document.getElementById('unlistedCmInput'); if(el){const m={SCOOTER_AUTO:20,MOTORBIKE_MANUAL:30,SEDAN:25,SUV:50}; el.value=m[this.value]||20;}" style="padding:5px 8px; font-size:0.8rem; border-radius:6px; border:1px solid #cbd5e1; background:#fff;">
+                <select id="unlistedTierSelect" style="padding:5px 8px; font-size:0.8rem; border-radius:6px; border:1px solid #cbd5e1; background:#fff;">
                   <option value="SCOOTER_AUTO">🛵 Tay ga</option>
                   <option value="MOTORBIKE_MANUAL">🏍️ Xe số / Côn</option>
                   <option value="SEDAN">🚗 Sedan</option>
                   <option value="SUV">🚙 SUV / Bán tải</option>
                 </select>
-                <div style="display:flex; align-items:center; gap:4px;">
-                  <input type="number" id="unlistedCmInput" value="20" min="5" max="150" style="width:64px; padding:5px 6px; font-size:0.8rem; border-radius:6px; border:1px solid #cbd5e1; text-align:center;">
-                  <span style="font-size:0.78rem; font-weight:600; color:#475569;">cm</span>
-                </div>
               </div>
               <button type="button" onclick="addAndSelectUnlistedVehicle('${escQ}')" style="background:#2563eb; color:#fff; border:none; border-radius:8px; padding:7px 16px; font-size:0.8rem; font-weight:700; cursor:pointer;">
                 ➕ Thêm xe "${safeQ}" & Lưu
@@ -1936,32 +1995,43 @@ html = """<!DOCTYPE html>
               <span class="veh-icon-badge">${icon}</span>
               <span class="veh-model-name">${v.brand ? (v.brand + ' ' + v.model) : v.model}</span>
             </div>
-            <div class="veh-badge-hsafe">Chịu ngập: ${hCm} cm</div>
+            <div class="veh-badge-hsafe">${currentLang === 'en' ? 'Safe depth' : 'Chịu ngập'}: ${hCm} cm</div>
           </div>
         `;
       }).join('');
     }
 
-    function syncCustomTierDefaultCm(tier) {
-      const el = document.getElementById('customVehCmInput');
-      if (!el) return;
-      const defaults = { SCOOTER_AUTO: 20, MOTORBIKE_MANUAL: 30, SEDAN: 25, SUV: 50 };
-      el.value = defaults[tier] || 20;
-    }
+    const DEFAULT_TIER_CM = { SCOOTER_AUTO: 20, MOTORBIKE_MANUAL: 30, SEDAN: 25, SUV: 50 };
 
-    async function registerNewCustomVehicle(nameStr, tier, depthCm) {
+    async function registerNewCustomVehicle(nameStr, tier) {
       const cleanName = (nameStr || '').trim();
       if (!cleanName) {
         showFabToast('⚠️ Vui lòng nhập tên dòng xe!', 2500);
         return;
       }
-      const cmVal = Math.max(5, Math.min(150, parseFloat(depthCm) || 20));
-      const hSafeM = cmVal / 100.0;
+      const chosenTier = tier || 'SCOOTER_AUTO';
+      let hSafeM = (DEFAULT_TIER_CM[chosenTier] || 20) / 100.0;
+
+      // Resolve clearance automatically from backend VehicleDatabase (no manual spec input)
+      try {
+        const resp = await fetch(`/api/vehicles?q=${encodeURIComponent(cleanName)}&chosen_tier=${chosenTier}&tier=${chosenTier}`);
+        if (resp.ok) {
+          const data = await resp.json();
+          if (data && typeof data.h_safe_m === 'number' && data.h_safe_m > 0) {
+            hSafeM = data.h_safe_m;
+          } else if (data && data.profile && typeof data.profile.h_safe_m === 'number' && data.profile.h_safe_m > 0) {
+            hSafeM = data.profile.h_safe_m;
+          }
+        }
+      } catch (err) {
+        console.log("Server offline, using tier default clearance from DB:", err);
+      }
+      const cmVal = hSafeM * 100.0;
 
       const newVeh = {
         brand: "Tự nhập",
         model: cleanName,
-        tier: tier || 'SCOOTER_AUTO',
+        tier: chosenTier,
         h_safe_m: hSafeM,
         ground_clearance_mm: Math.round(hSafeM * 600),
         air_intake_mm: Math.round(hSafeM * 1000),
@@ -1978,33 +2048,22 @@ html = """<!DOCTYPE html>
       const customNameInp = document.getElementById('customVehNameInput');
       if (customNameInp) customNameInp.value = '';
 
-      try {
-        await fetch(`/api/vehicles?q=${encodeURIComponent(cleanName)}&chosen_tier=${tier}&tier=${tier}&h_safe=${hSafeM}`);
-      } catch (err) {
-        console.log("Server offline, vehicle saved locally in memory:", err);
-      }
-
-      showFabToast(`✅ Đã thêm xe "${cleanName}" (Chịu ngập: ${Math.round(cmVal)} cm)!`, 3500);
+      showFabToast(`✅ Đã thêm xe "${cleanName}" (Chịu ngập: ${Math.round(cmVal)} cm từ DB)!`, 3500);
     }
 
     async function addCustomVehicleFromBar() {
       const nameInp = document.getElementById('customVehNameInput');
       const searchInp = document.getElementById('modalVehicleSearch');
       const tierSel = document.getElementById('customVehTierSelect');
-      const cmInp = document.getElementById('customVehCmInput');
       const nameVal = (nameInp && nameInp.value.trim()) ? nameInp.value.trim() : (searchInp ? searchInp.value.trim() : '');
       const tierVal = tierSel ? tierSel.value : 'SCOOTER_AUTO';
-      const cmVal = cmInp ? cmInp.value : 20;
-      await registerNewCustomVehicle(nameVal, tierVal, cmVal);
+      await registerNewCustomVehicle(nameVal, tierVal);
     }
 
     async function addAndSelectUnlistedVehicle(query) {
       const tierSelect = document.getElementById('unlistedTierSelect');
-      const cmInput = document.getElementById('unlistedCmInput');
       const tier = tierSelect ? tierSelect.value : 'SCOOTER_AUTO';
-      const tierHeightsCm = { SCOOTER_AUTO: 20, MOTORBIKE_MANUAL: 30, SEDAN: 25, SUV: 50 };
-      const cmVal = cmInput ? parseFloat(cmInput.value) : (tierHeightsCm[tier] || 20);
-      await registerNewCustomVehicle(query, tier, cmVal);
+      await registerNewCustomVehicle(query, tier);
     }
 
     function filterModalVehicles(query) {
@@ -2051,35 +2110,371 @@ html = """<!DOCTYPE html>
       const specEl = document.getElementById('currentVehSpec');
       if (iconEl) iconEl.innerText = icon;
       if (nameEl) nameEl.innerText = `${activeVehicle.brand} ${activeVehicle.model}`;
-      if (specEl) specEl.innerText = `(Chịu ngập: ${hCm} cm)`;
+      if (specEl) specEl.innerText = `(${currentLang === 'en' ? 'Safe depth' : 'Chịu ngập'}: ${hCm} cm)`;
     }
 
-    function setCurrentTime() {
+    let isLiveTimeMode = true;
+
+    function getCurrentVnDateTime() {
       const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {
         timeZone:'Asia/Ho_Chi_Minh', year:'numeric', month:'2-digit', day:'2-digit',
         hour:'2-digit', minute:'2-digit', hourCycle:'h23'
       }).formatToParts(new Date()).map(p => [p.type, p.value]));
-      const {year:yyyy, month:mm, day:dd, hour:h, minute:m} = parts;
-      const dateInput = document.getElementById('departureDateInput');
-      const input = document.getElementById('departureTimeInput');
-      if (dateInput) dateInput.value = `${yyyy}-${mm}-${dd}`;
-      if (input) input.value = `${h}:${m}`;
+      return {
+        dateStr: `${parts.year}-${parts.month}-${parts.day}`,
+        timeStr: `${parts.hour}:${parts.minute}`,
+      };
+    }
+
+    function onManualDateTimeChange() {
+      isLiveTimeMode = false;
       executeRouting();
     }
 
+    function setCurrentTime(skipRoute = false) {
+      isLiveTimeMode = true;
+      const { dateStr, timeStr } = getCurrentVnDateTime();
+      const dateInput = document.getElementById('departureDateInput');
+      const input = document.getElementById('departureTimeInput');
+      if (dateInput) dateInput.value = dateStr;
+      if (input) input.value = timeStr;
+      if (!skipRoute) executeRouting();
+    }
+
+    function startLiveClockSync() {
+      setInterval(() => {
+        if (!isLiveTimeMode) return;
+        const { dateStr, timeStr } = getCurrentVnDateTime();
+        const dateInput = document.getElementById('departureDateInput');
+        const timeInput = document.getElementById('departureTimeInput');
+        if (!dateInput || !timeInput) return;
+        if (dateInput.value !== dateStr || timeInput.value !== timeStr) {
+          dateInput.value = dateStr;
+          timeInput.value = timeStr;
+        }
+      }, 15000);
+    }
+
+    function escapeHtmlText(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function normalizeViText(str) {
+      return String(str || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/đ/g, 'd');
+    }
+
+    function floodSeverityColor(depthCm) {
+      if (depthCm >= 40) return '#7f1d1d';
+      if (depthCm >= 20) return '#ef4444';
+      if (depthCm >= 10) return '#f97316';
+      if (depthCm >= 1) return '#eab308';
+      return '#16a34a';
+    }
+
+    function floodSeverityLabelVi(depthCm) {
+      if (depthCm >= 40) return 'Ngập rất sâu';
+      if (depthCm >= 20) return 'Ngập sâu';
+      if (depthCm >= 10) return 'Ngập trung bình';
+      if (depthCm >= 1) return 'Ngập nhẹ';
+      return 'Khô ráo';
+    }
+
+    function updateM5WeatherStatusBar(data, errorMessage) {
+      const badgeEl = document.getElementById('m5WeatherBadgeText');
+      const sumEl = document.getElementById('m5RadiusSummaryText');
+      if (!badgeEl || !sumEl) return;
+      const isEn = currentLang === 'en';
+      if (!data || data.status !== 'OK') {
+        badgeEl.textContent = isEn ? '⚠️ M5 flood map unavailable' : '⚠️ Bản đồ ngập M5 chưa khả dụng';
+        sumEl.textContent = errorMessage;
+        return;
+      }
+      const wf = data.weather_forecast || {};
+      const isLive = wf.mode === 'live_open_meteo' || wf.mode === 'live_open_meteo_with_surge';
+      const rainTxt = wf.rainfall_1h_mm != null ? `${wf.rainfall_1h_mm} mm` : '—';
+      const tideTxt = wf.tide_level_m != null ? `${Number(wf.tide_level_m).toFixed(2)} m` : '—';
+      const cDrainTxt = wf.effective_drainage_mm_h != null ? `${wf.effective_drainage_mm_h} mm/h` : '—';
+      const cacheTag = wf.cache_hit === true ? 'cache' : (wf.cache_hit === false ? (isEn ? 'fresh' : 'mới tải') : '');
+      const rainLbl = isEn ? 'Rain' : 'Mưa';
+      const tideLbl = isEn ? 'Tide' : 'Triều';
+
+      if (isLive) {
+        badgeEl.innerHTML = `<span style="color:#15803d;">🌦️ Open-Meteo Live</span> · ${escapeHtmlText(data.time)}${cacheTag ? ' (' + cacheTag + ')' : ''} · ${rainLbl} ${rainTxt} · ${tideLbl} ${tideTxt}`;
+      } else {
+        badgeEl.innerHTML = `<span style="color:#1d4ed8;">🧪 ${isEn ? 'M5 Scenario' : 'Kịch bản M5'}</span> · ${escapeHtmlText(data.date)} ${escapeHtmlText(data.time)} · ${rainLbl} ${rainTxt} · ${tideLbl} ${tideTxt}`;
+      }
+
+      const s = data.summary || {};
+      const floodedStreets = s.flooded_named_streets || 0;
+      const totalStreets = s.total_named_streets || 0;
+      const maxCm = s.max_depth_cm != null ? s.max_depth_cm : 0;
+      sumEl.textContent = isEn
+        ? `${floodedStreets}/${totalStreets} flooded roads (5 km) · Max ${maxCm} cm · C_drain ${cDrainTxt}`
+        : `${floodedStreets}/${totalStreets} tuyến ngập (5 km) · Max ${maxCm} cm · C_drain ${cDrainTxt}`;
+    }
+
+    function drawM5FloodMap(data) {
+      if (!m5FloodMapLayerGroup) return;
+      m5FloodMapLayerGroup.clearLayers();
+      if (!m5FloodMapEnabled || !data || data.status !== 'OK') return;
+
+      if (data.center) {
+        L.circle([data.center.lat, data.center.lon], {
+          radius: data.radius_m || 5000,
+          color: '#2563eb',
+          weight: 1.5,
+          dashArray: '6, 6',
+          fill: false,
+          opacity: 0.4,
+          interactive: false,
+          renderer: m5FloodCanvasRenderer
+        }).addTo(m5FloodMapLayerGroup);
+      }
+
+      const wf = data.weather_forecast || {};
+      const isLive = wf.mode === 'live_open_meteo' || wf.mode === 'live_open_meteo_with_surge';
+      const sourceLabel = isLive ? 'Open-Meteo Live' : 'Kịch bản M5';
+      const hSafeCm = data.h_safe_cm != null ? data.h_safe_cm : 20;
+
+      (data.segments || []).forEach(seg => {
+        if (!seg.coords || seg.coords.length < 2) return;
+        const color = floodSeverityColor(seg.depth_cm);
+        const poly = L.polyline(seg.coords, {
+          renderer: m5FloodCanvasRenderer,
+          color: color,
+          weight: seg.depth_cm >= 20 ? 5.5 : 4,
+          opacity: 0.85,
+          lineCap: 'round',
+          lineJoin: 'round'
+        }).addTo(m5FloodMapLayerGroup);
+
+        const passBadge = seg.passable
+          ? `<span style="color:#15803d;font-weight:700;">Đi được (≤ ${hSafeCm} cm)</span>`
+          : `<span style="color:#dc2626;font-weight:700;">Vượt ngưỡng xe (> ${hSafeCm} cm)</span>`;
+        const elevTxt = seg.elev_m != null ? `${seg.elev_m} m` : 'N/A';
+        const infoHtml = `
+          <div style="font-size:12px;line-height:1.45;min-width:190px;">
+            <div style="font-weight:700;color:#0f172a;margin-bottom:2px;">${escapeHtmlText(seg.name)}</div>
+            <div>Mức ngập: <strong style="color:${color};">${seg.depth_cm} cm</strong> (${floodSeverityLabelVi(seg.depth_cm)})</div>
+            <div>Trạng thái: ${passBadge}</div>
+            <div style="color:#64748b;font-size:11px;margin-top:2px;">Cao độ FABDEM: ${elevTxt} · Cách điểm xuất phát ${seg.distance_m} m</div>
+            <div style="color:#64748b;font-size:11px;">Nguồn: ${sourceLabel} (${escapeHtmlText(data.date)} ${escapeHtmlText(data.time)})</div>
+          </div>
+        `;
+        poly.bindPopup(infoHtml);
+        poly.bindTooltip(`${seg.name}: ${seg.depth_cm} cm`, { sticky: true });
+      });
+    }
+
+    async function loadM5FloodMap5km({ lat, lon, dateVal, timeVal, vehTier, hSafeM, rainSurge = null, forceRefresh = false }) {
+      const reqId = ++m5FloodMapRequest;
+      const q = new URLSearchParams({
+        lat: String(lat),
+        lon: String(lon),
+        radius_m: '5000',
+        min_depth_cm: '1',
+        max_segments: '1600',
+        date: dateVal,
+        time: timeVal,
+        veh: vehTier,
+        custom_h: String(hSafeM),
+        live: 'auto'
+      });
+      if (forceRefresh) q.set('force_refresh', '1');
+      if (rainSurge && rainSurge.intensity > 0) {
+        q.set('rain_surge_mm_h', String(rainSurge.intensity));
+        q.set('surge_pre_min', String(rainSurge.preMin || 30));
+      }
+      let resp, data, errorMessage;
+      try {
+        resp = await fetch('/api/m5_flood_map?' + q.toString(), { cache: 'no-store' });
+        if (!resp.ok) {
+          errorMessage = `Máy chủ trả về HTTP ${resp.status}.`;
+        } else {
+          data = await resp.json();
+          if (data?.status !== 'OK') {
+            errorMessage = data?.error || data?.status || 'Phản hồi M5 không hợp lệ.';
+          }
+        }
+      } catch (e) {
+        console.log('M5 5km flood map unavailable:', e);
+        errorMessage = resp ? 'Không đọc được phản hồi M5.' : 'Không kết nối được máy chủ M5.';
+      }
+      if (reqId !== m5FloodMapRequest) return null;
+      currentM5FloodMap = errorMessage ? null : data;
+      drawM5FloodMap(currentM5FloodMap);
+      updateM5WeatherStatusBar(currentM5FloodMap, errorMessage);
+      const badge = document.getElementById('floodCountBadge');
+      if (badge) badge.textContent = String(currentM5FloodMap?.summary?.flooded_named_streets ?? '—');
+      const modal = document.getElementById('floodOverviewModal');
+      if (modal && modal.style.display === 'flex') renderFloodOverviewList();
+      if (errorMessage && forceRefresh) showFabToast(`⚠️ ${errorMessage}`, 3500);
+      return currentM5FloodMap;
+    }
+
+    function toggleM5FloodMapLayer() {
+      m5FloodMapEnabled = !m5FloodMapEnabled;
+      const btn = document.getElementById('m5FloodMapToggleBtn');
+      if (btn) {
+        btn.style.background = m5FloodMapEnabled ? '#eff6ff' : '#f1f5f9';
+        btn.style.borderColor = m5FloodMapEnabled ? '#2563eb' : '#cbd5e1';
+        btn.style.color = m5FloodMapEnabled ? '#1d4ed8' : '#64748b';
+      }
+      if (m5FloodMapEnabled) {
+        if (currentM5FloodMap) drawM5FloodMap(currentM5FloodMap);
+        showFabToast('🗺️ Đã bật bản đồ ngập từng con đường (5 km)', 2200);
+      } else {
+        if (m5FloodMapLayerGroup) m5FloodMapLayerGroup.clearLayers();
+        showFabToast('🗺️ Đã tắt lớp ngập từng con đường', 2000);
+      }
+    }
+
+    function setFloodStreetFilter(mode) {
+      m5StreetFilterMode = mode === 'all' ? 'all' : 'flooded';
+      const b1 = document.getElementById('chipFilterFlooded');
+      const b2 = document.getElementById('chipFilterAll');
+      if (b1) b1.classList.toggle('active', m5StreetFilterMode === 'flooded');
+      if (b2) b2.classList.toggle('active', m5StreetFilterMode === 'all');
+      renderFloodOverviewList();
+    }
+
+    async function refreshM5FloodMapLive() {
+      const orig = document.getElementById('originSelect').value;
+      const pA = selectedPlace('origin', orig);
+      const nowVn = getCurrentVnDateTime();
+      const dateVal = (document.getElementById('departureDateInput') && document.getElementById('departureDateInput').value) || nowVn.dateStr;
+      const timeVal = (document.getElementById('departureTimeInput') && document.getElementById('departureTimeInput').value) || nowVn.timeStr;
+      const vehTier = activeVehicle ? activeVehicle.tier : 'SCOOTER_AUTO';
+      const hSafeM = activeVehicle ? activeVehicle.h_safe_m : 0.20;
+      const badgeEl = document.getElementById('m5WeatherBadgeText');
+      if (badgeEl) badgeEl.textContent = '⏳ Đang gọi Open-Meteo Weather Forecast...';
+      const data = await loadM5FloodMap5km({ lat: pA.lat, lon: pA.lon, dateVal, timeVal, vehTier, hSafeM, forceRefresh: true });
+      if (data && data.weather_forecast) {
+        const wf = data.weather_forecast;
+        if (wf.mode === 'live_open_meteo' || wf.mode === 'live_open_meteo_with_surge') {
+          showFabToast(`🌦️ Open-Meteo Live OK · Mưa ${wf.rainfall_1h_mm} mm · ${wf.capture_file || ''}`, 3500);
+        } else {
+          showFabToast(`ℹ️ ${wf.fallback_reason === 'outside_live_6h_horizon' ? 'Ngoài cửa sổ dự báo 6h hiện tại — bấm 🕒 để test Live!' : 'Dùng kịch bản M5 (' + (wf.fallback_reason || 'offline') + ')'}`, 3800);
+        }
+      }
+    }
+
+    function focusFloodStreetOnMap(street) {
+      closeFloodOverviewModal();
+      if (!street || street.focus_lat == null || street.focus_lon == null) return;
+      map.setView([street.focus_lat, street.focus_lon], 16, { animate: true });
+      if (m5FocusHighlightLayer && map.hasLayer(m5FocusHighlightLayer)) {
+        map.removeLayer(m5FocusHighlightLayer);
+      }
+      const color = floodSeverityColor(street.max_depth_cm);
+      m5FocusHighlightLayer = L.circleMarker([street.focus_lat, street.focus_lon], {
+        radius: 14,
+        color: color,
+        fillColor: color,
+        fillOpacity: 0.25,
+        weight: 3
+      }).addTo(map);
+      m5FocusHighlightLayer.bindPopup(
+        `<strong>${escapeHtmlText(street.name)}</strong><br/>Ngập cực đại: <strong style="color:${color};">${street.max_depth_cm} cm</strong> (${floodSeverityLabelVi(street.max_depth_cm)})<br/>Đoạn ngập: ${street.flooded_segments}/${street.total_segments}`
+      ).openPopup();
+    }
+
     function renderFloodOverviewList() {
-      const dateVal = (document.getElementById('departureDateInput') && document.getElementById('departureDateInput').value) || '2026-11-21';
-      const timeVal = (document.getElementById('departureTimeInput') && document.getElementById('departureTimeInput').value) || '17:30';
+      const nowVn = getCurrentVnDateTime();
+      const dateVal = (document.getElementById('departureDateInput') && document.getElementById('departureDateInput').value) || nowVn.dateStr;
+      const timeVal = (document.getElementById('departureTimeInput') && document.getElementById('departureTimeInput').value) || nowVn.timeStr;
       const hydro = currentHydrologyData || computeClientHydrology(dateVal, timeVal);
       const hSafeCm = activeVehicle ? Math.round(activeVehicle.h_safe_m * 100) : 20;
 
-      const hydroVi = `Mô phỏng ${hydro.date} · ${hydro.time} (UTC+7) · Triều Phú An ${hydro.tidePhuAnM.toFixed(2)} m · Mưa ${hydro.rainfallMm} mm trong 1 giờ.`;
+      const drainTxt = (hydro.effectiveDrainageMmH !== undefined && hydro.effectiveDrainageMmH !== null)
+        ? ` · C_drain ${hydro.effectiveDrainageMmH} mm/h`
+        : '';
+      const hydroVi = `Mô phỏng ${hydro.date} · ${hydro.time} (UTC+7) · Triều Phú An ${hydro.tidePhuAnM.toFixed(2)} m · Mưa ${hydro.rainfallMm} mm/1h${drainTxt}.`;
       const hydroEl = document.getElementById('hydroReading');
       hydroEl.textContent = hydroVi;
       if (currentLang === 'en') translateDynamicNode(hydroEl, hydroVi);
+
+      const proofEl = document.getElementById('m5WeatherProofBox');
       const listEl = document.getElementById('floodOverviewList');
       if (!listEl) return;
 
+      if (currentM5FloodMap && Array.isArray(currentM5FloodMap.streets)) {
+        const wf = currentM5FloodMap.weather_forecast || {};
+        const sm = currentM5FloodMap.summary || {};
+        if (proofEl) {
+          proofEl.style.display = 'block';
+          const isLive = wf.mode === 'live_open_meteo' || wf.mode === 'live_open_meteo_with_surge';
+          const cacheStr = wf.cache_hit === true ? 'Cache Hit (TTL 30m)' : (wf.cache_hit === false ? 'Fresh Fetch' : 'Scenario');
+          const fileStr = wf.capture_file ? `<br/>File cache: <code>${escapeHtmlText(wf.capture_file)}</code> (${cacheStr})` : '';
+          proofEl.innerHTML = `
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+              <strong>${isLive ? '🌦️ Open-Meteo Weather Forecast (Live)' : '🧪 M5 Forecast Scenario'}</strong>
+              <button type="button" onclick="refreshM5FloodMapLive()" style="background:#fff;border:1px solid #93c5fd;border-radius:6px;padding:2px 7px;font-size:0.7rem;cursor:pointer;color:#1d4ed8;font-weight:600;">🔄 Tải dự báo</button>
+            </div>
+            <div>Model: <code>${escapeHtmlText(wf.model_status || 'N/A')}</code> · Triều: <strong>${wf.tide_level_m ?? '—'} m</strong> · Mưa 1h: <strong>${wf.rainfall_1h_mm ?? '—'} mm</strong> · C_drain: <strong>${wf.effective_drainage_mm_h ?? '—'} mm/h</strong></div>
+            <div>Bán kính 5 km: <strong>${sm.flooded_named_streets || 0}/${sm.total_named_streets || 0}</strong> đường ngập · <strong>${sm.blocked_edges_for_vehicle || 0}</strong> đoạn vượt ${hSafeCm} cm${fileStr}</div>
+          `;
+        }
+
+        const qRaw = (document.getElementById('floodStreetSearch')?.value || '').trim();
+        const qNorm = normalizeViText(qRaw);
+        const filtered = currentM5FloodMap.streets.filter(st => {
+          if (m5StreetFilterMode === 'flooded' && st.max_depth_cm < 1.0) return false;
+          if (qNorm && !normalizeViText(st.name).includes(qNorm)) return false;
+          return true;
+        });
+
+        listEl.replaceChildren();
+        if (!filtered.length) {
+          listEl.textContent = m5StreetFilterMode === 'flooded'
+            ? 'Không có tuyến đường nào bị ngập (≥ 1 cm) khớp bộ lọc trong bán kính 5 km.'
+            : 'Không tìm thấy tuyến đường khớp bộ lọc trong bán kính 5 km.';
+          return;
+        }
+
+        const slice = filtered.slice(0, 250);
+        for (const st of slice) {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'flood-row';
+          button.dataset.blocked = String(!st.passable);
+
+          const left = document.createElement('div');
+          left.style.cssText = 'display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;text-align:left;';
+          const label = document.createElement('strong');
+          label.textContent = st.name;
+          const sub = document.createElement('small');
+          sub.style.cssText = 'font-size:0.69rem;color:#64748b;font-weight:500;';
+          const distStr = st.min_distance_m >= 1000 ? `${(st.min_distance_m / 1000).toFixed(1)} km` : `${st.min_distance_m} m`;
+          sub.textContent = `${st.flooded_segments}/${st.total_segments} đoạn ngập · cách ${distStr}${st.min_elev_m != null ? ' · cao độ ' + st.min_elev_m + ' m' : ''}`;
+          left.append(label, sub);
+
+          const detail = document.createElement('span');
+          detail.style.cssText = `color:${floodSeverityColor(st.max_depth_cm)};font-weight:700;white-space:nowrap;flex-shrink:0;`;
+          detail.textContent = st.max_depth_cm >= 1.0 ? `${st.max_depth_cm} cm` : 'Khô (0 cm)';
+
+          button.append(left, detail);
+          button.onclick = () => focusFloodStreetOnMap(st);
+          listEl.append(button);
+        }
+        if (filtered.length > slice.length) {
+          const note = document.createElement('div');
+          note.style.cssText = 'font-size:0.72rem;color:#64748b;text-align:center;padding:6px;';
+          note.textContent = `Đang hiển thị ${slice.length}/${filtered.length} tuyến đường — gõ tên đường để lọc nhanh.`;
+          listEl.append(note);
+        }
+        return;
+      }
+
+      if (proofEl) proofEl.style.display = 'none';
       const now = Date.now(), ttl = BINH_THANH_GRAPH.overlay.ttl_s * 1000;
       const zones = hydro.zones.filter(z => z.depthCm > 0).map(z => ({...z, source:'Mô hình'}));
       for (const r of communitySnapshot) {
@@ -2157,6 +2552,20 @@ html = """<!DOCTYPE html>
         ['Đoạn đường', d.edge_count + ' cạnh có hướng'],
         ['Khoảng cách đến nút đường', 'A · ' + route.snapA + ' m, B · ' + route.snapB + ' m']
       ];
+      if (route.m5Safety) {
+        const s = route.m5Safety;
+        const rateTxt = (s.max_dh_dt_cm_per_min !== null && s.max_dh_dt_cm_per_min !== undefined)
+          ? `dH/dt ${fmt.format(s.max_dh_dt_cm_per_min)} cm/phút`
+          : 'dH/dt N/A';
+        const bufTxt = (s.min_safety_buffer_s !== null && s.min_safety_buffer_s !== undefined)
+          ? (s.min_safety_buffer_s <= 0 ? 'Buffer <= 0s (PONR)' : `Buffer ${Math.round(s.min_safety_buffer_s / 60)} phút`)
+          : 'Buffer > 2 giờ';
+        const levelMap = { NONE: 'An toàn', WARNING: 'Cảnh báo', CRITICAL: 'Point of No Return' };
+        entries.splice(2, 0, [
+          'M5 Safety Buffer',
+          `${levelMap[s.alert_level] || s.alert_level} · ${rateTxt} · ${bufTxt}`
+        ]);
+      }
       const body = document.getElementById('routeMetrics');
       body.replaceChildren();
       for (const [label, value] of entries) {
@@ -2181,7 +2590,13 @@ html = """<!DOCTYPE html>
 
     function showAllFloodZonesOnMap() {
       closeFloodOverviewModal();
-      const groupPts = (currentHydrologyData?.zones || []).filter(z => z.depthCm > 0).map(z => [z.lat,z.lon]);
+      const groupPts = [];
+      if (currentM5FloodMap && currentM5FloodMap.segments && currentM5FloodMap.segments.length) {
+        currentM5FloodMap.segments.slice(0, 300).forEach(s => {
+          if (s.coords && s.coords.length) groupPts.push(s.coords[0]);
+        });
+      }
+      (currentHydrologyData?.zones || []).filter(z => z.depthCm > 0).forEach(z => groupPts.push([z.lat,z.lon]));
       communitySnapshot.forEach(h => groupPts.push([h.lat,h.lon]));
       reportedHazardLayers.filter(h => h.type === 'FLOOD' && Date.now() - h.when < (h.verified ? 7200000 : 300000))
         .forEach(h => groupPts.push([h.lat,h.lon]));
@@ -2286,6 +2701,15 @@ html = """<!DOCTYPE html>
     let routeServerSeen = false;
     let navigationHazards = [];
     let communitySnapshot = [];
+    let m5PonrLayers = [];
+    let pendingRainSurge = null;
+
+    function clearM5PonrLayers() {
+      m5PonrLayers.forEach(layer => {
+        if (layer && map.hasLayer(layer)) map.removeLayer(layer);
+      });
+      m5PonrLayers = [];
+    }
 
     function showNoRoute(message) {
       for (const layer of [activeRouteLayer, altRouteLayer, ...routeCalloutMarkers]) {
@@ -2399,8 +2823,9 @@ html = """<!DOCTYPE html>
       const hSafeM = activeVehicle ? activeVehicle.h_safe_m : 0.20;
       const hSafeCm = Number((hSafeM * 100).toFixed(6));
 
-      const dateVal = (document.getElementById('departureDateInput') && document.getElementById('departureDateInput').value) || '2026-11-21';
-      const timeVal = document.getElementById('departureTimeInput').value || '17:30';
+      const nowVn = getCurrentVnDateTime();
+      const dateVal = (document.getElementById('departureDateInput') && document.getElementById('departureDateInput').value) || nowVn.dateStr;
+      const timeVal = (document.getElementById('departureTimeInput') && document.getElementById('departureTimeInput').value) || nowVn.timeStr;
       const timeParts = timeVal.split(':');
       const hour = parseInt(timeParts[0], 10);
       const minute = parseInt(timeParts[1] || '0', 10);
@@ -2452,10 +2877,19 @@ html = """<!DOCTYPE html>
       endMarker = L.marker([pB.lat, pB.lon], { icon: endIcon }).addTo(map);
 
       let data = null;
+      const surgeForThisRoute = pendingRainSurge;
+      pendingRainSurge = null;
+      if (!surgeForThisRoute) clearM5PonrLayers();
+      // Scan per-road flood depths in a 5 km radius concurrently whenever time/origin changes
+      loadM5FloodMap5km({ lat: pA.lat, lon: pA.lon, dateVal, timeVal, vehTier, hSafeM, rainSurge: surgeForThisRoute });
       try {
         const query = new URLSearchParams({orig, dest, veh: vehTier, tier: vehTier, custom_h: hSafeM, date: dateVal, time: timeVal, client_graph: '1', alternatives: '1'});
         if (orig === 'map') { query.set('orig_lat', pA.lat); query.set('orig_lon', pA.lon); }
         if (dest === 'map') { query.set('dest_lat', pB.lat); query.set('dest_lon', pB.lon); }
+        if (surgeForThisRoute && surgeForThisRoute.intensity > 0) {
+          query.set('rain_surge_mm_h', String(surgeForThisRoute.intensity));
+          query.set('surge_pre_min', String(surgeForThisRoute.preMin || 30));
+        }
         const resp = await fetch('/api/route?' + query, {cache: 'no-store'});
         if (resp.ok) {
           data = await resp.json();
@@ -2479,6 +2913,7 @@ html = """<!DOCTYPE html>
         routeServerSeen = true;
         lastVerifiedFloodCount = data.verified_flood_count || 0;
         communitySnapshot = data.verified_floods || [];
+        renderVerifiedFloodOverlays(communitySnapshot);
         floodCount.textContent = hydro.activeZoneCount + communitySnapshot.length + localFloods.filter(h => h.offline).length;
         if (data.status === 'NO_SAFE_ROUTE' || data.status === 'INVALID_INPUT') {
           showNoRoute(data.status === 'INVALID_INPUT' ? 'Điểm hoặc thời gian khởi hành không hợp lệ.'
@@ -2516,14 +2951,20 @@ html = """<!DOCTYPE html>
       }
       if (result.max_depth_m > 0) message += ` Có đoạn ngập ${Math.round(result.max_depth_m * 100)} cm.`;
       if (!result.distance_m) message = 'Điểm đi và điểm đến cùng một nút đường.';
-      function displayRoute(route, title) {
-        return {engine, title, coords:route.coords, total_time_s:route.total_time_s, distance_m:route.distance_m,
+      if (data && data.hydrology && data.hydrology.effective_drainage_mm_h !== undefined) {
+        hydro.effectiveDrainageMmH = data.hydrology.effective_drainage_mm_h;
+        hydro.drainageModel = data.hydrology.drainage_model || hydro.drainageModel;
+      }
+      function displayRoute(route, title, m5Safety = null) {
+        return {engine, title, coords:route.coords, edges:route.edges || [], arrival_times:route.arrival_times || [],
+                total_time_s:route.total_time_s, distance_m:route.distance_m,
                 etaMinutes:route.eta_minutes, distKm:(route.distance_m / 1000).toFixed(1),
-                details:route.details, snapA:Math.round(calculateDistanceM(pA.lat, pA.lon, ...route.coords[0])),
+                details:route.details, m5Safety:m5Safety || route.m5_safety || null,
+                snapA:Math.round(calculateDistanceM(pA.lat, pA.lon, ...route.coords[0])),
                 snapB:Math.round(calculateDistanceM(pB.lat, pB.lon, ...route.coords[route.coords.length - 1])),
                 hasFlood:!!route.blocked, dynamicDepthCm:Math.round(route.depth_cm || 0), notice:message};
       }
-      currentRouteList = [displayRoute(result, 'Nhanh nhất')];
+      currentRouteList = [displayRoute(result, 'Nhanh nhất', result.m5_safety || null)];
       if (result.comparison) {
         currentRouteList.push(displayRoute(result.comparison,
           result.comparison.blocked ? 'So sánh khi khô' : 'Tuyến thay thế'));
@@ -2621,8 +3062,43 @@ html = """<!DOCTYPE html>
       }
 
       selectActiveRoute(0);
-      // Auto-collapse top search panel on route discovery to maximize map visibility
-      setTimeout(() => toggleTopPanel(true), 600);
+    }
+
+    let verifiedFloodLayerGroup = null;
+    function renderVerifiedFloodOverlays(floodList) {
+      if (!map) return;
+      if (!verifiedFloodLayerGroup) {
+        verifiedFloodLayerGroup = L.layerGroup().addTo(map);
+      }
+      verifiedFloodLayerGroup.clearLayers();
+      if (!Array.isArray(floodList) || floodList.length === 0) return;
+      const isEn = currentLang === 'en';
+      floodList.forEach(f => {
+        if (f.lat == null || f.lon == null) return;
+        const cm = Math.round(Number(f.depthCm || 0));
+        const rad = Number(f.radiusM || 80);
+        const color = cm >= 30 ? '#dc2626' : (cm >= 15 ? '#ea580c' : '#2563eb');
+        L.circle([f.lat, f.lon], {
+          radius: rad,
+          color: color,
+          fillColor: color,
+          fillOpacity: 0.24,
+          weight: 2,
+          dashArray: '5, 4',
+        }).addTo(verifiedFloodLayerGroup);
+        const badgeIcon = L.divIcon({
+          className: '',
+          html: `<div style="background:${color}; color:#fff; font-size:0.7rem; font-weight:700; padding:2px 7px; border-radius:999px; white-space:nowrap; box-shadow:0 2px 6px rgba(0,0,0,0.28); border:1.5px solid #fff;">🌊 ${cm} cm</div>`,
+          iconSize: [74, 22],
+          iconAnchor: [37, 11],
+        });
+        const label = isEn
+          ? `Community/DB verified flood: ~${cm} cm (${rad}m radius)`
+          : `Điểm ngập cộng đồng xác thực: ~${cm} cm (bán kính ${rad}m)`;
+        L.marker([f.lat, f.lon], { icon: badgeIcon, zIndexOffset: 450 })
+          .bindPopup(label)
+          .addTo(verifiedFloodLayerGroup);
+      });
     }
 
     // ==========================================
@@ -2827,11 +3303,137 @@ html = """<!DOCTYPE html>
       if (demoPill) demoPill.style.display = 'none';
     }
 
-    function injectSuddenRain() {
+    async function injectSuddenRain() {
       if (!isSimulating || !currentRouteList || currentRouteList.length === 0) return;
       const activeR = currentRouteList[selectedRouteIndex];
       if (!activeR || !activeR.coords || activeR.coords.length <= simCurrentStep + 2) return;
 
+      const nowVn = getCurrentVnDateTime();
+      const dateVal = (document.getElementById('departureDateInput') && document.getElementById('departureDateInput').value) || nowVn.dateStr;
+      const timeVal = (document.getElementById('departureTimeInput') && document.getElementById('departureTimeInput').value) || nowVn.timeStr;
+      const orig = document.getElementById('originSelect').value;
+      const dest = document.getElementById('destSelect').value;
+      const vehTier = activeVehicle ? activeVehicle.tier : 'SCOOTER_AUTO';
+      const hSafeM = activeVehicle ? activeVehicle.h_safe_m : 0.20;
+      const progressRatio = simCurrentStep / Math.max(1, activeR.coords.length - 1);
+      const surgeIntensity = 120.0;
+      const surgePreMin = 30.0;
+
+      let m5Result = null;
+      try {
+        const body = {
+          orig,
+          dest,
+          date: dateVal,
+          time: timeVal,
+          veh: vehTier,
+          tier: vehTier,
+          custom_h: hSafeM,
+          edges: activeR.edges || [],
+          arrival_times: activeR.arrival_times || [],
+          progress_ratio: progressRatio,
+          rain_surge_mm_h: surgeIntensity,
+          surge_pre_min: surgePreMin,
+          surge_duration_min: 120,
+          lookahead_distance_m: 1500
+        };
+        if (orig === 'map') {
+          const pA = selectedPlace('origin', orig);
+          body.orig_lat = pA.lat; body.orig_lon = pA.lon;
+        }
+        if (dest === 'map') {
+          const pB = selectedPlace('dest', dest);
+          body.dest_lat = pB.lat; body.dest_lon = pB.lon;
+        }
+        const resp = await fetch('/api/safety_buffer', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+        if (resp.ok) {
+          const parsed = await resp.json();
+          if (parsed && parsed.status === 'OK') m5Result = parsed;
+        }
+      } catch (e) {
+        console.warn('Backend /api/safety_buffer offline, falling back to local sudden-rain demo:', e);
+      }
+
+      clearM5PonrLayers();
+
+      if (m5Result) {
+        const threatPt = m5Result.threat_point || activeR.coords[Math.min(activeR.coords.length - 1, simCurrentStep + 3)];
+        const depthCm = m5Result.first_threat && m5Result.first_threat.peak_depth_m != null
+          ? Math.round(m5Result.first_threat.peak_depth_m * 100)
+          : Math.round((m5Result.first_threat?.current_depth_m || 0.30) * 100);
+        const rateCmMin = m5Result.max_dh_dt_cm_per_min != null ? Number(m5Result.max_dh_dt_cm_per_min).toFixed(2) : '0.00';
+        const bufTxt = m5Result.min_safety_buffer_s != null
+          ? (m5Result.min_safety_buffer_s <= 0 ? '0s (PONR!)' : `${Math.round(m5Result.min_safety_buffer_s)}s`)
+          : '> 2h';
+
+        if (threatPt) {
+          const c = L.circle(threatPt, {
+            radius: 95,
+            color: m5Result.point_of_no_return ? '#b91c1c' : '#ea580c',
+            fillColor: m5Result.point_of_no_return ? '#ef4444' : '#f97316',
+            fillOpacity: 0.25,
+            weight: 2.5
+          }).addTo(map);
+          m5PonrLayers.push(c);
+          const threatBadge = L.divIcon({
+            className: 'hazard-badge',
+            iconAnchor: [48, 12],
+            html: `<span style="display:inline-block;background:#b91c1c;color:#fff;padding:3px 8px;border-radius:10px;font-size:11px;font-weight:700;white-space:nowrap">⚡ M5 +${surgeIntensity}mm/h · dH/dt ${rateCmMin} cm/p</span>`
+          });
+          m5PonrLayers.push(L.marker(threatPt, { icon: threatBadge, interactive: false }).addTo(map));
+        }
+
+        if (m5Result.decision_point) {
+          const escBadge = L.divIcon({
+            className: 'hazard-badge',
+            iconAnchor: [52, 12],
+            html: `<span style="display:inline-block;background:#0f766e;color:#fff;padding:3px 8px;border-radius:10px;font-size:11px;font-weight:700;white-space:nowrap">↪ Ngã tư thoát hiểm (PONR)</span>`
+          });
+          m5PonrLayers.push(L.marker(m5Result.decision_point, { icon: escBadge, interactive: false }).addTo(map));
+        }
+
+        (m5Result.escape_branches || []).forEach(br => {
+          if (br.coords && br.coords.length >= 2) {
+            m5PonrLayers.push(L.polyline(br.coords, {
+              color: '#10b981',
+              weight: 7,
+              opacity: 0.9,
+              dashArray: '8, 6'
+            }).addTo(map));
+          }
+        });
+
+        const msgVi = m5Result.message_vi || `Cảnh báo M5: Mưa đột ngột +${surgeIntensity} mm/h, tốc độ dâng ${rateCmMin} cm/phút, Safety Buffer còn ${bufTxt}!`;
+        const noticeEl = document.getElementById('routingNotice');
+        if (noticeEl) {
+          noticeEl.dataset.viText = msgVi;
+          noticeEl.textContent = msgVi;
+          noticeEl.hidden = false;
+        }
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+          const ut = new SpeechSynthesisUtterance(msgVi);
+          ut.lang = 'vi-VN';
+          ut.rate = 1.05;
+          window.speechSynthesis.speak(ut);
+        }
+        triggerHapticAndVoiceAlert(
+          Math.round(m5Result.distance_to_threat_m || 250),
+          Math.max(depthCm, Math.round(hSafeM * 100)),
+          `M5 Safety Buffer (${rateCmMin} cm/phút · ${bufTxt})`
+        );
+        showFabToast(`⚡ M5 ${m5Result.alert_level}: dH/dt ${rateCmMin} cm/p · Buffer ${bufTxt}`, 5000);
+        stopDriveSimulation();
+        pendingRainSurge = { intensity: surgeIntensity, preMin: surgePreMin };
+        await executeRouting();
+        return;
+      }
+
+      // Offline standalone fallback when server.py is not running
       const aheadIdx = Math.min(activeR.coords.length - 1, simCurrentStep + 3);
       const aheadPt = activeR.coords[aheadIdx];
 
@@ -2886,7 +3488,7 @@ html = """<!DOCTYPE html>
         if (!data || data.error) {
           const lower = query.toLowerCase();
           let orig = 'hang_xanh', origLbl = 'Ngã tư Hàng Xanh';
-          let dest = 'landmark_81', destLbl = 'Landmark 81';
+          let dest = 'landmark81', destLbl = 'Landmark 81';
           if (lower.includes('hutech')) { dest = 'hutech'; destLbl = 'ĐH HUTECH'; }
           else if (lower.includes('ngoại thương') || lower.includes('ftu')) { dest = 'ftu2'; destLbl = 'ĐH Ngoại Thương CS2'; }
           else if (lower.includes('miền đông') || lower.includes('bxmd')) { dest = 'bx_mien_dong'; destLbl = 'Bến Xe Miền Đông'; }
@@ -2940,12 +3542,19 @@ html = """<!DOCTYPE html>
           tInput.classList.add('input-ai-filled');
         }
 
-        const foundVeh = VEHICLE_CATALOG.find(v => v.name.toLowerCase() === data.vehicle_name.toLowerCase()) ||
-          VEHICLE_CATALOG.find(v => v.tier === data.vehicle_tier);
-        if (foundVeh) selectVehicle(foundVeh.name);
+        const targetVehLower = String(data.vehicle_name || '').toLowerCase();
+        const foundVehIdx = VEHICLE_CATALOG.findIndex(
+          v => `${v.brand || ''} ${v.model || ''}`.trim().toLowerCase() === targetVehLower
+        );
+        const fallbackVehIdx = foundVehIdx >= 0
+          ? foundVehIdx
+          : VEHICLE_CATALOG.findIndex(v => v.tier === data.vehicle_tier);
+        if (fallbackVehIdx >= 0 && typeof selectModalVehicle === 'function') {
+          selectModalVehicle(fallbackVehIdx);
+        }
 
         badgeEl.style.display = 'block';
-        badgeEl.innerHTML = `<strong>✨ AI Guardrails (${Math.round(data.guardrails.confidence * 100)}%):</strong> Đi từ <em>${data.origin_label}</em> ➔ <em>${data.dest_label}</em> | Xe: <em>${data.vehicle_name}</em> | Giờ: <em>${data.departure_time}</em>`;
+        badgeEl.innerHTML = `<strong>✨ AI Guardrails (${Math.round(data.guardrails.confidence * 100)}%):</strong> Đi từ <em>${escapeHtmlText(data.origin_label)}</em> ➔ <em>${escapeHtmlText(data.dest_label)}</em> | Xe: <em>${escapeHtmlText(data.vehicle_name)}</em> | Giờ: <em>${escapeHtmlText(data.departure_time)}</em>`;
 
         executeRouting();
         setTimeout(() => toggleAiFlyout(false), 850);
@@ -3035,14 +3644,28 @@ html = """<!DOCTYPE html>
 
       const orig = document.getElementById('originSelect').value;
       const dest = document.getElementById('destSelect').value;
-      const dateVal = document.getElementById('departureDateInput').value || '2026-11-21';
-      const timeVal = document.getElementById('departureTimeInput').value || '17:30';
-      const vehName = activeVehicle ? activeVehicle.name : 'Honda Vision';
+      const nowVn = getCurrentVnDateTime();
+      const dateVal = document.getElementById('departureDateInput').value || nowVn.dateStr;
+      const timeVal = document.getElementById('departureTimeInput').value || nowVn.timeStr;
+      const vehName = activeVehicle ? `${activeVehicle.brand || ''} ${activeVehicle.model || ''}`.trim() : 'Honda Vision';
+      const vehTier = activeVehicle ? activeVehicle.tier : 'SCOOTER_AUTO';
       const hSafeCm = activeVehicle ? activeVehicle.h_safe_m * 100 : 20.0;
 
       let data = null;
       try {
-        const resp = await fetch(`/api/departure_advisor?orig=${orig}&dest=${dest}&date=${dateVal}&time=${timeVal}&vehicle=${encodeURIComponent(vehName)}&h_safe=${hSafeCm}`);
+        const q = new URLSearchParams({
+          orig, dest, date: dateVal, time: timeVal,
+          vehicle: vehName, tier: vehTier, h_safe: String(hSafeCm)
+        });
+        if (orig === 'map') {
+          const pA = selectedPlace('origin', orig);
+          q.set('orig_lat', pA.lat); q.set('orig_lon', pA.lon);
+        }
+        if (dest === 'map') {
+          const pB = selectedPlace('dest', dest);
+          q.set('dest_lat', pB.lat); q.set('dest_lon', pB.lon);
+        }
+        const resp = await fetch(`/api/departure_advisor?${q.toString()}`);
         if (resp.ok) data = await resp.json();
       } catch (e) {
         console.warn('Backend /api/departure_advisor offline, using local advisor calculation');
@@ -3068,26 +3691,45 @@ html = """<!DOCTYPE html>
 
       cachedAdvisorData = data;
       selectedGoldenTime = data.optimal_time;
-      sumEl.innerHTML = `<span style="color:#16a34a; font-weight:700;">⭐ ${data.recommendation}</span>`;
+      const isEnAdv = currentLang === 'en';
+      const engineTag = data.m5_engine ? ` <span style="font-size:0.68rem; background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; padding:1px 6px; border-radius:999px; margin-left:4px;">M5 ${data.m5_engine}</span>` : '';
+      let recText = data.recommendation || '';
+      if (isEnAdv && data.slots && data.slots.length > 0) {
+        const bestSlot = data.slots.find(x => x.is_golden) || data.slots[0];
+        if (data.time_saved_min && Number(data.time_saved_min) > 0.5) {
+          recText = `Departing at ${bestSlot.time} saves ${Number(data.time_saved_min).toFixed(1)} min (${bestSlot.eta_minutes} min, ${bestSlot.max_flood_cm} cm flood).`;
+        } else {
+          recText = `Departing now at ${bestSlot.time} is optimal (${bestSlot.eta_minutes} min, ${bestSlot.max_flood_cm} cm flood).`;
+        }
+      }
+      sumEl.innerHTML = `<span style="color:#16a34a; font-weight:700;">⭐ ${recText}</span>${engineTag}`;
 
+      const maxEta = Math.max(15, ...data.slots.map(s => Number(s.eta_minutes) || 0));
       let html = '';
       data.slots.forEach(s => {
         const isGolden = s.is_golden;
-        const barColor = isGolden ? '#16a34a' : (s.status === 'DANGER_FLOOD' ? '#dc2626' : '#2563eb');
+        const barColor = isGolden ? '#16a34a' : ((s.status === 'DANGER_FLOOD' || s.status === 'NO_SAFE_ROUTE') ? '#dc2626' : '#2563eb');
         const bgBox = isGolden ? '#f0fdf4' : '#f8fafc';
         const borderBox = isGolden ? '#86efac' : '#e2e8f0';
-        const pct = Math.min(100, Math.round((s.eta_minutes / 32) * 100));
+        const pct = Math.min(100, Math.round(((Number(s.eta_minutes) || 0) / maxEta) * 100));
+        const drainInfo = s.effective_drainage_mm_h != null ? ` · C_drain ${s.effective_drainage_mm_h} mm/h` : '';
+        const dhInfo = s.dh_dt_cm_per_min != null ? ` · dH/dt ${s.dh_dt_cm_per_min} ${isEnAdv ? 'cm/min' : 'cm/p'}` : '';
+        const goldenBadge = isEnAdv ? 'GOLDEN HOUR' : 'GIỜ VÀNG';
+        const minLbl = isEnAdv ? 'min' : 'phút';
+        const floodLbl = isEnAdv ? 'Flood' : 'Ngập';
+        const tideLbl = isEnAdv ? 'Tide' : 'Triều';
 
         html += `
           <div style="background:${bgBox}; border:1px solid ${borderBox}; border-radius:8px; padding:8px 10px; cursor:pointer;" onclick="selectAdvisorSlot('${s.time}')">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
               <div style="font-weight:700; font-size:0.82rem; color:#0f172a;">
-                ${s.time} ${isGolden ? '<span style="background:#16a34a; color:#fff; font-size:0.65rem; padding:1px 6px; border-radius:4px; margin-left:4px;">GIỜ VÀNG</span>' : ''}
+                ${s.time} ${isGolden ? `<span style="background:#16a34a; color:#fff; font-size:0.65rem; padding:1px 6px; border-radius:4px; margin-left:4px;">${goldenBadge}</span>` : ''}
               </div>
               <div style="font-size:0.75rem; color:#475569;">
-                ETA: <strong>${s.eta_minutes} phút</strong> | Ngập: <strong style="color:${s.max_flood_cm >= hSafeCm ? '#dc2626' : '#16a34a'};">${s.max_flood_cm} cm</strong>
+                ETA: <strong>${s.eta_minutes} ${minLbl}</strong> | ${floodLbl}: <strong style="color:${s.max_flood_cm > hSafeCm ? '#dc2626' : '#16a34a'};">${s.max_flood_cm} cm</strong>
               </div>
             </div>
+            <div style="font-size:0.68rem; color:#64748b; margin-bottom:4px;">${tideLbl} ${s.tide_m} m${drainInfo}${dhInfo}</div>
             <div style="height:6px; background:#e2e8f0; border-radius:3px; overflow:hidden;">
               <div style="width:${pct}%; height:100%; background:${barColor}; border-radius:3px; transition:width 0.3s;"></div>
             </div>
@@ -3133,18 +3775,21 @@ html = """<!DOCTYPE html>
         console.warn('Backend /api/rss_flood_news offline');
       }
 
-      if (!data || !data.articles) {
-        data = {
-          articles: [
-            { id: 'rss_1', source: 'Tuổi Trẻ Online', timestamp: '17:15 · 21/11/2026', headline: 'Đường D2 (Nguyễn Gia Trí) ngập sâu hơn 30cm, sinh viên bì bõm dắt xe chết máy', street: 'Nguyễn Gia Trí (D2)', depth_cm: 32.0, hazard_type: 'FLOOD', lat: 10.8033, lon: 106.7161, verified: true },
-            { id: 'rss_2', source: 'VnExpress', timestamp: '17:20 · 21/11/2026', headline: 'Tuyến Ung Văn Khiêm ngập sâu nửa bánh xe giờ tan tầm, giao thông ùn tắc kéo dài', street: 'Ung Văn Khiêm', depth_cm: 35.0, hazard_type: 'FLOOD', lat: 10.8068, lon: 106.7180, verified: true },
-            { id: 'rss_3', source: 'Thanh Niên', timestamp: '16:50 · 21/11/2026', headline: 'Triều cường dâng cao gây ngập 40cm dưới chân cầu Bình Triệu (Quốc lộ 13)', street: 'Quốc lộ 13', depth_cm: 40.0, hazard_type: 'FLOOD', lat: 10.8166, lon: 106.7118, verified: true },
-            { id: 'rss_4', source: 'Người Lao Động', timestamp: '17:05 · 21/11/2026', headline: 'Cầu cạn Nguyễn Hữu Cảnh ngập cục bộ trước tòa nhà The Manor', street: 'Nguyễn Hữu Cảnh', depth_cm: 28.0, hazard_type: 'FLOOD', lat: 10.7925, lon: 106.7185, verified: true }
-          ]
-        };
+      if (!data || !Array.isArray(data.articles)) {
+        listEl.innerHTML = '<div style="font-size:0.8rem; color:#dc2626; padding:10px; text-align:center;">⚠️ Không thể kết nối nguồn RSS lúc này.</div>';
+        cachedRssArticles = [];
+        return;
       }
 
       cachedRssArticles = data.articles;
+      if (data.articles.length === 0) {
+        const scanned = data.raw_entries_scanned || 0;
+        const feeds = data.feeds_checked || 4;
+        listEl.innerHTML = currentLang === 'en'
+          ? `<div style="font-size:0.8rem; color:#15803d; background:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px; padding:12px; text-align:center; line-height:1.45;">✅ No active HCMC flood news right now<br><span style="font-size:0.72rem; color:#475569;">Scanned ${scanned} live articles from ${feeds} RSS feeds (VnExpress, Tuoi Tre, Thanh Nien, Nguoi Lao Dong).</span></div>`
+          : `<div style="font-size:0.8rem; color:#15803d; background:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px; padding:12px; text-align:center; line-height:1.45;">✅ Hiện không có tin ngập mới tại TP.HCM<br><span style="font-size:0.72rem; color:#475569;">Đã quét trực tiếp ${scanned} bài báo từ ${feeds} nguồn RSS (VnExpress, Tuổi Trẻ, Thanh Niên, Người Lao Động).</span></div>`;
+        return;
+      }
       let html = '';
       data.articles.forEach(a => {
         html += `
@@ -3164,26 +3809,23 @@ html = """<!DOCTYPE html>
       listEl.innerHTML = html;
     }
 
-    function injectAllRssToOverlay() {
-      if (!cachedRssArticles || cachedRssArticles.length === 0) return;
-      cachedRssArticles.forEach(a => {
-        const item = {
-          id: a.id + '_' + Date.now(),
-          lat: a.lat,
-          lon: a.lon,
-          type: 'FLOOD',
-          depthCm: a.depth_cm,
-          name: `${a.street} (${a.source})`,
-          verified: true,
-          when: Date.now(),
-          radiusM: 85
-        };
-        reportedHazardLayers.push(item);
-      });
-      renderReportedHazardMarkers();
-      closeRssNewsModal();
+    async function injectAllRssToOverlay() {
+      if (!cachedRssArticles || cachedRssArticles.length === 0) {
+        showFabToast(currentLang === 'en' ? 'ℹ️ No active RSS flood articles to load.' : 'ℹ️ Hiện chưa có bản tin ngập RSS nào để nạp.', 2500);
+        return;
+      }
+      try {
+        const hasFallback = cachedRssArticles.some(a => a.is_fallback);
+        await fetch(`/api/rss_flood_news?inject=1${hasFallback ? '&fallback=1' : ''}`);
+      } catch (e) {
+        console.warn('RSS backend inject skipped:', e);
+      }
+      closeInfoHubModal();
       executeRouting();
-      showFabToast(`✅ Đã nạp ${cachedRssArticles.length} bản tin ngập chính thống vào bản đồ động!`, 3500);
+      const msg = currentLang === 'en'
+        ? `✅ Loaded ${cachedRssArticles.length} official RSS flood bulletin(s) into live routing!`
+        : `✅ Đã nạp ${cachedRssArticles.length} bản tin ngập chính thống vào bản đồ & bộ tìm đường!`;
+      showFabToast(msg, 3500);
     }
 
     // ==========================================
@@ -3645,6 +4287,7 @@ html = """<!DOCTYPE html>
           } else {
             p7Detail.innerHTML = `⏳ Đang chờ thêm tin báo xác thực đồng thuận tại khu vực này.`;
           }
+          renderHFAnalysisBadge(responseData.hf_analysis);
         }
       }
 
@@ -3696,14 +4339,85 @@ html = """<!DOCTYPE html>
       if (!silentQuickMode) {
         setTimeout(() => {
           closeHazardModal();
-        }, 1400);
+        }, 1800);
+      }
+    }
+
+    function renderHFAnalysisBadge(hf) {
+      const badge = document.getElementById('hfAnalysisBadge');
+      if (!badge) return;
+      if (!hf || !hf.sentiment) {
+        badge.style.display = 'none';
+        badge.textContent = '';
+        return;
+      }
+      badge.style.display = 'block';
+      badge.replaceChildren();
+
+      const header = document.createElement('div');
+      header.style.fontWeight = '700';
+      const urgColor = hf.urgency_level === 'CRITICAL' ? '#dc2626' : (hf.urgency_level === 'HIGH' ? '#d97706' : '#0f766e');
+      header.style.color = urgColor;
+      header.textContent = `🤗 Hugging Face AI: Mức độ ${hf.urgency_level} (${hf.actionable ? 'Tin có giá trị' : 'Tin nhiễu/than phiền'})`;
+
+      const detail = document.createElement('div');
+      detail.style.marginTop = '2px';
+      const sentPct = Math.round((hf.sentiment.score || 0) * 100);
+      const intentPct = Math.round(((hf.intent && hf.intent.score) || 0) * 100);
+      const intentLabel = (hf.intent && hf.intent.top_label) || 'n/a';
+      detail.textContent = `Cảm xúc: ${hf.sentiment.label} (${sentPct}%) • Ý định: ${intentLabel} (${intentPct}%) • Nguồn: ${hf.source}`;
+
+      badge.appendChild(header);
+      badge.appendChild(detail);
+    }
+
+    async function previewHFAnalysis() {
+      const input = document.getElementById('hazardReportInput');
+      const text = (input ? input.value : '').trim();
+      const resultCard = document.getElementById('aiConsensusResult');
+      const aiSummary = document.getElementById('aiParsedSummary');
+      const p7Detail = document.getElementById('p7DetailText');
+      if (!text) {
+        if (resultCard && aiSummary && p7Detail) {
+          resultCard.style.display = 'block';
+          aiSummary.textContent = 'Nhập nội dung báo cáo hoặc nhận xét để phân tích bằng Hugging Face API.';
+          p7Detail.textContent = '';
+          renderHFAnalysisBadge(null);
+        }
+        return;
+      }
+      if (resultCard && aiSummary && p7Detail) {
+        resultCard.style.display = 'block';
+        aiSummary.textContent = 'Đang phân tích văn bản qua Hugging Face Inference API...';
+        p7Detail.textContent = '';
+      }
+      try {
+        const resp = await fetch('/api/hf_analyze', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text })
+        });
+        const data = await resp.json();
+        if (data.status === 'OK') {
+          if (aiSummary && p7Detail) {
+            aiSummary.textContent = `Phân tích hoàn tất cho: "${data.text}"`;
+            p7Detail.textContent = data.notice ? `Ghi chú: ${data.notice}` : 'Kết nối Hugging Face Inference API thành công.';
+          }
+          renderHFAnalysisBadge(data);
+        } else if (aiSummary) {
+          aiSummary.textContent = `Lỗi phân tích HF: ${data.error || 'Unknown'}`;
+        }
+      } catch (e) {
+        if (aiSummary) {
+          aiSummary.textContent = 'Không kết nối được backend SmartRoute (hãy chạy python server.py).';
+        }
       }
     }
 
     // =========================================================
     // Google Translate API & Bilingual Localization (VI <-> EN)
     // =========================================================
-    let currentLang = localStorage.getItem('smartroute_lang') || 'vi';
+    let currentLang = (typeof localStorage !== 'undefined' && localStorage.getItem('smartroute_lang')) || 'vi';
     const googleTranslateCache = new Map();
 
     const I18N_UI = {
@@ -3734,7 +4448,7 @@ html = """<!DOCTYPE html>
         hazardInputPh: 'Nhập hoặc nói chi tiết sự cố...',
         cancelBtn: 'Hủy',
         submitReportBtn: 'Gửi báo cáo',
-        floodModalTitle: '🌊 Danh sách điểm ngập',
+        floodModalTitle: '🌊 Ngập từng tuyến đường (Bán kính 5 km)',
         showAllFloodsBtn: 'Xem trên bản đồ'
       },
       en: {
@@ -3764,7 +4478,7 @@ html = """<!DOCTYPE html>
         hazardInputPh: 'Type or speak hazard details...',
         cancelBtn: 'Cancel',
         submitReportBtn: 'Submit Report',
-        floodModalTitle: '🌊 Active Flood Zones',
+        floodModalTitle: '🌊 Street Flood Levels (5 km Radius)',
         showAllFloodsBtn: 'Show on Map'
       }
     };
@@ -3827,7 +4541,7 @@ html = """<!DOCTYPE html>
 
     async function applyLanguage(lang) {
       currentLang = lang === 'en' ? 'en' : 'vi';
-      localStorage.setItem('smartroute_lang', currentLang);
+      if (typeof localStorage !== 'undefined') localStorage.setItem('smartroute_lang', currentLang);
       document.documentElement.lang = currentLang;
       const t = I18N_UI[currentLang];
       document.title = t.title;
@@ -3903,6 +4617,42 @@ html = """<!DOCTYPE html>
         dChips.forEach((c, idx) => { if (dChipLabels[idx]) c.textContent = dChipLabels[idx]; });
       }
 
+      // Translate InfoHub modal, AI Flyout, Vehicle list & M5 Weather bar
+      const isEn = currentLang === 'en';
+      setText('infoHubTitle', isEn ? 'Info Hub & Recommendations' : 'Bảng tin & Khuyến nghị');
+      const tabAdvSpan = document.querySelector('#tabBtnAdvisor span');
+      const tabFldSpan = document.querySelector('#tabBtnFlood span');
+      const tabRssSpan = document.querySelector('#tabBtnRss span');
+      if (tabAdvSpan) tabAdvSpan.textContent = isEn ? 'Golden Hour' : 'Giờ vàng';
+      if (tabFldSpan) tabFldSpan.textContent = isEn ? 'Flood Spots' : 'Điểm ngập';
+      if (tabRssSpan) tabRssSpan.textContent = isEn ? 'RSS News' : 'Báo chí RSS';
+      setText('btnApplyGoldenTime', isEn ? 'Apply Golden Hour' : 'Áp dụng giờ vàng');
+      setPh('floodStreetSearch', isEn ? 'Search street within 5 km...' : 'Tìm tên đường trong bán kính 5 km...');
+      setText('chipFilterFlooded', isEn ? 'Flooded' : 'Đường ngập');
+      setText('chipFilterAll', isEn ? 'All (5km)' : 'Tất cả (5km)');
+      const infoHub = document.getElementById('infoHubModal');
+      if (infoHub) {
+        infoHub.querySelectorAll('button[onclick="closeInfoHubModal()"]').forEach(b => {
+          if (b.textContent.trim() !== '✕') b.textContent = isEn ? 'Close' : 'Đóng';
+        });
+        const mapBtn = infoHub.querySelector('button[onclick="showAllFloodZonesOnMap()"]');
+        if (mapBtn) mapBtn.textContent = isEn ? 'View on Map' : 'Xem trên bản đồ';
+        const rssInjectBtn = infoHub.querySelector('button[onclick="injectAllRssToOverlay()"]');
+        if (rssInjectBtn) rssInjectBtn.textContent = isEn ? 'Load News to Map' : 'Nạp tin vào bản đồ';
+      }
+      setText('aiFlyoutTitle', isEn ? 'AI Route Assistant' : 'Trợ lý AI Tìm Đường');
+      setText('aiFlyoutDesc', isEn ? 'Ask naturally so AI extracts origin, destination, and departure time:' : 'Hỏi tự nhiên bằng câu nói để AI tự trích xuất điểm đi, điểm đến và giờ:');
+      setPh('aiQueryInput', isEn ? "e.g. 'From Hang Xanh to Landmark 81 at 5pm'..." : "Ví dụ: 'Từ Hàng Xanh qua Landmark 81 lúc 5h chiều'...");
+      setText('aiFlyoutSearchBtn', isEn ? 'Search' : 'Tìm');
+      if (typeof renderModalVehicleList === 'function') renderModalVehicleList(VEHICLE_CATALOG);
+      if (typeof updateCurrentVehicleDisplay === 'function') updateCurrentVehicleDisplay();
+      if (typeof m5FloodMapData !== 'undefined' && m5FloodMapData && typeof updateM5WeatherStatusBar === 'function') {
+        updateM5WeatherStatusBar(m5FloodMapData);
+      }
+      if (typeof communitySnapshot !== 'undefined' && typeof renderVerifiedFloodOverlays === 'function') {
+        renderVerifiedFloodOverlays(communitySnapshot);
+      }
+
       if (currentRouteList && currentRouteList.length > selectedRouteIndex) {
         const r = currentRouteList[selectedRouteIndex];
         const etaTimeEl = document.getElementById('etaTime');
@@ -3951,6 +4701,8 @@ html = """<!DOCTYPE html>
     window.onload = function() {
       initMap();
       initVehicleCatalog();
+      setCurrentTime(true);
+      startLiveClockSync();
       applyLanguage(currentLang);
       executeRouting();
     };

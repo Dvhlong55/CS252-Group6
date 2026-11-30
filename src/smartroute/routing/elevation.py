@@ -90,6 +90,27 @@ def enrich_elevation(
         ):
             raise ValueError("DEM must use a north-up pixel grid")
         raster = dem.read(1, masked=True)
+        raw_data = np.asarray(raster.data, dtype=np.float64)
+        valid_raster = ~np.ma.getmaskarray(raster) & np.isfinite(raw_data)
+        # FABDEM flattens rivers/canals to exact 0.0 m; compute a 7x7 (~210 m) local land
+        # mean for topographic position index (TPI) and runoff accumulation ratios.
+        has_zero_water_mask = bool(
+            np.any(valid_raster & (raw_data == 0.0)) and np.any(valid_raster & (raw_data > 0.1))
+        )
+        land_mask = valid_raster & (raw_data != 0.0) if has_zero_water_mask else valid_raster
+        land_vals = np.where(land_mask, raw_data, 0.0)
+        # Box-filter neighborhood mean without requiring scipy (pure NumPy integral image).
+        pad = 3
+        val_pad = np.pad(land_vals, ((pad, pad), (pad, pad)), mode="edge")
+        cnt_pad = np.pad(land_mask.astype(np.float64), ((pad, pad), (pad, pad)), mode="edge")
+        iv = np.pad(val_pad, ((1, 0), (1, 0)), mode="constant").cumsum(axis=0).cumsum(axis=1)
+        ic = np.pad(cnt_pad, ((1, 0), (1, 0)), mode="constant").cumsum(axis=0).cumsum(axis=1)
+        h_r, w_r = raw_data.shape
+        k_sz = 2 * pad + 1
+        win_sum = iv[k_sz:k_sz + h_r, k_sz:k_sz + w_r] - iv[:h_r, k_sz:k_sz + w_r] - iv[k_sz:k_sz + h_r, :w_r] + iv[:h_r, :w_r]
+        win_cnt = ic[k_sz:k_sz + h_r, k_sz:k_sz + w_r] - ic[:h_r, k_sz:k_sz + w_r] - ic[k_sz:k_sz + h_r, :w_r] + ic[:h_r, :w_r]
+        local_mean_grid = np.where(win_cnt > 0.0, win_sum / np.maximum(win_cnt, 1e-9), raw_data)
+
         extent = box(*dem.bounds)
         for _, _, _, data in result.edges(keys=True, data=True):
             geometry = data["geometry"].normalize()
@@ -105,6 +126,7 @@ def enrich_elevation(
                     window = geometry_window(dem, [mapping(geometry)], pad_x=1, pad_y=1)
                     rows, cols = window.toslices()
                     values = raster[rows, cols]
+                    local_means = local_mean_grid[rows, cols]
                     touched = geometry_mask(
                         [mapping(geometry)],
                         out_shape=values.shape,
@@ -122,7 +144,41 @@ def enrich_elevation(
                         "terrain_estimate" if complete else "dem_nodata"
                     )
                     if valid.any():
-                        sample["dem_min_m"] = float(values.data[valid].min())
+                        vals_valid = np.asarray(values.data[valid], dtype=np.float64)
+                        # Mask exact 0.0 m water-body pixels adjacent to embankments when land
+                        # pixels are present in the touched footprint or 1-pixel neighborhood.
+                        if has_zero_water_mask and np.any(vals_valid == 0.0):
+                            land_touched = valid & (values.data != 0.0)
+                            if land_touched.any():
+                                chosen = np.asarray(values.data[land_touched], dtype=np.float64)
+                                chosen_local = np.asarray(local_means[land_touched], dtype=np.float64)
+                            else:
+                                ring_land = (~np.ma.getmaskarray(values)) & np.isfinite(values.data) & (values.data > 0.1)
+                                if ring_land.any():
+                                    chosen = np.asarray(values.data[ring_land], dtype=np.float64)
+                                    chosen_local = np.asarray(local_means[ring_land], dtype=np.float64)
+                                else:
+                                    chosen = vals_valid
+                                    chosen_local = np.asarray(local_means[valid], dtype=np.float64)
+                        else:
+                            chosen = vals_valid
+                            chosen_local = np.asarray(local_means[valid], dtype=np.float64)
+                        dem_min = float(chosen.min())
+                        sample["dem_min_m"] = dem_min
+                        mean_local = float(chosen_local.mean())
+                        tpi = mean_local - dem_min
+                        # Smoothly map local topographic depression (TPI) to catchment runoff ratio:
+                        # ridges/hills drain away (0.6-1.2), flats (1.5-2.5), depressions pool (3.0-8.0).
+                        if tpi >= 0.0:
+                            alpha = 1.5 + 6.0 * tpi
+                        else:
+                            alpha = 1.5 + 1.2 * tpi
+                        if dem_min >= 5.0 and tpi <= 0.05:
+                            alpha = min(alpha, 1.2)
+                        sample["local_depression_m"] = round(tpi, 3)
+                        sample["topographic_runoff_ratio"] = round(float(np.clip(alpha, 0.6, 8.0)), 3)
+                        spread = float(chosen.std()) if chosen.size > 1 else 0.0
+                        sample["dem_uncertainty_m"] = round(float(np.clip(0.25 + 0.5 * spread, 0.25, 1.5)), 3)
                 cached[geometry.wkb] = sample
             sample = cached[geometry.wkb]
             # Re-enrichment must not retain old estimates after an input changes.
@@ -131,6 +187,9 @@ def enrich_elevation(
                 "road_elevation_m",
                 "dem_min_m",
                 "elevation_uncertainty_m",
+                "local_depression_m",
+                "topographic_runoff_ratio",
+                "dem_uncertainty_m",
             ):
                 data.pop(field, None)
             data.update(sample)
@@ -144,10 +203,12 @@ def enrich_elevation(
             )
             if structure != "ground":
                 data["elevation_reason"] = "structure_requires_survey"
+                data.pop("dem_uncertainty_m", None)
             elif sample["elevation_reason"] == "terrain_estimate":
                 data.update(
                     z_e_m=sample["dem_min_m"],
                     road_elevation_m=sample["dem_min_m"],
+                    elevation_uncertainty_m=sample.get("dem_uncertainty_m"),
                     elevation_source="estimated",
                     elevation_status="estimated",
                 )
@@ -192,8 +253,16 @@ def road_input(graph: nx.MultiDiGraph, graph_version: str) -> dict[str, Any]:
                 "elevation_dataset": data["elevation_dataset"],
                 "vertical_datum": data["vertical_datum"],
                 "road_structure_class": data["road_structure_class"],
-                "elevation_uncertainty_m": None,
+                "elevation_uncertainty_m": data.get("elevation_uncertainty_m"),
                 "elevation_reason": data["elevation_reason"],
+                **(
+                    {
+                        "local_depression_m": data["local_depression_m"],
+                        "topographic_runoff_ratio": data["topographic_runoff_ratio"],
+                    }
+                    if "topographic_runoff_ratio" in data and data["elevation_source"] == "estimated"
+                    else {}
+                ),
             }
         )
     return {
@@ -259,8 +328,10 @@ def build_elevation_exports(
         if "road_elevation_m" in d
     ]
     return {
-        "graph": str(
-            target.relative_to(ROOT) if target.is_relative_to(ROOT) else target
+        "graph": (
+            target.relative_to(ROOT).as_posix()
+            if target.is_relative_to(ROOT)
+            else target.as_posix()
         ),
         "nodes": len(graph),
         "edges": graph.number_of_edges(),

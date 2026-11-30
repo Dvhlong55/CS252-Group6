@@ -42,7 +42,8 @@ def import_bulletins(manifest_path, output_dir):
     return path
 
 
-def calibrate(base_path, observations_path, output_dir, *, validation_end):
+def calibrate(base_path, observations_path, output_dir, *, validation_end, lag_minutes=0,
+              fit_lag=False, available_at=None):
     base = load_model(base_path)
     if base.record.get("station_transfer"):
         raise ValueError("Cannot calibrate an already transferred model")
@@ -70,7 +71,26 @@ def calibrate(base_path, observations_path, output_dir, *, validation_end):
     train = np.array([t <= cutoff for t in times])
     if train.sum() < 60 or (~train).sum() < 20:
         raise ValueError("Need >=60 calibration extrema and >=20 later validation extrema")
-    x = np.array(base.predict(times))
+
+    from datetime import timedelta
+    if fit_lag:
+        best_lag, best_rmse = 0.0, float("inf")
+        for cand_lag in range(-45, 46, 5):
+            shifted = [t + timedelta(minutes=cand_lag) for t in times]
+            x_c = np.array(base.predict(shifted))
+            a_c, b_c = np.linalg.lstsq(np.column_stack([np.ones(train.sum()), x_c[train]]), y[train], rcond=None)[0]
+            if not np.isfinite([a_c, b_c]).all() or b_c <= 0:
+                continue
+            rmse_c = float(np.sqrt(np.mean(((a_c + b_c * x_c[train]) - y[train]) ** 2)))
+            if rmse_c < best_rmse:
+                best_rmse = rmse_c
+                best_lag = float(cand_lag)
+        chosen_lag = best_lag
+    else:
+        chosen_lag = float(lag_minutes)
+
+    eval_times = [t + timedelta(minutes=chosen_lag) for t in times] if chosen_lag else times
+    x = np.array(base.predict(eval_times))
     a, b = np.linalg.lstsq(np.column_stack([np.ones(train.sum()), x[train]]), y[train], rcond=None)[0]
     if not np.isfinite([a, b]).all() or b <= 0:
         raise ValueError("Invalid affine transfer")
@@ -81,8 +101,8 @@ def calibrate(base_path, observations_path, output_dir, *, validation_end):
         return {"count": int(mask.sum()), "rmse_m": float(np.sqrt(np.mean(error ** 2))),
                 "bias_m": float(error.mean()), "mae_m": float(np.mean(abs(error)))}
 
-    report = {"schema": "phu-an-extrema-transfer-v1", "formula": "H_PhuAn(t) = a_m + b * T_source(t)",
-              "a_m": float(a), "b": float(b), "lag_minutes": 0,
+    report = {"schema": "phu-an-extrema-transfer-v1", "formula": "H_PhuAn(t) = a_m + b * T_source(t + lag)",
+              "a_m": float(a), "b": float(b), "lag_minutes": chosen_lag,
               "base_station": base.metadata["station"], "base_model_sha256": base.source_key,
               "observations_sha256": hashlib.sha256(payload).hexdigest(),
               "calibration_start": times[0].isoformat(), "calibration_end": cutoff.isoformat(),
@@ -99,15 +119,16 @@ def calibrate(base_path, observations_path, output_dir, *, validation_end):
     output = Path(output_dir)
     output.mkdir(parents=True, exist_ok=True)
     atomic_json(output / "calibration.json", report)
-    # At zero lag the affine transform is exact: scale all harmonic amplitudes
-    # and transform the fitted mean. Keep the original nodal latitude/phase.
+    # Affine transform scales all harmonic amplitudes and transforms the fitted mean;
+    # non-zero lag is stored in station_transfer and applied during prediction.
     record = json.loads(json.dumps(base.record))
     record["coefficients"]["A"] = [float(b * v) for v in record["coefficients"]["A"]]
     record["coefficients"]["mean"] = float(a + b * record["coefficients"]["mean"])
+    avail_iso = _utc(available_at).isoformat() if available_at is not None else datetime.now(timezone.utc).isoformat()
     record.update(station="Phu An", vertical_datum=DATUM,
-                  available_at=datetime.now(timezone.utc).isoformat(),
+                  available_at=avail_iso,
                   station_transfer=report, validation_status="EXTREMA_HOLDOUT_ONLY")
-    record["created_at"] = record["available_at"]
+    record["created_at"] = avail_iso
     record["reference_sample_count"] = int(train.sum())
     record["base_training_rmse_m"] = record.pop("training_rmse_m", None)
     record["limitations"] = sorted(set(record.get("limitations", [])) | set(report["limitations"]))

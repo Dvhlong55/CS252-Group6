@@ -17,7 +17,7 @@ from .access import PUBLIC, road_access
 from .adapters import load_integrations
 from .alternatives import alternatives
 from .config import CONFIG
-from .costs import ReferenceCost
+from .costs import AlphaObjective, ReferenceCost
 from .graph_builder import load_graph
 from .search import astar, dijkstra, great_circle_m
 from .temporal import FIFOEnvelopeCost, ForecastOverlay
@@ -46,7 +46,7 @@ class _Excluding:
 
     def __init__(self, base: CostFunction, banned: set[EdgeId]) -> None:
         self.base, self.banned = base, banned
-        for name in ("objective_unit", "clearance_m", "label"):
+        for name in ("objective_unit", "clearance_m", "label", "objective_weight", "heuristic_scale"):
             if hasattr(base, name):
                 setattr(self, name, getattr(base, name))
 
@@ -204,6 +204,7 @@ def plan_route(
     k_alternatives: int = 2,
     graph: nx.MultiDiGraph | None = None,
     clearance_m: float | None = None,
+    alpha: float = 1.0,
 ) -> RouteResult:
     """Plan a verified route. Coordinates degrees; departure epoch s; costs s.
 
@@ -212,8 +213,9 @@ def plan_route(
     actual edge-arrival times. The verifier also rechecks the original live overlay
     at those times. Optimality is with respect to the labelled snapshot, not future
     unobserved conditions. For reproducibility, callers must version external feeds.
-    The objective is seconds only; there is no risk-preference alpha (see
-    docs/routing/DECISIONS.md, F-0006).
+    alpha (QĐ5, in [0.20, 1]) orders the search by alpha*T_travel +
+    (1-alpha)*RiskPenalty seconds on the V3 snapshot; alpha=1 is time-only. The
+    returned ETA and breakdown are always pure seconds (docs/routing/DECISIONS.md).
     """
     started = perf_counter()
     try:
@@ -232,6 +234,10 @@ def plan_route(
             raise ValueError("Unknown algorithm/cost model")
         if not isinstance(k_alternatives, int) or k_alternatives < 0:
             raise ValueError("Alternative count must be a nonnegative integer")
+        if isinstance(alpha, bool) or not isinstance(alpha, (int, float)):
+            raise ValueError("alpha must be a number in [0.20, 1]")
+        if alpha != 1.0 and cost_model != "V3":
+            raise ValueError("alpha < 1 is defined for the V3 departure snapshot only")
         graph = default_graph() if graph is None else graph
         source, target = snap_endpoints(origin, destination, graph, vehicle)
         bindings = load_integrations()
@@ -265,13 +271,16 @@ def plan_route(
                 clearance_m=clearance_m,
             )
         search = astar if algorithm == "astar" else dijkstra
+        objective: CostFunction = (
+            cost if alpha == 1.0 else AlphaObjective(cast(ReferenceCost, cost), float(alpha))
+        )
         limit = live_hazard_limit(cost, vehicle)
 
         def verified(src: int, dst: int) -> tuple[RouteResult, set[EdgeId]]:
             banned: set[EdgeId] = set()
             rejected: RouteResult | None = None
             while True:
-                search_cost = _Excluding(cost, banned) if banned else cost
+                search_cost = _Excluding(objective, banned) if banned else objective
                 searched = search(graph, src, dst, search_cost, depart_at, vehicle)
                 searched = replace(searched, cost_model=cost.label)
                 checked = verify_route(

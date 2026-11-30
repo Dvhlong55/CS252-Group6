@@ -128,14 +128,16 @@ downloaded source tile; only the260KB sample and CDLA-Permissive2.0 agreement
 are committed. Footprints are ML/imagery-derived, not verified entrances or demand.
 Source: https://github.com/microsoft/GlobalMLBuildingFootprints .
 
-## F-0006: no risk-preference α in the router (audit 2026-11-30)
-The production objective is travel time in seconds. Flood risk enters only as
-the QĐ2 hard gate (H >= H_safe => +inf) and the water-drag speed factor; there
-is no α-weighted RiskPenalty term. plan_route therefore takes no alpha argument,
-and an alpha value extracted by hazard_parser.query_parser does not change any
-route. The three α profiles and alpha* = 0.5517 in presentation/Week7/simulation.py
-are a single two-corridor slide experiment (one wet corridor vs one dry detour,
-RiskPenalty = base_time * 4 * ratio in seconds); they were never run on the
-Binh Thanh graph and must be labelled that way on the slide. Wiring α into the
-router would need a unit-consistent RiskPenalty in seconds and multi-corridor
-tests first; tests/routing/test_alpha_scope.py pins the current contract.
+## F-0006 / QĐ5: risk-preference α in the router (updated 2026-12-01)
+The final report (QĐ5) defines W_eff = α·T_travel + (1−α)·RiskPenalty for
+H < H_safe, with α ∈ [0.20, 1] and UX modes Safe 0.30, Balanced 0.60, Urgent
+0.85. plan_route(..., alpha=1.0) now implements it on the V3 departure snapshot
+(costs.AlphaObjective). RiskPenalty is in seconds: dry free-flow edge time × 4 ×
+(H − 0.05)/(H_safe − 0.05), zero below 0.05 m, separate from the Φwater drag.
+Only the A* ordering uses W_eff; the A* heuristic is scaled by α so it stays
+admissible; returned ETA, breakdown and verification stay pure seconds; the
+QĐ2 hard gate is unchanged. α = 1 reproduces the previous time-only router
+exactly. V3-TD rejects α < 1. The RiskPenalty slope 4.0 and the mode values are
+design assumptions, not calibrated. The alpha* = 0.5517 in
+presentation/Week7/simulation.py is still a single two-corridor illustration.
+Tests: tests/routing/test_alpha_objective.py.

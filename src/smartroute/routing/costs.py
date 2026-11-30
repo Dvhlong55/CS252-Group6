@@ -203,3 +203,66 @@ class ReferenceCost:
                 )
             return value, breakdown
         return total, CostBreakdown(drive, signal, transit - drive)
+
+
+ALPHA_MIN = 0.20
+ALPHA_MODES = {"SAFE": 0.30, "BALANCED": 0.60, "URGENT": 0.85}
+_RISK_SLOPE = 4.0  # RiskPenalty seconds per dry-drive second at the clearance edge.
+
+
+def risk_penalty_s(length_m: float, speed_mps: float, depth_m: float, h_safe_m: float) -> float:
+    """QĐ5 RiskPenalty in seconds: 0 when dry (< threshold), linear up to H_safe.
+
+    RiskPenalty = (length / V_base) * 4.0 * (H - 0.05) / (H_safe - 0.05). It is a
+    non-time cost (wear, splash, exposure), separate from the drag already in
+    Φwater. Only defined for passable depths; H >= H_safe is the +inf gate.
+    """
+    if depth_m <= _FLOOD_THRESHOLD:
+        return 0.0
+    ratio = (depth_m - _FLOOD_THRESHOLD) / (h_safe_m - _FLOOD_THRESHOLD)
+    return length_m / speed_mps * _RISK_SLOPE * min(1.0, max(0.0, ratio))
+
+
+class AlphaObjective:
+    """Search objective W_eff = alpha*T_travel + (1-alpha)*RiskPenalty (QĐ5).
+
+    Wraps a departure-snapshot ReferenceCost: edge durations, verification and
+    displayed ETA stay pure seconds; only the A* ordering uses W_eff. The hard
+    gate is unchanged because forbidden edges still cost +inf. alpha = 1 is
+    exactly the time-only router.
+    """
+
+    def __init__(self, base: ReferenceCost, alpha: float) -> None:
+        if not math.isfinite(alpha) or not ALPHA_MIN <= alpha <= 1.0:
+            raise ValueError(f"alpha must be in [{ALPHA_MIN}, 1]")
+        if base.snapshot_at is None:
+            raise ValueError("alpha needs a departure snapshot cost")
+        self.base, self.alpha = base, alpha
+        self.snapshot_at: float = base.snapshot_at
+        self.heuristic_scale = alpha
+        self.objective_unit = base.objective_unit
+        self.clearance_m = base.clearance_m
+        self.label = f"{base.label},alpha={alpha:g}"
+        self._vehicle: Vehicle | None = None
+
+    def __call__(
+        self, edge: EdgeId, data: Mapping[str, Any], t_arrival: float, vehicle: Vehicle
+    ) -> tuple[float, CostBreakdown]:
+        self._vehicle = vehicle
+        return self.base(edge, data, t_arrival, vehicle)
+
+    def objective_weight(self, edge: EdgeId, data: Mapping[str, Any], duration_s: float) -> float:
+        risk = 0.0
+        state = (
+            self.base.overlay.get(edge, self.snapshot_at)
+            if self.base.overlay is not None and self._vehicle is not None
+            else None
+        )
+        if state is not None and state.depth_m > _FLOOD_THRESHOLD:
+            vehicle = self._vehicle
+            assert vehicle is not None
+            speed = float(data.get(f"speed_{vehicle.value}_mps", data.get("speed_base_mps", 0)))
+            risk = risk_penalty_s(
+                float(data["length"]), speed, state.depth_m, self.clearance_m or vehicle.h_safe
+            )
+        return self.alpha * duration_s + (1.0 - self.alpha) * risk

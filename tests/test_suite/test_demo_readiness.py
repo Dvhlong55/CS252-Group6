@@ -2,10 +2,16 @@
 
 from __future__ import annotations
 
+import importlib.util
+import json
 import os
 import subprocess
 import sys
 from pathlib import Path
+from types import SimpleNamespace
+from urllib.parse import urlencode
+
+import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -33,3 +39,38 @@ def test_routing_config_loads_without_utf8_mode():
         "from smartroute.routing.config import CONFIG; assert CONFIG['traffic']"
     )
     assert proc.returncode == 0, proc.stderr[-2000:]
+
+
+# --- server.py handlers (same harness as test_m5_server_integration.py) ------
+
+@pytest.fixture(scope="module")
+def srv():
+    spec = importlib.util.spec_from_file_location("demo_readiness_server", ROOT / "server.py")
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    assert module.ROUTER_AVAILABLE, "Requires committed Binh Thanh graph"
+    return module
+
+
+def _call(module, method_name: str, payload: str) -> dict:
+    captured: list[dict] = []
+    handler = SimpleNamespace(send_json_response=captured.append)
+    getattr(module.SmartRouteHandler, method_name)(handler, payload)
+    assert len(captured) == 1
+    return json.loads(json.dumps(captured[0], allow_nan=False))
+
+
+def test_advisor_never_labels_a_verified_route_as_danger(srv):
+    """Demo OD Ung Van Khiem -> Hang Xanh on the 2025-11-03 flood evening: the
+    planner finds a route with H < H_safe on every edge (I1), so the slot is
+    SAFE or REROUTED, never DANGER_FLOOD (report I1; INVENTORY section F)."""
+    res = _call(srv, "handle_departure_advisor_api", urlencode(dict(
+        orig="ung_van_khiem", dest="hang_xanh", date="2025-11-03", time="18:00",
+        vehicle="Honda Vision", tier="SCOOTER_AUTO", h_safe="20",
+    )))
+    routed = [s for s in res["slots"] if s["distance_m"] is not None]
+    assert routed, "expected at least one slot with a planned route"
+    for s in routed:
+        assert s["route_max_depth_cm"] < res["h_safe_cm"]
+        assert s["status"] in ("SAFE", "REROUTED"), s

@@ -2256,12 +2256,9 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
                 rank_penalty = 2
             elif route_eta is not None:
                 eta = route_eta
-                if baseline_depth_cm >= clearance_cm:
-                    status = "DANGER_FLOOD" if not rerouted else "REROUTED"
-                    rank_penalty = 1 if status == "DANGER_FLOOD" else 0
-                else:
-                    status = "SAFE"
-                    rank_penalty = 0
+                # A verified route satisfies I1 (H < H_safe on every edge): never "danger".
+                status = "REROUTED" if rerouted else "SAFE"
+                rank_penalty = 0
             else:
                 is_flooded = baseline_depth_cm >= clearance_cm
                 eta = round(12.5 + (baseline_depth_cm - clearance_cm) * 0.45 + 10.0, 1) if is_flooded else round(12.0 + baseline_depth_cm * 0.15, 1)

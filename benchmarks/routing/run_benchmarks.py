@@ -406,6 +406,19 @@ def flattened(graph: nx.MultiDiGraph, cost: Any, vehicle: Vehicle) -> nx.DiGraph
     return simple
 
 
+def flat_shortest_paths(
+    simple: nx.DiGraph, source: int, target: int, k: int
+) -> list[list[tuple[int, int]]]:
+    """Up to k NetworkX (Yen) shortest (node, phase) paths, ending in any phase."""
+    sink = ("sink", target)
+    simple.add_edges_from(((target, p), sink, {"weight": 0.0}) for p in ACCESS_PHASES)
+    try:
+        paths = nx.shortest_simple_paths(simple, (source, 0), sink, weight="weight")
+        return [path[:-1] for path in itertools.islice(paths, k)]
+    finally:
+        simple.remove_node(sink)
+
+
 def flat_shortest_path(simple: nx.DiGraph, source: int, target: int) -> list[tuple[int, int]]:
     """NetworkX shortest (node, phase) path from phase 0 to the target in any phase."""
     sink = ("sink", target)
@@ -535,9 +548,7 @@ def track_comparisons(
         start = time.perf_counter()
         yen = [
             route_from_nodes(graph, simple, p)
-            for p in itertools.islice(
-                nx.shortest_simple_paths(simple, source, target, weight="weight"), 3
-            )
+            for p in flat_shortest_paths(simple, source, target, 3)
         ]
         yen_ms = (time.perf_counter() - start) * 1000
         for method, values, elapsed in [

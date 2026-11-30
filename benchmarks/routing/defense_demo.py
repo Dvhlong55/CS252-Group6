@@ -42,7 +42,13 @@ def run_demo(graph=None):
         )
     assert results["scooter"].status == results["suv"].status == RouteStatus.OK
     assert EDGE not in results["scooter"].edges and EDGE in results["suv"].edges
-    assert results["snapshot_midtrip"].status == RouteStatus.NO_SAFE_ROUTE
+    # F-0004: the departure snapshot misses the mid-trip flood, the verifier
+    # rejects that path at arrival time, and V3 reroutes around the edge.
+    assert (
+        results["snapshot_midtrip"].status == RouteStatus.OK
+        and EDGE not in results["snapshot_midtrip"].edges
+        and any("Rerouted around" in x for x in results["snapshot_midtrip"].explanation)
+    )
     assert (
         results["td_midtrip"].status == RouteStatus.OK
         and EDGE not in results["td_midtrip"].edges

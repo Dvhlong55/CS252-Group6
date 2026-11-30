@@ -142,7 +142,8 @@ def _public_core(graph: nx.MultiDiGraph, vehicle: Vehicle) -> frozenset[int]:
             for u, v, k, d in graph.edges(keys=True, data=True)
             if road_access(d, vehicle) == PUBLIC
         ]
-        components = nx.strongly_connected_components(graph.edge_subgraph(public))
+        # MultiDiGraph.edge_subgraph takes (u, v, key); the stubs only know 2-tuples.
+        components = nx.strongly_connected_components(graph.edge_subgraph(public))  # type: ignore[arg-type]
         per_graph[vehicle.car_like] = frozenset(max(components, key=len, default=()))
     return per_graph[vehicle.car_like]
 

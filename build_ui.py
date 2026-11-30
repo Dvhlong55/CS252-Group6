@@ -1923,13 +1923,13 @@ html = """<!DOCTYPE html>
       return 'Khô ráo';
     }
 
-    function updateM5WeatherStatusBar(data) {
+    function updateM5WeatherStatusBar(data, errorMessage) {
       const badgeEl = document.getElementById('m5WeatherBadgeText');
       const sumEl = document.getElementById('m5RadiusSummaryText');
       if (!badgeEl || !sumEl) return;
       if (!data || data.status !== 'OK') {
-        badgeEl.textContent = '⚠️ Offline: dùng mô hình thủy văn nội bộ';
-        sumEl.textContent = 'Bán kính 5 km · Chưa kết nối server.py';
+        badgeEl.textContent = '⚠️ Bản đồ ngập M5 chưa khả dụng';
+        sumEl.textContent = errorMessage;
         return;
       }
       const wf = data.weather_forecast || {};
@@ -2007,47 +2007,48 @@ html = """<!DOCTYPE html>
 
     async function loadM5FloodMap5km({ lat, lon, dateVal, timeVal, vehTier, hSafeM, rainSurge = null, forceRefresh = false }) {
       const reqId = ++m5FloodMapRequest;
+      const q = new URLSearchParams({
+        lat: String(lat),
+        lon: String(lon),
+        radius_m: '5000',
+        min_depth_cm: '1',
+        max_segments: '1600',
+        date: dateVal,
+        time: timeVal,
+        veh: vehTier,
+        custom_h: String(hSafeM),
+        live: 'auto'
+      });
+      if (forceRefresh) q.set('force_refresh', '1');
+      if (rainSurge && rainSurge.intensity > 0) {
+        q.set('rain_surge_mm_h', String(rainSurge.intensity));
+        q.set('surge_pre_min', String(rainSurge.preMin || 30));
+      }
+      let resp, data, errorMessage;
       try {
-        const q = new URLSearchParams({
-          lat: String(lat),
-          lon: String(lon),
-          radius_m: '5000',
-          min_depth_cm: '1',
-          max_segments: '1600',
-          date: dateVal,
-          time: timeVal,
-          veh: vehTier,
-          custom_h: String(hSafeM),
-          live: 'auto'
-        });
-        if (forceRefresh) q.set('force_refresh', '1');
-        if (rainSurge && rainSurge.intensity > 0) {
-          q.set('rain_surge_mm_h', String(rainSurge.intensity));
-          q.set('surge_pre_min', String(rainSurge.preMin || 30));
-        }
-        const resp = await fetch('/api/m5_flood_map?' + q.toString(), { cache: 'no-store' });
-        if (!resp.ok) return null;
-        const data = await resp.json();
-        if (reqId !== m5FloodMapRequest) return null;
-        if (data && data.status === 'OK') {
-          currentM5FloodMap = data;
-          drawM5FloodMap(data);
-          updateM5WeatherStatusBar(data);
-          const badge = document.getElementById('floodCountBadge');
-          if (badge && data.summary) {
-            badge.textContent = String(data.summary.flooded_named_streets || 0);
+        resp = await fetch('/api/m5_flood_map?' + q.toString(), { cache: 'no-store' });
+        if (!resp.ok) {
+          errorMessage = `Máy chủ trả về HTTP ${resp.status}.`;
+        } else {
+          data = await resp.json();
+          if (data?.status !== 'OK') {
+            errorMessage = data?.error || data?.status || 'Phản hồi M5 không hợp lệ.';
           }
-          const modal = document.getElementById('floodOverviewModal');
-          if (modal && modal.style.display === 'flex') {
-            renderFloodOverviewList();
-          }
-          return data;
         }
       } catch (e) {
         console.log('M5 5km flood map unavailable:', e);
-        updateM5WeatherStatusBar(null);
+        errorMessage = resp ? 'Không đọc được phản hồi M5.' : 'Không kết nối được máy chủ M5.';
       }
-      return null;
+      if (reqId !== m5FloodMapRequest) return null;
+      currentM5FloodMap = errorMessage ? null : data;
+      drawM5FloodMap(currentM5FloodMap);
+      updateM5WeatherStatusBar(currentM5FloodMap, errorMessage);
+      const badge = document.getElementById('floodCountBadge');
+      if (badge) badge.textContent = String(currentM5FloodMap?.summary?.flooded_named_streets ?? '—');
+      const modal = document.getElementById('floodOverviewModal');
+      if (modal && modal.style.display === 'flex') renderFloodOverviewList();
+      if (errorMessage && forceRefresh) showFabToast(`⚠️ ${errorMessage}`, 3500);
+      return currentM5FloodMap;
     }
 
     function toggleM5FloodMapLayer() {
@@ -2093,8 +2094,6 @@ html = """<!DOCTYPE html>
         } else {
           showFabToast(`ℹ️ ${wf.fallback_reason === 'outside_live_6h_horizon' ? 'Ngoài cửa sổ dự báo 6h hiện tại — bấm 🕒 để test Live!' : 'Dùng kịch bản M5 (' + (wf.fallback_reason || 'offline') + ')'}`, 3800);
         }
-      } else {
-        showFabToast('⚠️ Không kết nối được server /api/m5_flood_map', 2800);
       }
     }
 

@@ -2,19 +2,25 @@
 
 from __future__ import annotations
 
+import json
 import math
+import os
 import re
 import threading
 import time
 from datetime import datetime, timedelta, timezone
 from functools import lru_cache
 from typing import Any
+from urllib.parse import quote
+from urllib.request import Request, urlopen
 
 from flood_predictor.demo_hydrology import (
     HYDROLOGY_BASINS,
     compute_hydrology_snapshot,
+    load_demo_drainage_model,
 )
 from input_understanding.geocoding import GeocodingError, PhotonGeocoder
+from smartroute.crowd_consensus.filter import HazardReport
 from smartroute.db import (
     Database,
     HazardRepository,
@@ -29,7 +35,9 @@ from smartroute.routing.fallback import (
     astar_usable,
     demo_flood_edges,
     edges_in_zone,
+    fallback_route,
     intersects_report,
+    passes_zone,
 )
 from smartroute.routing.route_details import terrain_elevations
 from smartroute.routing.types import HazardState, Vehicle, edge_from_string
@@ -41,12 +49,14 @@ REPORT_RADIUS_M = 80.0
 
 try:
     from flood_predictor import (
+        CitywideFloodForecaster,
         DEFAULT_AREA_ID,
         FutureFloodForecaster,
         effective_drainage_capacity_mm_h,
     )
     M5_AVAILABLE = True
 except Exception:
+    CitywideFloodForecaster = None  # type: ignore[assignment]
     DEFAULT_AREA_ID = "binh_thanh"
     FutureFloodForecaster = None  # type: ignore[assignment]
     effective_drainage_capacity_mm_h = None  # type: ignore[assignment]
@@ -58,6 +68,42 @@ try:
 except Exception:
     LLMHazardParser = None  # type: ignore[assignment]
     PARSER_AVAILABLE = False
+
+try:
+    from smartroute.hazard_parser.query_parser import parse_user_query as M6_PARSE_USER_QUERY
+    from smartroute.hazard_parser.rss_ingestor import fetch_and_parse_news as M6_FETCH_RSS_NEWS
+    from smartroute.hazard_parser.firebase_store import FirebaseHazardStore
+except Exception:
+    M6_PARSE_USER_QUERY = None  # type: ignore[assignment]
+    M6_FETCH_RSS_NEWS = None  # type: ignore[assignment]
+    FirebaseHazardStore = None  # type: ignore[assignment]
+
+try:
+    from input_understanding.citywide_geocoder import (
+        HCMC_CENTER as _HCMC_CENTER,
+        _in_hcmc as _is_in_hcmc,
+        reverse_geocode_hcmc as _vietmap_reverse_geocode,
+        search_hcmc_places as _search_hcmc_places,
+    )
+    CITYWIDE_GEOCODER_AVAILABLE = True
+except Exception:
+    _HCMC_CENTER = (10.7769, 106.7009)
+    _is_in_hcmc = lambda lat, lon: (10.35 <= lat <= 11.17 and 106.35 <= lon <= 107.05)  # noqa: E731
+    _vietmap_reverse_geocode = None  # type: ignore[assignment]
+    _search_hcmc_places = None  # type: ignore[assignment]
+    CITYWIDE_GEOCODER_AVAILABLE = False
+
+try:
+    from smartroute.hazard_parser.osm_reverse import reverse_geocode_coords as _osm_reverse_geocode
+except Exception:
+    _osm_reverse_geocode = None  # type: ignore[assignment]
+
+try:
+    from smartroute.hf_analyzer.analyzer import HazardSentimentAnalyzer
+    HF_ANALYZER_IMPORT_OK = True
+except Exception:
+    HazardSentimentAnalyzer = None  # type: ignore[assignment]
+    HF_ANALYZER_IMPORT_OK = False
 
 try:
     from smartroute.routing.api import SnapshotOverlay, default_graph, plan_route
@@ -74,7 +120,7 @@ except Exception:
     ROUTING_IMPORTS_OK = False
 
 
-# Canonical landmarks aligned across backend and UI (fixes landmark_81 / binh_trieu mismatch)
+# Canonical landmarks aligned across backend and integrated demo UI
 LANDMARKS: dict[str, tuple[float, float]] = {
     "hang_xanh": (10.8016, 106.7115),
     "ba_chieu": (10.8005, 106.6974),
@@ -92,6 +138,81 @@ LANDMARKS: dict[str, tuple[float, float]] = {
     "bach_dang": (10.8031, 106.6995),
     "xo_viet_nghe_tinh": (10.8018, 106.7113),
     "quoc_lo_13": (10.8126, 106.7126),
+    "seg_0": (10.79901, 106.72367),
+    "seg_1": (10.80695, 106.71893),
+    "seg_2": (10.80993, 106.71262),
+    "seg_3": (10.80108, 106.71516),
+    "seg_4": (10.80757, 106.71635),
+    "seg_5": (10.81118, 106.71827),
+    "seg_6": (10.78895, 106.7208),
+    "seg_7": (10.80631, 106.71405),
+    "seg_8": (10.80682, 106.71156),
+    "seg_9": (10.81461, 106.71804),
+    "seg_10": (10.82258, 106.73072),
+    "seg_11": (10.83307, 106.74372),
+    "seg_12": (10.79222, 106.70673),
+    "seg_13": (10.80181, 106.71125),
+    "seg_14": (10.81398, 106.7169),
+    "seg_15": (10.78985, 106.69707),
+    "seg_16": (10.79907, 106.71929),
+    "seg_17": (10.80164, 106.71197),
+    "seg_18": (10.78444, 106.70804),
+    "seg_19": (10.7897, 106.71195),
+    "seg_20": (10.79907, 106.72406),
+    "seg_21": (10.80146, 106.70929),
+    "seg_22": (10.81058, 106.70918),
+    "seg_23": (10.81733, 106.71317),
+    "seg_24": (10.80263, 106.69864),
+    "seg_25": (10.80314, 106.69953),
+    "seg_26": (10.80392, 106.7016),
+    "seg_27": (10.80993, 106.71262),
+    "seg_28": (10.81874, 106.70465),
+    "seg_29": (10.82391, 106.70167),
+    "seg_30": (10.80276, 106.69502),
+    "seg_31": (10.81666, 106.69787),
+    "seg_32": (10.82523, 106.70668),
+    "seg_33": (10.8063, 106.69708),
+    "seg_34": (10.81664, 106.69526),
+    "seg_35": (10.82459, 106.69106),
+    "seg_36": (10.80274, 106.69857),
+    "seg_37": (10.81159, 106.69078),
+    "seg_38": (10.82005, 106.68989),
+    "seg_39": (10.81509, 106.68168),
+    "seg_40": (10.8207, 106.69543),
+    "seg_41": (10.82429, 106.70694),
+    "seg_42": (10.78742, 106.71782),
+    "seg_43": (10.79143, 106.7144),
+    "seg_44": (10.79337, 106.70934),
+    "seg_45": (10.80661, 106.69852),
+    "seg_46": (10.80763, 106.70153),
+    "seg_47": (10.80835, 106.70928),
+    "seg_48": (10.80241, 106.69799),
+    "seg_49": (10.80331, 106.6909),
+    "seg_50": (10.80403, 106.68577),
+    "seg_51": (10.80311, 106.69238),
+    "seg_52": (10.80851, 106.68767),
+    "seg_53": (10.81086, 106.68244),
+    "seg_54": (10.80381, 106.68694),
+    "seg_55": (10.80918, 106.68901),
+    "seg_56": (10.81504, 106.69521),
+    "seg_57": (10.7959, 106.69371),
+    "seg_58": (10.79917, 106.69354),
+    "seg_59": (10.80308, 106.69333),
+    "seg_60": (10.81047, 106.71061),
+    "seg_61": (10.81125, 106.70039),
+    "seg_62": (10.81161, 106.69767),
+    "seg_63": (10.80307, 106.71992),
+    "seg_64": (10.80425, 106.71643),
+    "seg_65": (10.80463, 106.71432),
+    "seg_66": (10.80955, 106.71219),
+    "seg_67": (10.81257, 106.71258),
+    "seg_68": (10.8165, 106.71307),
+    "seg_69": (10.78802, 106.71091),
+    "seg_70": (10.79396, 106.69929),
+    "seg_71": (10.79616, 106.69088),
+    "seg_72": (10.82523, 106.70668),
+    "seg_73": (10.83038, 106.70562),
+    "seg_74": (10.8366, 106.70158),
 }
 
 LANDMARK_LABELS: dict[str, str] = {
@@ -129,6 +250,11 @@ _SHARED_M5_TRIED = False
 _SHARED_M5_ERROR: str | None = None
 _SHARED_SPATIAL_CACHE: dict[int, dict[str, Any]] = {}
 _SHARED_PARSER: Any = None
+_SHARED_HF_ANALYZER: Any = None
+_SHARED_HF_TRIED = False
+_SHARED_FIREBASE: Any = None
+_SHARED_FIREBASE_TRIED = False
+_SHARED_PRECOMPUTED: dict[str, dict[str, Any]] | None = None
 
 
 def get_shared_graph() -> tuple[Any, tuple[tuple[int, int, int], ...]]:
@@ -163,6 +289,353 @@ def get_shared_parser() -> Any:
             except Exception:
                 _SHARED_PARSER = None
     return _SHARED_PARSER
+
+
+def get_shared_hf_analyzer() -> Any:
+    global _SHARED_HF_ANALYZER, _SHARED_HF_TRIED
+    if _SHARED_HF_TRIED:
+        return _SHARED_HF_ANALYZER
+    with _HEAVY_LOCK:
+        if _SHARED_HF_TRIED:
+            return _SHARED_HF_ANALYZER
+        _SHARED_HF_TRIED = True
+        if HF_ANALYZER_IMPORT_OK and HazardSentimentAnalyzer is not None:
+            try:
+                _SHARED_HF_ANALYZER = HazardSentimentAnalyzer()
+            except Exception:
+                _SHARED_HF_ANALYZER = None
+    return _SHARED_HF_ANALYZER
+
+
+def get_shared_firebase_store() -> Any:
+    global _SHARED_FIREBASE, _SHARED_FIREBASE_TRIED
+    if _SHARED_FIREBASE_TRIED:
+        return _SHARED_FIREBASE
+    with _HEAVY_LOCK:
+        if _SHARED_FIREBASE_TRIED:
+            return _SHARED_FIREBASE
+        _SHARED_FIREBASE_TRIED = True
+        if FirebaseHazardStore is not None:
+            try:
+                _SHARED_FIREBASE = FirebaseHazardStore()
+            except Exception:
+                _SHARED_FIREBASE = None
+    return _SHARED_FIREBASE
+
+
+def load_precomputed_routes() -> dict[str, dict[str, Any]]:
+    global _SHARED_PRECOMPUTED
+    if _SHARED_PRECOMPUTED is not None:
+        return _SHARED_PRECOMPUTED
+    with _HEAVY_LOCK:
+        if _SHARED_PRECOMPUTED is not None:
+            return _SHARED_PRECOMPUTED
+        path = ROOT_DIR / "data" / "precomputed_routes.json"
+        if path.is_file():
+            try:
+                _SHARED_PRECOMPUTED = json.loads(path.read_text(encoding="utf-8"))
+            except Exception:
+                _SHARED_PRECOMPUTED = {}
+        else:
+            _SHARED_PRECOMPUTED = {}
+    return _SHARED_PRECOMPUTED
+
+
+@lru_cache(maxsize=512)
+def _translate_via_google_live(text: str, source: str = "vi", target: str = "en") -> tuple[str, str]:
+    """Translate text using Google Cloud Translation API v2 (if key set) or Google Translate gtx endpoint."""
+    clean = (text or "").strip()
+    if not clean or source == target:
+        return text, "identity"
+
+    api_key = os.environ.get("GOOGLE_TRANSLATE_API_KEY", "").strip()
+    if api_key:
+        try:
+            payload = json.dumps({"q": clean, "source": source, "target": target, "format": "text"}).encode("utf-8")
+            req = Request(
+                f"https://translation.googleapis.com/language/translate/v2?key={quote(api_key)}",
+                data=payload,
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urlopen(req, timeout=5) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+                translated = data["data"]["translations"][0]["translatedText"]
+                return translated, "google_translate_v2"
+        except Exception:
+            pass
+
+    try:
+        url = (
+            "https://translate.googleapis.com/translate_a/single"
+            f"?client=gtx&sl={quote(source)}&tl={quote(target)}&dt=t&q={quote(clean)}"
+        )
+        req = Request(url, headers={"User-Agent": "SmartRoute/1.0"})
+        with urlopen(req, timeout=5) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+            translated = "".join(seg[0] for seg in (data[0] or []) if seg and seg[0])
+            if translated:
+                return translated, "google_translate_gtx"
+    except Exception:
+        pass
+
+    return text, "fallback_identity"
+
+
+def translate_via_google(
+    text: str,
+    source: str = "vi",
+    target: str = "en",
+    *,
+    allow_network: bool = True,
+) -> tuple[str, str]:
+    clean = (text or "").strip()
+    if not clean or source == target:
+        return text, "identity"
+    if not allow_network:
+        return text, "offline_identity"
+    return _translate_via_google_live(text, source, target)
+
+
+def now_vn_date_time() -> tuple[str, str]:
+    now = datetime.fromtimestamp(time.time(), VN_TZ)
+    return now.strftime("%Y-%m-%d"), now.strftime("%H:%M")
+
+
+def parse_local_datetime(
+    date_str: str = "",
+    time_str: str = "",
+    default_clock: str | None = None,
+) -> tuple[datetime, str, str]:
+    now_date, now_clock = now_vn_date_time()
+    eff_date = (date_str or "").strip() or now_date
+    day = datetime.strptime(eff_date, "%Y-%m-%d").date()
+    clock = (time_str or "").strip() or (default_clock or now_clock)
+    if not re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d", clock):
+        raise ValueError("Giờ khởi hành phải có dạng HH:MM.")
+    h, m = map(int, clock.split(":"))
+    dt = datetime(day.year, day.month, day.day, h, m, tzinfo=VN_TZ)
+    return dt, eff_date, f"{h:02d}:{m:02d}"
+
+
+def _edge_coords_latlon(graph: Any, edge_id: str) -> list[list[float]] | None:
+    if graph is None or not hasattr(graph, "edges") or not hasattr(graph, "nodes"):
+        return None
+    try:
+        u, v, k = edge_from_string(edge_id)
+        if (u, v, k) not in graph.edges:
+            return None
+        geom = graph.edges[u, v, k].get("geometry")
+        if geom is not None:
+            return [[round(float(y), 6), round(float(x), 6)] for x, y in geom.coords]
+        return [
+            [round(float(graph.nodes[u]["y"]), 6), round(float(graph.nodes[u]["x"]), 6)],
+            [round(float(graph.nodes[v]["y"]), 6), round(float(graph.nodes[v]["x"]), 6)],
+        ]
+    except Exception:
+        return None
+
+
+def _edge_midpoint_latlon(graph: Any, edge_id: str | None) -> list[float] | None:
+    if not edge_id:
+        return None
+    coords = _edge_coords_latlon(graph, edge_id)
+    if not coords:
+        return None
+    return coords[len(coords) // 2]
+
+
+def _node_latlon(graph: Any, node_id: int | None) -> list[float] | None:
+    if node_id is None or graph is None or not hasattr(graph, "nodes"):
+        return None
+    if node_id in graph.nodes:
+        node = graph.nodes[node_id]
+        return [round(float(node["y"]), 6), round(float(node["x"]), 6)]
+    return None
+
+
+def _assessment_to_payload(assessment: Any, graph: Any, *, include_edges: bool = False) -> dict[str, Any]:
+    raw = assessment.to_dict()
+    max_dh_dt_mps = raw.get("max_dh_dt_mps")
+    max_dh_dt_cm_min = (
+        round(float(max_dh_dt_mps) * 6000.0, 3)
+        if isinstance(max_dh_dt_mps, (int, float)) and math.isfinite(max_dh_dt_mps)
+        else None
+    )
+    escape_branches = []
+    for eid in raw.get("escape_edge_ids", ()):
+        pts = _edge_coords_latlon(graph, eid)
+        if pts:
+            escape_branches.append({"edge_id": eid, "coords": pts})
+
+    payload: dict[str, Any] = {
+        "area_id": raw["area_id"],
+        "graph_version": raw["graph_version"],
+        "evaluated_at_utc": raw["evaluated_at_utc"],
+        "as_of": raw["as_of"],
+        "h_safe_m": raw["h_safe_m"],
+        "alert_level": raw["alert_level"],
+        "point_of_no_return": raw["point_of_no_return"],
+        "reroute_suggested": raw["reroute_suggested"],
+        "threat_status": raw["threat_status"],
+        "first_threat_edge_index": raw["first_threat_edge_index"],
+        "first_threat_edge_id": raw["first_threat_edge_id"],
+        "first_threat": raw["first_threat"],
+        "distance_to_threat_m": round(raw["distance_to_threat_m"], 1) if raw["distance_to_threat_m"] is not None else None,
+        "time_to_threat_s": round(raw["time_to_threat_s"], 1) if raw["time_to_threat_s"] is not None else None,
+        "last_safe_edge_id": raw["last_safe_edge_id"],
+        "decision_node_id": raw["decision_node_id"],
+        "distance_to_decision_node_m": round(raw["distance_to_decision_node_m"], 1) if raw["distance_to_decision_node_m"] is not None else None,
+        "decision_window_s": round(raw["decision_window_s"], 1) if raw["decision_window_s"] is not None else None,
+        "escape_edge_ids": raw["escape_edge_ids"],
+        "escape_branches": escape_branches,
+        "threat_point": _edge_midpoint_latlon(graph, raw["first_threat_edge_id"]),
+        "decision_point": _node_latlon(graph, raw["decision_node_id"]),
+        "min_safety_buffer_s": round(raw["min_safety_buffer_s"], 1) if raw["min_safety_buffer_s"] is not None else None,
+        "max_dh_dt_mps": max_dh_dt_mps,
+        "max_dh_dt_cm_per_min": max_dh_dt_cm_min,
+        "evaluated_edge_count": len(raw.get("edge_assessments", ())),
+        "no_data_edge_count": len(raw.get("no_data_edge_ids", ())),
+        "message_vi": raw["message_vi"],
+        "model_status": raw["model_status"],
+    }
+    if include_edges:
+        payload["no_data_edge_ids"] = raw["no_data_edge_ids"]
+        payload["edge_assessments"] = raw["edge_assessments"]
+    return payload
+
+
+def _route_osrm_citywide(
+    orig_coord: tuple[float, float],
+    dest_coord: tuple[float, float],
+    vehicle_enum: Any,
+    clearance: float,
+    depth_on_route: Any,
+    want_alt: bool,
+    snapshot: dict[str, Any],
+    flood_depth: float,
+    veh_prof: Any,
+    started: float,
+    *,
+    citywide_m5: Any = None,
+    depart_dt_utc: datetime | None = None,
+) -> dict[str, Any] | None:
+    """City-wide HCMC OSRM routing fallback when endpoints fall outside the loaded district graph."""
+    try:
+        o_lat, o_lon = orig_coord
+        d_lat, d_lon = dest_coord
+        url = (
+            f"https://router.project-osrm.org/route/v1/driving/"
+            f"{o_lon:.6f},{o_lat:.6f};{d_lon:.6f},{d_lat:.6f}"
+            f"?overview=full&geometries=geojson&alternatives={'true' if want_alt else 'false'}"
+        )
+        req = Request(url, headers={"User-Agent": "CS252-Group6-SmartRoute/1.0"})
+        with urlopen(req, timeout=6) as resp:
+            payload = json.loads(resp.read().decode("utf-8"))
+        routes = payload.get("routes") or []
+        if not routes:
+            return None
+        speed_scale = 1.15 if str(getattr(vehicle_enum, "value", vehicle_enum)) in ("SCOOTER_AUTO", "MOTORBIKE_MANUAL") else 1.35
+
+        def _fmt(r: dict[str, Any]) -> dict[str, Any]:
+            coords = [[pt[1], pt[0]] for pt in r["geometry"]["coordinates"]]
+            dist_m = round(float(r.get("distance", 0.0)), 1)
+            dur_s = round(float(r.get("duration", 0.0)) * speed_scale, 1)
+            rep_d = float(depth_on_route(coords))
+            m5_poly = None
+            m5_max_d = 0.0
+            if citywide_m5 is not None and depart_dt_utc is not None and coords:
+                try:
+                    poly_res = citywide_m5.predict_polyline(
+                        [(float(c[0]), float(c[1])) for c in coords],
+                        depart_dt_utc,
+                        h_safe_m=clearance,
+                        sample_step_m=200.0,
+                    )
+                    if poly_res.max_depth_m is not None:
+                        m5_max_d = float(poly_res.max_depth_m)
+                        m5_poly = {
+                            "model_status": poly_res.model_status,
+                            "coverage_sources": list(poly_res.coverage_sources),
+                            "max_depth_m": round(m5_max_d, 4),
+                            "flooded_sample_count": poly_res.flooded_sample_count,
+                            "total_sample_count": poly_res.total_sample_count,
+                            "exceeds_h_safe": poly_res.exceeds_h_safe,
+                            "worst_point": (
+                                {
+                                    "lat": poly_res.worst_point.lat,
+                                    "lon": poly_res.worst_point.lon,
+                                    "h_water_m": poly_res.worst_point.h_water_m,
+                                    "tide_station_id": poly_res.worst_point.tide_station_id,
+                                    "model_status": poly_res.worst_point.model_status,
+                                }
+                                if poly_res.worst_point is not None
+                                else None
+                            ),
+                        }
+                except Exception:
+                    m5_poly = None
+            eff_depth = max(rep_d, m5_max_d)
+            return {
+                "coords": coords,
+                "distance_m": dist_m,
+                "total_time_s": dur_s,
+                "eta_minutes": max(1, int(dur_s / 60 + 0.5)) if dist_m > 0 else 0,
+                "edges": [],
+                "arrival_times": [],
+                "reported_depth_m": rep_d,
+                "effective_depth_m": eff_depth,
+                "m5_poly": m5_poly,
+                "blocked": eff_depth > clearance,
+                "details": {
+                    "edge_count": len(coords),
+                    "terrain_edges": 0,
+                    "terrain_min_m": None,
+                    "terrain_max_m": None,
+                    "signal_count": 0,
+                    "signal_s": 0.0,
+                    "water_delay_s": 0.0,
+                    "max_depth_cm": round(eff_depth * 100.0, 1),
+                    "underpasses": [],
+                },
+            }
+
+        formatted = [_fmt(r) for r in routes]
+        safe_routes = [r for r in formatted if not r["blocked"]]
+        chosen = safe_routes[0] if safe_routes else formatted[0]
+        alt = next((r for r in formatted if r is not chosen), None)
+        rerouted = bool(formatted[0]["blocked"] and not chosen["blocked"])
+        comparison = (
+            {**alt, "depth_cm": round(alt["effective_depth_m"] * 100.0, 1)}
+            if (want_alt and alt is not None)
+            else None
+        )
+        return {
+            **snapshot,
+            "coords": chosen["coords"],
+            "distance_m": chosen["distance_m"],
+            "total_time_s": chosen["total_time_s"],
+            "eta_minutes": chosen["eta_minutes"],
+            "edges": [],
+            "arrival_times": [],
+            "details": chosen["details"],
+            "engine": "osrm_citywide",
+            "status": "NO_SAFE_ROUTE" if chosen["blocked"] else "OK",
+            "latency_ms": round((time.perf_counter() - started) * 1000, 1),
+            "reported_depth_on_route_cm": round(chosen["reported_depth_m"] * 100.0, 1),
+            "max_depth_m": chosen["effective_depth_m"],
+            "margin_m": round(clearance - chosen["effective_depth_m"], 3),
+            "is_rerouted": rerouted,
+            "comparison": comparison,
+            "crosses_flood_zone": chosen["effective_depth_m"] > 0,
+            "flood_depth_cm": round(flood_depth * 100),
+            "vehicle_safe_cm": round(veh_prof.h_safe_m * 100),
+            "m5_safety": chosen["m5_poly"],
+            "alert": {"triggered": rerouted, "message": "Đã đổi tuyến né điểm ngập." if rerouted else ""},
+            "explanation": "City-wide HCMC routing (OSRM + M5 multi-station/FABDEM + live Firebase/RSS overlay).",
+        }
+    except Exception:
+        return None
 
 
 def get_shared_m5_base(area_id: str = DEFAULT_AREA_ID) -> tuple[Any, str | None]:
@@ -440,6 +913,9 @@ class RuntimeResources:
         self._live_lock = threading.Lock()
         self._live_fc: Any = None
         self._live_last_check: float = 0.0
+        self._rss_cache: dict[bool, tuple[float, dict[str, Any]]] = {}
+        self._rss_cache_ttl_s: float = 300.0
+        self._rss_lock = threading.Lock()
 
         # Optionally bootstrap dev admin account from env
         if settings.dev_admin_username and settings.dev_admin_password:
@@ -452,6 +928,77 @@ class RuntimeResources:
                     )
                 except ValueError:
                     pass
+
+        # Optionally hydrate active verified hazards from Firebase RTDB into prod DB
+        if settings.allow_live_network:
+            self._hydrate_from_firebase()
+
+    def _hydrate_from_firebase(self) -> int:
+        fb = self.firebase_store
+        if fb is None or not getattr(fb, "is_configured", False):
+            return 0
+        hydrated = 0
+        try:
+            fb_res = fb.load_active_hazards()
+            records = fb_res.get("hazards", []) if isinstance(fb_res, dict) else []
+            existing = self.hazards.list_reports(environment="prod", status="verified", limit=200)
+            for rec in records:
+                lat, lon = rec.get("lat"), rec.get("lon")
+                if lat is None or lon is None:
+                    continue
+                street = str(rec.get("street", "Unknown"))
+                ts = float(rec.get("timestamp", time.time()))
+                if any(
+                    r.get("street_name") == street and abs(float(r.get("created_at_epoch", 0.0)) - ts) < 120.0
+                    for r in existing
+                ):
+                    continue
+                rep = HazardReport(
+                    street=street,
+                    depth_m=float(rec.get("depth_m", 0.30)),
+                    severity=str(rec.get("severity", "medium")),
+                    timestamp=ts,
+                    latitude=float(lat),
+                    longitude=float(lon),
+                    confidence=float(rec.get("confidence", 0.85)),
+                    is_official_bulletin=True,
+                    verified=True,
+                    hazard_type=str(rec.get("hazard_type", "FLOOD")).upper(),
+                    reporter_id=str(rec.get("reporter_id", "firebase_sync")),
+                )
+                self.hazards.ingest_report(
+                    rep,
+                    environment="prod",
+                    reporter_id=rep.reporter_id or "firebase_sync",
+                    source_type="rss" if str(rec.get("source", "")).lower() == "rss" else "crowd",
+                    require_distinct_reporters=False,
+                )
+                hydrated += 1
+        except Exception:
+            return hydrated
+        return hydrated
+
+    def sync_hazard_to_firebase(self, report: HazardReport) -> None:
+        if not self.settings.allow_live_network:
+            return
+        fb = self.firebase_store
+        if fb is None or not getattr(fb, "is_configured", False):
+            return
+        try:
+            fb.save_hazard({
+                "street": report.street,
+                "source": "rss" if report.is_official_bulletin else "crowd",
+                "reporter_id": report.reporter_id or "crowd",
+                "lat": report.latitude,
+                "lon": report.longitude,
+                "hazard_type": report.hazard_type,
+                "depth_m": report.depth_m,
+                "severity": report.severity,
+                "timestamp": report.timestamp,
+                "confidence": report.confidence,
+            })
+        except Exception:
+            pass
 
     @property
     def graph(self) -> Any:
@@ -468,6 +1015,19 @@ class RuntimeResources:
         return get_shared_parser()
 
     @property
+    def hf_analyzer(self) -> Any:
+        return get_shared_hf_analyzer()
+
+    @property
+    def firebase_store(self) -> Any:
+        return get_shared_firebase_store()
+
+    @property
+    def firebase_configured(self) -> bool:
+        fb = self.firebase_store
+        return bool(fb is not None and getattr(fb, "is_configured", False))
+
+    @property
     def router_available(self) -> bool:
         return self.graph is not None and plan_route is not None
 
@@ -475,6 +1035,140 @@ class RuntimeResources:
     def m5_available(self) -> bool:
         fc, _ = get_shared_m5_base()
         return fc is not None
+
+    def list_active_floods_at(
+        self,
+        now: float,
+        at: float | None = None,
+        *,
+        environment: str = "prod",
+        sim_session_id: str | None = None,
+        include_prod_in_dev: bool = False,
+    ) -> dict[tuple[float, float], float]:
+        """Return active verified floods evaluated against departure instant `at` with 15-min grace window."""
+        eval_at = now if at is None else at
+        rows = self.hazards.list_reports(
+            now=now,
+            environment=environment,
+            sim_session_id=sim_session_id,
+            status="verified",
+            hazard_type="FLOOD",
+            include_prod_in_dev=include_prod_in_dev,
+        )
+        ttl_s = float(CONFIG["overlay"]["ttl_s"])
+        decay_per_min = float(CONFIG["overlay"]["decay_per_min"])
+        depths: dict[tuple[float, float], float] = {}
+        for r in rows:
+            created = float(r["created_at_epoch"])
+            if not (0.0 <= now - created < ttl_s):
+                continue
+            age = eval_at - created
+            if -900.0 <= age < 0.0:
+                age = 0.0
+            if not (0.0 <= age < ttl_s):
+                continue
+            lat, lon = r["latitude"], r["longitude"]
+            depth_m = float(r["depth_m"])
+            if lat is None or lon is None or not (-90.0 <= lat <= 90.0 and -180.0 <= lon <= 180.0):
+                continue
+            if not math.isfinite(depth_m) or depth_m <= 0.0:
+                continue
+            decayed = depth_m * math.exp(-decay_per_min * age / 60.0)
+            point = (float(lat), float(lon))
+            depths[point] = max(depths.get(point, 0.0), decayed)
+        return depths
+
+    def resolve_m5_auto(
+        self,
+        eval_dt: datetime,
+        *,
+        baseline_rain_mm_h: float = 0.0,
+        rain_surge_mm_h: float = 0.0,
+        surge_pre_minutes: float = 0.0,
+        surge_duration_minutes: float = 120.0,
+        rain_series: dict[datetime, float] | None = None,
+        live_mode: str = "auto",
+        force_refresh: bool = False,
+        area_id: str = DEFAULT_AREA_ID,
+    ) -> tuple[Any, datetime, dict[str, Any] | None]:
+        """Integrated auto resolver: uses live Open-Meteo within 0..6h of now, else scenario."""
+        base, _ = get_shared_m5_base(area_id)
+        dt_utc = (
+            eval_dt.astimezone(timezone.utc)
+            if eval_dt.tzinfo
+            else eval_dt.replace(tzinfo=VN_TZ).astimezone(timezone.utc)
+        )
+        if base is None:
+            return None, dt_utc, None
+
+        now_utc = datetime.now(timezone.utc)
+        delta_s = (dt_utc - now_utc).total_seconds()
+        in_live_window = -900.0 <= delta_s <= float(base.max_lead_hours) * 3600.0
+        fallback_reason: str | None = None
+
+        if live_mode == "live" or (live_mode == "auto" and in_live_window):
+            live_fc, live_err = self.get_live_m5_forecaster(force_refresh=force_refresh)
+            if live_fc is not None:
+                min_valid = live_fc.as_of - timedelta(minutes=15)
+                max_valid = live_fc.as_of + timedelta(hours=live_fc.max_lead_hours)
+                if min_valid <= dt_utc <= max_valid:
+                    query_dt = max(dt_utc, live_fc.as_of)
+                    fc = live_fc
+                    mode = "live_open_meteo"
+                    if rain_surge_mm_h > 0.0:
+                        fc = live_fc.with_rain_surge(
+                            intensity_mm_h=float(rain_surge_mm_h),
+                            start=query_dt - timedelta(minutes=max(0.0, float(surge_pre_minutes))),
+                            duration_minutes=max(1.0, float(surge_duration_minutes)),
+                            as_of=query_dt,
+                        )
+                        fc._last_rain_capture = live_fc.last_rain_capture
+                        mode = "live_open_meteo_with_surge"
+                    capture = fc.last_rain_capture
+                    freshness = (
+                        "STALE"
+                        if (capture is not None and capture.fallback_used)
+                        else ("CACHED" if (capture is not None and capture.cache_hit) else "LIVE")
+                    )
+                    meta = _build_weather_meta(
+                        fc, query_dt, mode=mode, freshness=freshness, policy="AUTO_LIVE_OR_SCENARIO"
+                    )
+                    if capture is not None:
+                        meta["capture_available_at_utc"] = capture.available_at.isoformat()
+                    self._persist_weather_snapshot(meta, query_dt)
+                    return fc, query_dt, meta
+                fallback_reason = "outside_live_6h_horizon"
+            else:
+                fallback_reason = live_err or "live_fetch_unavailable"
+        elif live_mode == "auto":
+            fallback_reason = "outside_live_6h_horizon"
+
+        if rain_series is not None:
+            series = rain_series
+        else:
+            base_mm = max(0.0, float(baseline_rain_mm_h))
+            series = {dt_utc + timedelta(hours=h): base_mm for h in range(-3, 8)}
+
+        fc = base.with_rain_series(series, as_of=dt_utc, apply_rain_bias=False)
+        mode = "scenario"
+        if rain_surge_mm_h > 0.0:
+            fc = fc.with_rain_surge(
+                intensity_mm_h=float(rain_surge_mm_h),
+                start=dt_utc - timedelta(minutes=max(0.0, float(surge_pre_minutes))),
+                duration_minutes=max(1.0, float(surge_duration_minutes)),
+                baseline_mm_h=max(0.0, float(baseline_rain_mm_h)),
+                as_of=dt_utc,
+            )
+            mode = "scenario_with_surge"
+        meta = _build_weather_meta(
+            fc,
+            dt_utc,
+            mode=mode,
+            freshness="SIMULATED",
+            policy="AUTO_LIVE_OR_SCENARIO",
+            fallback_reason=fallback_reason,
+        )
+        return fc, dt_utc, meta
 
     def get_live_m5_forecaster(
         self,
@@ -769,6 +1463,35 @@ class RuntimeResources:
             snapshot["hydrology_scenario"] = hydro_demo
 
         if res.status.value == "INVALID_INPUT":
+            if (
+                self.settings.allow_live_network
+                and _is_in_hcmc(orig_coord[0], orig_coord[1])
+                and _is_in_hcmc(dest_coord[0], dest_coord[1])
+            ):
+                def _depth_on_route(coords: list[list[float]]) -> float:
+                    return max(
+                        (
+                            depth
+                            for (lat, lon), depth in floods.items()
+                            if intersects_report(coords, lat, lon, REPORT_RADIUS_M)
+                        ),
+                        default=0.0,
+                    )
+
+                city_resp = _route_osrm_citywide(
+                    orig_coord,
+                    dest_coord,
+                    vehicle_enum,
+                    clearance,
+                    _depth_on_route,
+                    want_alternatives,
+                    snapshot,
+                    float(hydro_demo.get("primary_depth_m", 0.0)) if hydro_demo else 0.0,
+                    veh_prof,
+                    started,
+                )
+                if city_resp is not None:
+                    return city_resp
             return {**snapshot, "engine": "astar_offline", "status": "INVALID_INPUT", "coords": [], "explanation": res.explanation}
         if not astar_usable(res) or res.status.value == "NO_SAFE_ROUTE":
             return {
@@ -899,6 +1622,186 @@ class RuntimeResources:
             }
         return out
 
+    def _render_flood_map(
+        self,
+        *,
+        fc: Any,
+        query_dt: datetime,
+        depart_dt_vn: datetime,
+        center_lat: float,
+        center_lon: float,
+        radius_m: float,
+        min_depth_cm: float,
+        max_segments: int,
+        clearance_m: float,
+        clearance_cm: float,
+        weather_meta: dict[str, Any] | None,
+        started: float,
+        mode: str | None = None,
+        verified_floods: dict[tuple[float, float], float] | None = None,
+    ) -> dict[str, Any]:
+        import numpy as np
+
+        spatial = _get_spatial_index(fc, self.graph)
+
+        mid_lat = spatial["mid_lat"]
+        mid_lon = spatial["mid_lon"]
+        in_graph = spatial["in_graph"]
+        dlat = np.radians(mid_lat - center_lat)
+        dlon = np.radians(mid_lon - center_lon) * math.cos(math.radians(center_lat))
+        dist_m = 6371000.0 * np.hypot(dlat, dlon)
+        in_radius = in_graph & (dist_m <= radius_m)
+
+        radius_indices = np.flatnonzero(in_radius)
+        depths_m, valid_mask = fc.depth_arrays_at(query_dt, subset_indices=radius_indices)
+        valid_in_radius = in_radius & valid_mask
+        depths_cm = np.where(valid_in_radius, depths_m * 100.0, -1.0)
+        wet_1cm_mask = valid_in_radius & (depths_cm >= 1.0)
+        wet_5cm_mask = valid_in_radius & (depths_cm >= 5.0)
+        blocked_mask = valid_in_radius & (depths_m > clearance_m)
+
+        names = spatial["names"]
+        lengths_m = spatial["lengths_m"]
+        elevs_m = spatial["elevs_m"]
+        coords_list = spatial["coords"]
+        edge_ids = spatial["edge_ids"]
+
+        street_acc: dict[str, dict[str, Any]] = {}
+        for raw_idx in radius_indices:
+            idx = int(raw_idx)
+            sname = names[idx]
+            if not sname:
+                continue
+            acc = street_acc.get(sname)
+            d_cm = float(depths_cm[idx]) if valid_mask[idx] else None
+            e_len = float(lengths_m[idx])
+            e_dist = float(dist_m[idx])
+            e_elev = float(elevs_m[idx]) if math.isfinite(elevs_m[idx]) else None
+            if acc is None:
+                acc = {
+                    "name": sname,
+                    "max_depth_cm": d_cm if d_cm is not None else 0.0,
+                    "sum_depth_cm": (d_cm if (d_cm is not None and d_cm >= 1.0) else 0.0),
+                    "valid_segments": 1 if d_cm is not None else 0,
+                    "flooded_segments": 1 if (d_cm is not None and d_cm >= 1.0) else 0,
+                    "total_segments": 1,
+                    "flooded_length_m": e_len if (d_cm is not None and d_cm >= 1.0) else 0.0,
+                    "total_length_m": e_len,
+                    "min_distance_m": e_dist,
+                    "min_elev_m": e_elev,
+                    "focus_lat": float(mid_lat[idx]),
+                    "focus_lon": float(mid_lon[idx]),
+                    "deepest_cm": d_cm if d_cm is not None else -1.0,
+                }
+                street_acc[sname] = acc
+            else:
+                acc["total_segments"] += 1
+                acc["total_length_m"] += e_len
+                if e_dist < acc["min_distance_m"]:
+                    acc["min_distance_m"] = e_dist
+                if e_elev is not None and (acc["min_elev_m"] is None or e_elev < acc["min_elev_m"]):
+                    acc["min_elev_m"] = e_elev
+                if d_cm is not None:
+                    acc["valid_segments"] += 1
+                    if d_cm >= 1.0:
+                        acc["flooded_segments"] += 1
+                        acc["sum_depth_cm"] += d_cm
+                        acc["flooded_length_m"] += e_len
+                    if d_cm > acc["deepest_cm"]:
+                        acc["deepest_cm"] = d_cm
+                        acc["max_depth_cm"] = d_cm
+                        acc["focus_lat"] = float(mid_lat[idx])
+                        acc["focus_lon"] = float(mid_lon[idx])
+
+        streets_out: list[dict[str, Any]] = []
+        for acc in street_acc.values():
+            max_cm = round(max(0.0, acc["max_depth_cm"]), 1)
+            avg_cm = round(acc["sum_depth_cm"] / acc["flooded_segments"], 1) if acc["flooded_segments"] > 0 else 0.0
+            streets_out.append({
+                "name": acc["name"],
+                "max_depth_cm": max_cm,
+                "avg_depth_cm": avg_cm,
+                "flooded_segments": acc["flooded_segments"],
+                "total_segments": acc["total_segments"],
+                "valid_segments": acc["valid_segments"],
+                "flooded_length_m": int(round(acc["flooded_length_m"])),
+                "min_distance_m": int(round(acc["min_distance_m"])),
+                "min_elev_m": round(acc["min_elev_m"], 2) if acc["min_elev_m"] is not None else None,
+                "severity": _flood_severity_band(max_cm),
+                "passable": max_cm <= clearance_cm,
+                "focus_lat": round(acc["focus_lat"], 5),
+                "focus_lon": round(acc["focus_lon"], 5),
+            })
+
+        streets_out.sort(key=lambda s: (-s["max_depth_cm"], -s["flooded_length_m"], s["min_distance_m"], s["name"]))
+
+        candidate_indices = np.flatnonzero(valid_in_radius & (depths_cm >= min_depth_cm))
+        draw_threshold_cm = min_depth_cm
+        if len(candidate_indices) > max_segments:
+            deeper = np.flatnonzero(valid_in_radius & (depths_cm >= max(5.0, min_depth_cm)))
+            if len(deeper) > 0:
+                candidate_indices = deeper
+                draw_threshold_cm = max(5.0, min_depth_cm)
+
+        if len(candidate_indices) > 0:
+            order = np.argsort(-depths_cm[candidate_indices])
+            picked = candidate_indices[order[:max_segments]]
+        else:
+            picked = np.empty(0, dtype=np.int64)
+
+        segments = []
+        for raw_idx in picked:
+            idx = int(raw_idx)
+            d_cm = round(float(depths_cm[idx]), 1)
+            segments.append({
+                "edge_id": edge_ids[idx],
+                "name": names[idx] or "Hẻm / đường nhánh",
+                "depth_cm": d_cm,
+                "severity": _flood_severity_band(d_cm),
+                "passable": d_cm <= clearance_cm,
+                "elev_m": round(float(elevs_m[idx]), 2) if math.isfinite(elevs_m[idx]) else None,
+                "distance_m": int(round(float(dist_m[idx]))),
+                "coords": coords_list[idx],
+            })
+
+        max_depth_cm = round(float(depths_cm[valid_in_radius].max()), 1) if np.any(valid_in_radius) else 0.0
+        max_depth_cm = max(0.0, max_depth_cm)
+
+        out: dict[str, Any] = {
+            "status": "OK",
+            "date": depart_dt_vn.strftime("%Y-%m-%d"),
+            "time": depart_dt_vn.strftime("%H:%M"),
+            "center": {"lat": round(center_lat, 5), "lon": round(center_lon, 5)},
+            "radius_m": int(round(radius_m)),
+            "h_safe_cm": clearance_cm,
+            "draw_threshold_cm": draw_threshold_cm,
+            "weather_forecast": weather_meta,
+            "summary": {
+                "total_edges_in_radius": int(len(radius_indices)),
+                "valid_edges_in_radius": int(valid_in_radius.sum()),
+                "no_data_edges_in_radius": int(len(radius_indices) - int(valid_in_radius.sum())),
+                "flooded_edges_1cm": int(wet_1cm_mask.sum()),
+                "flooded_edges_5cm": int(wet_5cm_mask.sum()),
+                "blocked_edges_for_vehicle": int(blocked_mask.sum()),
+                "total_named_streets": len(streets_out),
+                "flooded_named_streets": sum(1 for s in streets_out if s["max_depth_cm"] >= 1.0),
+                "blocked_named_streets": sum(1 for s in streets_out if not s["passable"]),
+                "max_depth_cm": max_depth_cm,
+                "segments_returned": len(segments),
+            },
+            "streets": streets_out,
+            "segments": segments,
+            "latency_ms": round((time.perf_counter() - started) * 1000.0, 1),
+        }
+        if mode is not None:
+            out["mode"] = mode
+        if verified_floods is not None:
+            out["verified_floods"] = [
+                {"lat": lat, "lon": lon, "depth_cm": round(d * 100.0, 1)}
+                for (lat, lon), d in sorted(verified_floods.items())
+            ]
+        return out
+
     def build_flood_map(
         self,
         *,
@@ -958,71 +1861,22 @@ class RuntimeResources:
                 "segments": [],
             }
 
-        import numpy as np
-
-        spatial = _get_spatial_index(fc, self.graph)
-        depths_m, valid_mask = fc.depth_arrays_at(query_dt)
-
-        mid_lat = spatial["mid_lat"]
-        mid_lon = spatial["mid_lon"]
-        in_graph = spatial["in_graph"]
-        dlat = np.radians(mid_lat - center_lat)
-        dlon = np.radians(mid_lon - center_lon) * math.cos(math.radians(center_lat))
-        dist_m = 6371000.0 * np.hypot(dlat, dlon)
-        in_radius = in_graph & (dist_m <= radius_m)
-        valid_in_radius = in_radius & valid_mask
-        depths_cm = np.where(valid_in_radius, depths_m * 100.0, -1.0)
-
-        candidate_indices = np.flatnonzero(valid_in_radius & (depths_cm >= min_depth_cm))
-        if len(candidate_indices) > max_segments:
-            order = np.argsort(-depths_cm[candidate_indices])
-            picked = candidate_indices[order[:max_segments]]
-        else:
-            picked = candidate_indices
-
-        names = spatial["names"]
-        elevs_m = spatial["elevs_m"]
-        coords_list = spatial["coords"]
-        edge_ids = spatial["edge_ids"]
-
-        segments = []
-        for raw_idx in picked:
-            idx = int(raw_idx)
-            d_cm = round(float(depths_cm[idx]), 1)
-            segments.append({
-                "edge_id": edge_ids[idx],
-                "name": names[idx] or "Hẻm / đường nhánh",
-                "depth_cm": d_cm,
-                "severity": _flood_severity_band(d_cm),
-                "passable": d_cm <= clearance_cm,
-                "elev_m": round(float(elevs_m[idx]), 2) if math.isfinite(elevs_m[idx]) else None,
-                "distance_m": int(round(float(dist_m[idx]))),
-                "coords": coords_list[idx],
-            })
-
-        return {
-            "status": "OK",
-            "mode": mode,
-            "date": depart_dt_vn.strftime("%Y-%m-%d"),
-            "time": depart_dt_vn.strftime("%H:%M"),
-            "center": {"lat": round(center_lat, 5), "lon": round(center_lon, 5)},
-            "radius_m": int(round(radius_m)),
-            "h_safe_cm": clearance_cm,
-            "weather_forecast": weather_meta,
-            "verified_floods": [
-                {"lat": lat, "lon": lon, "depth_cm": round(d * 100.0, 1)}
-                for (lat, lon), d in sorted(verified_floods.items())
-            ],
-            "summary": {
-                "total_edges_in_radius": int(in_radius.sum()),
-                "flooded_edges_1cm": int((valid_in_radius & (depths_cm >= 1.0)).sum()),
-                "blocked_edges_for_vehicle": int((valid_in_radius & (depths_m > clearance_m)).sum()),
-                "segments_returned": len(segments),
-                "max_depth_cm": round(float(depths_cm[valid_in_radius].max()), 1) if np.any(valid_in_radius) else 0.0,
-            },
-            "segments": segments,
-            "latency_ms": round((time.perf_counter() - started) * 1000.0, 1),
-        }
+        return self._render_flood_map(
+            fc=fc,
+            query_dt=query_dt,
+            depart_dt_vn=depart_dt_vn,
+            center_lat=center_lat,
+            center_lon=center_lon,
+            radius_m=radius_m,
+            min_depth_cm=min_depth_cm,
+            max_segments=max_segments,
+            clearance_m=clearance_m,
+            clearance_cm=clearance_cm,
+            weather_meta=weather_meta,
+            started=started,
+            mode=mode,
+            verified_floods=verified_floods,
+        )
 
     def compute_departure_advisor(
         self,
@@ -1233,52 +2087,261 @@ class RuntimeResources:
             "recommendation": rec,
         }
 
-    def geocode_address(self, query: str, *, limit: int = 5) -> dict[str, Any]:
-        """Resolve real Binh Thanh street addresses via PhotonGeocoder."""
+    def geocode_citywide(
+        self,
+        query: str,
+        *,
+        bias_lat: float | None = None,
+        bias_lon: float | None = None,
+        limit: int = 8,
+    ) -> dict[str, Any]:
+        """2-tier HCMC city-wide geocoder (VietMap v3 / Google / Wikidata / Photon)."""
+        q = (query or "").strip()
+        b_lat = _HCMC_CENTER[0] if bias_lat is None else float(bias_lat)
+        b_lon = _HCMC_CENTER[1] if bias_lon is None else float(bias_lon)
+        clamped_limit = max(1, min(15, int(limit)))
+        if _search_hcmc_places is None:
+            return {"query": q, "results": [], "provider": "unavailable", "cached": False}
+        return _search_hcmc_places(q, bias_lat=b_lat, bias_lon=b_lon, limit=clamped_limit)
+
+    def geocode_address(
+        self,
+        query: str,
+        *,
+        bias_lat: float | None = None,
+        bias_lon: float | None = None,
+        limit: int = 5,
+    ) -> dict[str, Any]:
+        """Resolve HCMC addresses via citywide 2-tier geocoder with Photon fallback."""
+        if _search_hcmc_places is not None:
+            try:
+                city = self.geocode_citywide(query, bias_lat=bias_lat, bias_lon=bias_lon, limit=limit)
+                results = city.get("results") or []
+                if results:
+                    candidates = [
+                        {
+                            "display_name": r.get("display") or r.get("name") or "",
+                            "name": r.get("name") or "",
+                            "address": r.get("address") or r.get("subtitle") or "",
+                            "lat": r.get("lat"),
+                            "lon": r.get("lon"),
+                            "provider": r.get("provider") or city.get("provider"),
+                        }
+                        for r in results
+                    ]
+                    return {
+                        "status": "OK",
+                        "query": city.get("query", query),
+                        "source": city.get("provider", "citywide"),
+                        "provider": city.get("provider", "citywide"),
+                        "cached": bool(city.get("cached", False)),
+                        "results": results,
+                        "candidates": candidates,
+                        "selected": candidates[0],
+                    }
+            except Exception:
+                pass
         try:
             res = self.geocoder.geocode(query, limit=limit)
+            candidates = res.get("candidates", [])
             return {
                 "status": "OK",
                 "query": res.get("query", query),
                 "source": res.get("source", "photon"),
-                "candidates": res.get("candidates", []),
+                "provider": res.get("source", "photon"),
+                "results": candidates,
+                "candidates": candidates,
                 "selected": res.get("selected"),
             }
         except GeocodingError as exc:
-            return {"status": "INVALID_INPUT", "error": str(exc), "candidates": []}
+            return {"status": "INVALID_INPUT", "error": str(exc), "candidates": [], "results": []}
         except Exception as exc:
-            return {"status": "UNAVAILABLE", "error": str(exc), "candidates": []}
+            return {"status": "UNAVAILABLE", "error": str(exc), "candidates": [], "results": []}
 
-    def parse_natural_query(self, text: str, *, user_id: str | None = None) -> dict[str, Any]:
-        """Parse Vietnamese routing queries with validated canonical landmark keys."""
+    def reverse_geocode(self, lat: float, lon: float) -> dict[str, Any]:
+        """Reverse geocode coordinates via VietMap v3 with OSM fallback."""
+        if not (-90.0 <= lat <= 90.0 and -180.0 <= lon <= 180.0):
+            return {"ok": False, "error": "Invalid lat/lon"}
+        label = f"{lat:.5f}, {lon:.5f}"
+        subtitle = "TP. Hồ Chí Minh"
+        resolved = False
+        if self.settings.allow_live_network and _vietmap_reverse_geocode is not None:
+            try:
+                vrev = _vietmap_reverse_geocode(lat, lon)
+                if vrev and vrev.get("display"):
+                    label = vrev.get("name") or vrev["display"]
+                    subtitle = vrev.get("address") or subtitle
+                    resolved = True
+            except Exception:
+                pass
+        if not resolved and self.settings.allow_live_network and _osm_reverse_geocode is not None:
+            try:
+                rev = _osm_reverse_geocode(lat, lon)
+                if rev is not None:
+                    street = getattr(rev, "street_name", None) or (
+                        rev.get("street_name") if isinstance(rev, dict) else None
+                    )
+                    parts = [
+                        p
+                        for p in (
+                            getattr(rev, "ward", None) if not isinstance(rev, dict) else rev.get("ward"),
+                            getattr(rev, "district", None) if not isinstance(rev, dict) else rev.get("district"),
+                            getattr(rev, "city", None) if not isinstance(rev, dict) else rev.get("city"),
+                        )
+                        if p
+                    ]
+                    if street:
+                        label = str(street)
+                    if parts:
+                        subtitle = ", ".join(str(p) for p in parts)
+            except Exception:
+                pass
+        return {"ok": True, "lat": lat, "lon": lon, "name": label, "subtitle": subtitle}
+
+    def analyze_hf_hazard(self, text: str, mode: str = "auto") -> dict[str, Any]:
+        """Analyze Vietnamese/English traffic or flood report via Hugging Face analyzer."""
         clean = (text or "").strip()
         if not clean:
-            return {"parsed": False, "error": "Thiếu nội dung câu lệnh."}
+            return {"status": "ERROR", "error": "Missing 'text' parameter"}
+        analyzer = self.hf_analyzer
+        if analyzer is None:
+            return {"status": "UNAVAILABLE", "error": "HF_ANALYZER not initialized"}
+        eff_mode = (mode or "auto").strip() or "auto"
+        if not self.settings.allow_live_network and eff_mode == "auto":
+            eff_mode = "offline"
+        try:
+            res = analyzer.analyze(clean, mode=eff_mode)
+            return {"status": "OK", **res.to_dict()}
+        except Exception as exc:
+            return {"status": "ERROR", "error": str(exc)}
+
+    def translate_texts(
+        self,
+        items: list[str],
+        *,
+        source: str = "vi",
+        target: str = "en",
+    ) -> dict[str, Any]:
+        results: list[str] = []
+        provider = "identity"
+        for item in items:
+            translated, used_provider = translate_via_google(
+                item, source, target, allow_network=self.settings.allow_live_network
+            )
+            results.append(translated)
+            if used_provider != "identity":
+                provider = used_provider
+        return {
+            "translated_text": results[0] if results else "",
+            "translations": results,
+            "source": source,
+            "target": target,
+            "provider": provider,
+        }
+
+    def parse_natural_query(
+        self,
+        text: str,
+        *,
+        user_id: str | None = None,
+        prefer_m6: bool = True,
+    ) -> dict[str, Any]:
+        """Parse Vietnamese/English routing queries using M6 parse_user_query + canonical landmark fallback."""
+        clean = (text or "").strip()
+        if not clean:
+            return {"parsed": False, "error": "Missing query text"}
 
         patterns = [
-            ("hang_xanh", r"hàng xanh|hang xanh"),
-            ("landmark81", r"landmark\s*81|landmark|l81"),
-            ("ftu2", r"ngoại thương|ftu"),
-            ("hutech", r"hutech"),
-            ("ba_chieu", r"bà chiểu|ba chieu"),
-            ("bx_mien_dong", r"miền đông|bxmd"),
-            ("binh_trieu", r"bình triệu|binh trieu"),
-            ("cau_sai_gon", r"cầu sài gòn|cau sai gon"),
-            ("thanh_da", r"bình quới|thanh đa|binh quoi|thanh da"),
-            ("nguyen_gia_tri", r"\bd2\b|nguyễn gia trí|nguyen gia tri"),
-            ("ung_van_khiem", r"ung văn khiêm|ung van khiem"),
-            ("dien_bien_phu", r"điện biên phủ|dien bien phu"),
-            ("dinh_bo_linh", r"đinh bộ lĩnh|dinh bo linh"),
-            ("bach_dang", r"bạch đằng|bach dang"),
-            ("xo_viet_nghe_tinh", r"xô viết|xvnt"),
-            ("quoc_lo_13", r"quốc lộ 13|ql13"),
+            ("hang_xanh", "Ngã tư Hàng Xanh", r"hàng xanh|hang xanh"),
+            ("landmark81", "Landmark 81", r"landmark\s*81|landmark|l81"),
+            ("ftu2", "ĐH Ngoại Thương CS2", r"ngoại thương|foreign trade|ftu"),
+            ("hutech", "ĐH HUTECH", r"hutech"),
+            ("ba_chieu", "Chợ Bà Chiểu", r"bà chiểu|ba chieu"),
+            ("bx_mien_dong", "Bến Xe Miền Đông", r"miền đông|mien dong|bxmd"),
+            ("binh_trieu", "Cầu Bình Triệu", r"bình triệu|binh trieu"),
+            ("cau_sai_gon", "Cầu Sài Gòn", r"cầu sài gòn|cau sai gon"),
+            ("thanh_da", "Bán đảo Thanh Đa (Bình Quới)", r"bình quới|thanh đa|binh quoi|thanh da"),
+            ("nguyen_gia_tri", "Đường Nguyễn Gia Trí (D2)", r"\bd2\b|nguyễn gia trí|nguyen gia tri"),
+            ("ung_van_khiem", "Đường Ung Văn Khiêm", r"ung văn khiêm|ung van khiem"),
+            ("dien_bien_phu", "Đường Điện Biên Phủ", r"điện biên phủ|dien bien phu"),
+            ("dinh_bo_linh", "Đường Đinh Bộ Lĩnh", r"đinh bộ lĩnh|dinh bo linh"),
+            ("bach_dang", "Đường Bạch Đằng", r"bạch đằng|bach dang"),
+            ("xo_viet_nghe_tinh", "Đường Xô Viết Nghệ Tĩnh", r"xô viết|xo viet|xvnt"),
+            ("quoc_lo_13", "Quốc lộ 13", r"quốc lộ 13|quoc lo 13|ql13"),
         ]
 
+        if prefer_m6 and M6_PARSE_USER_QUERY is not None:
+            try:
+                parsed = M6_PARSE_USER_QUERY(clean, auto_translate=self.settings.allow_live_network)
+                veh_map = {
+                    "SCOOTER_AUTO": ("Honda Vision", "SCOOTER_AUTO"),
+                    "MOTORBIKE_MANUAL": ("Honda Wave Alpha", "MOTORBIKE_MANUAL"),
+                    "SEDAN": ("Toyota Vios", "SEDAN"),
+                    "SUV": ("Toyota Fortuner", "SUV"),
+                }
+                tier = str(parsed.get("vehicle") or "SCOOTER_AUTO").upper()
+                veh_name, tier = veh_map.get(tier, ("Honda Vision", "SCOOTER_AUTO"))
+                h_safe_cm = round(float(parsed.get("H_safe", 0.20)) * 100.0, 1)
+                for kw, fallback_q, fallback_tier in (
+                    (r"wave|future|sirius|jupiter|winner|exciter|xe số", "Honda Wave Alpha", "MOTORBIKE_MANUAL"),
+                    (r"vios|accent|city|camry|sedan|ô tô|xe hơi", "Toyota Vios", "SEDAN"),
+                    (r"fortuner|ranger|everest|suv|bán tải", "Toyota Fortuner", "SUV"),
+                    (r"\bsh\b|sh mode", "Honda SH 125i", "SCOOTER_AUTO"),
+                    (r"vision|lead|air\s*blade|tay ga", "Honda Vision", "SCOOTER_AUTO"),
+                ):
+                    if re.search(kw, clean, re.IGNORECASE):
+                        prof = self.vehicles.resolve_clearance(
+                            fallback_q, fallback_tier=fallback_tier, user_id=user_id, record_unlisted=False
+                        )
+                        veh_name = prof.display_name
+                        tier = prof.tier
+                        h_safe_cm = round(prof.h_safe_m * 100.0, 1)
+                        break
+                _, now_clock = now_vn_date_time()
+                dep_time = parsed.get("departure_time") or now_clock
+
+                def _match_key(name: str | None, default_key: str, default_label: str) -> tuple[str, str]:
+                    if not name:
+                        return default_key, default_label
+                    for k, lbl, pat in patterns:
+                        if re.search(pat, name, re.IGNORECASE):
+                            return k, lbl
+                    return default_key, name
+
+                orig_key, orig_label = _match_key(parsed.get("origin"), "hang_xanh", "Ngã tư Hàng Xanh")
+                dest_key, dest_label = _match_key(parsed.get("destination"), "ftu2", "ĐH Ngoại Thương CS2")
+                return {
+                    "parsed": True,
+                    "raw_text": clean,
+                    "translated_text": parsed.get("translated_query"),
+                    "detected_lang": parsed.get("detected_lang"),
+                    "origin_key": orig_key,
+                    "origin_label": orig_label,
+                    "origin_coords": list(LANDMARKS.get(orig_key, LANDMARKS["hang_xanh"])),
+                    "dest_key": dest_key,
+                    "dest_label": dest_label,
+                    "dest_coords": list(LANDMARKS.get(dest_key, LANDMARKS["ftu2"])),
+                    "vehicle_name": veh_name,
+                    "vehicle_tier": tier,
+                    "h_safe_cm": h_safe_cm,
+                    "departure_time": dep_time,
+                    "guardrails": {
+                        "confidence": 0.95 if (parsed.get("origin") and parsed.get("destination")) else 0.85,
+                        "intent": "ROUTING_NAVIGATION",
+                        "guardrails_passed": bool(parsed.get("guardrails_passed", True)),
+                        "warnings": parsed.get("warnings", []),
+                        "engine": parsed.get("parser_mode", "m6_query_parser"),
+                        "status": "PASSED" if bool(parsed.get("guardrails_passed", True)) else "LOW_CONFIDENCE",
+                    },
+                }
+            except Exception:
+                pass
+
         found: list[tuple[int, str, str]] = []
-        for key, pat in patterns:
+        for key, label, pat in patterns:
             m = re.search(pat, clean, re.IGNORECASE)
             if m:
-                found.append((m.start(), key, LANDMARK_LABELS[key]))
+                found.append((m.start(), key, label))
         found.sort()
 
         orig_key = "hang_xanh"
@@ -1289,7 +2352,6 @@ class RuntimeResources:
         elif len(found) == 1:
             dest_key = found[0][1]
 
-        # Match vehicle against DB catalog first, falling back to tier keywords
         veh_name = "Honda Vision"
         tier = "SCOOTER_AUTO"
         h_safe_cm = 20.0
@@ -1309,7 +2371,7 @@ class RuntimeResources:
                 h_safe_cm = round(prof.h_safe_m * 100.0, 1)
                 break
 
-        dep_time: str | None = None
+        dep_time_fallback: str | None = None
         tm_match = re.search(r"(\d{1,2})\s*(?:h|:|giờ)(\d{2})?(?:\s*(chiều|tối|sáng))?", clean, re.IGNORECASE)
         if tm_match:
             hr = int(tm_match.group(1))
@@ -1318,22 +2380,22 @@ class RuntimeResources:
             if period in ("chiều", "tối") and hr < 12:
                 hr += 12
             if 0 <= hr <= 23 and 0 <= mn <= 59:
-                dep_time = f"{hr:02d}:{mn:02d}"
+                dep_time_fallback = f"{hr:02d}:{mn:02d}"
 
         confidence = 0.98 if len(found) >= 2 else (0.85 if len(found) == 1 else 0.70)
         return {
             "parsed": True,
             "raw_text": clean,
             "origin_key": orig_key,
-            "origin_label": LANDMARK_LABELS[orig_key],
+            "origin_label": LANDMARK_LABELS.get(orig_key, orig_key),
             "origin_coords": list(LANDMARKS[orig_key]),
             "dest_key": dest_key,
-            "dest_label": LANDMARK_LABELS[dest_key],
+            "dest_label": LANDMARK_LABELS.get(dest_key, dest_key),
             "dest_coords": list(LANDMARKS[dest_key]),
             "vehicle_name": veh_name,
             "vehicle_tier": tier,
             "h_safe_cm": h_safe_cm,
-            "departure_time": dep_time,
+            "departure_time": dep_time_fallback,
             "guardrails": {
                 "confidence": confidence,
                 "intent": "ROUTING_NAVIGATION",
@@ -1431,3 +2493,1158 @@ class RuntimeResources:
             )
         except Exception:
             pass
+
+    # =========================================================================
+    # INTEGRATED DEMO / FULL-PIPELINE METHODS (Parity with server.py)
+    # =========================================================================
+
+    def plan_integrated_route(
+        self,
+        *,
+        orig_key: str = "hang_xanh",
+        dest_key: str = "ftu2",
+        orig_lat: float | None = None,
+        orig_lon: float | None = None,
+        dest_lat: float | None = None,
+        dest_lon: float | None = None,
+        veh_str: str = "SCOOTER_AUTO",
+        tier_str: str | None = None,
+        custom_h: float | None = None,
+        scen: str = "flood",
+        date_str: str = "",
+        time_str: str = "",
+        rain_surge_mm_h: float = 0.0,
+        surge_pre_min: float = 25.0,
+        use_m5_overlay: bool = False,
+        want_alt: bool = False,
+        client_graph: bool = False,
+        user_id: str | None = None,
+    ) -> dict[str, Any]:
+        """Full integrated routing pipeline matching server.py /api/route + DB-backed hazards/vehicles."""
+        started = time.perf_counter()
+        now_date, _ = now_vn_date_time()
+        eff_date = (date_str or "").strip() or now_date
+        t_now = time.time()
+        try:
+            orig_coord = resolve_endpoint(orig_key, orig_lat, orig_lon)
+            dest_coord = resolve_endpoint(dest_key, dest_lat, dest_lon)
+            custom_points = orig_lat is not None or dest_lat is not None
+            day = datetime.strptime(eff_date, "%Y-%m-%d").date()
+            clock = (time_str or "").strip() or ("17:30" if scen == "flood" else "10:00")
+            if time_str and not re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d", clock):
+                raise ValueError("Giờ khởi hành phải có dạng HH:MM.")
+            h, m = map(int, clock.split(":"))
+            depart_dt = datetime(day.year, day.month, day.day, h, m, tzinfo=VN_TZ)
+            depart_at = depart_dt.timestamp()
+            hydro = compute_hydrology_snapshot(eff_date, clock)
+            modeled = hydro["zones"]
+            eff_scen = "flood" if any(z["depth_cm"] > 0 for z in modeled) else "dry"
+            if not math.isfinite(rain_surge_mm_h) or rain_surge_mm_h < 0.0:
+                raise ValueError("Cường độ mưa đột ngột phải là số không âm.")
+            if not math.isfinite(surge_pre_min) or surge_pre_min < 0.0:
+                raise ValueError("surge_pre_min phải là số không âm.")
+            if custom_h is not None and (not math.isfinite(custom_h) or custom_h < 0.05):
+                raise ValueError("Ngưỡng ngập cần là số hữu hạn từ 5 cm.")
+            default_tier = veh_str if veh_str in Vehicle._value2member_map_ else "SCOOTER_AUTO"
+            veh_prof = self.vehicles.resolve_clearance(
+                veh_str,
+                fallback_tier=tier_str or default_tier,
+                custom_h_safe_m=custom_h,
+                user_id=user_id,
+                record_unlisted=False,
+            )
+            vehicle_enum = Vehicle(veh_prof.tier)
+        except (TypeError, ValueError, OverflowError) as exc:
+            return {"status": "INVALID_INPUT", "coords": [], "explanation": str(exc)}
+
+        tier_key = vehicle_enum.value
+        clearance = min(veh_prof.h_safe_m, CONFIG["flood"]["universal_limit_m"])
+        flood_depth = hydro["primary_depth_m"]
+        is_blocked = any(z["depth_m"] > clearance for z in modeled)
+        floods = self.list_active_floods_at(t_now, depart_at, environment="prod")
+        snapshot: dict[str, Any] = {
+            "verified_flood_count": len(floods),
+            "verified_floods": [
+                {"lat": lat, "lon": lon, "radiusM": REPORT_RADIUS_M, "depthCm": round(depth * 100.0, 1)}
+                for (lat, lon), depth in sorted(floods.items())
+            ],
+            "depart_at": depart_at,
+            "observed_at": t_now,
+            "hydrology": hydro,
+        }
+        blocked_points = [point for point, depth in floods.items() if depth > clearance]
+
+        def avoids_reports(coords: list[list[float]]) -> bool:
+            return not any(intersects_report(coords, lat, lon, REPORT_RADIUS_M) for lat, lon in blocked_points)
+
+        def depth_on_route(coords: list[list[float]]) -> float:
+            return max(
+                (
+                    depth
+                    for (lat, lon), depth in floods.items()
+                    if intersects_report(coords, lat, lon, REPORT_RADIUS_M)
+                ),
+                default=0.0,
+            )
+
+        if self.router_available and self.graph is not None:
+            graph = self.graph
+            try:
+                depths: dict[tuple[int, int, int], float] = (
+                    dict.fromkeys(self.flood_edges, flood_depth) if flood_depth else {}
+                )
+                for z in modeled[1:]:
+                    if z["depth_m"] > 0:
+                        for edge in _basin_edges(graph)[z["id"]]:
+                            depths[edge] = max(depths.get(edge, 0.0), z["depth_m"])
+                for (lat, lon), depth in floods.items():
+                    for edge in report_edges(graph, lat, lon):
+                        depths[edge] = max(depths.get(edge, 0.0), depth)
+                m5_fc = None
+                eval_query_dt = depart_dt
+                weather_meta = None
+                m5_wet_fused = 0
+                if (rain_surge_mm_h > 0.0 or use_m5_overlay) and hasattr(graph, "edges"):
+                    m5_fc, eval_query_dt, weather_meta = self.resolve_m5_auto(
+                        depart_dt,
+                        baseline_rain_mm_h=hydro["rainfall_mm"],
+                        rain_surge_mm_h=rain_surge_mm_h,
+                        surge_pre_minutes=surge_pre_min if rain_surge_mm_h > 0.0 else 0.0,
+                        live_mode="auto",
+                    )
+                    if m5_fc is not None:
+                        m5_wet_fused = _merge_m5_depths(m5_fc, eval_query_dt, depths, graph)
+                        if m5_wet_fused > 0:
+                            is_blocked = is_blocked or any(d > clearance for d in depths.values())
+                overlay = SnapshotOverlay({edge: HazardState(depth) for edge, depth in depths.items()}, False)
+                res = plan_route(
+                    orig_coord,
+                    dest_coord,
+                    depart_at,
+                    vehicle_enum,
+                    overlay=overlay,
+                    clearance_m=veh_prof.h_safe_m,
+                    graph=graph,
+                    k_alternatives=int(want_alt),
+                )
+                if custom_points and res.status.value == "INVALID_INPUT":
+                    if (
+                        self.settings.allow_live_network
+                        and _is_in_hcmc(orig_coord[0], orig_coord[1])
+                        and _is_in_hcmc(dest_coord[0], dest_coord[1])
+                    ):
+                        city_resp = _route_osrm_citywide(
+                            orig_coord,
+                            dest_coord,
+                            vehicle_enum,
+                            clearance,
+                            depth_on_route,
+                            want_alt,
+                            snapshot,
+                            flood_depth,
+                            veh_prof,
+                            started,
+                        )
+                        if city_resp is not None:
+                            return city_resp
+                    return {
+                        **snapshot,
+                        "engine": "astar_offline",
+                        "status": "INVALID_INPUT",
+                        "coords": [],
+                        "explanation": res.explanation,
+                    }
+                if not astar_usable(res):
+                    raise RuntimeError(f"A* unusable: {res.status.value}")
+                if res.status.value == "NO_SAFE_ROUTE":
+                    return {
+                        **snapshot,
+                        "engine": "astar_offline",
+                        "status": "NO_SAFE_ROUTE",
+                        "coords": [],
+                        "total_time_s": None,
+                        "eta_minutes": None,
+                        "distance_m": 0,
+                        "is_rerouted": False,
+                        "crosses_flood_zone": None,
+                        "explanation": res.explanation,
+                    }
+                reported_depth = depth_on_route(res.coords)
+                if reported_depth > clearance:
+                    return {
+                        **snapshot,
+                        "engine": "astar_offline",
+                        "status": "NO_SAFE_ROUTE",
+                        "coords": [],
+                        "total_time_s": None,
+                        "eta_minutes": None,
+                    }
+
+                def route_fields(route: Any) -> dict[str, Any]:
+                    terrain = [v for e in route.edges if (v := terrain_elevations().get(e)) is not None]
+                    return {
+                        "coords": route.coords,
+                        "distance_m": round(route.distance_m, 1),
+                        "total_time_s": round(route.total_time_s, 1),
+                        "eta_minutes": max(1, int(route.total_time_s / 60 + 0.5)) if route.edges else 0,
+                        "edges": [f"{u}:{v}:{k}" for u, v, k in route.edges],
+                        "arrival_times": [
+                            round(float(t), 2)
+                            for t in (route.arrival_times or ())
+                            if math.isfinite(float(t))
+                        ],
+                        "details": {
+                            "edge_count": len(route.edges),
+                            "terrain_edges": len(terrain),
+                            "terrain_min_m": min(terrain, default=None),
+                            "terrain_max_m": max(terrain, default=None),
+                            "signal_count": sum(bool(graph.edges[e].get("signal")) for e in route.edges),
+                            "signal_s": round(route.breakdown.signal_s, 1),
+                            "water_delay_s": round(route.breakdown.hazard_s, 1),
+                            "max_depth_cm": round(route.max_depth_m * 100.0, 1),
+                            "underpasses": [w["label"] for w in warnings_for_route(route.edges, _underpasses(graph))],
+                        },
+                    }
+
+                m5_safety = None
+                if M5_AVAILABLE and res.edges and hasattr(graph, "nodes") and hasattr(graph, "edges"):
+                    try:
+                        if m5_fc is None:
+                            m5_fc, eval_query_dt, weather_meta = self.resolve_m5_auto(
+                                depart_dt,
+                                baseline_rain_mm_h=hydro["rainfall_mm"],
+                                rain_surge_mm_h=rain_surge_mm_h,
+                                surge_pre_minutes=surge_pre_min if rain_surge_mm_h > 0.0 else 0.0,
+                                live_mode="auto",
+                            )
+                        if m5_fc is not None:
+                            assessment = m5_fc.evaluate_route_result_safety(
+                                res,
+                                veh_prof,
+                                current_edge_index=0,
+                                current_time=eval_query_dt,
+                                lookahead_distance_m=1500.0,
+                                graph=graph,
+                            )
+                            m5_safety = _assessment_to_payload(assessment, graph, include_edges=False)
+                            m5_safety["rain_surge_mm_h"] = rain_surge_mm_h
+                            m5_safety["m5_wet_edges_fused"] = m5_wet_fused
+                            if weather_meta is not None:
+                                m5_safety["weather_forecast"] = weather_meta
+                    except Exception:
+                        m5_safety = None
+
+                comparison = None
+                rerouted = False
+                if (is_blocked or blocked_points) and res.edges:
+                    dry = plan_route(
+                        res.nodes[0],
+                        res.nodes[-1],
+                        depart_at,
+                        vehicle_enum,
+                        clearance_m=veh_prof.h_safe_m,
+                        graph=graph,
+                        k_alternatives=0,
+                    )
+                    dry_depth = max((depths.get(edge, 0.0) for edge in dry.edges), default=0.0)
+                    rerouted = dry_depth > clearance
+                    if want_alt and rerouted:
+                        comparison = {**route_fields(dry), "blocked": True, "depth_cm": dry_depth * 100.0}
+                if comparison is None and res.alternatives:
+                    comparison = {**route_fields(res.alternatives[0]), "blocked": False}
+
+                return {
+                    **snapshot,
+                    **route_fields(res),
+                    "engine": "astar_offline",
+                    "status": res.status.value,
+                    "latency_ms": round((time.perf_counter() - started) * 1000.0, 1),
+                    "reported_depth_on_route_cm": round(reported_depth * 100.0, 1),
+                    "max_depth_m": res.max_depth_m,
+                    "margin_m": res.min_clearance_margin_m,
+                    "is_rerouted": rerouted,
+                    "comparison": comparison,
+                    "crosses_flood_zone": any(edge in depths for edge in res.edges),
+                    "flood_depth_cm": round(flood_depth * 100),
+                    "vehicle_safe_cm": round(veh_prof.h_safe_m * 100),
+                    "m5_safety": m5_safety,
+                    "alert": {"triggered": rerouted, "message": "Đã đổi tuyến né điểm ngập." if rerouted else ""},
+                    "explanation": res.explanation,
+                }
+            except Exception:
+                if (
+                    custom_points
+                    and self.settings.allow_live_network
+                    and _is_in_hcmc(orig_coord[0], orig_coord[1])
+                    and _is_in_hcmc(dest_coord[0], dest_coord[1])
+                ):
+                    city_resp = _route_osrm_citywide(
+                        orig_coord,
+                        dest_coord,
+                        vehicle_enum,
+                        clearance,
+                        depth_on_route,
+                        want_alt,
+                        snapshot,
+                        flood_depth,
+                        veh_prof,
+                        started,
+                    )
+                    if city_resp is not None:
+                        return city_resp
+
+        if client_graph or custom_points:
+            return {
+                **snapshot,
+                "engine": "unavailable",
+                "status": "ROUTING_UNAVAILABLE",
+                "coords": [],
+                "flood_depth_cm": round(flood_depth * 100),
+            }
+        if orig_coord == dest_coord:
+            return {
+                **snapshot,
+                "engine": "coincident_points",
+                "status": "SAFE",
+                "coords": [orig_coord],
+                "total_time_s": 0,
+                "distance_m": 0,
+                "eta_minutes": 0,
+                "is_rerouted": False,
+            }
+
+        def accepts_fallback(coords: list[list[float]]) -> bool:
+            return avoids_reports(coords) and not any(
+                z["depth_m"] > clearance and intersects_report(coords, z["lat"], z["lon"], z["radius_m"])
+                for z in modeled
+            )
+
+        fb = fallback_route(
+            load_precomputed_routes(),
+            orig_key,
+            dest_key,
+            orig_coord,
+            dest_coord,
+            tier_key,
+            eff_scen,
+            accept=accepts_fallback if blocked_points or is_blocked else None,
+        )
+        if fb.route is None or not accepts_fallback(fb.route["coords"]):
+            return {
+                "engine": "unavailable",
+                "latency_ms": round((time.perf_counter() - started) * 1000.0, 1),
+                "status": "ROUTING_UNAVAILABLE",
+                **snapshot,
+                "coords": [],
+                "crosses_flood_zone": None,
+                "flood_zone_avoided": None,
+                "explanation": (
+                    "Chưa tìm được tuyến dự phòng tránh các điểm ngập đã xác thực."
+                    if blocked_points
+                    else "Không tải được đồ thị offline và không kết nối được OSRM."
+                ),
+            }
+        pre = fb.route
+        coords = pre["coords"]
+        reported_depth = depth_on_route(coords)
+        dist = pre.get("distance_m", 0.0)
+        time_s = pre.get("total_time_s", 0.0)
+        crossed = passes_zone(coords)
+        avoided = not crossed
+        uncertain = ((eff_scen == "flood" or bool(floods)) and fb.engine == "osrm_live") or (is_blocked and not avoided)
+        rerouted = is_blocked and avoided and (pre.get("status") == "REROUTED" or fb.engine == "osrm_live")
+        warning = "OSRM không biết độ sâu ngập thực tế; không thể xác nhận tuyến an toàn."
+        return {
+            "engine": fb.engine,
+            **snapshot,
+            "reported_depth_on_route_cm": round(reported_depth * 100.0, 1),
+            "latency_ms": round((time.perf_counter() - started) * 1000.0, 1),
+            "status": "DEGRADED_DATA" if uncertain else ("REROUTED" if rerouted else "SAFE"),
+            "distance_m": round(dist, 1),
+            "total_time_s": round(time_s, 1),
+            "eta_minutes": max(1, int(round(time_s / 60.0))),
+            "coords": coords,
+            "max_depth_m": pre.get("max_depth_m"),
+            "margin_m": pre.get("margin_m"),
+            "is_rerouted": rerouted,
+            "crosses_flood_zone": crossed or reported_depth > 0,
+            "flood_zone_avoided": avoided,
+            "flood_depth_cm": int(flood_depth * 100),
+            "vehicle_safe_cm": int(veh_prof.h_safe_m * 100),
+            "hydrology": hydro,
+            "alert": {
+                "triggered": uncertain or rerouted,
+                "message": (
+                    warning
+                    if uncertain
+                    else (
+                        f"Điểm ngập {int(flood_depth * 100)}cm vượt ngưỡng an toàn của xe ({int(veh_prof.h_safe_m * 100)}cm)! Đã đổi tuyến né vùng ngập mô phỏng."
+                        if rerouted
+                        else ""
+                    )
+                ),
+            },
+            "explanation": warning if uncertain else pre.get("explanation", "Tuyến đường OSRM dự phòng"),
+        }
+
+    def build_integrated_flood_map(
+        self,
+        *,
+        date_str: str = "",
+        time_str: str = "",
+        lat: float | None = None,
+        lon: float | None = None,
+        orig_key: str = "hang_xanh",
+        veh_str: str = "SCOOTER_AUTO",
+        custom_h: float | None = None,
+        radius_m: float = 5000.0,
+        min_depth_cm: float = 1.0,
+        max_segments: int = 1600,
+        rain_surge_mm_h: float = 0.0,
+        surge_pre_min: float | None = None,
+        live_param: str = "auto",
+        force_refresh: bool = False,
+    ) -> dict[str, Any]:
+        """Integrated /api/m5_flood_map supporting auto live/scenario hydrology + street summaries."""
+        started = time.perf_counter()
+        if not M5_AVAILABLE or FutureFloodForecaster is None or not self.router_available:
+            return {
+                "status": "M5_UNAVAILABLE",
+                "error": _SHARED_M5_ERROR or "M5 FutureFloodForecaster hoặc đồ thị chưa sẵn sàng.",
+            }
+        try:
+            eval_dt, eff_date, eff_time = parse_local_datetime(date_str, time_str)
+            eff_radius = max(200.0, min(15000.0, float(radius_m)))
+            eff_min_depth = max(0.0, float(min_depth_cm))
+            eff_max_seg = max(50, min(4000, int(max_segments)))
+            eff_surge = max(0.0, float(rain_surge_mm_h))
+            eff_pre = max(0.0, float(surge_pre_min if surge_pre_min is not None else (25.0 if eff_surge > 0 else 0.0)))
+            if lat is not None and lon is not None:
+                center_lat, center_lon = float(lat), float(lon)
+                if not (-90.0 <= center_lat <= 90.0 and -180.0 <= center_lon <= 180.0):
+                    raise ValueError("Tọa độ tâm bán kính không hợp lệ.")
+            else:
+                center_lat, center_lon = LANDMARKS.get(LANDMARK_ALIASES.get(orig_key, orig_key), LANDMARKS["hang_xanh"])
+            clearance_value = (custom_h / 100.0 if custom_h > 2.0 else custom_h) if custom_h is not None else None
+            veh_prof = self.vehicles.resolve_clearance(
+                veh_str,
+                fallback_tier=veh_str if veh_str in Vehicle._value2member_map_ else "SCOOTER_AUTO",
+                custom_h_safe_m=clearance_value,
+                record_unlisted=False,
+            )
+            clearance_m = min(veh_prof.h_safe_m, CONFIG["flood"]["universal_limit_m"])
+            clearance_cm = round(clearance_m * 100.0, 1)
+        except (TypeError, ValueError) as exc:
+            return {"status": "INVALID_INPUT", "error": str(exc)}
+
+        hydro = compute_hydrology_snapshot(eff_date, eff_time)
+        lp = (live_param or "auto").lower()
+        live_mode = "live" if lp in ("1", "true", "live") else ("scenario" if lp in ("0", "false", "scenario") else "auto")
+        fc, query_dt, weather_meta = self.resolve_m5_auto(
+            eval_dt,
+            baseline_rain_mm_h=float(hydro["rainfall_mm"]),
+            rain_surge_mm_h=eff_surge,
+            surge_pre_minutes=eff_pre,
+            live_mode=live_mode,
+            force_refresh=force_refresh,
+        )
+        if fc is None:
+            return {"status": "M5_UNAVAILABLE", "error": "Không khởi tạo được M5 forecaster."}
+
+        return self._render_flood_map(
+            fc=fc,
+            query_dt=query_dt,
+            depart_dt_vn=eval_dt,
+            center_lat=center_lat,
+            center_lon=center_lon,
+            radius_m=eff_radius,
+            min_depth_cm=eff_min_depth,
+            max_segments=eff_max_seg,
+            clearance_m=clearance_m,
+            clearance_cm=clearance_cm,
+            weather_meta=weather_meta,
+            started=started,
+        )
+
+    def compute_integrated_departure_advisor(
+        self,
+        *,
+        orig_key: str = "hang_xanh",
+        dest_key: str = "ftu2",
+        orig_lat: float | None = None,
+        orig_lon: float | None = None,
+        dest_lat: float | None = None,
+        dest_lon: float | None = None,
+        date_str: str = "",
+        time_str: str = "",
+        veh_str: str = "Honda Vision",
+        tier_str: str | None = None,
+        custom_h: float | None = None,
+        horizon_min: int = 120,
+        step_min: int = 15,
+        use_live: bool = False,
+    ) -> dict[str, Any]:
+        """Integrated /api/departure_advisor with M5 dH/dt + demo_hydrology + A* route checks."""
+        try:
+            base_dt, eff_date, eff_time = parse_local_datetime(date_str, time_str, default_clock="17:30")
+        except ValueError:
+            base_dt = datetime.now(VN_TZ)
+            eff_date, eff_time = base_dt.strftime("%Y-%m-%d"), base_dt.strftime("%H:%M")
+
+        try:
+            orig_coord = resolve_endpoint(orig_key, orig_lat, orig_lon)
+            dest_coord = resolve_endpoint(dest_key, dest_lat, dest_lon)
+        except ValueError:
+            orig_coord = LANDMARKS["hang_xanh"]
+            dest_coord = LANDMARKS["ftu2"]
+
+        h_safe_m = 0.20
+        if custom_h is not None:
+            cand = custom_h / 100.0 if custom_h > 2.0 else custom_h
+            if math.isfinite(cand) and cand >= 0.05:
+                h_safe_m = cand
+
+        default_tier = veh_str if veh_str in Vehicle._value2member_map_ else "SCOOTER_AUTO"
+        veh_prof = self.vehicles.resolve_clearance(
+            veh_str,
+            fallback_tier=tier_str or default_tier,
+            custom_h_safe_m=h_safe_m,
+            record_unlisted=False,
+        )
+        vehicle_enum = Vehicle(veh_prof.tier)
+        clearance_m = min(veh_prof.h_safe_m, CONFIG["flood"]["universal_limit_m"])
+        clearance_cm = round(clearance_m * 100.0, 1)
+
+        eff_horizon = max(15, min(240, int(horizon_min)))
+        eff_step = max(5, min(60, int(step_min)))
+        offsets = list(range(0, eff_horizon + 1, eff_step))
+        slot_dts = [base_dt + timedelta(minutes=off) for off in offsets]
+
+        hydros = [compute_hydrology_snapshot(dt.strftime("%Y-%m-%d"), dt.strftime("%H:%M")) for dt in slot_dts]
+        rain_by_hour: dict[datetime, float] = {}
+        base_utc = base_dt.astimezone(timezone.utc)
+        for h_off in range(-3, (eff_horizon // 60) + 5):
+            iv_end = base_utc + timedelta(hours=h_off)
+            iv_local = iv_end.astimezone(VN_TZ)
+            snap = compute_hydrology_snapshot(iv_local.strftime("%Y-%m-%d"), iv_local.strftime("%H:%M"))
+            rain_by_hour[iv_end] = float(snap["rainfall_mm"])
+
+        dry_edges: list[tuple[int, int, int]] = []
+        if self.router_available and self.graph is not None:
+            try:
+                dry_route = plan_route(
+                    orig_coord,
+                    dest_coord,
+                    base_dt.timestamp(),
+                    vehicle_enum,
+                    clearance_m=veh_prof.h_safe_m,
+                    graph=self.graph,
+                    k_alternatives=0,
+                )
+                dry_edges = list(dry_route.edges) if dry_route.edges else []
+            except Exception:
+                dry_edges = []
+
+        m5_fc, _, _ = self.resolve_m5_auto(
+            base_dt,
+            rain_series=rain_by_hour,
+            live_mode="live" if use_live else "scenario",
+        )
+        m5_curve: dict[datetime, dict[str, float | None]] = {}
+        if m5_fc is not None and dry_edges:
+            try:
+                m5_curve = m5_fc.predict_edges_at(slot_dts, edge_ids=dry_edges)
+            except Exception:
+                m5_curve = {}
+
+        floods = self.list_active_floods_at(time.time(), environment="prod")
+        slots = []
+        best_slot = None
+        best_key: tuple[int, int, float, float] | None = None
+
+        for off, slot_dt, hydro in zip(offsets, slot_dts, hydros):
+            t_str = slot_dt.strftime("%H:%M")
+            tide_m = float(hydro.get("tide_phu_an_m", 0.0))
+            demo_max_cm = float(hydro.get("max_flood_depth_cm", hydro.get("primary_depth_cm", 0.0)))
+            eff_drain = hydro.get("effective_drainage_mm_h")
+
+            slot_utc = slot_dt.astimezone(timezone.utc)
+            m5_edge_depths = m5_curve.get(slot_utc, {})
+            m5_valid = {eid: d for eid, d in m5_edge_depths.items() if d is not None}
+            m5_max_m = max(m5_valid.values(), default=0.0)
+            m5_wet_count = sum(1 for d in m5_valid.values() if d >= 0.05)
+
+            dh_dt_cm_min = None
+            if m5_fc is not None and m5_valid:
+                try:
+                    worst_eid = max(m5_valid, key=lambda k: m5_valid[k])
+                    rate = m5_fc.rising_rate(worst_eid, slot_dt, window_minutes=15.0)
+                    if rate.dh_dt_cm_per_min is not None and math.isfinite(rate.dh_dt_cm_per_min):
+                        dh_dt_cm_min = round(float(rate.dh_dt_cm_per_min), 3)
+                except Exception:
+                    dh_dt_cm_min = None
+
+            route_eta: float | None = None
+            route_dist_m: float | None = None
+            route_max_cm = 0.0
+            rerouted = False
+            no_safe = False
+            baseline_depth_cm = max(demo_max_cm, round(m5_max_m * 100.0, 1))
+
+            if self.router_available and self.graph is not None:
+                try:
+                    depths: dict[tuple[int, int, int], float] = (
+                        dict.fromkeys(self.flood_edges, hydro["primary_depth_m"]) if hydro["primary_depth_m"] else {}
+                    )
+                    for z in hydro["zones"][1:]:
+                        if z["depth_m"] > 0:
+                            for edge in _basin_edges(self.graph)[z["id"]]:
+                                depths[edge] = max(depths.get(edge, 0.0), z["depth_m"])
+                    for eid, d_m in m5_valid.items():
+                        if d_m > 0.0:
+                            et = edge_from_string(eid)
+                            if et in self.graph.edges:
+                                depths[et] = max(depths.get(et, 0.0), d_m)
+                    for (lat, lon), depth in floods.items():
+                        for edge in report_edges(self.graph, lat, lon):
+                            depths[edge] = max(depths.get(edge, 0.0), depth)
+                    if dry_edges:
+                        dry_max_m = max((depths.get(e, 0.0) for e in dry_edges), default=0.0)
+                        baseline_depth_cm = max(baseline_depth_cm, round(dry_max_m * 100.0, 1))
+                    overlay = SnapshotOverlay({e: HazardState(d) for e, d in depths.items()}, False)
+                    res = plan_route(
+                        orig_coord,
+                        dest_coord,
+                        slot_dt.timestamp(),
+                        vehicle_enum,
+                        overlay=overlay,
+                        clearance_m=veh_prof.h_safe_m,
+                        graph=self.graph,
+                        k_alternatives=0,
+                    )
+                    if res.status.value == "NO_SAFE_ROUTE" or not math.isfinite(res.total_time_s):
+                        no_safe = True
+                    else:
+                        route_eta = round(res.total_time_s / 60.0, 1)
+                        route_dist_m = round(res.distance_m, 1)
+                        route_max_cm = round(res.max_depth_m * 100.0, 1)
+                        if dry_edges:
+                            rerouted = max((depths.get(e, 0.0) for e in dry_edges), default=0.0) > clearance_m
+                except Exception:
+                    pass
+
+            if no_safe:
+                eta = 60.0
+                status = "NO_SAFE_ROUTE"
+                rank_penalty = 2
+            elif route_eta is not None:
+                eta = route_eta
+                if baseline_depth_cm > clearance_cm:
+                    status = "DANGER_FLOOD" if not rerouted else "REROUTED"
+                    rank_penalty = 1 if status == "DANGER_FLOOD" else 0
+                else:
+                    status = "SAFE"
+                    rank_penalty = 0
+            else:
+                is_flooded = baseline_depth_cm > clearance_cm
+                eta = (
+                    round(12.5 + (baseline_depth_cm - clearance_cm) * 0.45 + 10.0, 1)
+                    if is_flooded
+                    else round(12.0 + baseline_depth_cm * 0.15, 1)
+                )
+                status = "DANGER_FLOOD" if is_flooded else "SAFE"
+                rank_penalty = 1 if is_flooded else 0
+
+            slot_info = {
+                "offset_min": off,
+                "time": t_str,
+                "tide_m": round(tide_m, 2),
+                "rainfall_mm": hydro["rainfall_mm"],
+                "effective_drainage_mm_h": eff_drain,
+                "max_flood_cm": round(baseline_depth_cm, 1),
+                "route_max_depth_cm": route_max_cm,
+                "m5_baseline_max_cm": round(m5_max_m * 100.0, 1),
+                "m5_wet_edge_count": m5_wet_count,
+                "dh_dt_cm_per_min": dh_dt_cm_min,
+                "eta_minutes": eta,
+                "distance_m": route_dist_m,
+                "is_rerouted": rerouted,
+                "status": status,
+                "is_golden": False,
+            }
+            rank_key = (rank_penalty, 1 if baseline_depth_cm > clearance_cm else 0, eta, baseline_depth_cm)
+            if best_key is None or rank_key < best_key:
+                best_key = rank_key
+                best_slot = slot_info
+            slots.append(slot_info)
+
+        if best_slot:
+            best_slot["is_golden"] = True
+
+        time_saved = round(
+            slots[0]["eta_minutes"] - (best_slot["eta_minutes"] if best_slot else slots[0]["eta_minutes"]),
+            1,
+        )
+        rec = (
+            f"Khởi hành lúc {best_slot['time']} giúp tiết kiệm {max(0.0, time_saved)} phút "
+            f"(ngập cực đại {best_slot['max_flood_cm']} cm, C_drain {best_slot['effective_drainage_mm_h']} mm/h)."
+            if best_slot and best_slot["offset_min"] > 0
+            else f"Khởi hành ngay lúc {eff_time} đang tối ưu ({slots[0]['eta_minutes']} phút, ngập {slots[0]['max_flood_cm']} cm)."
+        )
+        return {
+            "base_time": eff_time,
+            "date": eff_date,
+            "optimal_time": best_slot["time"] if best_slot else eff_time,
+            "time_saved_min": max(0.0, time_saved),
+            "h_safe_cm": clearance_cm,
+            "m5_engine": "FutureFloodForecaster" if m5_fc is not None else "demo_hydrology_c_drain_v2",
+            "model_status": m5_fc.model_status if m5_fc is not None else "DEMO",
+            "drainage_model": load_demo_drainage_model().get("method", "tide_rain_regime"),
+            "slots": slots,
+            "recommendation": rec,
+        }
+
+    def compute_integrated_safety_buffer(self, params: dict[str, Any]) -> dict[str, Any]:
+        """Integrated /api/safety_buffer evaluating M5 dH/dt, PONR, escape branches & rain surge."""
+        started = time.perf_counter()
+        if not M5_AVAILABLE or FutureFloodForecaster is None:
+            return {"status": "M5_UNAVAILABLE", "error": _SHARED_M5_ERROR or "FutureFloodForecaster không khả dụng."}
+
+        def _get_str(key: str, default: str = "") -> str:
+            val = params.get(key, default)
+            if isinstance(val, list):
+                return str(val[0]) if val else default
+            return default if val is None else str(val)
+
+        now_date, now_clock = now_vn_date_time()
+        date_str = _get_str("date", now_date)
+        time_str = _get_str("time", now_clock)
+        veh_str = _get_str("veh", _get_str("vehicle", "SCOOTER_AUTO"))
+        tier_str = _get_str("tier", veh_str if veh_str in Vehicle._value2member_map_ else "SCOOTER_AUTO")
+        raw_h = _get_str("custom_h", _get_str("h_safe_m", _get_str("h_safe", "")))
+        use_live = _get_str("live", "0") == "1"
+
+        try:
+            eval_dt, eff_date, eff_time = parse_local_datetime(date_str, time_str, default_clock="17:30")
+            rain_surge_mm_h = float(_get_str("rain_surge_mm_h", "0") or 0.0)
+            default_pre = 25.0 if rain_surge_mm_h > 0.0 else 0.0
+            surge_pre_min = float(_get_str("surge_pre_min", str(default_pre)) or default_pre)
+            surge_duration_min = float(_get_str("surge_duration_min", "120") or 120.0)
+            lookahead_m = float(_get_str("lookahead_distance_m", "1500") or 1500.0)
+            horizon_min = int(float(_get_str("horizon_minutes", "120") or 120))
+            current_edge_idx = int(float(_get_str("current_edge_index", "0") or 0))
+            progress_ratio_raw = _get_str("progress_ratio", "")
+            progress_ratio = float(progress_ratio_raw) if progress_ratio_raw != "" else None
+            if raw_h:
+                h_num = float(raw_h)
+                clearance_value = h_num / 100.0 if h_num > 2.0 else h_num
+            else:
+                clearance_value = None
+            veh_prof = self.vehicles.resolve_clearance(
+                veh_str,
+                fallback_tier=tier_str,
+                custom_h_safe_m=clearance_value,
+                record_unlisted=False,
+            )
+            vehicle_enum = Vehicle(veh_prof.tier)
+        except (TypeError, ValueError) as exc:
+            return {"status": "INVALID_INPUT", "error": str(exc)}
+
+        hydro = compute_hydrology_snapshot(eff_date, eff_time)
+        baseline_raw = _get_str("baseline_rain_mm_h", "")
+        baseline_rain_mm_h = float(baseline_raw) if baseline_raw != "" else float(hydro["rainfall_mm"])
+
+        fc, query_dt, _ = self.resolve_m5_auto(
+            eval_dt,
+            baseline_rain_mm_h=baseline_rain_mm_h,
+            rain_surge_mm_h=rain_surge_mm_h,
+            surge_pre_minutes=surge_pre_min,
+            surge_duration_minutes=surge_duration_min,
+            live_mode="live" if use_live else "scenario",
+        )
+        if fc is None:
+            return {"status": "M5_UNAVAILABLE", "error": _SHARED_M5_ERROR or "Không thể khởi tạo FutureFloodForecaster."}
+
+        raw_edges = params.get("edges")
+        edge_list: list[str] = []
+        if isinstance(raw_edges, list):
+            edge_list = [str(e).strip() for e in raw_edges if str(e).strip()]
+        elif isinstance(raw_edges, str) and raw_edges.strip():
+            stripped_e = raw_edges.strip()
+            if stripped_e.startswith("["):
+                edge_list = [str(e).strip() for e in json.loads(stripped_e) if str(e).strip()]
+            else:
+                edge_list = [e.strip() for e in stripped_e.split(",") if e.strip()]
+
+        raw_arrivals = params.get("arrival_times")
+        arrival_times: list[float] | None = None
+        if isinstance(raw_arrivals, list) and raw_arrivals:
+            arrival_times = [float(t) for t in raw_arrivals]
+        elif isinstance(raw_arrivals, str) and raw_arrivals.strip().startswith("["):
+            arrival_times = [float(t) for t in json.loads(raw_arrivals)]
+
+        route_obj = None
+        if not edge_list and self.router_available and self.graph is not None:
+            orig_key = _get_str("orig", "hang_xanh")
+            dest_key = _get_str("dest", "ftu2")
+            o_lat = float(_get_str("orig_lat")) if _get_str("orig_lat") else None
+            o_lon = float(_get_str("orig_lon")) if _get_str("orig_lon") else None
+            d_lat = float(_get_str("dest_lat")) if _get_str("dest_lat") else None
+            d_lon = float(_get_str("dest_lon")) if _get_str("dest_lon") else None
+            try:
+                orig_coord = resolve_endpoint(orig_key, o_lat, o_lon)
+                dest_coord = resolve_endpoint(dest_key, d_lat, d_lon)
+                route_obj = plan_route(
+                    orig_coord,
+                    dest_coord,
+                    eval_dt.timestamp(),
+                    vehicle_enum,
+                    clearance_m=veh_prof.h_safe_m,
+                    graph=self.graph,
+                    k_alternatives=0,
+                )
+                edge_list = [f"{u}:{v}:{k}" for u, v, k in route_obj.edges]
+            except Exception as exc:
+                return {"status": "INVALID_INPUT", "error": str(exc)}
+
+        if not edge_list:
+            return {"status": "NO_EDGES", "error": "Không có danh sách cạnh đường để đánh giá Safety Buffer."}
+
+        if progress_ratio is not None and math.isfinite(progress_ratio):
+            clamped = max(0.0, min(0.95, progress_ratio))
+            current_edge_idx = min(len(edge_list) - 1, int(clamped * len(edge_list)))
+        else:
+            current_edge_idx = max(0, min(len(edge_list) - 1, current_edge_idx))
+
+        try:
+            if route_obj is not None:
+                assessment = fc.evaluate_route_result_safety(
+                    route_obj,
+                    veh_prof,
+                    current_edge_index=current_edge_idx,
+                    current_time=query_dt,
+                    lookahead_distance_m=lookahead_m,
+                    horizon_minutes=horizon_min,
+                    graph=self.graph,
+                )
+            else:
+                upcoming = edge_list[current_edge_idx:]
+                sliced_arr = None
+                if arrival_times and len(arrival_times) >= current_edge_idx + len(upcoming):
+                    sliced_arr = arrival_times[current_edge_idx:]
+                assessment = fc.evaluate_route_safety(
+                    upcoming,
+                    query_dt,
+                    veh_prof,
+                    arrival_times=sliced_arr,
+                    lookahead_distance_m=lookahead_m,
+                    horizon_minutes=horizon_min,
+                    graph=self.graph,
+                )
+        except Exception as exc:
+            return {"status": "ERROR", "error": str(exc)}
+
+        include_edges = _get_str("include_edges", "0") == "1"
+        payload = _assessment_to_payload(assessment, self.graph, include_edges=include_edges)
+        forcing_now = fc._forcing.forcing_at(query_dt.astimezone(timezone.utc))
+        eff_c_drain = None
+        if effective_drainage_capacity_mm_h is not None:
+            defaults = fc._config.get("defaults", {})
+            base_c = float(defaults.get("drainage_capacity_mm_h", 27.5))
+            offset_m = float(defaults.get("tide_to_road_offset_m", 0.89))
+            eff_c_drain = round(
+                effective_drainage_capacity_mm_h(
+                    base_drainage_mm_h=base_c,
+                    tide_level_m=forcing_now.tide_level_m,
+                    rainfall_mm=forcing_now.rainfall_mm,
+                    duration_hours=fc.rain_window_hours,
+                    basin_connected=True,
+                    drainage_model=fc._store.drainage_model,
+                    road_elevation_m=2.0,
+                    tide_to_road_offset_m=offset_m,
+                ),
+                2,
+            )
+
+        payload.update({
+            "status": "OK",
+            "date": eff_date,
+            "time": eff_time,
+            "current_edge_index": current_edge_idx,
+            "total_route_edges": len(edge_list),
+            "baseline_rain_mm_h": baseline_rain_mm_h,
+            "rain_surge_mm_h": rain_surge_mm_h,
+            "surge_pre_min": surge_pre_min,
+            "tide_level_m": round(forcing_now.tide_level_m, 3) if forcing_now.tide_level_m is not None else None,
+            "rainfall_1h_mm": round(forcing_now.rainfall_mm, 2) if forcing_now.rainfall_mm is not None else None,
+            "effective_drainage_mm_h": eff_c_drain,
+            "latency_ms": round((time.perf_counter() - started) * 1000.0, 1),
+        })
+        return payload
+
+    def compute_m5_forecast(self, params: dict[str, Any]) -> dict[str, Any]:
+        """Direct M5 query: H_water(edge_id, t), predict_window, rising_rate, safety_buffer."""
+        started = time.perf_counter()
+        if not M5_AVAILABLE or FutureFloodForecaster is None:
+            return {"status": "M5_UNAVAILABLE", "error": _SHARED_M5_ERROR or "FutureFloodForecaster không khả dụng."}
+
+        def _get_str(key: str, default: str = "") -> str:
+            val = params.get(key, default)
+            if isinstance(val, list):
+                return str(val[0]) if val else default
+            return default if val is None else str(val)
+
+        try:
+            eval_dt, eff_date, eff_time = parse_local_datetime(_get_str("date", ""), _get_str("time", ""))
+            horizon_min = max(15, min(360, int(float(_get_str("horizon_min", "120") or 120))))
+            step_min = max(5, min(60, int(float(_get_str("step_min", "15") or 15))))
+            rain_surge_mm_h = float(_get_str("rain_surge_mm_h", "0") or 0.0)
+            surge_pre_min = float(_get_str("surge_pre_min", "0") or 0.0)
+            veh_str = _get_str("veh", "SCOOTER_AUTO")
+            raw_h = _get_str("custom_h", "")
+            clearance_value = float(raw_h) if raw_h else None
+            veh_prof = self.vehicles.resolve_clearance(
+                veh_str,
+                fallback_tier=veh_str if veh_str in Vehicle._value2member_map_ else "SCOOTER_AUTO",
+                custom_h_safe_m=clearance_value,
+                record_unlisted=False,
+            )
+        except (TypeError, ValueError) as exc:
+            return {"status": "INVALID_INPUT", "error": str(exc)}
+
+        edge_id = _get_str("edge_id", "").strip()
+        req_lat: float | None = None
+        req_lon: float | None = None
+        if not edge_id:
+            lat_s, lon_s = _get_str("lat", ""), _get_str("lon", "")
+            if lat_s and lon_s:
+                try:
+                    req_lat, req_lon = float(lat_s), float(lon_s)
+                except ValueError as exc:
+                    return {"status": "INVALID_INPUT", "error": str(exc)}
+                if self.router_available and self.graph is not None:
+                    try:
+                        nearest = _edge_lookup(self.graph).nearest(req_lat, req_lon)
+                        cand_id = nearest.edge_id if hasattr(nearest, "edge_id") else nearest["edge_id"]
+                        dist_snap = getattr(nearest, "distance_m", None)
+                        if dist_snap is None or float(dist_snap) <= 300.0:
+                            edge_id = cand_id
+                    except Exception:
+                        edge_id = ""
+            else:
+                return {"status": "INVALID_INPUT", "error": "Cần cung cấp edge_id hoặc cặp lat/lon."}
+
+        # City-wide HCMC fallback when (lat, lon) lies outside the Bình Thạnh M2 graph
+        if not edge_id and req_lat is not None and req_lon is not None and CitywideFloodForecaster is not None and _is_in_hcmc(req_lat, req_lon):
+            hydro = compute_hydrology_snapshot(eff_date, eff_time, area_id="hcmc")
+            dt_utc = eval_dt.astimezone(timezone.utc)
+            base_rain = float(hydro["rainfall_mm"]) + max(0.0, rain_surge_mm_h)
+            series = {dt_utc + timedelta(hours=h): base_rain for h in range(-3, 8)}
+            try:
+                cw = CitywideFloodForecaster(
+                    as_of=dt_utc,
+                    rain_series=series,
+                    enforce_as_of_not_future=False,
+                )
+                pt = cw.predict_point(req_lat, req_lon, dt_utc)
+                return {
+                    "status": "OK",
+                    "scope": "hcmc_citywide",
+                    "edge_id": pt.edge_id,
+                    "source_area_id": pt.source_area_id,
+                    "date": eff_date,
+                    "time": eff_time,
+                    "forecast": {
+                        "valid_at": pt.valid_at.isoformat(),
+                        "h_water_m": pt.h_water_m,
+                        "tidal_depth_m": pt.tidal_depth_m,
+                        "rain_ponding_m": pt.rain_ponding_m,
+                        "road_elevation_m": pt.road_elevation_m,
+                        "tide_level_m": pt.tide_level_m,
+                        "tide_station_id": pt.tide_station_id,
+                        "rainfall_mm": pt.rainfall_mm,
+                        "basin_connected": pt.basin_connected,
+                        "data_status": pt.data_status,
+                        "model_status": pt.model_status,
+                        "reason_codes": list(pt.reason_codes),
+                        "h_p10_m": pt.h_p10_m,
+                        "h_p50_m": pt.h_p50_m,
+                        "h_p90_m": pt.h_p90_m,
+                        "uncertainty_m": pt.uncertainty_m,
+                    },
+                    "latency_ms": round((time.perf_counter() - started) * 1000.0, 1),
+                }
+            except Exception:
+                pass
+        if not edge_id:
+            return {"status": "INVALID_INPUT", "error": "Cần cung cấp edge_id hoặc cặp lat/lon hợp lệ trong phạm vi phủ sóng."}
+
+        hydro = compute_hydrology_snapshot(eff_date, eff_time)
+        live_param = _get_str("live", "auto").lower()
+        live_mode = (
+            "live"
+            if live_param in ("1", "true", "live")
+            else ("scenario" if live_param in ("0", "false", "scenario") else "auto")
+        )
+        force_refresh = _get_str("force_refresh", "0") == "1"
+        fc, query_dt, weather_meta = self.resolve_m5_auto(
+            eval_dt,
+            baseline_rain_mm_h=float(hydro["rainfall_mm"]),
+            rain_surge_mm_h=rain_surge_mm_h,
+            surge_pre_minutes=surge_pre_min,
+            live_mode=live_mode,
+            force_refresh=force_refresh,
+        )
+        if fc is None or not fc.has_edge(edge_id):
+            return {"status": "NOT_FOUND", "error": f"Không tìm thấy cạnh {edge_id} trong đồ thị M5."}
+
+        point = fc.predict_edge(edge_id, query_dt)
+        window = fc.predict_window(edge_id, query_dt, horizon_minutes=horizon_min, step_minutes=step_min)
+        rate = fc.rising_rate(edge_id, query_dt)
+        buf = fc.safety_buffer(edge_id, query_dt, veh_prof)
+        return {
+            "status": "OK",
+            "edge_id": edge_id,
+            "date": eff_date,
+            "time": eff_time,
+            "weather_forecast": weather_meta,
+            "forecast": {
+                "valid_at": point.valid_at.isoformat(),
+                "h_water_m": point.h_water_m,
+                "tidal_depth_m": point.tidal_depth_m,
+                "rain_ponding_m": point.rain_ponding_m,
+                "tide_level_m": point.tide_level_m,
+                "rainfall_mm": point.rainfall_mm,
+                "data_status": point.data_status,
+                "model_status": point.model_status,
+                "reason_codes": list(point.reason_codes),
+                "h_p10_m": point.h_p10_m,
+                "h_p50_m": point.h_p50_m,
+                "h_p90_m": point.h_p90_m,
+                "uncertainty_m": point.uncertainty_m,
+            },
+            "window": [
+                {
+                    "valid_at": item.valid_at.isoformat(),
+                    "h_water_m": item.h_water_m,
+                    "tide_level_m": item.tide_level_m,
+                    "rainfall_mm": item.rainfall_mm,
+                    "data_status": item.data_status,
+                }
+                for item in window
+            ],
+            "rising_rate": rate.to_dict(),
+            "safety_buffer": buf.to_dict(),
+            "latency_ms": round((time.perf_counter() - started) * 1000.0, 1),
+        }
+
+    def fetch_integrated_rss_news(
+        self,
+        *,
+        force_fallback: bool = False,
+        explicit_inject: bool = False,
+        force_refresh: bool = False,
+    ) -> dict[str, Any]:
+        """Fetch live/fallback RSS flood news with 300s cache + SQLite/Firebase injection."""
+        if M6_FETCH_RSS_NEWS is not None and (self.settings.allow_live_network or force_fallback):
+            try:
+                now_ts = time.time()
+                with self._rss_lock:
+                    cached = self._rss_cache.get(force_fallback)
+                if (
+                    cached is not None
+                    and not force_refresh
+                    and not explicit_inject
+                    and (now_ts - cached[0]) < self._rss_cache_ttl_s
+                ):
+                    return dict(cached[1], cache_hit=True, injected_count=0)
+
+                res = M6_FETCH_RSS_NEWS(
+                    use_fallback_if_empty=force_fallback,
+                    force_fallback=force_fallback,
+                    timeout_s=5.0,
+                    use_llm=False,
+                )
+                articles: list[dict[str, Any]] = []
+                injected_count = 0
+                existing_verified = self.hazards.list_reports(
+                    now=now_ts, environment="prod", status="verified", limit=200
+                )
+                for idx, item in enumerate(res.get("hazards", []), start=1):
+                    p = item.get("parsed") or {}
+                    depth_m = p.get("depth_m")
+                    depth_cm = round(float(depth_m) * 100.0, 1) if depth_m is not None else 30.0
+                    is_fb = bool(item.get("is_fallback", False))
+                    art = {
+                        "id": f"rss_{idx}",
+                        "source": item.get("source", "RSS"),
+                        "timestamp": item.get("published") or res.get("fetched_at", ""),
+                        "headline": item.get("title", ""),
+                        "url": item.get("link", ""),
+                        "street": p.get("street_name") or p.get("street") or "TP.HCM",
+                        "depth_cm": depth_cm,
+                        "hazard_type": str(p.get("hazard_type", "FLOOD")).upper(),
+                        "lat": float(p["lat"]) if p.get("lat") is not None else 10.8033,
+                        "lon": float(p["lon"]) if p.get("lon") is not None else 106.7161,
+                        "verified": True,
+                        "is_fallback": is_fb,
+                    }
+                    articles.append(art)
+                    if (not is_fb) or explicit_inject:
+                        already_active = any(
+                            r.get("is_official")
+                            and r.get("street_name") == art["street"]
+                            and (now_ts - float(r.get("created_at_epoch", 0.0))) < 1800.0
+                            for r in existing_verified
+                        )
+                        if not already_active:
+                            rep = HazardReport(
+                                street=art["street"],
+                                depth_m=art["depth_cm"] / 100.0,
+                                severity="high" if art["depth_cm"] >= 30.0 else "medium",
+                                timestamp=now_ts,
+                                latitude=art["lat"],
+                                longitude=art["lon"],
+                                confidence=0.95,
+                                is_official_bulletin=True,
+                                verified=True,
+                                hazard_type=art["hazard_type"],
+                                reporter_id=f"rss:{art['source']}",
+                            )
+                            ing = self.hazards.ingest_report(
+                                rep,
+                                environment="prod",
+                                reporter_id=rep.reporter_id or "rss",
+                                source_type="rss",
+                                raw_text=art["headline"],
+                                require_distinct_reporters=False,
+                            )
+                            if ing["verified"]:
+                                injected_count += 1
+                                self.sync_hazard_to_firebase(rep)
+                payload = {
+                    "articles": articles,
+                    "total": len(articles),
+                    "injected_count": injected_count,
+                    "cache_hit": False,
+                    "mode": res.get("mode", "live_rss"),
+                    "feeds_checked": res.get("feeds_checked", 0),
+                    "raw_entries_scanned": res.get("raw_entries_scanned", 0),
+                    "fetched_at": res.get("fetched_at", ""),
+                    "status": "LIVE_FEED_READY" if not force_fallback else "FALLBACK_DEMO_MODE",
+                }
+                with self._rss_lock:
+                    self._rss_cache[force_fallback] = (now_ts, payload)
+                return payload
+            except Exception:
+                pass
+
+        return {
+            "articles": [],
+            "total": 0,
+            "injected_count": 0,
+            "mode": "live_rss",
+            "feeds_checked": 0,
+            "raw_entries_scanned": 0,
+            "status": "LIVE_FEED_EMPTY",
+        }

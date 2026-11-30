@@ -168,7 +168,7 @@ def _validate_model(record):
     transfer = record.get("station_transfer")
     if transfer is not None:
         if (not isinstance(transfer, dict)
-                or transfer.get("schema") != "phu-an-extrema-transfer-v1"
+                or transfer.get("schema") not in ("phu-an-extrema-transfer-v1", "station-extrema-transfer-v1")
                 or transfer.get("target_station") != record["station"]
                 or transfer.get("target_vertical_datum") != record["vertical_datum"]
                 or transfer.get("absolute_egm2008_verified") is not False):

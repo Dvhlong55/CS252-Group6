@@ -166,18 +166,23 @@ def test_dev_login_unlock_flow_and_separated_user_dev_html(phase34_env):
     app, _ = phase34_env
     client = TestClient(app)
 
-    # 1. User App at '/' is lightweight (< 25 KB), has GPS nav & real UI, NO Dev simulation controls
+    # 1. '/' serves the integrated SmartRoute UI (smartroute_demo.html) + legacy user UI remains at /user-legacy
     home = client.get("/")
     assert home.status_code == 200
     assert home.headers.get("X-SmartRoute-Mode") == "user"
-    assert len(home.content) < 25_000
-    assert "/static/js/user_app.js" in home.text
-    assert "/static/js/gps_nav.js" in home.text
-    assert "dev_workbench.js" not in home.text
-    assert "btnInjectRain" not in home.text
+    assert "/api/route" in home.text
+    assert "/api/m5_flood_map" in home.text
+    assert "/api/hf_analyze" in home.text
+
+    legacy_home = client.get("/user-legacy")
+    assert legacy_home.status_code == 200
+    assert "/static/js/user_app.js" in legacy_home.text
+    assert "dev_workbench.js" not in legacy_home.text
 
     # 2. Static modular assets & PWA files serve cleanly
     for asset_path in (
+        "/manifest.json",
+        "/smartroute_icon.svg",
         "/static/css/base.css",
         "/static/js/map_core.js",
         "/static/js/auth_vehicle.js",
@@ -213,3 +218,141 @@ def test_dev_login_unlock_flow_and_separated_user_dev_html(phase34_env):
     assert ing.status_code == 200
     assert "purged_expired" in ing.json()
     assert time.time() >= ing.json()["ran_at_epoch"] - 5.0
+
+
+def test_merged_integrated_server_endpoints_on_fastapi(phase34_env):
+    """Verify all features merged from server.py work seamlessly on FastAPI."""
+    app, _ = phase34_env
+    client = TestClient(app)
+
+    # Health exposes merged capabilities
+    health = client.get("/api/v1/health")
+    assert health.status_code == 200
+    assert health.json()["ui_mode"] == "integrated_demo"
+
+    # Vehicles (/api/vehicles) backed by SQLite catalog
+    veh_all = client.get("/api/vehicles")
+    assert veh_all.status_code == 200
+    assert veh_all.json()["total_vehicles"] > 0
+    veh_q = client.get("/api/vehicles", params={"q": "Honda Vision"})
+    assert veh_q.status_code == 200
+    assert veh_q.json()["matched"] is not None
+
+    # Hydrology (/api/hydrology)
+    hydro = client.get("/api/hydrology", params={"date": "2026-11-21", "time": "17:30"})
+    assert hydro.status_code == 200
+    assert "zones" in hydro.json()
+
+    # Integrated Route (/api/route)
+    rt = client.get(
+        "/api/route",
+        params={"orig": "hang_xanh", "dest": "ftu2", "veh": "SCOOTER_AUTO", "date": "2026-11-21", "time": "17:30"},
+    )
+    assert rt.status_code == 200
+    rt_data = rt.json()
+    assert rt_data["status"] in ("OK", "SAFE", "REROUTED", "DEGRADED_DATA", "NO_SAFE_ROUTE")
+    assert "hydrology" in rt_data
+    assert len(rt_data["coords"]) > 1
+
+    # Geocoder & Reverse Geocoder (/api/geocode, /api/reverse_geocode, /api/v1/reverse-geocode)
+    geo = client.get("/api/geocode", params={"q": "Hàng Xanh", "limit": 5})
+    assert geo.status_code == 200
+    assert "results" in geo.json()
+    rgeo = client.get("/api/reverse_geocode", params={"lat": 10.8016, "lon": 106.7115})
+    assert rgeo.status_code == 200
+    assert rgeo.json()["ok"] is True
+    assert client.get("/api/v1/reverse-geocode", params={"lat": 10.8016, "lon": 106.7115}).status_code == 200
+
+    # Translate (/api/translate GET & POST, /api/v1/translate)
+    tr_post = client.post("/api/translate", json={"text": "Đường ngập sâu", "source": "vi", "target": "en"})
+    assert tr_post.status_code == 200
+    assert tr_post.json()["translated_text"] == "Đường ngập sâu"  # offline mode preserves text
+    tr_v1 = client.post("/api/v1/translate", json={"text": "Xin chào", "source": "vi", "target": "en"})
+    assert tr_v1.status_code == 200
+
+    # HF Analyzer (/api/hf_analyze & /api/v1/hf-analyze)
+    hf = client.post("/api/hf_analyze", json={"text": "Đường Ung Văn Khiêm ngập sâu xe chết máy"})
+    assert hf.status_code == 200
+    assert hf.json()["status"] == "OK"
+    assert hf.json()["urgency_level"] in ("CRITICAL", "HIGH", "MEDIUM", "LOW")
+    assert client.post("/api/v1/hf-analyze", json={"text": "Ngập sâu 40cm"}).json()["status"] == "OK"
+
+    # Parse query (/api/parse_query GET & POST)
+    pq = client.get("/api/parse_query", params={"text": "Từ Hàng Xanh đi Landmark 81 bằng Honda Wave lúc 17h30"})
+    assert pq.status_code == 200
+    assert pq.json()["origin_key"] == "hang_xanh"
+    assert pq.json()["dest_key"] == "landmark81"
+
+    # Parse hazard (/api/parse_hazard POST form-urlencoded like smartroute_demo.html) & consensus (/api/consensus)
+    ph = client.post(
+        "/api/parse_hazard",
+        data={"text": "Chỗ này ngập 35 cm", "lat": "10.8035", "lon": "106.7152"},
+    )
+    assert ph.status_code == 200
+    assert ph.json().get("ignored") is not True
+    assert "hf_analysis" in ph.json()
+
+    # N-01: GET is rejected; POST without a dev key is never official.
+    assert client.get("/api/consensus", params={"depth": 35}).status_code == 405
+    cons = client.post(
+        "/api/consensus",
+        data={"street": "Ung Văn Khiêm", "depth": 35, "lat": 10.8062, "lon": 106.7165, "official": "true"},
+    )
+    assert cons.status_code == 200
+    assert "consensus_probability" in cons.json()
+    assert cons.json()["is_official"] is False and cons.json()["depth_cm"] == 35
+    assert client.post("/api/consensus", data={"depth": "nan"}).status_code == 400
+
+    # M5 Flood Map (/api/m5_flood_map) with street-level aggregation
+    fmap = client.get(
+        "/api/m5_flood_map",
+        params={"date": "2026-11-21", "time": "17:30", "radius_m": 2000, "live": "0"},
+    )
+    assert fmap.status_code == 200
+    fm_data = fmap.json()
+    assert fm_data["status"] == "OK"
+    assert "streets" in fm_data and "segments" in fm_data
+    assert "total_named_streets" in fm_data["summary"]
+
+    # M5 Forecast (/api/m5_forecast & /api/v1/m5-forecast)
+    m5f = client.get(
+        "/api/m5_forecast",
+        params={"lat": 10.8016, "lon": 106.7115, "date": "2026-11-21", "time": "17:30", "live": "0"},
+    )
+    assert m5f.status_code == 200
+    assert m5f.json()["status"] == "OK"
+    assert "forecast" in m5f.json() and "window" in m5f.json()
+    assert client.get(
+        "/api/v1/m5-forecast",
+        params={"lat": 10.8016, "lon": 106.7115, "date": "2026-11-21", "time": "17:30", "live": "0"},
+    ).json()["status"] == "OK"
+
+    # Safety Buffer (/api/safety_buffer POST JSON like smartroute_demo.html)
+    sb = client.post(
+        "/api/safety_buffer",
+        json={
+            "orig": "hang_xanh",
+            "dest": "ftu2",
+            "date": "2026-11-21",
+            "time": "17:30",
+            "rain_surge_mm_h": 120.0,
+            "surge_pre_min": 25.0,
+        },
+    )
+    assert sb.status_code == 200
+    assert sb.json()["status"] == "OK"
+    assert "alert_level" in sb.json() and "escape_branches" in sb.json()
+
+    # Departure Advisor (/api/departure_advisor)
+    da = client.get(
+        "/api/departure_advisor",
+        params={"orig": "hang_xanh", "dest": "ftu2", "date": "2026-11-21", "time": "17:30", "horizon_min": 60, "step_min": 30},
+    )
+    assert da.status_code == 200
+    assert len(da.json()["slots"]) == 3
+    assert "m5_engine" in da.json()
+
+    # RSS Flood News (/api/rss_flood_news)
+    rss = client.get("/api/rss_flood_news", params={"fallback": "1"})
+    assert rss.status_code == 200
+    assert "articles" in rss.json()

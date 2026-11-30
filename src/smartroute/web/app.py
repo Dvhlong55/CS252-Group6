@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import json
 import math
 import mimetypes
 import re
@@ -13,6 +14,7 @@ import time
 from contextlib import asynccontextmanager
 from datetime import datetime
 from typing import Any
+from urllib.parse import parse_qs
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
@@ -20,6 +22,8 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from flood_predictor.demo_hydrology import compute_hydrology_snapshot
+from smartroute.crowd_consensus.clearance import DEFAULT_TIER_H_SAFE
 from smartroute.crowd_consensus.filter import HazardReport
 from smartroute.ingestion import BackgroundIngestionScheduler
 from smartroute.routing.types import Vehicle
@@ -27,9 +31,11 @@ from smartroute.routing.types import Vehicle
 from .config import ROOT_DIR, WebSettings
 from .rate_limit import SlidingWindowRateLimiter
 from .services import (
+    CITYWIDE_GEOCODER_AVAILABLE,
     LANDMARKS,
     VN_TZ,
     RuntimeResources,
+    now_vn_date_time,
     resolve_endpoint,
 )
 
@@ -176,6 +182,53 @@ class DevUnlockRequest(BaseModel):
     dev_key: str | None = None
     username: str | None = None
     password: str | None = None
+
+
+class TranslateRequest(BaseModel):
+    text: str = Field(default="")
+    texts: list[str] | None = None
+    source: str = Field(default="vi")
+    target: str = Field(default="en")
+
+
+class HfAnalyzeRequest(BaseModel):
+    text: str = Field(..., min_length=1, max_length=1000)
+    mode: str = Field(default="auto")
+
+
+async def _extract_request_params(request: Request) -> dict[str, Any]:
+    """Merge query parameters with optional JSON or form-urlencoded request body."""
+    params: dict[str, Any] = dict(request.query_params)
+    if request.method in ("POST", "PUT", "PATCH"):
+        raw_bytes = await request.body()
+        raw_text = raw_bytes.decode("utf-8", errors="ignore").strip()
+        if raw_text:
+            if raw_text.startswith("{"):
+                try:
+                    body = json.loads(raw_text)
+                    if isinstance(body, dict):
+                        params.update(body)
+                        return params
+                except json.JSONDecodeError:
+                    pass
+            parsed_qs = parse_qs(raw_text, keep_blank_values=True)
+            for k, v in parsed_qs.items():
+                params[k] = v[0] if len(v) == 1 else v
+    return params
+
+
+def _param_str(params: dict[str, Any], key: str, default: str = "") -> str:
+    val = params.get(key, default)
+    if isinstance(val, list):
+        return str(val[0]) if val else default
+    return default if val is None else str(val)
+
+
+def _param_opt_float(params: dict[str, Any], key: str) -> float | None:
+    raw = _param_str(params, key, "").strip()
+    if not raw:
+        return None
+    return float(raw)
 
 
 # --- Helpers ---
@@ -384,19 +437,63 @@ def create_app(
 
     @app.get("/", include_in_schema=False)
     def serve_user_ui():
+        integrated_html = ROOT_DIR / "smartroute_demo.html"
+        if integrated_html.is_file():
+            return FileResponse(
+                integrated_html,
+                headers={"X-SmartRoute-Mode": "user", "Cache-Control": "no-store"},
+            )
         user_html = cfg.static_dir / "user.html"
         if user_html.is_file():
             return FileResponse(
                 user_html,
                 headers={"X-SmartRoute-Mode": "user", "Cache-Control": "no-store"},
             )
-        fallback = ROOT_DIR / "smartroute_demo.html"
-        if fallback.is_file():
+        raise HTTPException(status_code=404, detail="Frontend chưa được khởi tạo.")
+
+    @app.get("/smartroute_demo.html", include_in_schema=False)
+    def serve_integrated_demo_html():
+        integrated_html = ROOT_DIR / "smartroute_demo.html"
+        if integrated_html.is_file():
             return FileResponse(
-                fallback,
+                integrated_html,
                 headers={"X-SmartRoute-Mode": "user", "Cache-Control": "no-store"},
             )
-        raise HTTPException(status_code=404, detail="Frontend chưa được khởi tạo.")
+        raise HTTPException(status_code=404, detail="Integrated frontend chưa được khởi tạo.")
+
+    @app.get("/user-legacy", include_in_schema=False)
+    def serve_legacy_user_ui():
+        user_html = cfg.static_dir / "user.html"
+        if user_html.is_file():
+            return FileResponse(
+                user_html,
+                headers={"X-SmartRoute-Mode": "user", "Cache-Control": "no-store"},
+            )
+        raise HTTPException(status_code=404, detail="Legacy user frontend chưa được khởi tạo.")
+
+    @app.get("/manifest.json", include_in_schema=False)
+    def serve_pwa_manifest():
+        manifest = ROOT_DIR / "manifest.json"
+        if manifest.is_file():
+            return FileResponse(manifest, media_type="application/manifest+json")
+        raise HTTPException(status_code=404, detail="Manifest unavailable.")
+
+    @app.get("/smartroute_icon.svg", include_in_schema=False)
+    def serve_pwa_icon():
+        icon = ROOT_DIR / "smartroute_icon.svg"
+        if icon.is_file():
+            return FileResponse(icon, media_type="image/svg+xml")
+        raise HTTPException(status_code=404, detail="Icon unavailable.")
+
+    @app.get("/favicon.ico", include_in_schema=False)
+    def serve_favicon():
+        for cand, media in (
+            (ROOT_DIR / "favicon.ico", "image/x-icon"),
+            (ROOT_DIR / "smartroute_icon.svg", "image/svg+xml"),
+        ):
+            if cand.is_file():
+                return FileResponse(cand, media_type=media)
+        raise HTTPException(status_code=404, detail="Favicon unavailable.")
 
     @app.get("/dev", include_in_schema=False)
     def serve_dev_ui(_gate: dict[str, Any] = Depends(require_dev_access)):
@@ -455,12 +552,16 @@ def create_app(
         return {
             "status": "OK",
             "mode": "user",
+            "ui_mode": "integrated_demo" if (ROOT_DIR / "smartroute_demo.html").is_file() else "legacy_user",
             "env": cfg.env,
             "dev_mode_enabled": cfg.enable_dev_mode,
             "db_ready": True,
             "db_path_name": cfg.db_path.name,
             "router_available": res.router_available,
             "m5_available": res.m5_available,
+            "citywide_geocoder_available": CITYWIDE_GEOCODER_AVAILABLE,
+            "hf_analyzer_available": res.hf_analyzer is not None,
+            "firebase_configured": res.firebase_configured,
             "scheduler": scheduler.status_dict(),
             "server_time_vn": datetime.now(VN_TZ).isoformat(),
         }
@@ -589,8 +690,33 @@ def create_app(
         return {"vehicle": created}
 
     @app.get("/api/v1/geocode")
-    def geocode(q: str = Query(..., min_length=2, max_length=250), limit: int = Query(default=5, ge=1, le=10)):
-        return res.geocode_address(q, limit=limit)
+    def geocode(
+        q: str = Query(..., min_length=2, max_length=250),
+        lat: float | None = Query(default=None),
+        lon: float | None = Query(default=None),
+        limit: int = Query(default=5, ge=1, le=15),
+    ):
+        return res.geocode_address(q, bias_lat=lat, bias_lon=lon, limit=limit)
+
+    @app.get("/api/v1/reverse-geocode")
+    def reverse_geocode_v1(
+        lat: float = Query(..., ge=-90.0, le=90.0),
+        lon: float = Query(..., ge=-180.0, le=180.0),
+    ):
+        return res.reverse_geocode(lat, lon)
+
+    @app.post("/api/v1/translate")
+    def translate_v1(body: TranslateRequest):
+        items = [str(t) for t in body.texts] if isinstance(body.texts, list) else ([body.text] if body.text else [])
+        return res.translate_texts(items, source=body.source, target=body.target)
+
+    @app.post("/api/v1/hf-analyze")
+    def hf_analyze_v1(body: HfAnalyzeRequest):
+        return res.analyze_hf_hazard(body.text, mode=body.mode)
+
+    @app.get("/api/v1/m5-forecast")
+    def m5_forecast_v1(request: Request):
+        return res.compute_m5_forecast(dict(request.query_params))
 
     @app.post("/api/v1/parse-query")
     def parse_query_user(
@@ -767,7 +893,15 @@ def create_app(
             anomaly_flag=anomaly_flag,
             require_distinct_reporters=True,
         )
-        return {
+        if ingested["verified"]:
+            res.sync_hazard_to_firebase(rep)
+        hf_payload = None
+        if cfg.allow_live_network and res.hf_analyzer is not None and (body.text or "").strip():
+            try:
+                hf_payload = res.hf_analyzer.analyze(body.text, mode="auto").to_dict()
+            except Exception:
+                hf_payload = None
+        out: dict[str, Any] = {
             "id": ingested["id"],
             "environment": "prod",
             "text": body.text,
@@ -788,6 +922,9 @@ def create_app(
             "pending_count": ingested["pending_count"],
             "verified_count": ingested["verified_count"],
         }
+        if hf_payload is not None:
+            out["hf_analysis"] = hf_payload
+        return out
 
     @app.get("/api/v1/news")
     def list_real_news(limit: int = Query(default=20, ge=1, le=50)):
@@ -1162,5 +1299,412 @@ def create_app(
             "total": len(DEV_MOCK_RSS_ARTICLES),
             "articles": DEV_MOCK_RSS_ARTICLES,
         }
+
+    # =========================================================================
+    # INTEGRATED UI COMPATIBILITY & MERGED SERVER.PY ENDPOINTS (/api/*)
+    # =========================================================================
+
+    @app.get("/api/route")
+    def integrated_route(
+        request: Request,
+        user: dict[str, Any] | None = Depends(get_optional_user),
+    ):
+        enforce_rate_limit(request, "route", cfg.rate_limit_routes_per_min, 60.0)
+        p = dict(request.query_params)
+        try:
+            orig_lat = _param_opt_float(p, "orig_lat")
+            orig_lon = _param_opt_float(p, "orig_lon")
+            dest_lat = _param_opt_float(p, "dest_lat")
+            dest_lon = _param_opt_float(p, "dest_lon")
+            custom_h = _param_opt_float(p, "custom_h")
+            rain_surge = float(_param_str(p, "rain_surge_mm_h", "0") or 0.0)
+            surge_pre = float(_param_str(p, "surge_pre_min", "25") or 25.0)
+        except ValueError as exc:
+            return {"status": "INVALID_INPUT", "coords": [], "explanation": str(exc)}
+
+        return res.plan_integrated_route(
+            orig_key=_param_str(p, "orig", "hang_xanh") or "hang_xanh",
+            dest_key=_param_str(p, "dest", "ftu2") or "ftu2",
+            orig_lat=orig_lat,
+            orig_lon=orig_lon,
+            dest_lat=dest_lat,
+            dest_lon=dest_lon,
+            veh_str=_param_str(p, "veh", "SCOOTER_AUTO") or "SCOOTER_AUTO",
+            tier_str=_param_str(p, "tier", "") or None,
+            custom_h=custom_h,
+            scen=_param_str(p, "scen", "flood") or "flood",
+            date_str=_param_str(p, "date", ""),
+            time_str=_param_str(p, "time", ""),
+            rain_surge_mm_h=rain_surge,
+            surge_pre_min=surge_pre,
+            use_m5_overlay=_param_str(p, "m5_overlay", "0") == "1",
+            want_alt=_param_str(p, "alternatives", "0") == "1",
+            client_graph=_param_str(p, "client_graph", "0") == "1",
+            user_id=user["id"] if user else None,
+        )
+
+    @app.get("/api/vehicles")
+    def integrated_vehicles(
+        q: str = Query(default=""),
+        chosen_tier: str | None = Query(default=None),
+        tier: str = Query(default="SCOOTER_AUTO"),
+        h_safe: float | None = Query(default=None),
+        user: dict[str, Any] | None = Depends(get_optional_user),
+    ):
+        uid = user["id"] if user else None
+        eff_tier = (chosen_tier or tier or "SCOOTER_AUTO").upper()
+        if eff_tier not in Vehicle._value2member_map_:
+            eff_tier = "SCOOTER_AUTO"
+        h_safe_float = float(h_safe) if h_safe is not None else DEFAULT_TIER_H_SAFE.get(eff_tier, 0.20)
+        if q.strip():
+            matched, suggestions = res.vehicles.search(q, user_id=uid)
+            if matched is None:
+                res.vehicles.record_unlisted_request(
+                    query_text=q.strip(),
+                    chosen_tier=eff_tier,
+                    h_safe_m=h_safe_float,
+                    requested_by=uid,
+                )
+            return {
+                "query": q,
+                "matched": matched["display_name"] if matched else None,
+                "h_safe_m": matched["h_safe_m"] if matched else h_safe_float,
+                "tier": matched["tier"] if matched else eff_tier,
+                "suggestions": suggestions,
+            }
+        items = res.vehicles.list_vehicles(user_id=uid)
+        return {
+            "total_vehicles": len(items),
+            "sample": [item["display_name"] for item in items[:15]],
+        }
+
+    @app.get("/api/consensus")
+    def integrated_consensus_get():
+        # N-01: a GET must never write hazard state.
+        return JSONResponse(
+            status_code=405,
+            content={"error": "Method Not Allowed: use POST /api/consensus to submit reports."},
+        )
+
+    @app.post("/api/consensus")
+    async def integrated_consensus(
+        request: Request,
+        reporter_id: str = Depends(get_reporter_fingerprint),
+    ):
+        """Crowd flood report; same contract as server.py (audit N-01, F-0009, F-0010).
+
+        Depth is depth_cm or depth_m; legacy `depth` is centimetres. Official
+        reports need SMARTROUTE_DEV_KEY configured AND a matching X-Dev-Key.
+        """
+        enforce_rate_limit(request, "hazards", cfg.rate_limit_hazards_per_10m, 600.0)
+        raw = (await request.body()).decode("utf-8", errors="replace").strip()
+        if raw.startswith("{"):
+            try:
+                body = json.loads(raw)
+            except json.JSONDecodeError as exc:
+                return JSONResponse(status_code=400, content={"error": f"Invalid JSON payload: {exc}"})
+            if not isinstance(body, dict):
+                return JSONResponse(status_code=400, content={"error": "JSON body must be an object"})
+        else:
+            from urllib.parse import parse_qs
+
+            body = {k: v[0] for k, v in parse_qs(raw or request.url.query).items() if v}
+
+        def present(key: str) -> bool:
+            return key in body and body[key] not in (None, "")
+
+        if present("depth_cm") and present("depth_m"):
+            return JSONResponse(status_code=400, content={"error": "Specify either depth_cm or depth_m, not both."})
+        try:
+            def number(value: Any) -> float:
+                if isinstance(value, bool):
+                    raise ValueError("boolean")
+                return float(value)
+
+            if present("depth_m"):
+                depth_m = number(body["depth_m"])
+            elif present("depth_cm"):
+                depth_m = number(body["depth_cm"]) / 100.0
+            elif present("depth"):
+                depth_m = number(body["depth"]) / 100.0
+            else:
+                depth_m = 0.30
+            lat = number(body.get("lat", 10.8062))
+            lon = number(body.get("lon", 106.7165))
+        except (TypeError, ValueError):
+            return JSONResponse(status_code=400, content={"error": "Invalid numeric parameter for depth, lat, or lon."})
+        if not all(math.isfinite(v) for v in (depth_m, lat, lon)):
+            return JSONResponse(status_code=400, content={"error": "Parameters depth, lat, and lon must be finite numbers."})
+        if not 0.0 <= depth_m <= 5.0 or not (-90 <= lat <= 90 and -180 <= lon <= 180):
+            return JSONResponse(status_code=400, content={"error": "Depth (0-5 m) or coordinates out of range."})
+
+        raw_official = body.get("official", False)
+        requested_official = raw_official if isinstance(raw_official, bool) else str(raw_official).strip().lower() == "true"
+        supplied_key = (
+            request.headers.get("X-Dev-Key", "").strip()
+            or request.cookies.get(DEV_KEY_COOKIE, "").strip()
+        )
+        can_official = bool(cfg.dev_key) and bool(supplied_key) and hmac.compare_digest(supplied_key, cfg.dev_key)
+        is_official = bool(requested_official and can_official)
+
+        rep = HazardReport(
+            street=str(body.get("street", "Ung Văn Khiêm")).strip() or "Ung Văn Khiêm",
+            depth_m=round(depth_m, 4),
+            timestamp=time.time(),
+            latitude=lat,
+            longitude=lon,
+            confidence=0.95 if is_official else 0.80,
+            is_official_bulletin=is_official,
+            reporter_id=reporter_id,
+        )
+        ingested = res.hazards.ingest_report(
+            rep,
+            environment="prod",
+            reporter_id=reporter_id,
+            source_type="official" if is_official else "crowd",
+            require_distinct_reporters=False,
+        )
+        if ingested["verified"]:
+            res.sync_hazard_to_firebase(rep)
+        return {
+            "verified": ingested["verified"],
+            "consensus_probability": ingested["consensus_probability"],
+            "depth_m": ingested["depth_m"],
+            "depth_cm": round(ingested["depth_m"] * 100.0, 2),
+            "is_official": is_official,
+            "pending_count": ingested["pending_count"],
+            "verified_count": ingested["verified_count"],
+        }
+
+    @app.api_route("/api/parse_hazard", methods=["GET", "POST"])
+    async def integrated_parse_hazard(
+        request: Request,
+        reporter_id: str = Depends(get_reporter_fingerprint),
+    ):
+        enforce_rate_limit(request, "hazards", cfg.rate_limit_hazards_per_10m, 600.0)
+        params = await _extract_request_params(request)
+        text = _param_str(params, "text", "")
+        raw_lat = _param_str(params, "lat", "").strip()
+        raw_lon = _param_str(params, "lon", "").strip()
+        gps_lat: float | None = None
+        gps_lon: float | None = None
+        if raw_lat or raw_lon:
+            try:
+                gps_lat = float(raw_lat)
+                gps_lon = float(raw_lon)
+                if not (-90.0 <= gps_lat <= 90.0 and -180.0 <= gps_lon <= 180.0):
+                    raise ValueError
+            except (TypeError, ValueError):
+                return {"text": text, "ignored": True, "verified": False, "reason": "Tọa độ không hợp lệ."}
+
+        parsed = res.parse_hazard_text(text, gps_lat=gps_lat, gps_lon=gps_lon)
+        if parsed.get("ignored"):
+            return {
+                "text": text,
+                "ignored": True,
+                "reason": parsed.get("reason", "Chưa nhận diện được địa điểm hoặc sự cố cụ thể"),
+                "verified": False,
+            }
+
+        rep = HazardReport(
+            street=parsed["street"],
+            depth_m=parsed["depth_m"],
+            severity=parsed["severity"],
+            timestamp=time.time(),
+            latitude=parsed["latitude"],
+            longitude=parsed["longitude"],
+            confidence=parsed["confidence"],
+            is_official_bulletin=False,
+            edge_ids=parsed["edge_ids"],
+            hazard_type=parsed["hazard_type"],
+            reporter_id=reporter_id,
+        )
+        ingested = res.hazards.ingest_report(
+            rep,
+            environment="prod",
+            reporter_id=reporter_id,
+            source_type="crowd",
+            raw_text=text,
+            require_distinct_reporters=False,
+        )
+        if ingested["verified"]:
+            res.sync_hazard_to_firebase(rep)
+
+        hf_payload = None
+        if res.hf_analyzer is not None and (text or "").strip():
+            try:
+                hf_mode = "auto" if cfg.allow_live_network else "offline"
+                hf_payload = res.hf_analyzer.analyze(text, mode=hf_mode).to_dict()
+            except Exception:
+                hf_payload = None
+
+        data: dict[str, Any] = {
+            "text": text,
+            "parsed": {
+                "street": parsed["street"],
+                "hazard_type": parsed["hazard_type"],
+                "depth_cm": round(ingested["depth_m"] * 100.0, 1),
+                "severity": parsed["severity"],
+                "confidence": round(parsed["confidence"], 2),
+            },
+            "lat": parsed["latitude"],
+            "lon": parsed["longitude"],
+            "verified": ingested["verified"],
+            "consensus_probability": ingested["consensus_probability"],
+            "pending_count": ingested["pending_count"],
+            "verified_count": ingested["verified_count"],
+        }
+        if hf_payload is not None:
+            data["hf_analysis"] = hf_payload
+        return data
+
+    @app.get("/api/hydrology")
+    def integrated_hydrology(
+        date: str = Query(default=""),
+        time_str: str = Query(default="", alias="time"),
+    ):
+        now_date, now_clock = now_vn_date_time()
+        return compute_hydrology_snapshot(date or now_date, time_str or now_clock)
+
+    @app.api_route("/api/translate", methods=["GET", "POST"])
+    async def integrated_translate(request: Request):
+        params = await _extract_request_params(request)
+        source = _param_str(params, "source", "vi").strip() or "vi"
+        target = _param_str(params, "target", "en").strip() or "en"
+        texts = params.get("texts")
+        if isinstance(texts, list):
+            items = [str(t) for t in texts]
+        else:
+            single = _param_str(params, "text", "")
+            items = [single] if single else []
+        return res.translate_texts(items, source=source, target=target)
+
+    @app.api_route("/api/parse_query", methods=["GET", "POST"])
+    async def integrated_parse_query(
+        request: Request,
+        user: dict[str, Any] | None = Depends(get_optional_user),
+    ):
+        params = await _extract_request_params(request)
+        text = _param_str(params, "text", "").strip()
+        if not text:
+            return {"error": "Missing query text", "parsed": False}
+        return res.parse_natural_query(text, user_id=user["id"] if user else None, prefer_m6=True)
+
+    @app.api_route("/api/departure_advisor", methods=["GET", "POST"])
+    async def integrated_departure_advisor(request: Request):
+        params = await _extract_request_params(request)
+        try:
+            orig_lat = _param_opt_float(params, "orig_lat")
+            orig_lon = _param_opt_float(params, "orig_lon")
+            dest_lat = _param_opt_float(params, "dest_lat")
+            dest_lon = _param_opt_float(params, "dest_lon")
+            raw_h = _param_str(params, "custom_h", _param_str(params, "h_safe", ""))
+            custom_h = float(raw_h) if raw_h else None
+            horizon_min = int(float(_param_str(params, "horizon_min", "120") or 120))
+            step_min = int(float(_param_str(params, "step_min", "15") or 15))
+        except ValueError:
+            orig_lat = orig_lon = dest_lat = dest_lon = custom_h = None
+            horizon_min, step_min = 120, 15
+
+        return res.compute_integrated_departure_advisor(
+            orig_key=_param_str(params, "orig", "hang_xanh") or "hang_xanh",
+            dest_key=_param_str(params, "dest", "ftu2") or "ftu2",
+            orig_lat=orig_lat,
+            orig_lon=orig_lon,
+            dest_lat=dest_lat,
+            dest_lon=dest_lon,
+            date_str=_param_str(params, "date", ""),
+            time_str=_param_str(params, "time", ""),
+            veh_str=_param_str(params, "veh", _param_str(params, "vehicle", "Honda Vision")) or "Honda Vision",
+            tier_str=_param_str(params, "tier", "") or None,
+            custom_h=custom_h,
+            horizon_min=horizon_min,
+            step_min=step_min,
+            use_live=_param_str(params, "live", "0") == "1",
+        )
+
+    @app.api_route("/api/safety_buffer", methods=["GET", "POST"])
+    async def integrated_safety_buffer(request: Request):
+        params = await _extract_request_params(request)
+        return res.compute_integrated_safety_buffer(params)
+
+    @app.api_route("/api/m5_forecast", methods=["GET", "POST"])
+    async def integrated_m5_forecast(request: Request):
+        params = await _extract_request_params(request)
+        return res.compute_m5_forecast(params)
+
+    @app.api_route("/api/m5_flood_map", methods=["GET", "POST"])
+    async def integrated_m5_flood_map(request: Request):
+        params = await _extract_request_params(request)
+        try:
+            lat = _param_opt_float(params, "lat")
+            lon = _param_opt_float(params, "lon")
+            raw_h = _param_str(params, "custom_h", _param_str(params, "h_safe", ""))
+            custom_h = float(raw_h) if raw_h else None
+            radius_m = float(_param_str(params, "radius_m", "5000") or 5000.0)
+            min_depth_cm = float(_param_str(params, "min_depth_cm", "1.0") or 1.0)
+            max_segments = int(float(_param_str(params, "max_segments", "1600") or 1600))
+            rain_surge = float(_param_str(params, "rain_surge_mm_h", "0") or 0.0)
+            raw_pre = _param_str(params, "surge_pre_min", "")
+            surge_pre = float(raw_pre) if raw_pre else None
+        except ValueError as exc:
+            return {"status": "INVALID_INPUT", "error": str(exc)}
+
+        return res.build_integrated_flood_map(
+            date_str=_param_str(params, "date", ""),
+            time_str=_param_str(params, "time", ""),
+            lat=lat,
+            lon=lon,
+            orig_key=_param_str(params, "orig", "hang_xanh") or "hang_xanh",
+            veh_str=_param_str(params, "veh", "SCOOTER_AUTO") or "SCOOTER_AUTO",
+            custom_h=custom_h,
+            radius_m=radius_m,
+            min_depth_cm=min_depth_cm,
+            max_segments=max_segments,
+            rain_surge_mm_h=rain_surge,
+            surge_pre_min=surge_pre,
+            live_param=_param_str(params, "live", "auto") or "auto",
+            force_refresh=_param_str(params, "force_refresh", "0") == "1",
+        )
+
+    @app.get("/api/rss_flood_news")
+    def integrated_rss_flood_news(
+        fallback: str = Query(default="0"),
+        inject: str = Query(default="0"),
+        force_refresh: str = Query(default="0"),
+    ):
+        return res.fetch_integrated_rss_news(
+            force_fallback=(fallback == "1"),
+            explicit_inject=(inject == "1"),
+            force_refresh=(force_refresh == "1"),
+        )
+
+    @app.api_route("/api/hf_analyze", methods=["GET", "POST"])
+    async def integrated_hf_analyze(request: Request):
+        params = await _extract_request_params(request)
+        text = _param_str(params, "text", "").strip()
+        mode = _param_str(params, "mode", "auto").strip() or "auto"
+        return res.analyze_hf_hazard(text, mode=mode)
+
+    @app.get("/api/geocode")
+    def integrated_geocode(
+        q: str = Query(default=""),
+        lat: float | None = Query(default=None),
+        lon: float | None = Query(default=None),
+        limit: int = Query(default=8, ge=1, le=15),
+    ):
+        return res.geocode_citywide(q, bias_lat=lat, bias_lon=lon, limit=limit)
+
+    @app.get("/api/reverse_geocode")
+    def integrated_reverse_geocode(
+        lat: str = Query(default=""),
+        lon: str = Query(default=""),
+    ):
+        try:
+            f_lat = float(lat)
+            f_lon = float(lon)
+        except ValueError:
+            return {"ok": False, "error": "Invalid lat/lon"}
+        return res.reverse_geocode(f_lat, f_lon)
 
     return app

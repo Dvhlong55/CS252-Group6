@@ -66,6 +66,76 @@ def precipitation_forecast_url(latitude, longitude, *, models=None):
     return FORECAST_URL + "?" + urlencode(params)
 
 
+def multi_location_forecast_url(locations, *, models=None):
+    """Build a single batched Open-Meteo forecast URL for multiple ``(lat, lon)`` points."""
+    if not locations:
+        raise ValueError("locations must be non-empty")
+    lats, lons = [], []
+    for item in locations:
+        if len(item) == 3:
+            _, lat, lon = item
+        else:
+            lat, lon = item
+        if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+            raise ValueError("Latitude/longitude out of range")
+        lats.append(f"{float(lat):.6f}")
+        lons.append(f"{float(lon):.6f}")
+    params = {
+        "latitude": ",".join(lats),
+        "longitude": ",".join(lons),
+        "hourly": "precipitation",
+        "precipitation_unit": "mm",
+        "timezone": "GMT",
+        "past_days": 1,
+        "forecast_days": 3,
+    }
+    if models is not None:
+        params["models"] = ",".join(models) if isinstance(models, (list, tuple, set)) else str(models)
+    return FORECAST_URL + "?" + urlencode(params)
+
+
+def fetch_multi_json(url, *, timeout=30, attempts=3, opener=urlopen, sleep=time.sleep, on_attempt=None):
+    """Fetch a single- or multi-location Open-Meteo JSON response as a list of dicts."""
+    if timeout <= 0 or attempts < 1:
+        raise ValueError("Timeout and attempts must be positive")
+    for attempt in range(attempts):
+        try:
+            request = Request(url, headers={"User-Agent": "CS252-Group6/0.1"})
+            if on_attempt:
+                on_attempt()
+            with opener(request, timeout=timeout) as response:
+                data = json.load(response)
+            if isinstance(data, dict):
+                if data.get("error"):
+                    raise DataError(str(data.get("reason", "Open-Meteo error")))
+                return [data]
+            if isinstance(data, list) and data and all(isinstance(item, dict) for item in data):
+                for item in data:
+                    if item.get("error"):
+                        raise DataError(str(item.get("reason", "Open-Meteo error")))
+                return data
+            raise DataError("Expected a JSON object or non-empty list of location objects")
+        except HTTPError as exc:
+            reason = exc.read().decode("utf-8", errors="replace")[:1000]
+            if exc.code not in (429, 500, 502, 503, 504) or attempt == attempts - 1:
+                raise DataError(f"HTTP {exc.code}: {reason}") from exc
+            retry_after = exc.headers.get("Retry-After", "") if exc.headers else ""
+            wait = min(float(retry_after), 60) if retry_after.isdigit() else 2 ** attempt
+        except (URLError, TimeoutError, ConnectionError) as exc:
+            if attempt == attempts - 1:
+                raise DataError(f"Network request failed: {exc}") from exc
+            wait = 2 ** attempt
+        sleep(wait)
+
+
+def normalize_multi(data, source="forecast"):
+    """Normalize a list of Open-Meteo location payloads into per-location UTC dicts."""
+    items = [data] if isinstance(data, dict) else data
+    if not isinstance(items, list) or not items:
+        raise DataError("Expected non-empty multi-location response")
+    return [normalize(item, source) for item in items]
+
+
 def fetch_json(url, *, timeout=30, attempts=3, opener=urlopen, sleep=time.sleep, on_attempt=None):
     """Retry transient failures only; keep provider errors useful to the caller."""
     if timeout <= 0 or attempts < 1:

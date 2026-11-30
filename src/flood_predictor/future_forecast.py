@@ -34,6 +34,7 @@ from .area_config import (
     read_json,
     resolve_area_config_path,
     resolve_area_forecast_location,
+    resolve_area_forecast_locations,
     validate_area_config,
     validate_b1_parameters,
 )
@@ -41,16 +42,20 @@ from .forecast import (
     DEFAULT_FORECAST_MAX_LEAD_HOURS,
     FORECAST_RAIN_PROVIDERS,
     capture_rain,
+    capture_rain_grid,
+    compute_idw_weights,
     select_rain,
+    select_rain_grid,
     validate_rain_source,
 )
 from .harmonic_tide import HarmonicTideModel
 from .history import normalize_phu_an_events
 from .phu_an import LOCAL
 from .rain_bias import apply_bias_correction
-from .response_groups import effective_parameters
+from .response_groups import _edge_midpoint_lonlat, effective_parameters
 from .road_input import validate_road_input
 from .road_provider import M2RoadProvider
+from .tide_network import MultiStationTideBank, VALID_TRANSFER_SCHEMAS
 from .water_depth import (
     DepthUncertainty as DepthUncertainty,
     HistoricalWaterEstimator,
@@ -328,6 +333,109 @@ def ensure_rain_forecast(
         raise
 
 
+def ensure_rain_grid_forecast(
+    locations: Sequence[tuple[str, float, float] | tuple[float, float]],
+    *,
+    provider: str = "open-meteo",
+    directory: str | Path = DEFAULT_RAIN_FORECAST_DIR,
+    cache_ttl_minutes: float = 30.0,
+    force_refresh: bool = False,
+    allow_stale_fallback: bool = True,
+    now: TimestampLike | None = None,
+    api_key: str | None = None,
+    fetcher: Any = None,
+) -> RainForecastCaptureResult:
+    """Return a fresh TTL-cached multi-point rain grid capture or fetch via ``capture_rain_grid``."""
+    if not locations:
+        raise ValueError("locations must be non-empty")
+    if provider != "open-meteo":
+        raise ValueError("ensure_rain_grid_forecast currently supports provider='open-meteo'")
+    norm_locs = [
+        (str(item[0]), round(float(item[1]), 4), round(float(item[2]), 4))
+        if len(item) == 3
+        else (f"p{idx}", round(float(item[0]), 4), round(float(item[1]), 4))
+        for idx, item in enumerate(locations)
+    ]
+    current_time = normalize_timestamp(now) if now is not None else datetime.now(timezone.utc)
+    dir_path = Path(directory)
+    loc_sig = fingerprint(norm_locs)[:16]
+    index_key = f"grid:{provider}:{loc_sig}"
+    index_path = dir_path / ".rain_forecast_index.json"
+
+    latest_path: Path | None = None
+    latest_available: datetime | None = None
+    if index_path.is_file():
+        try:
+            idx_data = read_json(index_path)
+            entry = idx_data.get(index_key) if isinstance(idx_data, dict) else None
+            if isinstance(entry, dict) and entry.get("filename"):
+                cand = dir_path / entry["filename"]
+                if cand.is_file():
+                    rec = read_json(cand)
+                    avail = _utc(rec["available_at"])
+                    if (
+                        rec.get("provider") == provider
+                        and rec.get("product") == "forecast_grid"
+                        and avail <= current_time
+                        and fingerprint(rec["responses"]) == rec.get("response_sha256")
+                    ):
+                        latest_path = cand
+                        latest_available = avail
+        except (OSError, ValueError, KeyError, TypeError):
+            pass
+
+    if (
+        not force_refresh
+        and latest_path is not None
+        and latest_available is not None
+        and (current_time - latest_available).total_seconds() <= cache_ttl_minutes * 60.0
+    ):
+        return RainForecastCaptureResult(
+            path=latest_path,
+            provider=provider,
+            available_at=latest_available,
+            cache_hit=True,
+            fallback_used=False,
+        )
+
+    try:
+        captured_path = capture_rain_grid(
+            norm_locs, dir_path, fetcher=fetcher, provider=provider, api_key=api_key
+        )
+        captured_record = read_json(captured_path)
+        captured_available = _utc(captured_record["available_at"])
+        try:
+            idx_data = read_json(index_path) if index_path.is_file() else {}
+            if not isinstance(idx_data, dict):
+                idx_data = {}
+            idx_data[index_key] = {
+                "filename": captured_path.name,
+                "available_at": captured_available.isoformat(),
+            }
+            from .area_config import atomic_json as _atomic_json
+            _atomic_json(index_path, idx_data, compact=True)
+        except (OSError, ValueError, TypeError):
+            pass
+        return RainForecastCaptureResult(
+            path=captured_path,
+            provider=provider,
+            available_at=captured_available,
+            cache_hit=False,
+            fallback_used=False,
+        )
+    except (ValueError, OSError) as exc:
+        if allow_stale_fallback and latest_path is not None and latest_available is not None:
+            return RainForecastCaptureResult(
+                path=latest_path,
+                provider=provider,
+                available_at=latest_available,
+                cache_hit=True,
+                fallback_used=True,
+                error=str(exc),
+            )
+        raise
+
+
 @dataclass(frozen=True)
 class EdgeWaterForecast:
     """Typed future water-depth forecast for one road edge at one UTC timestamp."""
@@ -409,6 +517,8 @@ class _ForcingPoint:
     tide_datums: frozenset[str]
     tide_age_hours: float | None
     stale: bool
+    rainfall_by_point: tuple[float | None, ...] | None = None
+    tide_by_station: tuple[float | None, ...] | None = None
 
 
 @dataclass(frozen=True)
@@ -431,6 +541,7 @@ class _CompiledPiece:
     check_datum: bool
     edge_vertical_datum: str
     missing_param_reasons: tuple[str, ...]
+    local_tide_transfer_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -449,6 +560,8 @@ class _CompiledEdge:
     pieces: tuple[_CompiledPiece, ...]
     edge_piece_ids: tuple[str, ...]
     elevation_uncertainty_m: float | None = None
+    mid_lat: float | None = None
+    mid_lon: float | None = None
 
 
 @dataclass(frozen=True)
@@ -471,16 +584,18 @@ class _ForecastForcingCache:
         rain_source: str | None,
         rain_forecasts: Sequence[str | Path],
         rain_series: Mapping[TimestampLike, float | None] | None,
+        rain_grid_series: Sequence[tuple[str, float, float, Mapping[TimestampLike, float | None]]] | None = None,
         apply_rain_bias: bool | None,
         phu_an_csv: str | Path | None,
         tide_source: str | None,
         tide_model: str | Path | HarmonicTideModel | None,
+        tide_bank: MultiStationTideBank | None = None,
         enforce_as_of_not_future: bool = True,
     ) -> None:
         if enforce_as_of_not_future and as_of > datetime.now(timezone.utc):
             raise ValueError("Forecast requires as_of <= now and valid_at >= as_of")
-        if rain_series is not None and rain_forecasts:
-            raise ValueError("Specify either rain_forecasts or rain_series, not both")
+        if sum(bool(x) for x in (rain_series is not None, bool(rain_forecasts), rain_grid_series is not None)) > 1:
+            raise ValueError("Provide only one of rain_forecasts, rain_series, or rain_grid_series, not both")
 
         self.as_of = as_of
         self.rain_window_hours = float(config["rain_window_hours"])
@@ -493,10 +608,16 @@ class _ForecastForcingCache:
         self.bias_cfg = config.get("rain_bias_correction")
 
         # --- Tide source setup (loaded once) ---
-        resolved_tide_source = tide_source or ("harmonic" if tide_model is not None else "phu-an-csv")
+        has_tide_bank = tide_bank is not None or (
+            phu_an_csv is None and tide_model is None and bool(config.get("tide_stations"))
+        )
+        resolved_tide_source = tide_source or (
+            "harmonic" if (tide_model is not None or has_tide_bank) else "phu-an-csv"
+        )
         if resolved_tide_source not in ("harmonic", "phu-an-csv"):
             raise ValueError("Area tide source must be harmonic or phu-an-csv")
         self.tide_source = resolved_tide_source
+        self._tide_bank: MultiStationTideBank | None = None
         self._harmonic_model: HarmonicTideModel | None = None
         self._harmonic_unavailable_reason: str | None = None
         self._harmonic_datums: frozenset[str] = frozenset()
@@ -504,36 +625,51 @@ class _ForecastForcingCache:
         self._day_tide_cache: dict[date, _DayTideBulletin] = {}
 
         if resolved_tide_source == "harmonic":
-            if tide_model is None or phu_an_csv is not None:
+            if phu_an_csv is not None:
                 raise ValueError(
                     "Harmonic tide requires --tide-model and cannot be combined with --phu-an-csv"
                 )
-            model = (
-                tide_model
-                if isinstance(tide_model, HarmonicTideModel)
-                else harmonic_tide.load_model(tide_model)
-            )
-            if model.metadata.get("source_metadata", {}).get("absolute_datum_verified") is False:
-                transfer = model.metadata.get("station_transfer", {})
-                if not (
-                    config.get("allow_assumed_tide_datum") is True
-                    and transfer.get("schema") == "phu-an-extrema-transfer-v1"
-                    and model.metadata["vertical_datum"] == "station_datum_unspecified_in_bulletin"
-                ):
+            if tide_bank is not None:
+                self._tide_bank = tide_bank
+            elif tide_model is None and config.get("tide_stations"):
+                self._tide_bank = MultiStationTideBank.from_config(config, as_of=as_of)
+
+            if self._tide_bank is not None:
+                default_spec = self._tide_bank.default_station
+                self._harmonic_model = default_spec.model
+                self._harmonic_unavailable_reason = default_spec.unavailable_reason
+                self._harmonic_datums = self._tide_bank.all_datums
+            else:
+                if tide_model is None:
                     raise ValueError(
-                        "Relative-datum tide cannot produce absolute flood depth; "
-                        "a verified datum alignment and local station transfer are required. "
-                        "An empirical Phu An transfer can only run as an assumed-datum scenario."
+                        "Harmonic tide requires --tide-model and cannot be combined with --phu-an-csv"
                     )
-            expected_station = str(config.get("tide_station") or "Phu An")
-            if model.metadata["station"] != expected_station:
-                raise ValueError(
-                    f"Area identity transfer requires a {expected_station} harmonic model; "
-                    f"got station={model.metadata['station']!r}"
+                model = (
+                    tide_model
+                    if isinstance(tide_model, HarmonicTideModel)
+                    else harmonic_tide.load_model(tide_model)
                 )
-            self._harmonic_model = model
-            self._harmonic_unavailable_reason = model._unavailable_reason(as_of)
-            self._harmonic_datums = frozenset(model.metadata.get("vertical_datums", ()))
+                if model.metadata.get("source_metadata", {}).get("absolute_datum_verified") is False:
+                    transfer = model.metadata.get("station_transfer", {})
+                    if not (
+                        config.get("allow_assumed_tide_datum") is True
+                        and transfer.get("schema") in VALID_TRANSFER_SCHEMAS
+                        and model.metadata["vertical_datum"] == "station_datum_unspecified_in_bulletin"
+                    ):
+                        raise ValueError(
+                            "Relative-datum tide cannot produce absolute flood depth; "
+                            "a verified datum alignment and local station transfer are required. "
+                            "An empirical Phu An transfer can only run as an assumed-datum scenario."
+                        )
+                expected_station = str(config.get("tide_station") or "Phu An")
+                if model.metadata["station"] != expected_station:
+                    raise ValueError(
+                        f"Area identity transfer requires a {expected_station} harmonic model; "
+                        f"got station={model.metadata['station']!r}"
+                    )
+                self._harmonic_model = model
+                self._harmonic_unavailable_reason = model._unavailable_reason(as_of)
+                self._harmonic_datums = frozenset(model.metadata.get("vertical_datums", ()))
         else:
             if not phu_an_csv or tide_model is not None:
                 raise ValueError(
@@ -550,8 +686,33 @@ class _ForecastForcingCache:
                     editions.setdefault(issued_at, []).append(row)
             self._phu_an_editions = editions
 
-        # --- Rain source setup (loaded once) ---
-        if rain_series is not None:
+        # --- Rain source setup (single-point or multi-point grid, loaded once) ---
+        self._rain_point_ids: tuple[str, ...] = ()
+        self._rain_point_coords: tuple[tuple[float, float], ...] = ()
+        self._rain_point_estimators: tuple[HistoricalWaterEstimator, ...] = ()
+
+        if rain_grid_series is not None:
+            self.rain_source = rain_source if rain_source is not None else "scenario"
+            self.model_status = "SCENARIO"
+            self._apply_rain_bias = bool(apply_rain_bias) if apply_rain_bias is not None else False
+            p_ids, p_coords, p_ests = [], [], []
+            any_data = False
+            for pid, lat, lon, raw_ser in rain_grid_series:
+                norm_s = {normalize_timestamp(ts): val for ts, val in raw_ser.items()}
+                if norm_s:
+                    any_data = True
+                p_ids.append(str(pid))
+                p_coords.append((float(lat), float(lon)))
+                p_ests.append(HistoricalWaterEstimator.from_series(norm_s, {}))
+            self._rain_point_ids = tuple(p_ids)
+            self._rain_point_coords = tuple(p_coords)
+            self._rain_point_estimators = tuple(p_ests)
+            self._rain_has_data = any_data
+            self._rain_empty_reason = "NO_SCENARIO_RAIN" if not any_data else None
+            self.rain_age_hours: float | None = 0.0 if any_data else None
+            self.rain_stale = False
+            self._rain_estimator = p_ests[0] if p_ests else HistoricalWaterEstimator.from_series({}, {})
+        elif rain_series is not None:
             self.rain_source = rain_source if rain_source is not None else "scenario"
             self.model_status = "SCENARIO"
             self._apply_rain_bias = bool(apply_rain_bias) if apply_rain_bias is not None else False
@@ -560,7 +721,7 @@ class _ForecastForcingCache:
             }
             self._rain_has_data = bool(normalized_series)
             self._rain_empty_reason = "NO_SCENARIO_RAIN" if not normalized_series else None
-            self.rain_age_hours: float | None = 0.0 if normalized_series else None
+            self.rain_age_hours = 0.0 if normalized_series else None
             self.rain_stale = False
             self._rain_estimator = HistoricalWaterEstimator.from_series(normalized_series, {})
         else:
@@ -569,36 +730,91 @@ class _ForecastForcingCache:
             self.rain_source = resolved_rain_source
             self.model_status = "UNCALIBRATED"
             self._apply_rain_bias = True if apply_rain_bias is None else bool(apply_rain_bias)
-            rain, rain_metadata = select_rain(rain_forecasts, as_of, provider=resolved_rain_source)
-            self.rain_age_hours = (
-                (as_of - _utc(rain_metadata["available_at"])).total_seconds() / 3600
-                if "available_at" in rain_metadata
-                else None
-            )
-            self.rain_stale = False
-            if (
-                self.rain_age_hours is not None
-                and self.rain_age_limit is not None
-                and self.rain_age_hours > self.rain_age_limit
-            ):
-                rain = {}
-                rain_metadata["reason"] = "STALE_RAIN_FORECAST"
-                self.rain_stale = True
-            self._rain_has_data = bool(rain)
-            self._rain_empty_reason = rain_metadata.get("reason")
-            self._rain_estimator = HistoricalWaterEstimator.from_series(rain, {})
+            is_grid_capture = False
+            if rain_forecasts:
+                try:
+                    first_rec = read_json(rain_forecasts[0])
+                    is_grid_capture = isinstance(first_rec, dict) and first_rec.get("product") == "forecast_grid"
+                except (OSError, ValueError):
+                    is_grid_capture = False
+
+            if is_grid_capture:
+                grid_points, rain_metadata = select_rain_grid(
+                    rain_forecasts, as_of, provider=resolved_rain_source
+                )
+                self.rain_age_hours = (
+                    (as_of - _utc(rain_metadata["available_at"])).total_seconds() / 3600
+                    if "available_at" in rain_metadata
+                    else None
+                )
+                self.rain_stale = False
+                if (
+                    self.rain_age_hours is not None
+                    and self.rain_age_limit is not None
+                    and self.rain_age_hours > self.rain_age_limit
+                ):
+                    grid_points = []
+                    rain_metadata["reason"] = "STALE_RAIN_FORECAST"
+                    self.rain_stale = True
+                if grid_points:
+                    self._rain_point_ids = tuple(p[0] for p in grid_points)
+                    self._rain_point_coords = tuple((p[1], p[2]) for p in grid_points)
+                    self._rain_point_estimators = tuple(
+                        HistoricalWaterEstimator.from_series(p[3], {}) for p in grid_points
+                    )
+                    self._rain_has_data = True
+                    self._rain_empty_reason = None
+                    self._rain_estimator = self._rain_point_estimators[0]
+                else:
+                    self._rain_has_data = False
+                    self._rain_empty_reason = rain_metadata.get("reason")
+                    self._rain_estimator = HistoricalWaterEstimator.from_series({}, {})
+            else:
+                rain, rain_metadata = select_rain(rain_forecasts, as_of, provider=resolved_rain_source)
+                self.rain_age_hours = (
+                    (as_of - _utc(rain_metadata["available_at"])).total_seconds() / 3600
+                    if "available_at" in rain_metadata
+                    else None
+                )
+                self.rain_stale = False
+                if (
+                    self.rain_age_hours is not None
+                    and self.rain_age_limit is not None
+                    and self.rain_age_hours > self.rain_age_limit
+                ):
+                    rain = {}
+                    rain_metadata["reason"] = "STALE_RAIN_FORECAST"
+                    self.rain_stale = True
+                self._rain_has_data = bool(rain)
+                self._rain_empty_reason = rain_metadata.get("reason")
+                self._rain_estimator = HistoricalWaterEstimator.from_series(rain, {})
 
         self._point_cache: OrderedDict[datetime, _ForcingPoint] = OrderedDict()
         self._point_cache_maxsize = 8192
         self._b1_history_cache: OrderedDict[
             tuple[datetime, float, int], tuple[list[float], list[float | None]] | None
         ] = OrderedDict()
+        self._b1_grid_history_cache: OrderedDict[
+            tuple[datetime, float, int], tuple[np.ndarray, list[tuple[float | None, ...] | float | None]] | None
+        ] = OrderedDict()
         self._lock = threading.RLock()
+
+    @property
+    def is_multipoint_rain(self) -> bool:
+        return len(self._rain_point_estimators) > 1
+
+    @property
+    def rain_point_coords(self) -> tuple[tuple[float, float], ...]:
+        return self._rain_point_coords
+
+    @property
+    def tide_bank(self) -> MultiStationTideBank | None:
+        return self._tide_bank
 
     @property
     def fixed_tide_datums(self) -> frozenset[str] | None:
         """Return fixed tide datums if invariant across timestamps (harmonic mode)."""
-        if self._harmonic_model is not None:
+        if self._tide_bank is not None or self._harmonic_model is not None:
             return self._harmonic_datums
         return None
 
@@ -719,6 +935,96 @@ class _ForecastForcingCache:
                 self._b1_history_cache.popitem(last=False)
         return result
 
+    def forcing_history_grid_steps(
+        self,
+        valid_at: datetime,
+        *,
+        warmup_hours: float = 3.0,
+        step_minutes: int = 15,
+    ) -> tuple[np.ndarray, list[tuple[float | None, ...] | float | None]] | None:
+        """Return ``(rain_matrix [T, K], step_tides [T])`` for multi-point / multi-station B1."""
+        cache_key = (valid_at, float(warmup_hours), int(step_minutes))
+        with self._lock:
+            if cache_key in self._b1_grid_history_cache:
+                self._b1_grid_history_cache.move_to_end(cache_key)
+                return self._b1_grid_history_cache[cache_key]
+        return self.forcing_history_grid_steps_many(
+            [valid_at], warmup_hours=warmup_hours, step_minutes=step_minutes
+        )[valid_at]
+
+    def forcing_history_grid_steps_many(
+        self,
+        timestamps: Sequence[datetime],
+        *,
+        warmup_hours: float,
+        step_minutes: int,
+    ) -> dict[datetime, tuple[np.ndarray, list[tuple[float | None, ...] | float | None]] | None]:
+        result: dict[datetime, tuple[np.ndarray, list[tuple[float | None, ...] | float | None]] | None] = {}
+        with self._lock:
+            for ts in dict.fromkeys(timestamps):
+                key = (ts, warmup_hours, step_minutes)
+                if key in self._b1_grid_history_cache:
+                    result[ts] = self._b1_grid_history_cache[key]
+                    self._b1_grid_history_cache.move_to_end(key)
+        missing = [ts for ts in dict.fromkeys(timestamps) if ts not in result]
+        if not missing:
+            return result
+
+        step_hours = step_minutes / 60.0
+        step_count = max(1, round(warmup_hours / step_hours))
+        delta = timedelta(minutes=step_minutes)
+        estimators = self._rain_point_estimators if self._rain_point_estimators else (self._rain_estimator,)
+        k_rain = len(estimators)
+
+        if self._rain_has_data:
+            windows = {ts: [ts - i * delta for i in reversed(range(step_count))] for ts in missing}
+            steps = sorted({t for window in windows.values() for t in window})
+            if self._tide_bank is not None:
+                tides_by_step: dict[datetime, tuple[float | None, ...] | float | None] = dict(
+                    zip(steps, self._tide_bank.predict_matrix(steps, as_of=self.as_of))
+                )
+            elif self._harmonic_model is not None and self._harmonic_unavailable_reason is None:
+                tides_by_step = dict(zip(steps, self._harmonic_model.predict(steps, as_of=self.as_of)))
+            else:
+                tides_by_step = {}
+                for t in steps:
+                    bulletin = self._bulletin_for_day(t.astimezone(LOCAL).date())
+                    tides_by_step[t] = (
+                        bulletin.estimator.tide_at(t, self.max_tide_gap_hours)[0]
+                        if bulletin.estimator is not None
+                        else None
+                    )
+            rain_by_step: dict[datetime, list[float | None]] = {}
+            for t in steps:
+                row_vals: list[float | None] = []
+                for est in estimators:
+                    mm, _ = est._rainfall(t, step_hours)
+                    if mm is not None and self._apply_rain_bias:
+                        mm, _ = apply_bias_correction(
+                            mm, self.rain_source, self.bias_cfg, duration_hours=step_hours
+                        )
+                    row_vals.append(mm)
+                rain_by_step[t] = row_vals
+            for ts, window in windows.items():
+                if all(v is None for v in rain_by_step[ts]):
+                    result[ts] = None
+                else:
+                    mat = np.zeros((step_count, k_rain), dtype=np.float64)
+                    for row_i, t in enumerate(window):
+                        vals = rain_by_step[t]
+                        for col_j, v in enumerate(vals):
+                            mat[row_i, col_j] = float(v) if v is not None else 0.0
+                    result[ts] = (mat, [tides_by_step[t] for t in window])
+        else:
+            result.update(dict.fromkeys(missing))
+
+        with self._lock:
+            for ts in missing:
+                self._b1_grid_history_cache[ts, warmup_hours, step_minutes] = result[ts]
+            while len(self._b1_grid_history_cache) > self._point_cache_maxsize:
+                self._b1_grid_history_cache.popitem(last=False)
+        return result
+
     def forcing_at(self, valid_at: datetime) -> _ForcingPoint:
         """Evaluate (and cache) rain + tide forcing at one UTC timestamp."""
         if valid_at < self.as_of:
@@ -745,41 +1051,74 @@ class _ForecastForcingCache:
                     seen_missing.add(ts)
 
             if missing:
+                bank_matrix: list[tuple[float | None, ...]] | None = None
                 harmonic_levels: list[float] | None = None
-                if self._harmonic_model is not None and self._harmonic_unavailable_reason is None:
-                    # Single vectorized harmonic call for all uncached timestamps.
+                if self._tide_bank is not None:
+                    bank_matrix = self._tide_bank.predict_matrix(missing, as_of=self.as_of)
+                elif self._harmonic_model is not None and self._harmonic_unavailable_reason is None:
                     harmonic_levels = self._harmonic_model.predict(missing, as_of=self.as_of)
 
                 for idx, ts in enumerate(missing):
                     lead_hours = (ts - self.as_of).total_seconds() / 3600
                     within_horizon = 0.0 <= lead_hours <= self.max_lead_hours
 
+                    rainfall_by_point: tuple[float | None, ...] | None = None
                     if self._rain_has_data:
-                        raw_rain, rain_method = self._rain_estimator.rainfall_at(
-                            ts, self.rain_window_hours
-                        )
+                        if self.is_multipoint_rain:
+                            pt_vals: list[float | None] = []
+                            rain_method = "multipoint_idw"
+                            for est in self._rain_point_estimators:
+                                r_raw, r_meth = est.rainfall_at(ts, self.rain_window_hours)
+                                if r_raw is not None and self._apply_rain_bias:
+                                    r_val, _ = apply_bias_correction(
+                                        r_raw,
+                                        self.rain_source,
+                                        self.bias_cfg,
+                                        duration_hours=self.rain_window_hours,
+                                    )
+                                else:
+                                    r_val = r_raw
+                                pt_vals.append(r_val)
+                                if r_raw is None:
+                                    rain_method = r_meth
+                            rainfall_by_point = tuple(pt_vals)
+                            valid_pts = [v for v in pt_vals if v is not None]
+                            rain_mm = (sum(valid_pts) / len(valid_pts)) if valid_pts else None
+                        else:
+                            raw_rain, rain_method = self._rain_estimator.rainfall_at(
+                                ts, self.rain_window_hours
+                            )
+                            if self._apply_rain_bias:
+                                rain_mm, _ = apply_bias_correction(
+                                    raw_rain,
+                                    self.rain_source,
+                                    self.bias_cfg,
+                                    duration_hours=self.rain_window_hours,
+                                )
+                            else:
+                                rain_mm = raw_rain
                     else:
-                        raw_rain = None
+                        rain_mm = None
                         rain_method = self._rain_empty_reason or "NO_RAIN_CAPTURE_AS_OF"
 
-                    if self._apply_rain_bias:
-                        rain_mm, _ = apply_bias_correction(
-                            raw_rain,
-                            self.rain_source,
-                            self.bias_cfg,
-                            duration_hours=self.rain_window_hours,
-                        )
-                    else:
-                        rain_mm = raw_rain
-
-                    if self._harmonic_model is not None:
+                    tide_by_station: tuple[float | None, ...] | None = None
+                    if self._tide_bank is not None:
+                        assert bank_matrix is not None
+                        tide_by_station = bank_matrix[idx]
+                        default_spec = self._tide_bank.default_station
+                        tide_method = str(default_spec.model.metadata["method"])
+                        tide_datums = self._harmonic_datums
+                        tide_age_hours = None
+                        tide_level_m = tide_by_station[self._tide_bank._default_idx]
+                        tide_reason = default_spec.unavailable_reason
+                        tide_stale = False
+                    elif self._harmonic_model is not None:
                         tide_method = str(self._harmonic_model.metadata["method"])
                         tide_datums = self._harmonic_datums
-                        # Harmonic models have no bulletin issue age in prepare_forecast_inputs.
                         tide_age_hours = None
                         if self._harmonic_unavailable_reason is not None:
                             tide_level_m = None
-                            tide_reason: str | None = self._harmonic_unavailable_reason
+                            tide_reason = self._harmonic_unavailable_reason
                         else:
                             assert harmonic_levels is not None
                             tide_level_m = harmonic_levels[idx]
@@ -815,6 +1154,8 @@ class _ForecastForcingCache:
                         tide_datums=tide_datums,
                         tide_age_hours=tide_age_hours,
                         stale=self.rain_stale or tide_stale,
+                        rainfall_by_point=rainfall_by_point,
+                        tide_by_station=tide_by_station,
                     )
                 while len(self._point_cache) > self._point_cache_maxsize:
                     self._point_cache.popitem(last=False)
@@ -873,6 +1214,13 @@ class _CompiledEdgeStore:
         self._vec_drain: np.ndarray = np.empty(0, dtype=np.float64)
         self._vec_runoff: np.ndarray = np.empty(0, dtype=np.float64)
         self._vec_basin: np.ndarray = np.empty(0, dtype=np.bool_)
+        self._vec_mid_lat: np.ndarray = np.empty(0, dtype=np.float64)
+        self._vec_mid_lon: np.ndarray = np.empty(0, dtype=np.float64)
+        self._vec_tide_transfer_ids: tuple[str | None, ...] = ()
+        self._vec_rain_weights_key: tuple[tuple[float, float], ...] | None = None
+        self._vec_rain_weights: np.ndarray | None = None
+        self._vec_tide_station_key: tuple[str, ...] | None = None
+        self._vec_tide_station_idx: np.ndarray | None = None
         self._vec_multi_piece_edges: list[tuple[int, _CompiledEdge]] = []
         self._vec_static_no_data_indices: tuple[int, ...] = ()
 
@@ -889,8 +1237,11 @@ class _CompiledEdgeStore:
         size, (ox, oy) = self.config["grid_size_m"], self.config["grid_origin_m"]
         x0, x1 = math.floor((xmin - ox) / size), math.floor((xmax - ox) / size)
         y0, y1 = math.floor((ymin - oy) / size), math.floor((ymax - oy) / size)
-        if (x1 - x0 + 1) * (y1 - y0 + 1) > 10000:
-            raise ValueError("Grid exceeds 10,000 cells; increase grid_size_m or reduce the area")
+        max_cells = int(self.config.get("max_grid_cells") or 10000)
+        if (x1 - x0 + 1) * (y1 - y0 + 1) > max_cells:
+            raise ValueError(
+                f"Grid exceeds {max_cells:,} cells; increase grid_size_m, set max_grid_cells, or reduce the area"
+            )
         zone_ids: list[str] = []
         cells: list[Any] = []
         for x in range(x0, x1 + 1):
@@ -942,9 +1293,11 @@ class _CompiledEdgeStore:
                     check_datum=check_datum,
                     edge_vertical_datum=datum,
                     missing_param_reasons=missing_params,
+                    local_tide_transfer_id=params.get("local_tide_transfer_id"),
                 )
             )
         outside_area = lengths["outside_length_m"] > LENGTH_TOLERANCE_M or not compiled_pieces
+        mid_ll = _edge_midpoint_lonlat(edge)
         return _CompiledEdge(
             edge_id=edge["edge_id"],
             name=edge.get("name"),
@@ -964,6 +1317,8 @@ class _CompiledEdgeStore:
                 if self.elevation_mode == "provided" and edge.get("elevation_uncertainty_m") is not None
                 else None
             ),
+            mid_lat=mid_ll[1] if mid_ll is not None else None,
+            mid_lon=mid_ll[0] if mid_ll is not None else None,
         )
 
     def get_compiled_edge(self, edge_id: str) -> _CompiledEdge:
@@ -1071,6 +1426,9 @@ class _CompiledEdgeStore:
         drain_list: list[float] = []
         runoff_list: list[float] = []
         basin_list: list[bool] = []
+        mid_lat_list: list[float] = []
+        mid_lon_list: list[float] = []
+        transfer_id_list: list[str | None] = []
         multi_piece: list[tuple[int, _CompiledEdge]] = []
         no_data_indices: list[int] = []
 
@@ -1080,7 +1438,7 @@ class _CompiledEdgeStore:
                 no_data_indices.append(idx)
                 continue
             # Evaluate static eligibility of every piece for this tide_datums set.
-            piece_keys: list[tuple[float, bool, float, float, float]] = []
+            piece_keys: list[tuple[float, bool, float, float, float, str | None]] = []
             has_static_failure = False
             for piece in compiled.pieces:
                 if piece.missing_param_reasons:
@@ -1112,6 +1470,7 @@ class _CompiledEdgeStore:
                         float(piece.drainage_capacity_mm_h),  # type: ignore[arg-type]
                         effective_offset,
                         piece.runoff_accumulation_ratio,
+                        piece.local_tide_transfer_id,
                     )
                 )
             if has_static_failure:
@@ -1119,13 +1478,16 @@ class _CompiledEdgeStore:
                 continue
             unique_keys = set(piece_keys)
             if len(unique_keys) == 1:
-                elev, basin, drain, offset, runoff = next(iter(unique_keys))
+                elev, basin, drain, offset, runoff, transfer_id = next(iter(unique_keys))
                 valid_indices.append(idx)
                 elev_list.append(elev)
                 basin_list.append(basin)
                 drain_list.append(drain)
                 offset_list.append(offset)
                 runoff_list.append(runoff)
+                mid_lat_list.append(compiled.mid_lat if compiled.mid_lat is not None else math.nan)
+                mid_lon_list.append(compiled.mid_lon if compiled.mid_lon is not None else math.nan)
+                transfer_id_list.append(transfer_id)
             else:
                 multi_piece.append((idx, compiled))
 
@@ -1143,10 +1505,37 @@ class _CompiledEdgeStore:
         self._vec_drain = np.asarray(drain_list, dtype=np.float64)
         self._vec_runoff = np.asarray(runoff_list, dtype=np.float64)
         self._vec_basin = np.asarray(basin_list, dtype=np.bool_)
+        self._vec_mid_lat = np.asarray(mid_lat_list, dtype=np.float64)
+        self._vec_mid_lon = np.asarray(mid_lon_list, dtype=np.float64)
+        self._vec_tide_transfer_ids = tuple(transfer_id_list)
+        self._vec_rain_weights_key = None
+        self._vec_rain_weights = None
+        self._vec_tide_station_key = None
+        self._vec_tide_station_idx = None
         self._vec_multi_piece_edges = multi_piece
         self._vec_static_no_data_indices = tuple(no_data_indices)
         self._vec_cache_datums = tide_datums
         self._vec_ready = True
+
+    def _get_rain_weights(self, rain_point_coords: Sequence[tuple[float, float]]) -> np.ndarray:
+        key = tuple((float(p[0]), float(p[1])) for p in rain_point_coords)
+        if self._vec_rain_weights is not None and self._vec_rain_weights_key == key:
+            return self._vec_rain_weights
+        weights = compute_idw_weights(self._vec_mid_lat, self._vec_mid_lon, key)
+        self._vec_rain_weights_key = key
+        self._vec_rain_weights = weights
+        return weights
+
+    def _get_tide_station_indices(self, tide_bank: MultiStationTideBank) -> np.ndarray:
+        key = tide_bank.station_ids
+        if self._vec_tide_station_idx is not None and self._vec_tide_station_key == key:
+            return self._vec_tide_station_idx
+        indices = tide_bank.station_indices_for_edges(
+            self._vec_tide_transfer_ids, self._vec_mid_lat, self._vec_mid_lon
+        )
+        self._vec_tide_station_key = key
+        self._vec_tide_station_idx = indices
+        return indices
 
     def evaluate_all_depths_vectorized(
         self,
@@ -1155,10 +1544,19 @@ class _CompiledEdgeStore:
         *,
         hydrology_mode: str = "b0",
         b1_steps: tuple[list[float], list[float | None]] | None = None,
+        b1_grid_steps: tuple[np.ndarray, list[tuple[float | None, ...] | float | None]] | None = None,
         b1_step_hours: float = 0.25,
         b1_recession_scale: float = 1.0,
+        subset_indices: np.ndarray | None = None,
+        rain_point_coords: Sequence[tuple[float, float]] | None = None,
+        tide_bank: MultiStationTideBank | None = None,
     ) -> tuple[np.ndarray, np.ndarray]:
-        """Return ``(depths_m, valid_mask)`` aligned with ``self.edge_ids`` in < 1 ms."""
+        """Return ``(depths_m, valid_mask)`` aligned with ``self.edge_ids`` in < 1 ms.
+
+        When ``subset_indices`` is provided (e.g. edges inside a 5 km flood-map radius),
+        only those edges are evaluated so runtime scales with the visible window rather
+        than the total city-wide graph size.
+        """
         self._prepare_vectorized(forcing.tide_datums)
         total_edges = len(self._vec_edge_ids)
         depths = np.full(total_edges, np.nan, dtype=np.float64)
@@ -1167,55 +1565,180 @@ class _CompiledEdgeStore:
         if not forcing.within_horizon or forcing.rainfall_mm is None:
             return depths, valid_mask
 
-        n_vec = len(self._vec_valid_edge_idx)
+        subset_set: set[int] | None = None
+        if subset_indices is not None:
+            sub_arr = np.asarray(subset_indices, dtype=np.int64)
+            if len(sub_arr) == 0:
+                return depths, valid_mask
+            in_sub = np.zeros(total_edges, dtype=np.bool_)
+            in_sub[sub_arr] = True
+            vec_sel = in_sub[self._vec_valid_edge_idx]
+            edge_idx = self._vec_valid_edge_idx[vec_sel]
+            vec_elev = self._vec_elev[vec_sel]
+            vec_offset = self._vec_offset[vec_sel]
+            vec_drain = self._vec_drain[vec_sel]
+            vec_runoff = self._vec_runoff[vec_sel]
+            vec_basin = self._vec_basin[vec_sel]
+            subset_set = set(int(i) for i in sub_arr)
+        else:
+            vec_sel = None
+            edge_idx = self._vec_valid_edge_idx
+            vec_elev = self._vec_elev
+            vec_offset = self._vec_offset
+            vec_drain = self._vec_drain
+            vec_runoff = self._vec_runoff
+            vec_basin = self._vec_basin
+
+        use_multi_rain = bool(
+            forcing.rainfall_by_point is not None
+            and len(forcing.rainfall_by_point) > 1
+            and rain_point_coords is not None
+            and len(rain_point_coords) == len(forcing.rainfall_by_point)
+        )
+        use_multi_tide = bool(
+            forcing.tide_by_station is not None
+            and tide_bank is not None
+            and len(forcing.tide_by_station) > 1
+        )
+
+        n_vec = len(edge_idx)
         if n_vec > 0:
-            if hydrology_mode == "b1_stateful" and b1_steps is not None:
-                step_rains, step_tides = b1_steps
+            rain_weights: np.ndarray | None = None
+            if use_multi_rain:
+                assert rain_point_coords is not None
+                full_w = self._get_rain_weights(rain_point_coords)
+                rain_weights = full_w[vec_sel] if vec_sel is not None else full_w
+
+            station_idx: np.ndarray | None = None
+            if use_multi_tide:
+                assert tide_bank is not None
+                full_s = self._get_tide_station_indices(tide_bank)
+                station_idx = full_s[vec_sel] if vec_sel is not None else full_s
+
+            if hydrology_mode == "b1_stateful" and (b1_grid_steps is not None or b1_steps is not None):
                 storage = np.zeros(n_vec, dtype=np.float64)
                 has_storage = False
-                for r_mm, t_m in zip(step_rains, step_tides):
-                    if not has_storage and r_mm == 0.0:
-                        continue
-                    eff_c = self._effective_drainage_vectorized(
-                        tide_level_m=t_m,
-                        rainfall_mm=r_mm,
-                        duration_hours=b1_step_hours,
-                    )
-                    net_mm = r_mm - eff_c * b1_step_hours
-                    if b1_recession_scale != 1.0:
-                        net_mm = np.where(net_mm < 0.0, net_mm * b1_recession_scale, net_mm)
-                    storage += net_mm * self._vec_runoff / 1000.0
-                    np.maximum(storage, 0.0, out=storage)
-                    has_storage = bool(np.any(storage > 0.0))
+                if (use_multi_rain or use_multi_tide) and b1_grid_steps is not None:
+                    rain_mat, step_tides_grid = b1_grid_steps
+                    for row_i in range(rain_mat.shape[0]):
+                        r_row = rain_mat[row_i]
+                        if not has_storage and not np.any(r_row > 0.0):
+                            continue
+                        if rain_weights is not None:
+                            r_edge: float | np.ndarray = rain_weights @ r_row
+                        else:
+                            r_edge = float(r_row[0])
+                        t_entry = step_tides_grid[row_i]
+                        if isinstance(t_entry, tuple) and station_idx is not None:
+                            t_vals = np.asarray(
+                                [np.nan if v is None else float(v) for v in t_entry], dtype=np.float64
+                            )
+                            t_edge: float | np.ndarray | None = t_vals[station_idx]
+                        elif isinstance(t_entry, tuple):
+                            t_edge = t_entry[0]
+                        else:
+                            t_edge = t_entry
+                        eff_c = self._effective_drainage_vectorized(
+                            tide_level_m=t_edge,
+                            rainfall_mm=r_edge,
+                            duration_hours=b1_step_hours,
+                            base=vec_drain,
+                            elev=vec_elev,
+                            offset=vec_offset,
+                            basin=vec_basin,
+                        )
+                        net_mm = r_edge - eff_c * b1_step_hours
+                        if b1_recession_scale != 1.0:
+                            net_mm = np.where(net_mm < 0.0, net_mm * b1_recession_scale, net_mm)
+                        storage += net_mm * vec_runoff / 1000.0
+                        np.maximum(storage, 0.0, out=storage)
+                        has_storage = bool(np.any(storage > 0.0))
+                elif b1_steps is not None:
+                    step_rains, step_tides = b1_steps
+                    for r_mm, t_m in zip(step_rains, step_tides):
+                        if not has_storage and r_mm == 0.0:
+                            continue
+                        eff_c = self._effective_drainage_vectorized(
+                            tide_level_m=t_m,
+                            rainfall_mm=r_mm,
+                            duration_hours=b1_step_hours,
+                            base=vec_drain,
+                            elev=vec_elev,
+                            offset=vec_offset,
+                            basin=vec_basin,
+                        )
+                        net_mm = r_mm - eff_c * b1_step_hours
+                        if b1_recession_scale != 1.0:
+                            net_mm = np.where(net_mm < 0.0, net_mm * b1_recession_scale, net_mm)
+                        storage += net_mm * vec_runoff / 1000.0
+                        np.maximum(storage, 0.0, out=storage)
+                        has_storage = bool(np.any(storage > 0.0))
                 rain_ponding = storage
             else:
+                if rain_weights is not None and forcing.rainfall_by_point is not None:
+                    r_vec = np.asarray(
+                        [0.0 if v is None else float(v) for v in forcing.rainfall_by_point], dtype=np.float64
+                    )
+                    r_cur: float | np.ndarray = rain_weights @ r_vec
+                else:
+                    r_cur = float(forcing.rainfall_mm)
+                if station_idx is not None and forcing.tide_by_station is not None:
+                    t_arr = np.asarray(
+                        [np.nan if v is None else float(v) for v in forcing.tide_by_station], dtype=np.float64
+                    )
+                    t_cur: float | np.ndarray | None = t_arr[station_idx]
+                else:
+                    t_cur = forcing.tide_level_m
                 eff_drain = self._effective_drainage_vectorized(
-                    tide_level_m=forcing.tide_level_m,
-                    rainfall_mm=forcing.rainfall_mm,
+                    tide_level_m=t_cur,
+                    rainfall_mm=r_cur,
                     duration_hours=rain_window_hours,
+                    base=vec_drain,
+                    elev=vec_elev,
+                    offset=vec_offset,
+                    basin=vec_basin,
                 )
                 rain_ponding = (
-                    np.maximum(0.0, forcing.rainfall_mm - eff_drain * rain_window_hours)
-                    * self._vec_runoff
-                    / 1000.0
+                    np.maximum(0.0, r_cur - eff_drain * rain_window_hours) * vec_runoff / 1000.0
                 )
-            if forcing.tide_level_m is not None:
+
+            if station_idx is not None and forcing.tide_by_station is not None:
+                t_arr = np.asarray(
+                    [np.nan if v is None else float(v) for v in forcing.tide_by_station], dtype=np.float64
+                )
+                edge_tide = t_arr[station_idx]
+                has_tide = np.isfinite(edge_tide)
                 tidal = np.where(
-                    self._vec_basin,
-                    np.maximum(0.0, (forcing.tide_level_m + self._vec_offset) - self._vec_elev),
+                    vec_basin & has_tide,
+                    np.maximum(0.0, (np.where(has_tide, edge_tide, 0.0) + vec_offset) - vec_elev),
                     0.0,
                 )
-                depths[self._vec_valid_edge_idx] = tidal + rain_ponding
-                valid_mask[self._vec_valid_edge_idx] = True
+                edge_ok = (~vec_basin) | has_tide
+                if np.all(edge_ok):
+                    depths[edge_idx] = tidal + rain_ponding
+                    valid_mask[edge_idx] = True
+                else:
+                    ok_idx = edge_idx[edge_ok]
+                    depths[ok_idx] = tidal[edge_ok] + rain_ponding[edge_ok]
+                    valid_mask[ok_idx] = True
+            elif forcing.tide_level_m is not None:
+                tidal = np.where(
+                    vec_basin,
+                    np.maximum(0.0, (forcing.tide_level_m + vec_offset) - vec_elev),
+                    0.0,
+                )
+                depths[edge_idx] = tidal + rain_ponding
+                valid_mask[edge_idx] = True
             else:
-                # Tide missing: only basin-disconnected edges remain valid.
-                disconnected = ~self._vec_basin
+                disconnected = ~vec_basin
                 if np.any(disconnected):
-                    idx_disc = self._vec_valid_edge_idx[disconnected]
+                    idx_disc = edge_idx[disconnected]
                     depths[idx_disc] = rain_ponding[disconnected]
                     valid_mask[idx_disc] = True
 
         for idx, compiled in self._vec_multi_piece_edges:
+            if subset_set is not None and idx not in subset_set:
+                continue
             evaluated = evaluate_compiled_edge(
                 compiled=compiled,
                 forcing=forcing,
@@ -1225,9 +1748,12 @@ class _CompiledEdgeStore:
                 drainage_model=self.drainage_model,
                 hydrology_mode=hydrology_mode,
                 b1_steps=b1_steps,
+                b1_grid_steps=b1_grid_steps,
                 b1_step_hours=b1_step_hours,
                 b1_recession_scale=b1_recession_scale,
                 _compiled_drainage=self.compiled_drainage,
+                rain_point_coords=rain_point_coords,
+                tide_bank=tide_bank,
             )
             if evaluated["h_water_m"] is not None:
                 depths[idx] = evaluated["h_water_m"]
@@ -1238,15 +1764,22 @@ class _CompiledEdgeStore:
     def _effective_drainage_vectorized(
         self,
         *,
-        tide_level_m: float | None,
-        rainfall_mm: float,
+        tide_level_m: float | np.ndarray | None,
+        rainfall_mm: float | np.ndarray,
         duration_hours: float,
+        base: np.ndarray | None = None,
+        elev: np.ndarray | None = None,
+        offset: np.ndarray | None = None,
+        basin: np.ndarray | None = None,
     ) -> np.ndarray:
-        """Vectorized equivalent of ``effective_drainage_capacity_mm_h``."""
+        """Vectorized equivalent of ``effective_drainage_capacity_mm_h`` (scalar or array forcing)."""
         dm_params = self.compiled_drainage
-        base = self._vec_drain
+        vec_base = self._vec_drain if base is None else base
         if dm_params is None:
-            return base
+            return vec_base
+        vec_elev = self._vec_elev if elev is None else elev
+        vec_offset = self._vec_offset if offset is None else offset
+        vec_basin = self._vec_basin if basin is None else basin
 
         (
             heavy_lo,
@@ -1265,16 +1798,53 @@ class _CompiledEdgeStore:
             fb_span,
         ) = dm_params
 
-        # Low-tide / disconnected rain-saturation curve
-        intensity_mm_h = float(rainfall_mm) / float(duration_hours)
-        if intensity_mm_h <= heavy_lo:
-            low_tide_eff = base
-        elif intensity_mm_h >= heavy_hi or heavy_span == 0.0:
-            low_tide_eff = np.minimum(base, heavy_cap_scalar)
+        # Low-tide / disconnected rain-saturation curve (supports scalar or per-edge rain array)
+        if isinstance(rainfall_mm, np.ndarray):
+            intensity = rainfall_mm / float(duration_hours)
+            capped = np.minimum(vec_base, heavy_cap_scalar)
+            if heavy_span == 0.0:
+                low_tide_eff = np.where(intensity <= heavy_lo, vec_base, capped)
+            else:
+                frac = np.clip((intensity - heavy_lo) / heavy_span, 0.0, 1.0)
+                low_tide_eff = vec_base - frac * (vec_base - capped)
         else:
-            frac = (intensity_mm_h - heavy_lo) / heavy_span
-            capped = np.minimum(base, heavy_cap_scalar)
-            low_tide_eff = base - frac * (base - capped)
+            intensity_mm_h = float(rainfall_mm) / float(duration_hours)
+            if intensity_mm_h <= heavy_lo:
+                low_tide_eff = vec_base
+            elif intensity_mm_h >= heavy_hi or heavy_span == 0.0:
+                low_tide_eff = np.minimum(vec_base, heavy_cap_scalar)
+            else:
+                frac = (intensity_mm_h - heavy_lo) / heavy_span
+                capped = np.minimum(vec_base, heavy_cap_scalar)
+                low_tide_eff = vec_base - frac * (vec_base - capped)
+
+        if isinstance(tide_level_m, np.ndarray):
+            valid_t = np.isfinite(tide_level_m)
+            t_safe = np.where(valid_t, tide_level_m, -1e9)
+            is_choked = valid_t & (t_safe > tide_choke)
+            if not np.any(is_choked):
+                return low_tide_eff
+            if tide_span == 0.0:
+                choked = np.minimum(low_tide_eff, high_min)
+            elif smooth_transition:
+                t_frac = np.clip((t_safe - tide_choke) / tide_span, 0.0, 1.0)
+                smooth = t_frac * t_frac * (3.0 - 2.0 * t_frac)
+                min_cap = np.minimum(low_tide_eff, high_min)
+                choked = low_tide_eff - smooth * (low_tide_eff - min_cap)
+            else:
+                t_frac = np.clip((t_safe - tide_choke) / tide_span, 0.0, 1.0)
+                tide_cap = high_max - t_frac * (high_max - high_min)
+                choked = np.minimum(low_tide_eff, tide_cap)
+            if has_fb:
+                freeboard = vec_elev - (t_safe + vec_offset)
+                if fb_span == 0.0:
+                    choke_weight = np.where(freeboard <= full_fb, 1.0, 0.0)
+                else:
+                    choke_weight = np.clip((max_fb - freeboard) / fb_span, 0.0, 1.0)
+                tide_eff = low_tide_eff - choke_weight * (low_tide_eff - choked)
+            else:
+                tide_eff = choked
+            return np.where(vec_basin & is_choked, tide_eff, low_tide_eff)
 
         if tide_level_m is not None and tide_level_m > tide_choke:
             if tide_level_m >= tide_block or tide_span == 0.0:
@@ -1289,7 +1859,7 @@ class _CompiledEdgeStore:
                 tide_cap = high_max - t_frac * (high_max - high_min)
                 choked = np.minimum(low_tide_eff, tide_cap)
             if has_fb:
-                freeboard = self._vec_elev - (float(tide_level_m) + self._vec_offset)
+                freeboard = vec_elev - (float(tide_level_m) + vec_offset)
                 if fb_span == 0.0:
                     choke_weight = np.where(freeboard <= full_fb, 1.0, 0.0)
                 else:
@@ -1297,7 +1867,7 @@ class _CompiledEdgeStore:
                 tide_eff = low_tide_eff - choke_weight * (low_tide_eff - choked)
             else:
                 tide_eff = choked
-            return np.where(self._vec_basin, tide_eff, low_tide_eff)
+            return np.where(vec_basin, tide_eff, low_tide_eff)
         return low_tide_eff
 
 
@@ -1311,14 +1881,48 @@ def evaluate_compiled_edge(
     drainage_model: dict[str, Any] | None = None,
     hydrology_mode: str = "b0",
     b1_steps: tuple[list[float], list[float | None]] | None = None,
+    b1_grid_steps: tuple[np.ndarray, list[tuple[float | None, ...] | float | None]] | None = None,
     b1_step_hours: float = 0.25,
     b1_recession_scale: float = 1.0,
     _compiled_drainage: tuple | None = None,
+    rain_point_coords: Sequence[tuple[float, float]] | None = None,
+    tide_bank: MultiStationTideBank | None = None,
 ) -> dict[str, Any]:
     """Evaluate one compiled edge at one forcing point with exact M5 parity."""
-    known_parts: list[tuple[float, float, float, str, float]] = []
+    known_parts: list[tuple[float, float, float, str, float, float | None, str | None]] = []
     reasons: set[str] = set()
     any_datum_assumed = False
+
+    # Compute edge-specific IDW rainfall when multi-point forcing is present
+    use_multi_rain = bool(
+        forcing.rainfall_by_point is not None
+        and len(forcing.rainfall_by_point) > 1
+        and rain_point_coords is not None
+        and len(rain_point_coords) == len(forcing.rainfall_by_point)
+    )
+    edge_rain_weights: np.ndarray | None = None
+    edge_rainfall_mm: float | None = forcing.rainfall_mm
+    if use_multi_rain and forcing.rainfall_by_point is not None and rain_point_coords is not None:
+        if compiled.mid_lat is not None and compiled.mid_lon is not None:
+            edge_rain_weights = compute_idw_weights(
+                np.asarray([compiled.mid_lat], dtype=np.float64),
+                np.asarray([compiled.mid_lon], dtype=np.float64),
+                rain_point_coords,
+            )[0]
+        else:
+            edge_rain_weights = np.full(
+                len(rain_point_coords), 1.0 / len(rain_point_coords), dtype=np.float32
+            )
+        r_vec = np.asarray(
+            [0.0 if v is None else float(v) for v in forcing.rainfall_by_point], dtype=np.float64
+        )
+        edge_rainfall_mm = float(edge_rain_weights @ r_vec) if forcing.rainfall_mm is not None else None
+
+    use_multi_tide = bool(
+        forcing.tide_by_station is not None
+        and tide_bank is not None
+        and len(forcing.tide_by_station) > 1
+    )
 
     for piece in compiled.pieces:
         needs_alignment = piece.check_datum and (
@@ -1348,24 +1952,52 @@ def evaluate_compiled_edge(
             reasons.update(missing)
             continue
 
-        if hydrology_mode == "b1_stateful" and b1_steps is not None:
+        # Resolve piece-specific tide station when multi-station tide bank is active
+        piece_station_idx: int | None = None
+        piece_station_id: str | None = None
+        piece_tide_m: float | None = forcing.tide_level_m
+        if use_multi_tide and tide_bank is not None and forcing.tide_by_station is not None:
+            piece_station_idx = tide_bank.resolve_station_index(
+                explicit_id=piece.local_tide_transfer_id,
+                lat=compiled.mid_lat,
+                lon=compiled.mid_lon,
+            )
+            piece_station_id = tide_bank.station_ids[piece_station_idx]
+            piece_tide_m = forcing.tide_by_station[piece_station_idx]
+
+        if hydrology_mode == "b1_stateful" and (b1_grid_steps is not None or b1_steps is not None):
             piece_reasons: list[str] = []
-            if piece.basin_connected and forcing.tide_level_m is None:
+            if piece.basin_connected and piece_tide_m is None:
                 piece_reasons.append("MISSING_TIDE")
                 if forcing.tide_reason:
                     piece_reasons.append(forcing.tide_reason)
-            if forcing.rainfall_mm is None:
+            if edge_rainfall_mm is None:
                 piece_reasons.append("MISSING_RAIN")
                 piece_reasons.append(forcing.rain_method)
             if piece_reasons:
                 reasons.update(piece_reasons)
                 continue
             tidal_m = (
-                max(0.0, float(forcing.tide_level_m) + float(effective_offset) - float(piece.road_elevation_m))  # type: ignore[arg-type]
+                max(0.0, float(piece_tide_m) + float(effective_offset) - float(piece.road_elevation_m))  # type: ignore[arg-type]
                 if piece.basin_connected
                 else 0.0
             )
-            step_rains, step_tides = b1_steps
+            if (use_multi_rain or use_multi_tide) and b1_grid_steps is not None:
+                rain_mat, step_tides_grid = b1_grid_steps
+                if edge_rain_weights is not None:
+                    step_rains = [float(v) for v in (rain_mat @ edge_rain_weights)]
+                else:
+                    step_rains = [float(rain_mat[i, 0]) for i in range(rain_mat.shape[0])]
+                step_tides: list[float | None] = []
+                for t_entry in step_tides_grid:
+                    if isinstance(t_entry, tuple):
+                        idx = piece_station_idx if piece_station_idx is not None else 0
+                        step_tides.append(t_entry[idx])
+                    else:
+                        step_tides.append(t_entry)
+            else:
+                assert b1_steps is not None
+                step_rains, step_tides = b1_steps
             storage_hist = simulate_ponding_state(
                 step_rain_mm=step_rains,
                 step_tide_m=step_tides,
@@ -1388,14 +2020,16 @@ def evaluate_compiled_edge(
                     ponding_m,
                     piece.zone_id,
                     piece.length_m,
+                    piece_tide_m,
+                    piece_station_id,
                 )
             )
             continue
 
         result = calculate_h_water(
             road_elevation_m=float(piece.road_elevation_m),  # type: ignore[arg-type]
-            tide_level_m=forcing.tide_level_m,
-            rainfall_mm=forcing.rainfall_mm,
+            tide_level_m=piece_tide_m,
+            rainfall_mm=edge_rainfall_mm,
             duration_hours=rain_window_hours,
             drainage_capacity_mm_h=float(piece.drainage_capacity_mm_h),  # type: ignore[arg-type]
             basin_connected=bool(piece.basin_connected),
@@ -1421,6 +2055,8 @@ def evaluate_compiled_edge(
                     ponding_m,
                     piece.zone_id,
                     piece.length_m,
+                    piece_tide_m,
+                    piece_station_id,
                 )
             )
 
@@ -1443,6 +2079,9 @@ def evaluate_compiled_edge(
         "tide_datum_assumed": any_datum_assumed,
         "data_status": "AVAILABLE" if available else "NO_DATA",
         "reason_codes": tuple(sorted(reasons)),
+        "effective_rainfall_mm": edge_rainfall_mm,
+        "effective_tide_level_m": governing[5] if governing is not None else forcing.tide_level_m,
+        "effective_tide_station_id": governing[6] if governing is not None else None,
     }
 
 
@@ -1545,10 +2184,12 @@ class FutureFloodForecaster:
         rain_source: str | None = None,
         rain_forecasts: Sequence[str | Path] = (),
         rain_series: Mapping[TimestampLike, float | None] | None = None,
+        rain_grid_series: Sequence[tuple[str, float, float, Mapping[TimestampLike, float | None]]] | None = None,
         apply_rain_bias: bool | None = None,
         phu_an_csv: str | Path | None = None,
         tide_source: str | None = None,
         tide_model: str | Path | HarmonicTideModel | None = None,
+        tide_bank: MultiStationTideBank | None = None,
         elevation_mode: str = "provided",
         output: str | Path = "data/flood/areas",
         preload_area: bool = False,
@@ -1567,11 +2208,12 @@ class FutureFloodForecaster:
         raw_rec = self._config.get("b1_recession_scale")
         self._b1_recession_scale: float = 1.0 if raw_rec is None else float(raw_rec)
         self._refresh_lock = threading.RLock()
-        loaded_roads = road_provider.load_edges(self._config["area_id"])
         if isinstance(road_provider, M2RoadProvider):
             # M2RoadProvider already verified SHA-256 and validated the immutable export.
+            loaded_roads = road_provider.load_edges(self._config["area_id"], read_only=True)
             roads = validate_road_input(loaded_roads, trusted=True)
         else:
+            loaded_roads = road_provider.load_edges(self._config["area_id"])
             roads = validate_road_input(deepcopy(loaded_roads))
         if roads.get("area_id", self._config["area_id"]) != self._config["area_id"]:
             raise ValueError("RoadInput area_id does not match selected area")
@@ -1581,6 +2223,7 @@ class FutureFloodForecaster:
         self._phu_an_csv_arg = phu_an_csv
         self._tide_source_arg = tide_source
         self._tide_model_arg = tide_model
+        self._tide_bank_arg = tide_bank
         self._enforce_as_of_not_future = enforce_as_of_not_future
         self._last_rain_capture: RainForecastCaptureResult | None = None
         area_lat, area_lon = resolve_area_forecast_location(self._config)
@@ -1600,10 +2243,12 @@ class FutureFloodForecaster:
             rain_source=rain_source,
             rain_forecasts=tuple(rain_forecasts),
             rain_series=rain_series,
+            rain_grid_series=rain_grid_series,
             apply_rain_bias=apply_rain_bias,
             phu_an_csv=phu_an_csv,
             tide_source=tide_source,
             tide_model=tide_model,
+            tide_bank=tide_bank,
             enforce_as_of_not_future=enforce_as_of_not_future,
         )
         self._store = _CompiledEdgeStore(
@@ -1626,11 +2271,15 @@ class FutureFloodForecaster:
         *,
         tide_model: str | Path | HarmonicTideModel | None,
         phu_an_csv: str | Path | None,
+        tide_bank: MultiStationTideBank | None = None,
     ) -> str | Path | HarmonicTideModel | None:
-        if phu_an_csv is not None:
+        if phu_an_csv is not None or tide_bank is not None:
             return None
         if tide_model is not None:
             return tide_model
+        if config.get("tide_stations"):
+            # Let _ForecastForcingCache load MultiStationTideBank from config["tide_stations"].
+            return None
         configured = config.get("default_tide_model")
         if configured:
             candidate = Path(configured)
@@ -1647,9 +2296,11 @@ class FutureFloodForecaster:
         as_of: TimestampLike,
         rain_forecasts: Sequence[str | Path] = (),
         rain_series: Mapping[TimestampLike, float | None] | None = None,
+        rain_grid_series: Sequence[tuple[str, float, float, Mapping[TimestampLike, float | None]]] | None = None,
         rain_source: str | None = None,
         apply_rain_bias: bool | None = None,
         tide_model: str | Path | HarmonicTideModel | None = None,
+        tide_bank: MultiStationTideBank | None = None,
         phu_an_csv: str | Path | None = None,
         tide_source: str | None = None,
         road_provider: Any | None = None,
@@ -1672,7 +2323,7 @@ class FutureFloodForecaster:
                 f"Config area_id={config['area_id']!r} does not match requested area_id={area_id!r}"
             )
         effective_tide_model = cls._resolve_default_tide_model(
-            config, tide_model=tide_model, phu_an_csv=phu_an_csv
+            config, tide_model=tide_model, phu_an_csv=phu_an_csv, tide_bank=tide_bank
         )
         provider = road_provider if road_provider is not None else M2RoadProvider()
         return cls(
@@ -1682,10 +2333,12 @@ class FutureFloodForecaster:
             rain_source=rain_source,
             rain_forecasts=rain_forecasts,
             rain_series=rain_series,
+            rain_grid_series=rain_grid_series,
             apply_rain_bias=apply_rain_bias,
             phu_an_csv=phu_an_csv,
             tide_source=tide_source,
             tide_model=effective_tide_model,
+            tide_bank=tide_bank,
             elevation_mode=elevation_mode,
             output=output,
             preload_area=preload_area,
@@ -1709,6 +2362,7 @@ class FutureFloodForecaster:
         as_of: TimestampLike | None = None,
         apply_rain_bias: bool | None = None,
         tide_model: str | Path | HarmonicTideModel | None = None,
+        tide_bank: MultiStationTideBank | None = None,
         phu_an_csv: str | Path | None = None,
         tide_source: str | None = None,
         road_provider: Any | None = None,
@@ -1734,24 +2388,38 @@ class FutureFloodForecaster:
             raise ValueError(
                 "Provide both latitude and longitude together, or omit both to resolve from area config"
             )
+        locs = resolve_area_forecast_locations(config)
+        use_grid = latitude is None and longitude is None and len(locs) > 1 and provider == "open-meteo"
         if latitude is None and longitude is None:
             resolved_lat, resolved_lon = resolve_area_forecast_location(config)
         else:
             assert latitude is not None and longitude is not None
             resolved_lat, resolved_lon = float(latitude), float(longitude)
 
-        capture = ensure_rain_forecast(
-            provider=provider,
-            latitude=resolved_lat,
-            longitude=resolved_lon,
-            directory=rain_forecast_dir,
-            cache_ttl_minutes=cache_ttl_minutes,
-            force_refresh=force_refresh,
-            allow_stale_fallback=allow_stale_fallback,
-            now=as_of,
-            api_key=api_key,
-            fetcher=fetcher,
-        )
+        if use_grid:
+            capture = ensure_rain_grid_forecast(
+                locs,
+                provider=provider,
+                directory=rain_forecast_dir,
+                cache_ttl_minutes=cache_ttl_minutes,
+                force_refresh=force_refresh,
+                allow_stale_fallback=allow_stale_fallback,
+                now=as_of,
+                fetcher=fetcher,
+            )
+        else:
+            capture = ensure_rain_forecast(
+                provider=provider,
+                latitude=resolved_lat,
+                longitude=resolved_lon,
+                directory=rain_forecast_dir,
+                cache_ttl_minutes=cache_ttl_minutes,
+                force_refresh=force_refresh,
+                allow_stale_fallback=allow_stale_fallback,
+                now=as_of,
+                api_key=api_key,
+                fetcher=fetcher,
+            )
         resolved_as_of = (
             normalize_timestamp(as_of)
             if as_of is not None
@@ -1764,6 +2432,7 @@ class FutureFloodForecaster:
             rain_forecasts=[capture.path],
             apply_rain_bias=apply_rain_bias,
             tide_model=tide_model,
+            tide_bank=tide_bank,
             phu_an_csv=phu_an_csv,
             tide_source=tide_source,
             road_provider=road_provider,
@@ -1812,29 +2481,57 @@ class FutureFloodForecaster:
             if allow_stale_fallback is not None
             else defaults["allow_stale_fallback"]
         )
-        capture = ensure_rain_forecast(
-            provider=resolved_provider,
-            latitude=resolved_lat,
-            longitude=resolved_lon,
-            directory=resolved_dir,
-            cache_ttl_minutes=resolved_ttl,
-            force_refresh=force_refresh,
-            allow_stale_fallback=resolved_fallback,
-            now=as_of,
-            api_key=api_key,
-            fetcher=fetcher,
+        locs = resolve_area_forecast_locations(self._config)
+        use_grid = (
+            latitude is None
+            and longitude is None
+            and len(locs) > 1
+            and resolved_provider == "open-meteo"
         )
+        if use_grid:
+            capture = ensure_rain_grid_forecast(
+                locs,
+                provider=resolved_provider,
+                directory=resolved_dir,
+                cache_ttl_minutes=resolved_ttl,
+                force_refresh=force_refresh,
+                allow_stale_fallback=resolved_fallback,
+                now=as_of,
+                fetcher=fetcher,
+            )
+        else:
+            capture = ensure_rain_forecast(
+                provider=resolved_provider,
+                latitude=resolved_lat,
+                longitude=resolved_lon,
+                directory=resolved_dir,
+                cache_ttl_minutes=resolved_ttl,
+                force_refresh=force_refresh,
+                allow_stale_fallback=resolved_fallback,
+                now=as_of,
+                api_key=api_key,
+                fetcher=fetcher,
+            )
         resolved_as_of = (
             normalize_timestamp(as_of)
             if as_of is not None
             else max(datetime.now(timezone.utc), capture.available_at)
         )
-        # Reuse the already-loaded HarmonicTideModel (and its unpacked UTide coefficients).
+        # Reuse the already-loaded HarmonicTideModel / MultiStationTideBank.
         with self._refresh_lock:
+            reused_tide_bank = (
+                self._forcing.tide_bank
+                if self._forcing.tide_bank is not None
+                else self._tide_bank_arg
+            )
             reused_tide_model = (
-                self._forcing._harmonic_model
-                if self._forcing._harmonic_model is not None
-                else self._tide_model_arg
+                None
+                if reused_tide_bank is not None
+                else (
+                    self._forcing._harmonic_model
+                    if self._forcing._harmonic_model is not None
+                    else self._tide_model_arg
+                )
             )
             new_forcing = _ForecastForcingCache(
                 config=self._config,
@@ -1846,6 +2543,7 @@ class FutureFloodForecaster:
                 phu_an_csv=self._phu_an_csv_arg,
                 tide_source=self._tide_source_arg,
                 tide_model=reused_tide_model,
+                tide_bank=reused_tide_bank,
                 enforce_as_of_not_future=self._enforce_as_of_not_future,
             )
             self._forcing = new_forcing
@@ -1893,6 +2591,20 @@ class FutureFloodForecaster:
     def rain_window_hours(self) -> float:
         return self._forcing.rain_window_hours
 
+    @property
+    def tide_bank(self) -> MultiStationTideBank | None:
+        return self._forcing.tide_bank
+
+    @property
+    def tide_station_ids(self) -> tuple[str, ...]:
+        if self._forcing.tide_bank is not None:
+            return self._forcing.tide_bank.station_ids
+        return ()
+
+    @property
+    def rain_point_coords(self) -> tuple[tuple[float, float], ...]:
+        return self._forcing.rain_point_coords
+
     def edge_length_m(self, edge_id: EdgeIdLike) -> float:
         """Return projected length in metres for a known graph edge."""
         key = normalize_edge_id(edge_id)
@@ -1905,6 +2617,7 @@ class FutureFloodForecaster:
             derived._refresh_lock = threading.RLock()
             derived._live_rain_defaults = dict(self._live_rain_defaults)
             derived._apply_rain_bias_arg = None
+            derived._tide_bank_arg = self._forcing.tide_bank or self._tide_bank_arg
             derived._tide_model_arg = self._forcing._harmonic_model or self._tide_model_arg
             derived._enforce_as_of_not_future = False
             derived._last_rain_capture = None
@@ -1919,10 +2632,19 @@ class FutureFloodForecaster:
     ) -> FutureFloodForecaster:
         """Return a derived ``SCENARIO`` forecaster reusing the compiled road store & tide model."""
         resolved_as_of = normalize_timestamp(as_of) if as_of is not None else self._as_of
+        reused_tide_bank = (
+            self._forcing.tide_bank
+            if self._forcing.tide_bank is not None
+            else self._tide_bank_arg
+        )
         reused_tide_model = (
-            self._forcing._harmonic_model
-            if self._forcing._harmonic_model is not None
-            else self._tide_model_arg
+            None
+            if reused_tide_bank is not None
+            else (
+                self._forcing._harmonic_model
+                if self._forcing._harmonic_model is not None
+                else self._tide_model_arg
+            )
         )
         derived = self.__class__.__new__(self.__class__)
         derived._config = self._config
@@ -1932,6 +2654,7 @@ class FutureFloodForecaster:
         derived._phu_an_csv_arg = self._phu_an_csv_arg
         derived._tide_source_arg = self._tide_source_arg
         derived._tide_model_arg = reused_tide_model
+        derived._tide_bank_arg = reused_tide_bank
         derived._enforce_as_of_not_future = self._enforce_as_of_not_future
         derived._last_rain_capture = None
         derived._live_rain_defaults = dict(self._live_rain_defaults)
@@ -1951,6 +2674,63 @@ class FutureFloodForecaster:
             phu_an_csv=self._phu_an_csv_arg,
             tide_source=self._tide_source_arg,
             tide_model=reused_tide_model,
+            tide_bank=reused_tide_bank,
+            enforce_as_of_not_future=self._enforce_as_of_not_future,
+        )
+        return derived
+
+    def with_rain_grid_series(
+        self,
+        rain_grid_series: Sequence[tuple[str, float, float, Mapping[TimestampLike, float | None]]],
+        *,
+        as_of: TimestampLike | None = None,
+        apply_rain_bias: bool = False,
+    ) -> FutureFloodForecaster:
+        """Return a derived multi-point ``SCENARIO`` forecaster reusing road store & tide bank."""
+        resolved_as_of = normalize_timestamp(as_of) if as_of is not None else self._as_of
+        reused_tide_bank = (
+            self._forcing.tide_bank
+            if self._forcing.tide_bank is not None
+            else self._tide_bank_arg
+        )
+        reused_tide_model = (
+            None
+            if reused_tide_bank is not None
+            else (
+                self._forcing._harmonic_model
+                if self._forcing._harmonic_model is not None
+                else self._tide_model_arg
+            )
+        )
+        derived = self.__class__.__new__(self.__class__)
+        derived._config = self._config
+        derived._as_of = resolved_as_of
+        derived._elevation_mode = self._elevation_mode
+        derived._apply_rain_bias_arg = apply_rain_bias
+        derived._phu_an_csv_arg = self._phu_an_csv_arg
+        derived._tide_source_arg = self._tide_source_arg
+        derived._tide_model_arg = reused_tide_model
+        derived._tide_bank_arg = reused_tide_bank
+        derived._enforce_as_of_not_future = self._enforce_as_of_not_future
+        derived._last_rain_capture = None
+        derived._live_rain_defaults = dict(self._live_rain_defaults)
+        derived._hydrology_mode = self._hydrology_mode
+        derived._b1_warmup_hours = self._b1_warmup_hours
+        derived._b1_step_minutes = self._b1_step_minutes
+        derived._b1_recession_scale = self._b1_recession_scale
+        derived._refresh_lock = threading.RLock()
+        derived._store = self._store
+        derived._forcing = _ForecastForcingCache(
+            config=self._config,
+            as_of=resolved_as_of,
+            rain_source="scenario",
+            rain_forecasts=(),
+            rain_grid_series=rain_grid_series,
+            apply_rain_bias=apply_rain_bias,
+            phu_an_csv=self._phu_an_csv_arg,
+            tide_source=self._tide_source_arg,
+            tide_model=reused_tide_model,
+            tide_bank=reused_tide_bank,
             enforce_as_of_not_future=self._enforce_as_of_not_future,
         )
         return derived
@@ -2240,7 +3020,9 @@ class FutureFloodForecaster:
         ts = normalize_timestamp(timestamp)
         return self._forcing.forcing_at(ts).stale
 
-    def _tide_sigma_m(self) -> float:
+    def _tide_sigma_m(self, station_id: str | None = None) -> float:
+        if self._forcing.tide_bank is not None:
+            return self._forcing.tide_bank.holdout_rmse_m(station_id)
         hm = self._forcing._harmonic_model
         if hm is not None:
             holdout = hm.metadata.get("station_transfer", {}).get("holdout", {})
@@ -2249,19 +3031,32 @@ class FutureFloodForecaster:
                 return float(rmse)
         return 0.168
 
+    def _uses_grid_b1(self) -> bool:
+        return bool(
+            self._forcing.is_multipoint_rain
+            or (self._forcing.tide_bank is not None and len(self._forcing.tide_bank.station_ids) > 1)
+        )
+
     def _forecast_forcings(self, timestamps: Sequence[datetime]) -> list[_ForcingPoint]:
         forcing_cache = self._forcing
         points = forcing_cache.forcing_for_many(timestamps)
         if self._hydrology_mode == "b1_stateful":
-            forcing_cache.forcing_history_steps_many(
-                timestamps,
-                warmup_hours=self._b1_warmup_hours,
-                step_minutes=self._b1_step_minutes,
-            )
+            if self._uses_grid_b1():
+                forcing_cache.forcing_history_grid_steps_many(
+                    timestamps,
+                    warmup_hours=self._b1_warmup_hours,
+                    step_minutes=self._b1_step_minutes,
+                )
+            else:
+                forcing_cache.forcing_history_steps_many(
+                    timestamps,
+                    warmup_hours=self._b1_warmup_hours,
+                    step_minutes=self._b1_step_minutes,
+                )
         return points
 
     def _b1_steps_for(self, forcing: _ForcingPoint) -> tuple[list[float], list[float | None]] | None:
-        if self._hydrology_mode != "b1_stateful":
+        if self._hydrology_mode != "b1_stateful" or self._uses_grid_b1():
             return None
         return self._forcing.forcing_history_steps(
             forcing.valid_at,
@@ -2269,23 +3064,55 @@ class FutureFloodForecaster:
             step_minutes=self._b1_step_minutes,
         )
 
-    def _depth_arrays(self, forcing: _ForcingPoint) -> tuple[np.ndarray, np.ndarray]:
-        return self._store.evaluate_all_depths_vectorized(
-            forcing, self.rain_window_hours,
-            hydrology_mode=self._hydrology_mode,
-            b1_steps=self._b1_steps_for(forcing),
-            b1_step_hours=self._b1_step_minutes / 60.0,
-            b1_recession_scale=self._b1_recession_scale,
+    def _b1_grid_steps_for(
+        self, forcing: _ForcingPoint
+    ) -> tuple[np.ndarray, list[tuple[float | None, ...] | float | None]] | None:
+        if self._hydrology_mode != "b1_stateful" or not self._uses_grid_b1():
+            return None
+        return self._forcing.forcing_history_grid_steps(
+            forcing.valid_at,
+            warmup_hours=self._b1_warmup_hours,
+            step_minutes=self._b1_step_minutes,
         )
 
-    def depth_arrays_at(self, timestamp: TimestampLike) -> tuple[np.ndarray, np.ndarray]:
+    def _depth_arrays(
+        self,
+        forcing: _ForcingPoint,
+        *,
+        subset_indices: np.ndarray | Sequence[int] | None = None,
+    ) -> tuple[np.ndarray, np.ndarray]:
+        return self._store.evaluate_all_depths_vectorized(
+            forcing,
+            self.rain_window_hours,
+            hydrology_mode=self._hydrology_mode,
+            b1_steps=self._b1_steps_for(forcing),
+            b1_grid_steps=self._b1_grid_steps_for(forcing),
+            b1_step_hours=self._b1_step_minutes / 60.0,
+            b1_recession_scale=self._b1_recession_scale,
+            subset_indices=(
+                np.asarray(subset_indices, dtype=np.int64) if subset_indices is not None else None
+            ),
+            rain_point_coords=self._forcing.rain_point_coords if self._forcing.is_multipoint_rain else None,
+            tide_bank=self._forcing.tide_bank,
+        )
+
+    def depth_arrays_at(
+        self,
+        timestamp: TimestampLike,
+        *,
+        subset_indices: np.ndarray | Sequence[int] | None = None,
+    ) -> tuple[np.ndarray, np.ndarray]:
         """Return depth in metres and validity in compiled edge order for the selected model."""
-        return self._depth_arrays(self._forcing.forcing_at(normalize_timestamp(timestamp)))
+        return self._depth_arrays(
+            self._forcing.forcing_at(normalize_timestamp(timestamp)),
+            subset_indices=subset_indices,
+        )
 
     def _build_forecast(
         self, compiled: _CompiledEdge, forcing: _ForcingPoint
     ) -> tuple[EdgeWaterForecast, dict[str, Any]]:
         b1_steps = self._b1_steps_for(forcing)
+        b1_grid_steps = self._b1_grid_steps_for(forcing)
         evaluated = evaluate_compiled_edge(
             compiled=compiled,
             forcing=forcing,
@@ -2295,9 +3122,12 @@ class FutureFloodForecaster:
             drainage_model=self._store.drainage_model,
             hydrology_mode=self._hydrology_mode,
             b1_steps=b1_steps,
+            b1_grid_steps=b1_grid_steps,
             b1_step_hours=self._b1_step_minutes / 60.0,
             b1_recession_scale=self._b1_recession_scale,
             _compiled_drainage=self._store.compiled_drainage,
+            rain_point_coords=self._forcing.rain_point_coords if self._forcing.is_multipoint_rain else None,
+            tide_bank=self._forcing.tide_bank,
         )
         elev_sigma = (
             compiled.elevation_uncertainty_m
@@ -2311,9 +3141,10 @@ class FutureFloodForecaster:
             if first_piece is not None and first_piece.tide_to_road_offset_m is not None
             else 0.0
         )
-        tide_in_road = (
-            forcing.tide_level_m + offset_m if forcing.tide_level_m is not None else None
-        )
+        eff_tide = evaluated.get("effective_tide_level_m", forcing.tide_level_m)
+        eff_rain = evaluated.get("effective_rainfall_mm", forcing.rainfall_mm)
+        eff_station = evaluated.get("effective_tide_station_id")
+        tide_in_road = eff_tide + offset_m if eff_tide is not None else None
         unc = estimate_depth_uncertainty(
             h_water_m=evaluated["h_water_m"],
             tidal_depth_m=evaluated["tidal_depth_m"],
@@ -2322,7 +3153,7 @@ class FutureFloodForecaster:
             tide_in_road_datum_m=tide_in_road,
             basin_connected=bool(first_piece.basin_connected) if first_piece is not None else True,
             elevation_sigma_m=elev_sigma,
-            tide_sigma_m=self._tide_sigma_m(),
+            tide_sigma_m=self._tide_sigma_m(eff_station),
         )
         forecast = EdgeWaterForecast(
             edge_id=compiled.edge_id,
@@ -2333,8 +3164,8 @@ class FutureFloodForecaster:
             h_water_m=evaluated["h_water_m"],
             tidal_depth_m=evaluated["tidal_depth_m"],
             rain_ponding_m=evaluated["rain_ponding_m"],
-            tide_level_m=forcing.tide_level_m,
-            rainfall_mm=forcing.rainfall_mm,
+            tide_level_m=eff_tide,
+            rainfall_mm=eff_rain,
             rain_window_hours=self._forcing.rain_window_hours,
             governing_zone_id=evaluated["governing_zone_id"],
             tide_datum_assumed=evaluated["tide_datum_assumed"],

@@ -1,0 +1,216 @@
+% =====================================================================
+% A2_refs.bib  --  verified bibliography proposal (task A2, 2026-10-21)
+% Existing keys are unchanged so \cite commands keep working.
+% Lines starting with "% A2:" explain every change.
+% Verification method: DOI/OpenAlex record, arXiv page, publisher/docs pages.
+% Crossref and dl.acm.org were not reachable from the sandbox.
+% =====================================================================
+
+% ---------- EXISTING ENTRIES (corrected) ------------------------------
+
+% A2: derrow2021eta -- WRONG in the original. Venue is CIKM '21, not KDD '21.
+% A2: Pages are 3767--3776 (not 2767--2776). The original DOI 10.1145/3447548.3467118
+% A2: belongs to a different KDD '21 paper. The author list was also wrong
+% A2: (7 names, several not on the paper); the paper has 17 authors.
+% A2: Sources: arXiv 2108.11482 (author list, CIKM '21 header, DOI 10.1145/3459637.3481916);
+% A2: OpenAlex record for that DOI (pages 3767-3776, 30th ACM CIKM, 2021).
+@inproceedings{derrow2021eta,
+  author    = {Austin Derrow-Pinion and Jennifer She and David Wong and Oliver Lange and Todd Hester and Luis Perez and Marc Nunkesser and Seongjae Lee and Xueying Guo and Brett Wiltshire and Peter W. Battaglia and Vishal Gupta and Ang Li and Zhongwen Xu and Alvaro Sanchez-Gonzalez and Yujia Li and Petar Veli{\v{c}}kovi{\'{c}}},
+  title     = {{ETA} Prediction with Graph Neural Networks in {Google Maps}},
+  booktitle = {Proceedings of the 30th ACM International Conference on Information \& Knowledge Management (CIKM '21)},
+  address   = {Virtual Event, Queensland, Australia},
+  publisher = {ACM},
+  pages     = {3767--3776},
+  year      = {2021},
+  doi       = {10.1145/3459637.3481916},
+  url       = {https://arxiv.org/abs/2108.11482}
+}
+
+% A2: dijkstra1959note -- DOI added (10.1007/BF01386390, record matches title/pages/volume).
+% A2: DUPLICATE of bao_dijkstra. UNUSED in the report. R6: keep ONE key and delete the other.
+@article{bao_osmnx,
+  author  = {Geoff Boeing},
+  title   = {{OSMnx}: New methods for acquiring, constructing, analyzing, and visualizing complex street networks},
+  journal = {Computers, Environment and Urban Systems},
+  volume  = {65},
+  pages   = {126--139},
+  year    = {2017},
+  doi     = {10.1016/j.compenvurbsys.2017.05.004}
+}
+
+% A2: bao_dijkstra -- verified unchanged; DOI added. DUPLICATE of dijkstra1959note.
+% A2: In graph-routing-section.tex the sentence "Library routing can read an edge attribute
+% A2: or a weight function \cite{bao_dijkstra}" should cite networkx_dijkstra_path instead:
+% A2: Dijkstra 1959 says nothing about NetworkX.
+@article{bao_dijkstra,
+  author  = {Edsger W. Dijkstra},
+  title   = {A note on two problems in connexion with graphs},
+  journal = {Numerische Mathematik},
+  volume  = {1},
+  number  = {1},
+  pages   = {269--271},
+  year    = {1959},
+  doi     = {10.1007/BF01386390}
+}
+
+% A2: bao_astar -- verified unchanged; DOI added. DUPLICATE of hart1968formal.
+% A2: Fine for "an overestimating heuristic can lose optimality". NOT a source for
+% A2: "NetworkX also provides A*": use networkx_astar_path there.
+@article{bao_astar,
+  author  = {Peter E. Hart and Nils J. Nilsson and Bertram Raphael},
+  title   = {A Formal Basis for the Heuristic Determination of Minimum Cost Paths},
+  journal = {IEEE Transactions on Systems Science and Cybernetics},
+  volume  = {4},
+  number  = {2},
+  pages   = {100--107},
+  year    = {1968},
+  doi     = {10.1109/TSSC.1968.300136}
+}
+
+% A2: osm2026planet -- URL verified (OSM wiki: planet.openstreetmap.org is the original source
+% A2: of the planet files). Added ODbL note. The report builds the graph through OSMnx,
+% A2: so a planet dump is not what is actually used; consider citing the OSM copyright page.
+@misc{osm2026planet,
+  author       = {{OpenStreetMap Contributors}},
+  title        = {Planet dump},
+  howpublished = {\url{https://planet.openstreetmap.org}},
+  year         = {2026},
+  note         = {Data licensed under the ODbL; see \url{https://www.openstreetmap.org/copyright}}
+}
+
+% A2: hcmc_dot2026 -- portal exists but is the WRONG source for the "2 reports within 50 m /
+% A2: 5 min" consensus rule (the page describes no such rule; that rule is our own design
+% A2: parameter). The portal does show a "Camera giao thong" (traffic camera) section, so it
+% A2: is a valid source ONLY for "public traffic-camera feeds exist" (Track 1A discussion).
+% A2: Operator: the page header links to Sở Xây dựng TP.HCM (Dept. of Construction), not the
+% A2: Dept. of Transport; the exact operator is UNVERIFIABLE, so the organisation is neutral.
+% A2: The page's own timestamp (18/12/2017) is stale; accessed 2026-10-21.
+@misc{hcmc_dot2026,
+  author       = {{Ho Chi Minh City traffic information portal}},
+  title        = {Cổng thông tin giao thông thành phố Hồ Chí Minh},
+  howpublished = {\url{https://giaothong.hochiminhcity.gov.vn}},
+  year         = {2026},
+  note         = {Accessed 2026-10-21. Cite only for the existence of public camera feeds}
+}
+
+% A2: srhnc2026tide -- had NO URL. Organisation name corrected to the usual English form.
+% A2: The bulletin domain www.kttv-nb.org.vn appears in search results (bulletin PDFs) but
+% A2: its robots.txt blocked fetching, so the homepage content is UNVERIFIED by A2.
+% A2: Alarm levels are NOT in this entry; see srhmc_alarm_levels.
+@misc{srhnc2026tide,
+  author       = {{Southern Regional Hydro-Meteorological Centre}},
+  title        = {Tide and water-level bulletins for the {Phú An} and {Nhà Bè} stations},
+  howpublished = {\url{https://www.kttv-nb.org.vn}},
+  year         = {2026},
+  note         = {Accessed 2026-10-21; homepage not fetchable by A2 (robots.txt)}
+}
+
+% A2: delling2009engineering -- authors/pages/year/DOI verified (OpenAlex). Added publisher
+% A2: series LNCS (volume number NOT verified, so omitted). Weak fit: it is a survey of
+% A2: speed-up techniques for route planning. It does NOT describe a hash-map delta overlay;
+% A2: it can support only "route-planning speed-ups usually precompute on a static graph".
+@incollection{delling2009engineering,
+  author    = {Daniel Delling and Peter Sanders and Dominik Schultes and Dorothea Wagner},
+  title     = {Engineering Route Planning Algorithms},
+  booktitle = {Algorithmics of Large and Complex Networks: Design, Analysis, and Simulation},
+  series    = {Lecture Notes in Computer Science},
+  publisher = {Springer},
+  pages     = {117--139},
+  year      = {2009},
+  doi       = {10.1007/978-3-642-02094-0_7}
+}
+
+% ---------- NEW ENTRIES -----------------------------------------------
+
+% A2: NEW. Source for the uniform-delay term R^2/(2C) = C(1-lambda)^2/2.
+% A2: Bibliographic data verified through a secondary citation (Akgungor, "Analytical delay
+% A2: models for signalized intersections", nacto.org PDF). The primary 1958 report is not
+% A2: online as far as A2 found, hence no DOI or URL for the original.
+% A2: The url below is the secondary page that cites it, not the report itself.
+@techreport{webster1958traffic,
+  author       = {F. V. Webster},
+  title        = {Traffic Signal Settings},
+  institution  = {Road Research Laboratory},
+  address      = {London},
+  type         = {Road Research Technical Paper},
+  number       = {39},
+  year         = {1958},
+  note         = {Her Majesty's Stationery Office. Cited via secondary source},
+  url          = {https://nacto.org/wp-content/uploads/analytical_delay_models_for_signalized_intersections_akgungor.pdf}
+}
+
+% A2: NEW. Standard text giving the same term in the form d1 = 0.5C(1-g/C)^2 / (1-min(1,X)g/C).
+% A2: Verified title/publisher/year/DOI at the National Academies page.
+@book{hcm6,
+  author    = {{Transportation Research Board}},
+  title     = {Highway Capacity Manual 6th Edition: A Guide for Multimodal Mobility Analysis},
+  publisher = {The National Academies Press},
+  address   = {Washington, DC},
+  year      = {2016},
+  doi       = {10.17226/24798}
+}
+
+% A2: NEW. Press-based source for the Warning Level 3 value at Phu An and Nha Be.
+% A2: Official station table NOT retrieved. 12 Oct 2026 article: Nha Be 1.75 m = "vuot BD3 0.15 m"
+% A2: and Phu An 1.68 m = "vuot BD3 0.08 m", so BD3 = 1.60 m at both (derived by subtraction).
+% A2: Older sources give 1.50 m (VnExpress, 2013). BD1/BD2 UNVERIFIABLE.
+% A2: Author/organisation of the article page is not stated in the fetched text.
+@misc{srhmc_alarm_levels,
+  author       = {{ttbc-hcm.gov.vn}},
+  title        = {Triều cường ở TPHCM tiếp tục đạt đỉnh, nhiều trạm vượt báo động 3},
+  howpublished = {\url{https://ttbc-hcm.gov.vn/trieu-cuong-o-tphcm-tiep-tuc-dat-dinh-nhieu-tram-vuot-bao-dong-3-1022403.html}},
+  year         = {2026},
+  note         = {Published 12 Oct 2026. BD3 = 1.60 m at Phu An and Nha Be is derived from the reported exceedances; confirm against the current SRHMC bulletin}
+}
+
+% A2: NEW. Second, independent 2026 report with the same derivation for Phu An
+% A2: (1.70-1.75 m forecast = 0.10-0.15 m above BD3, hence 1.60 m). Dated 4 Oct 2026.
+@misc{voh2026alarm,
+  author       = {{VOH}},
+  title        = {TP. Hồ Chí Minh khẩn cấp ứng phó đỉnh triều cường cao nhất năm 2026 vượt báo động 3},
+  howpublished = {\url{https://voh.com.vn/tin-tp-ho-chi-minh/tp-ho-chi-minh-khan-cap-ung-pho-dinh-trieu-cuong-cao-nhat-nam-2026-vuot-bao-dong-3-671520.html}},
+  year         = {2026},
+  note         = {Published 4 Oct 2026; BD3 value derived by subtraction}
+}
+
+% A2: NEW. NetworkX docs: weight may be a function (u, v, d) -> number or None (None hides the edge).
+% A2: Verified on the NetworkX 3.7 documentation pages.
+@misc{networkx_dijkstra_path,
+  author       = {{NetworkX developers}},
+  title        = {{networkx.algorithms.shortest\_paths.weighted.dijkstra\_path}, NetworkX 3.7 documentation},
+  howpublished = {\url{https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.weighted.dijkstra_path.html}},
+  year         = {2026},
+  note         = {Accessed 2026-10-21}
+}
+
+% A2: NEW. NetworkX astar_path: weight as function; heuristic(u, v); an inadmissible heuristic
+% A2: may return a non-shortest path (stated in the docs).
+@misc{networkx_astar_path,
+  author       = {{NetworkX developers}},
+  title        = {{networkx.algorithms.shortest\_paths.astar.astar\_path}, NetworkX 3.7 documentation},
+  howpublished = {\url{https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.astar.astar_path.html}},
+  year         = {2026},
+  note         = {Accessed 2026-10-21}
+}
+
+% A2: NEW. Canonical NetworkX paper (citation text from the NetworkX "citing" page, v2.5 docs).
+@misc{osmnx_elevation,
+  author       = {Geoff Boeing},
+  title        = {{OSMnx} user reference: elevation module, version 2.1.1},
+  howpublished = {\url{https://osmnx.readthedocs.io/en/stable/user-reference.html}},
+  year         = {2026},
+  note         = {Accessed 2026-10-21}
+}
+
+% A2: NEW. Google/DeepMind statements about what Maps ETA uses (live + historical traffic,
+% A2: supersegments); no mention of traffic-light timing as an input. Page date not verified.
+@misc{google_routes_modifiers,
+  author       = {{Google}},
+  title        = {Routes {API}: {RouteModifiers} reference},
+  howpublished = {\url{https://developers.google.com/maps/documentation/routes/reference/rest/v2/RouteModifiers}},
+  note         = {Accessed 2026-10-21}
+}
+
+% A2: NEW. Evidence that Tran Xuan Soan street (District 7, along Kenh Te) floods with the tide
+% A2: (quote: "duong Tran Xuan Soan, quan 7 nam doc kenh Te, trieu cuong bien mat duong va kenh
+% A2: nhap lam mot"). Date taken from the URL stamp 2019-09-30. Author not stated.

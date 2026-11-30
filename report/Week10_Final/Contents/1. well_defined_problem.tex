@@ -1,0 +1,24 @@
+\section{Well-Defined Problem}
+
+\subsection{Technical Motivation}
+
+\subsubsection*{a. How Google Maps Operates (The Macro Strength)}
+Commercial navigation platforms such as Google Maps estimate macro-scale travel time well by combining aggregate location data from users of its navigation with historical traffic patterns. Raw road segments are aggregated into supersegments, and a Spatio-Temporal Graph Neural Network learns time-of-day patterns and adjacent-corridor dependencies to predict traffic flow and ETA \cite{derrow2021eta}.
+
+\subsubsection*{b. The Inherent Weaknesses (The Micro Blind Spots)}
+While this probe-based approach is ideal for general driving and highway corridors, its reliance on observed device velocity creates critical systemic blind spots in dense, heterogeneous urban centers like Ho Chi Minh City:
+\begin{itemize}
+    \item \textbf{Velocity Smoothing vs. Discrete Signal Delays:} Google models urban transit as a continuous flow. Its published model inputs are segment-level speeds and times, with no discrete signal timing, so intersection waits are in effect absorbed into an averaged link speed (our inference from the published description). Consequently, during off-peak hours on free-flowing arterial corridors, it does not expose signal timing as an input, so it may miss a commuter hitting 4--5 consecutive 60--90\,s red lights, an unpredicted cumulative delay of roughly 3--5 minutes (a 25\%--40\% ETA deviation; illustrative estimate, not a measured figure).
+    \item \textbf{Device Velocity vs. Physical Ground Hazards:} Speed-based estimates reflect \textit{how fast} devices move, \textit{not why}; commercial maps react to reported closures and incidents but have no vehicle-clearance model, so a depth that is passable for an SUV yet impassable for a scooter is not represented. When heavy rain and tides submerge a road under roughly 25--30 cm of water, high-clearance vehicles such as SUVs may still crawl through at low speed (illustratively 10--15 km/h), while low-clearance vehicles such as automatic scooters and sedans can stall (engine water ingestion).
+    \item \textbf{Monolithic Black-Box Architecture:} Google's Routes API offers route modifiers (avoid tolls, highways, ferries) and vehicle dimensions, but no custom edge cost and no ground-clearance or flood constraint \cite{google_routes_modifiers}. Commuters therefore cannot exclude segments whose water depth exceeds their vehicle's safe clearance ($H_{\text{safe}}$).
+\end{itemize}
+
+\subsection{Problem Statement}
+Given a commuter's origin, destination, scheduled departure timestamp, and vehicle specifications (specifically safe clearance threshold $H_{\text{safe}}$) within an urban road network subject to tidal levels, rainfall, discrete signal delays, and physical obstructions, what is the optimal path that minimizes actual real-world travel time while strictly avoiding road segments exceeding $H_{\text{safe}}$, and how is that total travel time decomposed across clear-road transit time, intersection delays, and environmental hazard penalties?
+
+\subsection{Scope at a Glance}
+\begin{itemize}[leftmargin=*]
+\item \textbf{Target users and pain point:} daily Ho Chi Minh City commuters by scooter or car in flood-prone areas, who cannot tell whether a route is passable for their own vehicle at their departure time.
+\item \textbf{Constraints:} public or free data only, no CCTV scraping, student-grade hardware, pre-trip planning only (no live tracking).
+\item \textbf{Service area:} Ho Chi Minh City urban districts, with flood-prone pilot districts such as District 7, Nh\`a B\'e and B\`inh Th\d{a}nh (Thanh \DJ a).
+\end{itemize}

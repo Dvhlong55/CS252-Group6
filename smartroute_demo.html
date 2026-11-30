@@ -2111,13 +2111,27 @@ svg.leaflet-image-layer.leaflet-interactive path {
         </form>
       </div>
 
-      <!-- Logged-in View: Account Summary & Actions -->
-      <div id="authLoggedInView" style="display:none; flex-direction:column; gap:12px;">
-        <div style="display:flex; align-items:center; gap:12px; padding:12px; border-radius:10px; background:#f8fafc; border:1px solid #e2e8f0;">
+      <!-- Logged-in View: Account Summary, Saved Places & Actions -->
+      <div id="authLoggedInView" style="display:none; flex-direction:column; gap:11px;">
+        <div style="display:flex; align-items:center; gap:12px; padding:11px 12px; border-radius:10px; background:#f8fafc; border:1px solid #e2e8f0;">
           <div id="authProfileAvatar" class="auth-avatar-dot" style="width:40px; height:40px; font-size:1rem;">U</div>
           <div style="min-width:0; flex:1;">
             <div id="authProfileName" style="font-size:0.94rem; font-weight:700; color:#0f172a; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">—</div>
-            <div id="authProfileRole" style="font-size:0.75rem; color:#475569; margin-top:2px;">Thành viên SmartRoute</div>
+            <div id="authProfileRole" style="font-size:0.74rem; color:#475569; margin-top:2px;">Thành viên SmartRoute</div>
+          </div>
+        </div>
+
+        <!-- Saved Places Manager -->
+        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:10px;">
+          <div id="authSavedPlacesTitle" style="font-size:0.78rem; font-weight:700; color:#1e293b; margin-bottom:7px;">⭐ Địa điểm đã lưu</div>
+          <div id="authSavedPlacesList" style="display:flex; flex-direction:column; gap:6px; max-height:150px; overflow-y:auto; margin-bottom:8px;"></div>
+          <div style="display:flex; gap:5px; align-items:center;">
+            <input type="text" id="authSavePlaceLabel" class="input-box" placeholder="Tên (Nhà, Công ty...)" maxlength="40" style="flex:1; padding:6px 8px; font-size:0.76rem; min-width:80px;">
+            <select id="authSavePlaceRole" style="padding:6px 5px; font-size:0.74rem; border-radius:8px; border:1px solid #cbd5e1; background:#fff; color:#1e293b;">
+              <option value="origin">Điểm đi</option>
+              <option value="dest">Điểm đến</option>
+            </select>
+            <button type="button" id="authSavePlaceBtn" onclick="saveCurrentPlaceToAccount()" style="background:#2563eb; color:#fff; border:none; border-radius:8px; padding:6px 10px; font-size:0.75rem; font-weight:700; cursor:pointer; flex-shrink:0;">Lưu</button>
           </div>
         </div>
 
@@ -2138,9 +2152,13 @@ svg.leaflet-image-layer.leaflet-interactive path {
       
       <form onsubmit="handleLogin(event)" style="display:flex; flex-direction:column; gap:14px; flex:1; min-height:0;">
         <div style="display:flex; gap:10px; align-items:flex-end;">
-          <div style="flex:1;">
-            <label id="usernameLabelText" style="font-size:0.78rem; font-weight:600; color:#475569; display:block; margin-bottom:5px;">Tên tài khoản</label>
-            <input type="text" id="usernameInput" value="hoanglong" class="input-box" required>
+          <div style="flex:1; min-width:0;">
+            <label id="usernameLabelText" style="font-size:0.78rem; font-weight:600; color:#475569; display:block; margin-bottom:5px;">Tài khoản</label>
+            <input type="hidden" id="usernameInput" value="">
+            <div id="settingsAccountBox" style="display:flex; align-items:center; justify-content:space-between; gap:8px; height:38px; padding:0 10px; border:1px solid #cbd5e1; border-radius:8px; background:#f8fafc;">
+              <span id="settingsAccountName" style="font-size:0.82rem; font-weight:600; color:#334155; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Khách (chưa đăng nhập)</span>
+              <button type="button" id="settingsAccountActionBtn" onclick="closeLogin(); openAuthModal();" style="background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; border-radius:6px; padding:3px 8px; font-size:0.73rem; font-weight:700; cursor:pointer; flex-shrink:0;">Đăng nhập</button>
+            </div>
           </div>
           <div>
             <label id="langLabelText" style="font-size:0.78rem; font-weight:600; color:#475569; display:block; margin-bottom:5px;">Ngôn ngữ</label>
@@ -2762,8 +2780,8 @@ svg.leaflet-image-layer.leaflet-interactive path {
       }
 
       html += items.map((m, idx) => {
-        const icon = m.isRecent ? '🕒' : (m.isCoord ? '🎯' : '📍');
-        const delBtn = m.isRecent && m.id
+        const icon = m.isSaved ? '⭐' : (m.isRecent ? '🕒' : (m.isCoord ? '🎯' : '📍'));
+        const delBtn = m.isRecent && m.id && !m.isSaved
           ? `<button type="button" onclick="removeRecentPlace('${m.id}', '${role}', event)" title="${isEn ? 'Remove' : 'Xóa'}" style="margin-left:auto; background:none; border:none; color:#94a3b8; font-size:14px; cursor:pointer; padding:2px 5px; flex-shrink:0;">&times;</button>`
           : '';
         return `
@@ -2843,8 +2861,19 @@ svg.leaflet-image-layer.leaflet-interactive path {
 
       if (!q || (showRecentsOnFocus && q === curName) || q.length < 2) {
         if (_placeSearchTimers[role]) clearTimeout(_placeSearchTimers[role]);
-        const recents = loadRecentPlaces().slice(0, 8).map(r => ({...r, isRecent: true}));
-        renderPlaceDropdownItems(role, recents, 'recents');
+        const saved = (typeof currentAuthSavedPlaces !== 'undefined' ? currentAuthSavedPlaces : []).map(p => ({
+          id: 'sp_' + p.id,
+          name: p.label,
+          subtitle: p.address || `${Number(p.latitude).toFixed(5)}, ${Number(p.longitude).toFixed(5)}`,
+          lat: Number(p.latitude),
+          lon: Number(p.longitude),
+          isSaved: true,
+        }));
+        const recents = loadRecentPlaces()
+          .filter(r => !saved.some(s => Math.abs(s.lat - r.lat) < 0.0005 && Math.abs(s.lon - r.lon) < 0.0005))
+          .slice(0, Math.max(0, 8 - saved.length))
+          .map(r => ({...r, isRecent: true}));
+        renderPlaceDropdownItems(role, [...saved, ...recents], 'recents');
         return;
       }
 
@@ -3725,15 +3754,22 @@ svg.leaflet-image-layer.leaflet-interactive path {
 
     function handleLogin(e) {
       e.preventDefault();
-      const user = document.getElementById('usernameInput').value || 'hoanglong';
-      document.getElementById('avatarBtn').title = `Tài khoản: ${user}`;
+      const user = (currentAuthUser && currentAuthUser.username) || document.getElementById('usernameInput').value || '';
+      if (user) document.getElementById('avatarBtn').title = `Tài khoản: ${user}`;
       document.getElementById('loginModal').style.display = 'none';
 
       updateCurrentVehicleDisplay();
+      if (currentAuthUser) {
+        syncAccountPreferences({
+          preferred_lang: currentLang,
+          default_vehicle_id: activeVehicle ? activeVehicle.name : null,
+        });
+      }
       executeRouting();
     }
 
     function openLogin() {
+      updateAuthUI();
       document.getElementById('loginModal').style.display = 'flex';
       const searchInp = document.getElementById('modalVehicleSearch');
       if (searchInp) {
@@ -3752,10 +3788,130 @@ svg.leaflet-image-layer.leaflet-interactive path {
       document.getElementById('loginModal').style.display = 'none';
     }
 
-    // --- Account Authentication (FastAPI /api/v1/auth/* & /api/v1/me) ---
+    // --- Account Authentication & Profile Sync (/api/v1/auth/* & /api/v1/me/*) ---
     let currentAuthUser = null;
     let currentAuthCanDev = false;
+    let currentAuthSavedPlaces = [];
     let authModalMode = 'login';
+
+    async function syncAccountPreferences(prefs) {
+      if (!currentAuthUser) return;
+      try {
+        const resp = await fetch('/api/v1/me/preferences', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify(prefs),
+        });
+        if (resp.ok) {
+          const data = await resp.json();
+          if (data && data.user) currentAuthUser = data.user;
+        }
+      } catch (e) {}
+    }
+
+    function renderSavedPlacesList() {
+      const listEl = document.getElementById('authSavedPlacesList');
+      if (!listEl) return;
+      const isEn = currentLang === 'en';
+      if (!currentAuthSavedPlaces || currentAuthSavedPlaces.length === 0) {
+        listEl.innerHTML = `<div style="font-size:0.74rem; color:#64748b; padding:4px 2px;">${
+          isEn
+            ? 'No saved places yet. Pick an origin or destination and save it below.'
+            : 'Chưa có địa điểm nào. Nhập tên rồi bấm Lưu để lưu Điểm đi / Điểm đến hiện tại.'
+        }</div>`;
+        return;
+      }
+      listEl.innerHTML = currentAuthSavedPlaces.map((p) => {
+        const sub = p.address ? escapeHtmlText(p.address) : `${Number(p.latitude).toFixed(4)}, ${Number(p.longitude).toFixed(4)}`;
+        return `
+          <div style="display:flex; align-items:center; gap:6px; padding:6px 8px; border-radius:8px; background:#ffffff; border:1px solid #e2e8f0;">
+            <div style="min-width:0; flex:1;">
+              <div style="font-size:0.78rem; font-weight:700; color:#0f172a; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">⭐ ${escapeHtmlText(p.label)}</div>
+              <div style="font-size:0.69rem; color:#64748b; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${sub}</div>
+            </div>
+            <button type="button" onclick="useSavedPlace('origin', ${p.id})" title="${isEn ? 'Set as origin' : 'Đặt làm Điểm đi'}" style="background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; border-radius:6px; padding:3px 6px; font-size:0.69rem; font-weight:700; cursor:pointer; flex-shrink:0;">${isEn ? 'From' : 'Đi'}</button>
+            <button type="button" onclick="useSavedPlace('dest', ${p.id})" title="${isEn ? 'Set as destination' : 'Đặt làm Điểm đến'}" style="background:#fef2f2; color:#dc2626; border:1px solid #fecaca; border-radius:6px; padding:3px 6px; font-size:0.69rem; font-weight:700; cursor:pointer; flex-shrink:0;">${isEn ? 'To' : 'Đến'}</button>
+            <button type="button" onclick="deleteSavedPlace(${p.id})" title="${isEn ? 'Delete' : 'Xóa'}" style="background:none; border:none; color:#94a3b8; font-size:14px; cursor:pointer; padding:2px 4px; flex-shrink:0;">&times;</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function saveCurrentPlaceToAccount() {
+      if (!currentAuthUser) return;
+      const isEn = currentLang === 'en';
+      const labelInp = document.getElementById('authSavePlaceLabel');
+      const roleSel = document.getElementById('authSavePlaceRole');
+      const label = (labelInp ? labelInp.value : '').trim();
+      const role = roleSel ? roleSel.value : 'origin';
+      if (!label) {
+        showFabToast(isEn ? '⚠️ Enter a name (e.g. Home, Work).' : '⚠️ Hãy nhập tên địa điểm (Nhà, Công ty...).', 2400);
+        if (labelInp) labelInp.focus();
+        return;
+      }
+      const key = document.getElementById(role === 'origin' ? 'originSelect' : 'destSelect')?.value || '';
+      const place = selectedPlace(role, key);
+      if (!place || typeof place.lat !== 'number' || typeof place.lon !== 'number') {
+        showFabToast(
+          isEn
+            ? `⚠️ Select a ${role === 'origin' ? 'origin' : 'destination'} on the map first.`
+            : `⚠️ Hãy chọn ${role === 'origin' ? 'Điểm đi' : 'Điểm đến'} trước khi lưu.`,
+          2600
+        );
+        return;
+      }
+      try {
+        const resp = await fetch('/api/v1/me/places', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify({
+            label,
+            address: place.name || place.subtitle || '',
+            latitude: place.lat,
+            longitude: place.lon,
+          }),
+        });
+        if (!resp.ok) {
+          const err = await resp.json().catch(() => ({}));
+          showFabToast(`⚠️ ${err.detail || (isEn ? 'Could not save place.' : 'Không lưu được địa điểm.')}`, 2600);
+          return;
+        }
+        const data = await resp.json();
+        if (data && data.place) {
+          currentAuthSavedPlaces = [data.place, ...currentAuthSavedPlaces];
+        }
+        if (labelInp) labelInp.value = '';
+        renderSavedPlacesList();
+        showFabToast(isEn ? `⭐ Saved "${label}" to your account.` : `⭐ Đã lưu "${label}" vào tài khoản.`, 2400);
+      } catch (e) {
+        showFabToast(isEn ? '⚠️ Network error while saving place.' : '⚠️ Lỗi mạng khi lưu địa điểm.', 2600);
+      }
+    }
+
+    function useSavedPlace(role, placeId) {
+      const item = currentAuthSavedPlaces.find(p => Number(p.id) === Number(placeId));
+      if (!item) return;
+      closeAuthModal();
+      setMapPoint(role, Number(item.latitude), Number(item.longitude), item.label, item.address || '');
+    }
+
+    async function deleteSavedPlace(placeId) {
+      if (!currentAuthUser) return;
+      const isEn = currentLang === 'en';
+      try {
+        const resp = await fetch(`/api/v1/me/places/${encodeURIComponent(placeId)}`, {
+          method: 'DELETE',
+          credentials: 'same-origin',
+        });
+        if (resp.ok) {
+          currentAuthSavedPlaces = currentAuthSavedPlaces.filter(p => Number(p.id) !== Number(placeId));
+          renderSavedPlacesList();
+          showFabToast(isEn ? '🗑️ Removed saved place.' : '🗑️ Đã xóa địa điểm đã lưu.', 2000);
+        }
+      } catch (e) {}
+    }
 
     function updateAuthUI() {
       const isEn = currentLang === 'en';
@@ -3774,6 +3930,12 @@ svg.leaflet-image-layer.leaflet-interactive path {
       const settingsBtn = document.getElementById('authOpenSettingsBtn');
       const logoutBtn = document.getElementById('authLogoutBtn');
       const devLink = document.getElementById('authDevPortalLink');
+      const savedTitle = document.getElementById('authSavedPlacesTitle');
+      const savePlaceInp = document.getElementById('authSavePlaceLabel');
+      const savePlaceBtn = document.getElementById('authSavePlaceBtn');
+      const savePlaceRole = document.getElementById('authSavePlaceRole');
+      const settingsAccName = document.getElementById('settingsAccountName');
+      const settingsAccBtn = document.getElementById('settingsAccountActionBtn');
 
       if (tabLogin) tabLogin.textContent = isEn ? 'Sign in' : 'Đăng nhập';
       if (tabReg) tabReg.textContent = isEn ? 'Register' : 'Đăng ký';
@@ -3792,10 +3954,26 @@ svg.leaflet-image-layer.leaflet-interactive path {
       }
       if (settingsBtn) settingsBtn.textContent = isEn ? '⚙️ Vehicle settings' : '⚙️ Cài đặt xe';
       if (logoutBtn) logoutBtn.textContent = isEn ? 'Sign out' : 'Đăng xuất';
+      if (savedTitle) savedTitle.textContent = isEn ? '⭐ Saved Places' : '⭐ Địa điểm đã lưu';
+      if (savePlaceInp) savePlaceInp.placeholder = isEn ? 'Label (Home, Work...)' : 'Tên (Nhà, Công ty...)';
+      if (savePlaceBtn) savePlaceBtn.textContent = isEn ? 'Save' : 'Lưu';
+      if (savePlaceRole && savePlaceRole.options.length >= 2) {
+        savePlaceRole.options[0].text = isEn ? 'Origin' : 'Điểm đi';
+        savePlaceRole.options[1].text = isEn ? 'Destination' : 'Điểm đến';
+      }
       if (modalTitle) {
         modalTitle.textContent = currentAuthUser
           ? (isEn ? 'Your Account' : 'Tài khoản của bạn')
           : (isEn ? 'SmartRoute Account' : 'Tài khoản SmartRoute');
+      }
+      if (settingsAccName && settingsAccBtn) {
+        if (currentAuthUser && currentAuthUser.username) {
+          settingsAccName.textContent = currentAuthUser.username;
+          settingsAccBtn.textContent = isEn ? 'Account' : 'Tài khoản';
+        } else {
+          settingsAccName.textContent = isEn ? 'Guest (not signed in)' : 'Khách (chưa đăng nhập)';
+          settingsAccBtn.textContent = isEn ? 'Sign in' : 'Đăng nhập';
+        }
       }
 
       if (headerBtn) {
@@ -3834,6 +4012,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
             devLink.style.display = currentAuthCanDev ? 'block' : 'none';
             devLink.textContent = isEn ? '🛠️ Open Dev Simulation Console (/dev)' : '🛠️ Mở Dev Simulation Console (/dev)';
           }
+          renderSavedPlacesList();
         } else {
           loggedOutView.style.display = 'block';
           loggedInView.style.display = 'none';
@@ -3900,12 +4079,13 @@ svg.leaflet-image-layer.leaflet-interactive path {
       if (btn) btn.textContent = isHidden ? '🙈' : '👁️';
     }
 
-    async function loadAuthSession() {
+    async function loadAuthSession(applyUserPrefs = true) {
       try {
         const resp = await fetch('/api/v1/me', { credentials: 'same-origin' });
         if (!resp.ok) {
           currentAuthUser = null;
           currentAuthCanDev = false;
+          currentAuthSavedPlaces = [];
           updateAuthUI();
           return;
         }
@@ -3913,15 +4093,34 @@ svg.leaflet-image-layer.leaflet-interactive path {
         if (data && data.authenticated && data.user) {
           currentAuthUser = data.user;
           currentAuthCanDev = !!data.can_access_dev;
+          currentAuthSavedPlaces = Array.isArray(data.saved_places) ? data.saved_places : [];
           const legacyUserInp = document.getElementById('usernameInput');
           if (legacyUserInp && data.user.username) legacyUserInp.value = data.user.username;
+
+          if (applyUserPrefs) {
+            if (data.user.default_vehicle_id && Array.isArray(VEHICLE_CATALOG)) {
+              const idx = VEHICLE_CATALOG.findIndex(v =>
+                v.name && v.name.toLowerCase() === String(data.user.default_vehicle_id).toLowerCase()
+              );
+              if (idx >= 0 && idx !== selectedVehicleIndex) {
+                selectedVehicleIndex = idx;
+                activeVehicle = VEHICLE_CATALOG[idx];
+                updateCurrentVehicleDisplay();
+              }
+            }
+            if ((data.user.preferred_lang === 'vi' || data.user.preferred_lang === 'en') && data.user.preferred_lang !== currentLang) {
+              applyLanguage(data.user.preferred_lang, false);
+            }
+          }
         } else {
           currentAuthUser = null;
           currentAuthCanDev = false;
+          currentAuthSavedPlaces = [];
         }
       } catch (e) {
         currentAuthUser = null;
         currentAuthCanDev = false;
+        currentAuthSavedPlaces = [];
       }
       updateAuthUI();
     }
@@ -3961,17 +4160,11 @@ svg.leaflet-image-layer.leaflet-interactive path {
         let data = {};
         try { data = await resp.json(); } catch (_) {}
         if (!resp.ok) {
-          if (resp.status === 404) {
-            _showAuthError(isEn
-              ? 'Login API requires the FastAPI server (uvicorn smartroute.web.app:app).'
-              : 'Tính năng đăng nhập yêu cầu chạy máy chủ FastAPI (uvicorn smartroute.web.app:app).');
-          } else {
-            _showAuthError(data.detail || (isEn ? 'Authentication failed.' : 'Đăng nhập / đăng ký thất bại.'));
-          }
+          _showAuthError(data.detail || (isEn ? 'Authentication failed.' : 'Đăng nhập / đăng ký thất bại.'));
           return;
         }
         if (passInp) passInp.value = '';
-        await loadAuthSession();
+        await loadAuthSession(true);
         closeAuthModal();
         const uname = (data.user && data.user.username) || username;
         showFabToast(
@@ -3994,6 +4187,9 @@ svg.leaflet-image-layer.leaflet-interactive path {
       } catch (e) {}
       currentAuthUser = null;
       currentAuthCanDev = false;
+      currentAuthSavedPlaces = [];
+      const legacyUserInp = document.getElementById('usernameInput');
+      if (legacyUserInp) legacyUserInp.value = '';
       updateAuthUI();
       closeAuthModal();
       showFabToast(isEn ? '👋 Signed out.' : '👋 Đã đăng xuất.', 2400);
@@ -6128,9 +6324,12 @@ function browserRoutes(origin, destination, tier, hSafeCm, hour, presetDepthCm, 
       applyLanguage(currentLang === 'vi' ? 'en' : 'vi');
     }
 
-    async function applyLanguage(lang) {
+    async function applyLanguage(lang, syncToAccount = true) {
       currentLang = lang === 'en' ? 'en' : 'vi';
       if (typeof localStorage !== 'undefined') localStorage.setItem('smartroute_lang', currentLang);
+      if (syncToAccount && typeof currentAuthUser !== 'undefined' && currentAuthUser && typeof syncAccountPreferences === 'function') {
+        syncAccountPreferences({ preferred_lang: currentLang });
+      }
       document.documentElement.lang = currentLang;
       const t = I18N_UI[currentLang];
       document.title = t.title;

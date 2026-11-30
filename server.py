@@ -21,6 +21,7 @@ import threading
 import time
 from datetime import datetime, timedelta, timezone
 from functools import lru_cache
+from http.cookies import SimpleCookie
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote, urlsplit
@@ -67,6 +68,35 @@ from smartroute.routing.fallback import (
 )
 from smartroute.routing.types import HazardState, Vehicle, edge_from_string
 from smartroute.routing.route_details import terrain_elevations
+
+try:
+    from smartroute.db import Database as _AuthDatabase, UserRepository as _AuthUserRepository
+    _AUTH_DB_IMPORT_OK = True
+except Exception as _auth_db_exc:
+    print(f"[*] Note: SQLite Auth DB unavailable ({_auth_db_exc})")
+    _AuthDatabase = None  # type: ignore[assignment]
+    _AuthUserRepository = None  # type: ignore[assignment]
+    _AUTH_DB_IMPORT_OK = False
+
+_AUTH_SESSION_COOKIE = "sr_session"
+_AUTH_LOCK = threading.Lock()
+_AUTH_USER_REPO: Any = None
+
+
+def _get_auth_repo() -> Any:
+    global _AUTH_USER_REPO
+    if _AUTH_USER_REPO is not None:
+        return _AUTH_USER_REPO
+    if not _AUTH_DB_IMPORT_OK or _AuthDatabase is None or _AuthUserRepository is None:
+        return None
+    with _AUTH_LOCK:
+        if _AUTH_USER_REPO is not None:
+            return _AUTH_USER_REPO
+        db_env = os.environ.get("SMARTROUTE_DB_PATH", "").strip()
+        db_path = Path(db_env) if db_env else (ROOT / "data" / "smartroute.db")
+        db_path.parent.mkdir(parents=True, exist_ok=True)
+        _AUTH_USER_REPO = _AuthUserRepository(_AuthDatabase(db_path))
+        return _AUTH_USER_REPO
 
 # Import Nguyen Phuc's M6 LLM Hazard Parser, Query Parser, RSS Ingestor & Firebase Store
 try:
@@ -1023,6 +1053,10 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
             self.handle_geocode_api(url.query)
         elif url.path == "/api/reverse_geocode":
             self.handle_reverse_geocode_api(url.query)
+        elif url.path == "/api/v1/me":
+            self.handle_auth_me()
+        elif url.path == "/api/v1/me/places":
+            self.handle_auth_list_places()
         else:
             norm_path = posixpath.normpath(url.path)
             allowed_static = (
@@ -1055,8 +1089,172 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
             self.handle_m5_flood_map_api(post_data)
         elif url.path == "/api/hf_analyze":
             self.handle_hf_analyze_api(post_data)
+        elif url.path == "/api/v1/auth/register":
+            self.handle_auth_register(post_data)
+        elif url.path == "/api/v1/auth/login":
+            self.handle_auth_login(post_data)
+        elif url.path == "/api/v1/auth/logout":
+            self.handle_auth_logout()
+        elif url.path == "/api/v1/me/places":
+            self.handle_auth_add_place(post_data)
         else:
             self.send_error(404, "Endpoint not found")
+
+    def do_PUT(self):
+        url = urlsplit(self.path)
+        content_length = int(self.headers.get("Content-Length", 0))
+        put_data = self.rfile.read(content_length).decode("utf-8") if content_length > 0 else ""
+        if url.path == "/api/v1/me/preferences":
+            self.handle_auth_update_preferences(put_data)
+        else:
+            self.send_error(404, "Endpoint not found")
+
+    def do_DELETE(self):
+        url = urlsplit(self.path)
+        m = re.fullmatch(r"/api/v1/me/places/(\d+)", url.path)
+        if m:
+            self.handle_auth_delete_place(int(m.group(1)))
+        else:
+            self.send_error(404, "Endpoint not found")
+
+    def _extract_session_token(self) -> str | None:
+        auth = self.headers.get("Authorization", "")
+        if auth.lower().startswith("bearer "):
+            tok = auth[7:].strip()
+            if tok:
+                return tok
+        raw_cookie = self.headers.get("Cookie", "")
+        if raw_cookie:
+            jar = SimpleCookie()
+            try:
+                jar.load(raw_cookie)
+                if _AUTH_SESSION_COOKIE in jar:
+                    return jar[_AUTH_SESSION_COOKIE].value
+            except Exception:
+                pass
+        return None
+
+    def _get_session_user(self) -> dict[str, Any] | None:
+        repo = _get_auth_repo()
+        if repo is None:
+            return None
+        return repo.get_user_by_session(self._extract_session_token())
+
+    def _session_cookie_header(self, token: str, *, max_age: int = 86400 * 7) -> str:
+        return f"{_AUTH_SESSION_COOKIE}={token}; Path=/; HttpOnly; SameSite=Lax; Max-Age={max_age}"
+
+    def handle_auth_register(self, raw_body: str):
+        repo = _get_auth_repo()
+        if repo is None:
+            return self.send_json_response({"detail": "Cơ sở dữ liệu tài khoản chưa sẵn sàng."}, status=503)
+        try:
+            body = json.loads(raw_body or "{}")
+            username = str(body.get("username", "")).strip()
+            password = str(body.get("password", ""))
+            preferred_lang = str(body.get("preferred_lang", "vi") or "vi")
+            user = repo.create_user(username, password, role="user", preferred_lang=preferred_lang)
+            token, expires_at = repo.create_session(user["id"])
+        except ValueError as exc:
+            return self.send_json_response({"detail": str(exc)}, status=400)
+        except Exception:
+            return self.send_json_response({"detail": "Dữ liệu đăng ký không hợp lệ."}, status=400)
+        self.send_json_response(
+            {"user": user, "token": token, "expires_at": expires_at},
+            status=201,
+            cookies=[self._session_cookie_header(token)],
+        )
+
+    def handle_auth_login(self, raw_body: str):
+        repo = _get_auth_repo()
+        if repo is None:
+            return self.send_json_response({"detail": "Cơ sở dữ liệu tài khoản chưa sẵn sàng."}, status=503)
+        try:
+            body = json.loads(raw_body or "{}")
+            username = str(body.get("username", "")).strip()
+            password = str(body.get("password", ""))
+        except Exception:
+            return self.send_json_response({"detail": "Dữ liệu đăng nhập không hợp lệ."}, status=400)
+        user = repo.authenticate(username, password)
+        if user is None:
+            return self.send_json_response({"detail": "Sai tên tài khoản hoặc mật khẩu."}, status=401)
+        token, expires_at = repo.create_session(user["id"])
+        self.send_json_response(
+            {"user": user, "token": token, "expires_at": expires_at},
+            status=200,
+            cookies=[self._session_cookie_header(token)],
+        )
+
+    def handle_auth_logout(self):
+        repo = _get_auth_repo()
+        if repo is not None:
+            repo.revoke_session(self._extract_session_token())
+        self.send_json_response(
+            {"status": "LOGGED_OUT"},
+            status=200,
+            cookies=[self._session_cookie_header("", max_age=0)],
+        )
+
+    def handle_auth_me(self):
+        repo = _get_auth_repo()
+        user = self._get_session_user()
+        if user is None or repo is None:
+            return self.send_json_response({"authenticated": False, "user": None, "can_access_dev": False})
+        self.send_json_response({
+            "authenticated": True,
+            "user": user,
+            "can_access_dev": False,
+            "saved_places": repo.list_saved_places(user["id"]),
+        })
+
+    def handle_auth_update_preferences(self, raw_body: str):
+        repo = _get_auth_repo()
+        user = self._get_session_user()
+        if user is None or repo is None:
+            return self.send_json_response({"detail": "Cần đăng nhập để thực hiện thao tác này."}, status=401)
+        try:
+            body = json.loads(raw_body or "{}")
+            updated = repo.update_preferences(
+                user["id"],
+                preferred_lang=body.get("preferred_lang"),
+                default_vehicle_id=body.get("default_vehicle_id"),
+            )
+        except Exception as exc:
+            return self.send_json_response({"detail": str(exc)}, status=400)
+        self.send_json_response({"user": updated})
+
+    def handle_auth_list_places(self):
+        repo = _get_auth_repo()
+        user = self._get_session_user()
+        if user is None or repo is None:
+            return self.send_json_response({"detail": "Cần đăng nhập để thực hiện thao tác này."}, status=401)
+        self.send_json_response({"places": repo.list_saved_places(user["id"])})
+
+    def handle_auth_add_place(self, raw_body: str):
+        repo = _get_auth_repo()
+        user = self._get_session_user()
+        if user is None or repo is None:
+            return self.send_json_response({"detail": "Cần đăng nhập để thực hiện thao tác này."}, status=401)
+        try:
+            body = json.loads(raw_body or "{}")
+            place = repo.add_saved_place(
+                user["id"],
+                str(body.get("label", "")),
+                str(body.get("address", "")),
+                float(body["latitude"]),
+                float(body["longitude"]),
+            )
+        except (ValueError, KeyError, TypeError) as exc:
+            return self.send_json_response({"detail": str(exc)}, status=400)
+        self.send_json_response({"place": place}, status=201)
+
+    def handle_auth_delete_place(self, place_id: int):
+        repo = _get_auth_repo()
+        user = self._get_session_user()
+        if user is None or repo is None:
+            return self.send_json_response({"detail": "Cần đăng nhập để thực hiện thao tác này."}, status=401)
+        if not repo.delete_saved_place(user["id"], place_id):
+            return self.send_json_response({"detail": "Không tìm thấy địa điểm."}, status=404)
+        self.send_json_response({"deleted": True})
 
     def handle_hf_analyze_api(self, raw_payload: str):
         """Analyze Vietnamese/English traffic or flood report via Hugging Face API."""
@@ -2650,13 +2848,15 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
                 pass
         self.send_json_response({"ok": True, "lat": lat, "lon": lon, "name": label, "subtitle": subtitle})
 
-    def send_json_response(self, data: Any):
+    def send_json_response(self, data: Any, *, status: int = 200, cookies: list[str] | tuple[str, ...] = ()):
         encoded = json.dumps(data, ensure_ascii=False).encode("utf-8")
-        self.send_response(200)
+        self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Length", str(len(encoded)))
         self.send_header("Access-Control-Allow-Origin", "*")
+        for cookie_val in cookies:
+            self.send_header("Set-Cookie", cookie_val)
         self.end_headers()
         self.wfile.write(encoded)
 

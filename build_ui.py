@@ -1108,32 +1108,34 @@ html = """<!DOCTYPE html>
           <div class="dot-destination"></div>
         </div>
         <div class="input-fields">
-          <!-- Google Maps style Origin Search Combobox -->
+          <!-- Grab / Google Maps style Origin Search Combobox -->
           <div style="position:relative;">
-            <input type="hidden" id="originSelect" value="hang_xanh">
-            <input type="text" id="originSearchBox" class="input-box" value="Ngã tư Hàng Xanh" aria-label="Điểm đi" placeholder="Nhập điểm xuất phát..." autocomplete="off"
+            <input type="hidden" id="originSelect" value="">
+            <input type="text" id="originSearchBox" class="input-box" value="" aria-label="Điểm đi" placeholder="Nhập điểm đi hoặc địa chỉ bất kỳ..." autocomplete="off"
               onfocus="openPlaceDropdown('origin', this.value, true)"
               oninput="openPlaceDropdown('origin', this.value, false)"
+              onkeydown="handlePlaceKeydown(event, 'origin')"
               style="padding-right:48px;">
             <button id="originPick" class="pin-inline-btn" type="button" aria-pressed="false" onclick="pickMapPoint('origin')" title="Chấm chọn điểm đi trên bản đồ" style="position:absolute; right:25px; top:50%; transform:translateY(-50%); background:none; border:none; cursor:pointer; padding:2px 4px; display:flex; align-items:center; justify-content:center; opacity:0.75;">
               <svg style="width:14px; height:14px;" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
             </button>
             <button type="button" onclick="clearPlaceInput('origin')" title="Xóa để gõ mới" style="position:absolute; right:6px; top:50%; transform:translateY(-50%); background:none; border:none; color:#94a3b8; font-size:15px; cursor:pointer; padding:2px 4px;">&times;</button>
-            <div id="originDropdown" style="display:none; position:absolute; left:0; right:0; top:calc(100% + 3px); background:#ffffff; border:1px solid #cbd5e1; border-radius:10px; box-shadow:0 8px 24px rgba(15,23,42,0.18); max-height:210px; overflow-y:auto; z-index:2300; padding:4px;"></div>
+            <div id="originDropdown" style="display:none; position:absolute; left:0; right:0; top:calc(100% + 3px); background:#ffffff; border:1px solid #cbd5e1; border-radius:10px; box-shadow:0 8px 24px rgba(15,23,42,0.18); max-height:260px; overflow-y:auto; z-index:2300; padding:4px;"></div>
           </div>
 
-          <!-- Google Maps style Destination Search Combobox -->
+          <!-- Grab / Google Maps style Destination Search Combobox -->
           <div style="position:relative;">
-            <input type="hidden" id="destSelect" value="ftu2">
-            <input type="text" id="destSearchBox" class="input-box" value="ĐH Ngoại Thương CS2" aria-label="Điểm đến" placeholder="Nhập điểm đến..." autocomplete="off"
+            <input type="hidden" id="destSelect" value="">
+            <input type="text" id="destSearchBox" class="input-box" value="" aria-label="Điểm đến" placeholder="Nhập điểm đến hoặc địa chỉ bất kỳ..." autocomplete="off"
               onfocus="openPlaceDropdown('dest', this.value, true)"
               oninput="openPlaceDropdown('dest', this.value, false)"
+              onkeydown="handlePlaceKeydown(event, 'dest')"
               style="padding-right:48px;">
             <button id="destPick" class="pin-inline-btn" type="button" aria-pressed="false" onclick="pickMapPoint('dest')" title="Chấm chọn điểm đến trên bản đồ" style="position:absolute; right:25px; top:50%; transform:translateY(-50%); background:none; border:none; cursor:pointer; padding:2px 4px; display:flex; align-items:center; justify-content:center; opacity:0.75;">
               <svg style="width:14px; height:14px;" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
             </button>
             <button type="button" onclick="clearPlaceInput('dest')" title="Xóa để gõ mới" style="position:absolute; right:6px; top:50%; transform:translateY(-50%); background:none; border:none; color:#94a3b8; font-size:15px; cursor:pointer; padding:2px 4px;">&times;</button>
-            <div id="destDropdown" style="display:none; position:absolute; left:0; right:0; top:calc(100% + 3px); background:#ffffff; border:1px solid #cbd5e1; border-radius:10px; box-shadow:0 8px 24px rgba(15,23,42,0.18); max-height:210px; overflow-y:auto; z-index:2300; padding:4px;"></div>
+            <div id="destDropdown" style="display:none; position:absolute; left:0; right:0; top:calc(100% + 3px); background:#ffffff; border:1px solid #cbd5e1; border-radius:10px; box-shadow:0 8px 24px rgba(15,23,42,0.18); max-height:260px; overflow-y:auto; z-index:2300; padding:4px;"></div>
           </div>
         </div>
       </div>
@@ -1670,8 +1672,76 @@ html = """<!DOCTYPE html>
 
     let pickingRole = null;
     const mapPoints = {origin:null, dest:null};
+    const RECENT_PLACES_KEY = 'smartroute_recent_places_v1';
+    const MAX_RECENT_PLACES = 10;
+    const _placeSearchTimers = {origin:null, dest:null};
+    const _placeAbortCtrls = {origin:null, dest:null};
+    const _placeActiveIdx = {origin:-1, dest:-1};
+    const _placeDropdownItems = {origin:[], dest:[]};
+
+    function loadRecentPlaces() {
+      try {
+        const raw = localStorage.getItem(RECENT_PLACES_KEY);
+        const list = raw ? JSON.parse(raw) : [];
+        if (!Array.isArray(list)) return [];
+        const now = Date.now();
+        return list
+          .filter(x => x && Number.isFinite(Number(x.lat)) && Number.isFinite(Number(x.lon)) && x.name)
+          .sort((a, b) => {
+            const ageA = Math.max(0, (now - (a.lastUsedAt || 0)) / 86400000);
+            const ageB = Math.max(0, (now - (b.lastUsedAt || 0)) / 86400000);
+            const scoreA = Math.exp(-ageA / 7) + 0.45 * Math.log(1 + (a.count || 1));
+            const scoreB = Math.exp(-ageB / 7) + 0.45 * Math.log(1 + (b.count || 1));
+            return scoreB - scoreA;
+          })
+          .slice(0, MAX_RECENT_PLACES);
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveRecentPlace(place) {
+      if (!place || !place.name || !Number.isFinite(Number(place.lat)) || !Number.isFinite(Number(place.lon))) return;
+      try {
+        const list = loadRecentPlaces();
+        const lat = Number(place.lat), lon = Number(place.lon);
+        const normName = normalizeVi(place.name);
+        const existingIdx = list.findIndex(x =>
+          normalizeVi(x.name) === normName || (Math.abs(x.lat - lat) < 0.0005 && Math.abs(x.lon - lon) < 0.0005)
+        );
+        if (existingIdx >= 0) {
+          list[existingIdx].name = place.name;
+          list[existingIdx].subtitle = place.subtitle || list[existingIdx].subtitle || '';
+          list[existingIdx].lat = lat;
+          list[existingIdx].lon = lon;
+          list[existingIdx].count = (list[existingIdx].count || 1) + 1;
+          list[existingIdx].lastUsedAt = Date.now();
+        } else {
+          list.unshift({
+            id: 'rp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            name: place.name,
+            subtitle: place.subtitle || '',
+            lat, lon,
+            count: 1,
+            lastUsedAt: Date.now(),
+          });
+        }
+        localStorage.setItem(RECENT_PLACES_KEY, JSON.stringify(list.slice(0, MAX_RECENT_PLACES)));
+      } catch (e) {}
+    }
+
+    function removeRecentPlace(id, role, evt) {
+      if (evt) evt.stopPropagation();
+      try {
+        const list = loadRecentPlaces().filter(x => x.id !== id);
+        localStorage.setItem(RECENT_PLACES_KEY, JSON.stringify(list));
+      } catch (e) {}
+      openPlaceDropdown(role, document.getElementById(role + 'SearchBox')?.value || '', true);
+    }
+
     function selectedPlace(role, key) {
-      return key === 'map' ? mapPoints[role] : LANDMARKS[key];
+      if (key === 'map') return mapPoints[role];
+      return key && LANDMARKS[key] ? LANDMARKS[key] : mapPoints[role];
     }
     function pickMapPoint(role) {
       pickingRole = pickingRole === role ? null : role;
@@ -1681,33 +1751,96 @@ html = """<!DOCTYPE html>
         button.setAttribute('aria-pressed', String(mode === pickingRole));
         document.getElementById(mode + 'Dropdown').style.display = 'none';
       }
+      const isEn = currentLang === 'en';
       document.getElementById('pickHint').textContent = pickingRole
-        ? 'Chạm bản đồ để đặt ' + (role === 'origin' ? 'điểm đi' : 'điểm đến') + '. Nhấn Esc để hủy.' : '';
+        ? (isEn
+            ? `Tap the map to set ${role === 'origin' ? 'origin' : 'destination'}. Press Esc to cancel.`
+            : `Chạm bản đồ để đặt ${role === 'origin' ? 'điểm đi' : 'điểm đến'}. Nhấn Esc để hủy.`)
+        : '';
     }
-    function setMapPoint(role, lat, lon) {
+    async function setMapPoint(role, lat, lon, knownName = null, knownSub = '') {
       if (pickingRole) pickMapPoint(pickingRole);
-      mapPoints[role] = {lat, lon, name:lat.toFixed(5) + ', ' + lon.toFixed(5)};
-      selectPlaceOption(role, 'map');
+      const fallbackName = `${lat.toFixed(5)}, ${lon.toFixed(5)}`;
+      mapPoints[role] = {lat, lon, name: knownName || fallbackName, subtitle: knownSub || ''};
+      selectPlaceOption(role, 'map', false);
+      if (!knownName) {
+        try {
+          const resp = await fetch(`/api/reverse_geocode?lat=${lat}&lon=${lon}`);
+          if (resp.ok) {
+            const rev = await resp.json();
+            if (rev && rev.ok && rev.name) {
+              mapPoints[role].name = rev.name;
+              mapPoints[role].subtitle = rev.subtitle || '';
+              const inp = document.getElementById(role + 'SearchBox');
+              if (inp) inp.value = rev.name;
+              updateSummaryText();
+            }
+          }
+        } catch (e) {}
+      }
+      saveRecentPlace(mapPoints[role]);
+      if (selectedPlace('origin', document.getElementById('originSelect').value) && selectedPlace('dest', document.getElementById('destSelect').value)) {
+        executeRouting();
+      }
     }
-    function submitPlaces() {
+    async function useCurrentLocationForRole(role) {
+      const isEn = currentLang === 'en';
+      if (!navigator.geolocation) {
+        showFabToast(isEn ? '⚠️ Geolocation not supported by this browser.' : '⚠️ Trình duyệt không hỗ trợ GPS.', 2800);
+        return;
+      }
+      showFabToast(isEn ? '📡 Getting current location...' : '📡 Đang lấy vị trí hiện tại...', 2500);
+      navigator.geolocation.getCurrentPosition(
+        async (pos) => {
+          await setMapPoint(role, pos.coords.latitude, pos.coords.longitude);
+        },
+        () => {
+          showFabToast(isEn ? '⚠️ Unable to access GPS. Please type an address.' : '⚠️ Không lấy được GPS. Hãy nhập địa chỉ.', 3000);
+        },
+        { enableHighAccuracy: true, timeout: 8000 }
+      );
+    }
+    async function submitPlaces() {
       for (const role of ['origin', 'dest']) {
         const box = document.getElementById(role + 'SearchBox'), selected = document.getElementById(role + 'Select');
-        const text = box.value.trim();
+        const text = (box.value || '').trim();
+        if (!text) {
+          showNoRoute(currentLang === 'en' ? 'Please enter both origin and destination.' : 'Hãy nhập đầy đủ điểm đi và điểm đến.');
+          box.focus();
+          return;
+        }
         const point = coordinateInput(text);
         if (point) {
-          mapPoints[role] = {...point, name:text};
+          mapPoints[role] = {...point, name: text, subtitle: ''};
           selected.value = 'map';
-        } else if (text !== selectedPlace(role, selected.value)?.name && text !== localizedPlaceName(selected.value, selectedPlace(role, selected.value)?.name)) {
-          const key = Object.keys(LANDMARKS).find(k => normalizeVi(LANDMARKS[k].name) === normalizeVi(text) || normalizeVi(localizedPlaceName(k, LANDMARKS[k].name)) === normalizeVi(text));
-          if (!key) {
-            ++routingRequest;
-            if (isSimulating) stopDriveSimulation();
-            showNoRoute(currentLang === 'en' ? 'Please select a place from the list, pin on the map, or enter lat, lon.' : 'Hãy chọn địa điểm trong danh sách, ghim trên bản đồ hoặc nhập vĩ độ, kinh độ.');
-            box.focus();
-            return;
-          }
-          selected.value = key;
+          saveRecentPlace(mapPoints[role]);
+          continue;
         }
+        const cur = selectedPlace(role, selected.value);
+        if (cur && (text === cur.name || text === localizedPlaceName(selected.value, cur.name))) {
+          continue;
+        }
+        // Auto-geocode typed text (like Google Maps Enter)
+        try {
+          const c = map ? map.getCenter() : {lat: 10.7769, lng: 106.7009};
+          const resp = await fetch(`/api/geocode?q=${encodeURIComponent(text)}&lat=${c.lat}&lon=${c.lng}&limit=1`);
+          if (resp.ok) {
+            const geo = await resp.json();
+            if (geo.results && geo.results.length > 0) {
+              const top = geo.results[0];
+              mapPoints[role] = {lat: top.lat, lon: top.lon, name: top.name, subtitle: top.subtitle || ''};
+              selected.value = 'map';
+              box.value = top.name;
+              saveRecentPlace(mapPoints[role]);
+              continue;
+            }
+          }
+        } catch (e) {}
+        ++routingRequest;
+        if (isSimulating) stopDriveSimulation();
+        showNoRoute(currentLang === 'en' ? `Could not find "${text}" in HCMC. Please pick from suggestions or tap the map.` : `Không tìm thấy "${text}" tại TP.HCM. Hãy chọn từ gợi ý hoặc chấm bản đồ.`);
+        box.focus();
+        return;
       }
       executeRouting();
     }
@@ -1717,7 +1850,6 @@ html = """<!DOCTYPE html>
       const lat = Number(match[1]), lon = Number(match[2]);
       return Math.abs(lat) <= 90 && Math.abs(lon) <= 180 ? {lat, lon} : null;
     }
-
 
     function initStreetSegmentsDropdown() {
       document.addEventListener('click', (e) => {
@@ -1739,31 +1871,101 @@ html = """<!DOCTYPE html>
     }
 
     function localizedPlaceName(key, rawName) {
-      if (currentLang !== 'en') return rawName;
-      const enMap = {
-        hang_xanh: 'Hang Xanh Intersection',
-        hutech: 'HUTECH University',
-        ftu2: 'Foreign Trade University (FTU2)',
-        landmark81: 'Landmark 81',
-        ba_chieu: 'Ba Chieu Market',
-        ung_van_khiem: 'Ung Van Khiem St.',
-        bx_mien_dong: 'Mien Dong Bus Station',
-        binh_trieu: 'Binh Trieu Bridge',
-        thanh_da: 'Thanh Da Peninsula'
-      };
-      if (enMap[key]) return enMap[key];
-      return (rawName || '')
-        .replace(/\\(Đoạn đầu\\)/g, '(Start)')
-        .replace(/\\(Đoạn giữa\\)/g, '(Mid)')
-        .replace(/\\(Đoạn cuối\\)/g, '(End)')
-        .replace(/^Đường\\s+/i, '')
-        .replace(/Ngã tư/gi, 'Intersection')
-        .replace(/Cầu/gi, 'Bridge')
-        .replace(/Chợ/gi, 'Market')
-        .normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D');
+      return rawName || '';
     }
 
-    function openPlaceDropdown(role, query, showAllOnFocus) {
+    function renderPlaceDropdownItems(role, items, headerLabel = '') {
+      const drop = document.getElementById(role === 'origin' ? 'originDropdown' : 'destDropdown');
+      if (!drop) return;
+      _placeDropdownItems[role] = items;
+      _placeActiveIdx[role] = -1;
+      const isEn = currentLang === 'en';
+      let html = '';
+
+      if (role === 'origin' && headerLabel === 'recents') {
+        html += `
+          <div onclick="useCurrentLocationForRole('origin')" style="display:flex; align-items:center; gap:9px; padding:8px 10px; border-radius:8px; cursor:pointer; font-size:0.81rem; font-weight:600; color:#2563eb; background:#eff6ff; margin-bottom:4px;" onmouseover="this.style.background='#dbeafe'" onmouseout="this.style.background='#eff6ff'">
+            <span>🎯</span>
+            <span>${isEn ? 'Use my current location (GPS)' : 'Vị trí hiện tại của tôi (GPS)'}</span>
+          </div>
+        `;
+      }
+
+      if (headerLabel === 'recents' && items.length > 0) {
+        html += `<div style="font-size:0.68rem; font-weight:700; text-transform:uppercase; letter-spacing:0.04em; color:#94a3b8; padding:4px 10px 2px;">${isEn ? 'Recent locations' : 'Địa điểm gần đây'}</div>`;
+      } else if (headerLabel === 'search' && items.length > 0) {
+        html += `<div style="font-size:0.68rem; font-weight:700; text-transform:uppercase; letter-spacing:0.04em; color:#94a3b8; padding:4px 10px 2px;">${isEn ? 'Ho Chi Minh City results' : 'Kết quả tại TP. Hồ Chí Minh'}</div>`;
+      }
+
+      if (items.length === 0) {
+        const emptyMsg = headerLabel === 'recents'
+          ? (isEn ? 'Type any street, place, or address in Ho Chi Minh City...' : 'Nhập tên đường, quán, trường học hoặc địa chỉ tại TP.HCM...')
+          : (isEn ? 'No matching places found in Ho Chi Minh City.' : 'Không tìm thấy địa điểm phù hợp tại TP.HCM.');
+        html += `<div style="padding:9px 10px; font-size:0.78rem; color:#64748b;">${emptyMsg}</div>`;
+        drop.innerHTML = html;
+        drop.style.display = 'block';
+        return;
+      }
+
+      html += items.map((m, idx) => {
+        const icon = m.isRecent ? '🕒' : (m.isCoord ? '🎯' : '📍');
+        const delBtn = m.isRecent && m.id
+          ? `<button type="button" onclick="removeRecentPlace('${m.id}', '${role}', event)" title="${isEn ? 'Remove' : 'Xóa'}" style="margin-left:auto; background:none; border:none; color:#94a3b8; font-size:14px; cursor:pointer; padding:2px 5px; flex-shrink:0;">&times;</button>`
+          : '';
+        return `
+          <div data-place-idx="${idx}" onclick="selectGeocodedPlace('${role}', ${idx})" style="display:flex; align-items:center; gap:9px; padding:7px 10px; border-radius:7px; cursor:pointer; font-size:0.81rem; color:#1e293b;" onmouseover="this.style.background='#f1f5f9'" onmouseout="this.style.background='transparent'">
+            <span style="font-size:0.86rem; flex-shrink:0;">${icon}</span>
+            <div style="min-width:0; flex:1;">
+              <div style="font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtmlText(m.name)}</div>
+              ${m.subtitle ? `<div style="font-size:0.71rem; color:#64748b; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtmlText(m.subtitle)}</div>` : ''}
+            </div>
+            ${delBtn}
+          </div>
+        `;
+      }).join('');
+      drop.innerHTML = html;
+      drop.style.display = 'block';
+    }
+
+    function selectGeocodedPlace(role, idx) {
+      const item = (_placeDropdownItems[role] || [])[idx];
+      if (!item) return;
+      setMapPoint(role, Number(item.lat), Number(item.lon), item.name, item.subtitle || '');
+    }
+
+    function handlePlaceKeydown(evt, role) {
+      const drop = document.getElementById(role === 'origin' ? 'originDropdown' : 'destDropdown');
+      if (!drop || drop.style.display === 'none') {
+        if (evt.key === 'Enter') { evt.preventDefault(); submitPlaces(); }
+        return;
+      }
+      const items = _placeDropdownItems[role] || [];
+      if (evt.key === 'ArrowDown' && items.length) {
+        evt.preventDefault();
+        _placeActiveIdx[role] = (_placeActiveIdx[role] + 1) % items.length;
+        drop.querySelectorAll('[data-place-idx]').forEach((el, i) => {
+          el.style.background = i === _placeActiveIdx[role] ? '#eff6ff' : 'transparent';
+        });
+      } else if (evt.key === 'ArrowUp' && items.length) {
+        evt.preventDefault();
+        _placeActiveIdx[role] = (_placeActiveIdx[role] - 1 + items.length) % items.length;
+        drop.querySelectorAll('[data-place-idx]').forEach((el, i) => {
+          el.style.background = i === _placeActiveIdx[role] ? '#eff6ff' : 'transparent';
+        });
+      } else if (evt.key === 'Enter') {
+        evt.preventDefault();
+        if (_placeActiveIdx[role] >= 0 && items[_placeActiveIdx[role]]) {
+          selectGeocodedPlace(role, _placeActiveIdx[role]);
+        } else {
+          drop.style.display = 'none';
+          submitPlaces();
+        }
+      } else if (evt.key === 'Escape') {
+        drop.style.display = 'none';
+      }
+    }
+
+    function openPlaceDropdown(role, query, showRecentsOnFocus) {
       const dropId = role === 'origin' ? 'originDropdown' : 'destDropdown';
       const otherDropId = role === 'origin' ? 'destDropdown' : 'originDropdown';
       const drop = document.getElementById(dropId);
@@ -1772,46 +1974,67 @@ html = """<!DOCTYPE html>
       if (!drop) return;
 
       const curKey = document.getElementById(role === 'origin' ? 'originSelect' : 'destSelect').value;
-      const curRaw = selectedPlace(role, curKey)?.name || '';
-      const curLabel = localizedPlaceName(curKey, curRaw);
+      const curName = selectedPlace(role, curKey)?.name || '';
       const q = (query || '').trim();
-      const normQ = (showAllOnFocus && (q === curLabel || q === curRaw)) ? '' : normalizeVi(q);
-
-      const allItems = Object.keys(LANDMARKS).map(k => ({
-        key: k,
-        raw: LANDMARKS[k].name,
-        label: localizedPlaceName(k, LANDMARKS[k].name)
-      }));
-      const matches = normQ
-        ? allItems.filter(it => normalizeVi(it.label).includes(normQ) || normalizeVi(it.raw).includes(normQ)).slice(0, 25)
-        : allItems.slice(0, 30);
 
       const coordinate = coordinateInput(q);
       if (coordinate) {
-        const choice = document.createElement('button');
-        choice.className = 'chip'; choice.type = 'button';
-        choice.textContent = (currentLang === 'en' ? 'Use coordinates ' : 'Dùng tọa độ ') + q;
-        choice.onclick = () => setMapPoint(role, coordinate.lat, coordinate.lon);
-        drop.replaceChildren(choice); drop.style.display = 'block'; return;
-      }
-      if (matches.length === 0) {
-        const emptyMsg = currentLang === 'en' ? 'No matching places found.' : 'Không tìm thấy địa điểm phù hợp.';
-        drop.innerHTML = `<div style="padding:8px 10px; font-size:0.78rem; color:#64748b;">${emptyMsg}</div>`;
-        drop.style.display = 'block';
+        renderPlaceDropdownItems(role, [{
+          name: `${coordinate.lat.toFixed(5)}, ${coordinate.lon.toFixed(5)}`,
+          subtitle: currentLang === 'en' ? 'Direct GPS coordinates' : 'Tọa độ trực tiếp',
+          lat: coordinate.lat, lon: coordinate.lon, isCoord: true,
+        }], 'search');
         return;
       }
 
-      drop.innerHTML = matches.map(m => `
-        <div onclick="selectPlaceOption('${role}', '${m.key}')" style="display:flex; align-items:center; gap:8px; padding:7px 10px; border-radius:7px; cursor:pointer; font-size:0.81rem; font-weight:${m.key === curKey ? '700' : '500'}; color:${m.key === curKey ? '#2563eb' : '#1e293b'}; background:${m.key === curKey ? '#eff6ff' : 'transparent'};" onmouseover="this.style.background='#f1f5f9'" onmouseout="this.style.background='${m.key === curKey ? '#eff6ff' : 'transparent'}'">
-          <span style="color:#94a3b8; font-size:0.82rem;">📍</span>
-          <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${m.label}</span>
-        </div>
-      `).join('');
+      if (!q || (showRecentsOnFocus && q === curName) || q.length < 2) {
+        if (_placeSearchTimers[role]) clearTimeout(_placeSearchTimers[role]);
+        const recents = loadRecentPlaces().slice(0, 8).map(r => ({...r, isRecent: true}));
+        renderPlaceDropdownItems(role, recents, 'recents');
+        return;
+      }
+
+      // Live debounced city-wide HCMC autocomplete
+      if (_placeSearchTimers[role]) clearTimeout(_placeSearchTimers[role]);
+      const isEn = currentLang === 'en';
+      drop.innerHTML = `<div style="padding:9px 10px; font-size:0.78rem; color:#64748b;">🔍 ${isEn ? 'Searching Ho Chi Minh City...' : 'Đang tìm kiếm tại TP.HCM...'}</div>`;
       drop.style.display = 'block';
+
+      _placeSearchTimers[role] = setTimeout(async () => {
+        try {
+          if (_placeAbortCtrls[role]) _placeAbortCtrls[role].abort();
+          _placeAbortCtrls[role] = new AbortController();
+          const c = map ? map.getCenter() : {lat: 10.7769, lng: 106.7009};
+          const resp = await fetch(`/api/geocode?q=${encodeURIComponent(q)}&lat=${c.lat}&lon=${c.lng}&limit=8`, {
+            signal: _placeAbortCtrls[role].signal,
+          });
+          if (!resp.ok) throw new Error('HTTP ' + resp.status);
+          const data = await resp.json();
+          const normQ = normalizeVi(q);
+          const matchingRecents = loadRecentPlaces()
+            .filter(r => normalizeVi(r.name).includes(normQ) || normalizeVi(r.subtitle || '').includes(normQ))
+            .slice(0, 2)
+            .map(r => ({...r, isRecent: true}));
+          const apiItems = (data.results || []).filter(item =>
+            !matchingRecents.some(r => Math.abs(r.lat - item.lat) < 0.0005 && Math.abs(r.lon - item.lon) < 0.0005)
+          );
+          renderPlaceDropdownItems(role, [...matchingRecents, ...apiItems].slice(0, 8), 'search');
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+          const normQ = normalizeVi(q);
+          const fallbackRecents = loadRecentPlaces()
+            .filter(r => normalizeVi(r.name).includes(normQ))
+            .map(r => ({...r, isRecent: true}));
+          renderPlaceDropdownItems(role, fallbackRecents, 'search');
+        }
+      }, 250);
     }
 
     function clearPlaceInput(role) {
       const inp = document.getElementById(role === 'origin' ? 'originSearchBox' : 'destSearchBox');
+      const sel = document.getElementById(role === 'origin' ? 'originSelect' : 'destSelect');
+      mapPoints[role] = null;
+      if (sel) sel.value = '';
       if (inp) {
         inp.value = '';
         inp.focus();
@@ -1819,15 +2042,17 @@ html = """<!DOCTYPE html>
       }
     }
 
-    function selectPlaceOption(role, key) {
+    function selectPlaceOption(role, key, triggerRoute = true) {
       const sel = document.getElementById(role === 'origin' ? 'originSelect' : 'destSelect');
       const inp = document.getElementById(role === 'origin' ? 'originSearchBox' : 'destSearchBox');
       const drop = document.getElementById(role === 'origin' ? 'originDropdown' : 'destDropdown');
       if (sel) sel.value = key;
-      if (inp && selectedPlace(role, key)) inp.value = localizedPlaceName(key, selectedPlace(role, key).name);
+      if (inp && selectedPlace(role, key)) inp.value = selectedPlace(role, key).name;
       if (drop) drop.style.display = 'none';
       updateSummaryText();
-      executeRouting();
+      if (triggerRoute && selectedPlace('origin', document.getElementById('originSelect').value) && selectedPlace('dest', document.getElementById('destSelect').value)) {
+        executeRouting();
+      }
     }
 
     const TIER_ICONS = {
@@ -2819,6 +3044,10 @@ html = """<!DOCTYPE html>
       notice.hidden = true;
       const orig = document.getElementById('originSelect').value;
       const dest = document.getElementById('destSelect').value;
+      if (!selectedPlace('origin', orig) || !selectedPlace('dest', dest)) {
+        if (typeof refreshM5FloodMap === 'function') refreshM5FloodMap();
+        return;
+      }
       const vehTier = activeVehicle ? activeVehicle.tier : 'SCOOTER_AUTO';
       const hSafeM = activeVehicle ? activeVehicle.h_safe_m : 0.20;
       const hSafeCm = Number((hSafeM * 100).toFixed(6));
@@ -2854,12 +3083,10 @@ html = """<!DOCTYPE html>
 
       const pA = selectedPlace('origin', orig);
       const pB = selectedPlace('dest', dest);
-
-      if (snapToGraphNode(pA.lat, pA.lon, vehTier) < 0 || snapToGraphNode(pB.lat, pB.lon, vehTier, true) < 0) {
-        showNoRoute('Điểm chọn cách nút đường phù hợp quá ' + BINH_THANH_GRAPH.snap_limit_m + ' m. Hãy chọn gần đường ở Bình Thạnh.');
-        return;
+      const inLocalGraph = snapToGraphNode(pA.lat, pA.lon, vehTier) >= 0 && snapToGraphNode(pB.lat, pB.lon, vehTier, true) >= 0;
+      if (inLocalGraph) {
+        drawHydrology(hydro, Math.min(hSafeCm, BINH_THANH_GRAPH.flood.universal_limit_m * 100));
       }
-      drawHydrology(hydro, Math.min(hSafeCm, BINH_THANH_GRAPH.flood.universal_limit_m * 100));
       const startIcon = L.divIcon({
         className: 'custom-pin',
         html: '<div style="width:24px; height:24px; background:#10b981; border:3px solid #fff; border-radius:50%; box-shadow:0 3px 8px rgba(0,0,0,0.3); display:flex; align-items:center; justify-content:center; color:#fff; font-size:11px; font-weight:700;">A</div>',
@@ -2927,7 +3154,7 @@ html = """<!DOCTYPE html>
         ...h, radiusM:80, depthCm:h.depthCm * Math.exp(-overlay.decay_per_min * (now - h.when) / 60000)
       }));
       const reports = [...(data?.verified_floods || []), ...offlineReports];
-      const validServerRoute = data?.engine === 'astar_offline'
+      const validServerRoute = ['astar_offline', 'osrm_citywide'].includes(data?.engine)
         && ['OK', 'DEGRADED_DATA'].includes(data.status) && data.coords?.length
         && Number.isFinite(data.total_time_s) && Number.isFinite(data.distance_m);
       let result, engine, message;
@@ -3313,6 +3540,10 @@ html = """<!DOCTYPE html>
       const timeVal = (document.getElementById('departureTimeInput') && document.getElementById('departureTimeInput').value) || nowVn.timeStr;
       const orig = document.getElementById('originSelect').value;
       const dest = document.getElementById('destSelect').value;
+      if (!selectedPlace('origin', orig) || !selectedPlace('dest', dest)) {
+        if (typeof refreshM5FloodMap === 'function') refreshM5FloodMap();
+        return;
+      }
       const vehTier = activeVehicle ? activeVehicle.tier : 'SCOOTER_AUTO';
       const hSafeM = activeVehicle ? activeVehicle.h_safe_m : 0.20;
       const progressRatio = simCurrentStep / Math.max(1, activeR.coords.length - 1);
@@ -3644,6 +3875,10 @@ html = """<!DOCTYPE html>
 
       const orig = document.getElementById('originSelect').value;
       const dest = document.getElementById('destSelect').value;
+      if (!selectedPlace('origin', orig) || !selectedPlace('dest', dest)) {
+        if (typeof refreshM5FloodMap === 'function') refreshM5FloodMap();
+        return;
+      }
       const nowVn = getCurrentVnDateTime();
       const dateVal = document.getElementById('departureDateInput').value || nowVn.dateStr;
       const timeVal = document.getElementById('departureTimeInput').value || nowVn.timeStr;

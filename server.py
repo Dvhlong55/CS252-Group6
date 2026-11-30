@@ -89,6 +89,23 @@ except Exception as e:
     M6_FETCH_RSS_NEWS = None
     FIREBASE_STORE = None
 
+try:
+    from input_understanding.citywide_geocoder import (
+        HCMC_CENTER as _HCMC_CENTER,
+        _in_hcmc as _is_in_hcmc,
+        search_hcmc_places as _search_hcmc_places,
+    )
+except Exception as _geo_exc:
+    print(f"[*] Note: Citywide geocoder unavailable ({_geo_exc})")
+    _HCMC_CENTER = (10.7769, 106.7009)
+    _is_in_hcmc = lambda lat, lon: (10.35 <= lat <= 11.17 and 106.35 <= lon <= 107.05)  # noqa: E731
+    _search_hcmc_places = None
+
+try:
+    from smartroute.hazard_parser.osm_reverse import reverse_geocode_coords as _osm_reverse_geocode
+except Exception:
+    _osm_reverse_geocode = None
+
 # Import Dang Thanh Toan's Lab08 Hugging Face Hazard Sentiment & Intent Analyzer
 try:
     from smartroute.hf_analyzer.analyzer import HazardSentimentAnalyzer
@@ -856,6 +873,101 @@ def _parse_any_payload(raw_payload: str) -> dict[str, Any]:
     return {k: v[0] if len(v) == 1 else v for k, v in qs.items()}
 
 
+def _route_osrm_citywide(
+    orig_coord: tuple[float, float],
+    dest_coord: tuple[float, float],
+    vehicle_enum: Any,
+    clearance: float,
+    depth_on_route: Any,
+    want_alt: bool,
+    snapshot: dict[str, Any],
+    flood_depth: float,
+    veh_prof: Any,
+    started: float,
+) -> dict[str, Any] | None:
+    """City-wide HCMC OSRM routing fallback when endpoints fall outside the loaded district graph."""
+    try:
+        o_lat, o_lon = orig_coord
+        d_lat, d_lon = dest_coord
+        url = (
+            f"https://router.project-osrm.org/route/v1/driving/"
+            f"{o_lon:.6f},{o_lat:.6f};{d_lon:.6f},{d_lat:.6f}"
+            f"?overview=full&geometries=geojson&alternatives={'true' if want_alt else 'false'}"
+        )
+        req = Request(url, headers={"User-Agent": "CS252-Group6-SmartRoute/1.0"})
+        with urlopen(req, timeout=6) as resp:
+            payload = json.loads(resp.read().decode("utf-8"))
+        routes = payload.get("routes") or []
+        if not routes:
+            return None
+        speed_scale = 1.15 if str(getattr(vehicle_enum, "value", vehicle_enum)) in ("SCOOTER_AUTO", "MOTORBIKE_MANUAL") else 1.35
+
+        def _fmt(r: dict[str, Any]) -> dict[str, Any]:
+            coords = [[pt[1], pt[0]] for pt in r["geometry"]["coordinates"]]
+            dist_m = round(float(r.get("distance", 0.0)), 1)
+            dur_s = round(float(r.get("duration", 0.0)) * speed_scale, 1)
+            rep_d = float(depth_on_route(coords))
+            return {
+                "coords": coords,
+                "distance_m": dist_m,
+                "total_time_s": dur_s,
+                "eta_minutes": max(1, int(dur_s / 60 + 0.5)) if dist_m > 0 else 0,
+                "edges": [],
+                "arrival_times": [],
+                "reported_depth_m": rep_d,
+                "blocked": rep_d > clearance,
+                "details": {
+                    "edge_count": len(coords),
+                    "terrain_edges": 0,
+                    "terrain_min_m": None,
+                    "terrain_max_m": None,
+                    "signal_count": 0,
+                    "signal_s": 0.0,
+                    "water_delay_s": 0.0,
+                    "max_depth_cm": round(rep_d * 100.0, 1),
+                    "underpasses": [],
+                },
+            }
+
+        formatted = [_fmt(r) for r in routes]
+        safe_routes = [r for r in formatted if not r["blocked"]]
+        chosen = safe_routes[0] if safe_routes else formatted[0]
+        alt = next((r for r in formatted if r is not chosen), None)
+        rerouted = bool(formatted[0]["blocked"] and not chosen["blocked"])
+        comparison = (
+            {**alt, "depth_cm": round(alt["reported_depth_m"] * 100.0, 1)}
+            if (want_alt and alt is not None)
+            else None
+        )
+        return {
+            **snapshot,
+            "coords": chosen["coords"],
+            "distance_m": chosen["distance_m"],
+            "total_time_s": chosen["total_time_s"],
+            "eta_minutes": chosen["eta_minutes"],
+            "edges": [],
+            "arrival_times": [],
+            "details": chosen["details"],
+            "engine": "osrm_citywide",
+            "status": "NO_SAFE_ROUTE" if chosen["blocked"] else "OK",
+            "latency_ms": round((time.perf_counter() - started) * 1000, 1),
+            "reported_depth_on_route_cm": round(chosen["reported_depth_m"] * 100.0, 1),
+            "max_depth_m": chosen["reported_depth_m"],
+            "margin_m": round(clearance - chosen["reported_depth_m"], 3),
+            "is_rerouted": rerouted,
+            "comparison": comparison,
+            "crosses_flood_zone": chosen["reported_depth_m"] > 0,
+            "flood_depth_cm": round(flood_depth * 100),
+            "vehicle_safe_cm": round(veh_prof.h_safe_m * 100),
+            "m5_safety": None,
+            "alert": {"triggered": rerouted, "message": "Đã đổi tuyến né điểm ngập." if rerouted else ""},
+            "explanation": "City-wide HCMC routing (OSRM + live Firebase/RSS flood overlay).",
+        }
+    except Exception as exc:
+        print(f"[*] Note: City-wide OSRM routing fallback skipped ({exc})")
+        return None
+
+
 def endpoint(params, role, key):
     lat, lon = params.get(role + "_lat"), params.get(role + "_lon")
     if lat is None and lon is None:
@@ -905,6 +1017,10 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
             self.handle_rss_flood_news_api(url.query)
         elif url.path == "/api/hf_analyze":
             self.handle_hf_analyze_api(url.query)
+        elif url.path == "/api/geocode":
+            self.handle_geocode_api(url.query)
+        elif url.path == "/api/reverse_geocode":
+            self.handle_reverse_geocode_api(url.query)
         else:
             norm_path = posixpath.normpath(url.path)
             allowed_static = (
@@ -1252,6 +1368,13 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
                 res = plan_route(orig_coord, dest_coord, depart_at, vehicle_enum, overlay=overlay,
                                  clearance_m=veh_prof.h_safe_m, graph=GRAPH, k_alternatives=int(want_alt))
                 if custom_points and res.status.value == "INVALID_INPUT":
+                    if _is_in_hcmc(orig_coord[0], orig_coord[1]) and _is_in_hcmc(dest_coord[0], dest_coord[1]):
+                        city_resp = _route_osrm_citywide(
+                            orig_coord, dest_coord, vehicle_enum, clearance, depth_on_route, want_alt,
+                            snapshot, flood_depth, veh_prof, started,
+                        )
+                        if city_resp is not None:
+                            return self.send_json_response(city_resp)
                     return self.send_json_response({**snapshot, "engine": "astar_offline", "status": "INVALID_INPUT",
                                                     "coords": [], "explanation": res.explanation})
                 if not astar_usable(res):
@@ -1337,6 +1460,13 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
                     "explanation": res.explanation,
                 })
             except Exception as exc:
+                if custom_points and _is_in_hcmc(orig_coord[0], orig_coord[1]) and _is_in_hcmc(dest_coord[0], dest_coord[1]):
+                    city_resp = _route_osrm_citywide(
+                        orig_coord, dest_coord, vehicle_enum, clearance, depth_on_route, want_alt,
+                        snapshot, flood_depth, veh_prof, started,
+                    )
+                    if city_resp is not None:
+                        return self.send_json_response(city_resp)
                 print(f"Router error: {exc}, trying fallback.")
 
         if params.get("client_graph") == ["1"] or custom_points:
@@ -2462,6 +2592,51 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
             "raw_entries_scanned": 0,
             "status": "LIVE_FEED_EMPTY",
         })
+
+    def handle_geocode_api(self, query_string: str):
+        params = parse_qs(query_string)
+        q = params.get("q", [""])[0].strip()
+        try:
+            bias_lat = float(params.get("lat", [str(_HCMC_CENTER[0])])[0])
+            bias_lon = float(params.get("lon", [str(_HCMC_CENTER[1])])[0])
+        except ValueError:
+            bias_lat, bias_lon = _HCMC_CENTER
+        try:
+            limit = max(1, min(15, int(params.get("limit", ["8"])[0])))
+        except ValueError:
+            limit = 8
+        if _search_hcmc_places is None:
+            return self.send_json_response({"query": q, "results": [], "provider": "unavailable", "cached": False})
+        self.send_json_response(_search_hcmc_places(q, bias_lat=bias_lat, bias_lon=bias_lon, limit=limit))
+
+    def handle_reverse_geocode_api(self, query_string: str):
+        params = parse_qs(query_string)
+        try:
+            lat = float(params.get("lat", [""])[0])
+            lon = float(params.get("lon", [""])[0])
+        except ValueError:
+            return self.send_json_response({"ok": False, "error": "Invalid lat/lon"})
+        label = f"{lat:.5f}, {lon:.5f}"
+        subtitle = "TP. Hồ Chí Minh"
+        if _osm_reverse_geocode is not None:
+            try:
+                rev = _osm_reverse_geocode(lat, lon)
+                if rev is not None:
+                    street = getattr(rev, "street_name", None) or (rev.get("street_name") if isinstance(rev, dict) else None)
+                    parts = [
+                        p for p in (
+                            getattr(rev, "ward", None) if not isinstance(rev, dict) else rev.get("ward"),
+                            getattr(rev, "district", None) if not isinstance(rev, dict) else rev.get("district"),
+                            getattr(rev, "city", None) if not isinstance(rev, dict) else rev.get("city"),
+                        ) if p
+                    ]
+                    if street:
+                        label = str(street)
+                    if parts:
+                        subtitle = ", ".join(str(p) for p in parts)
+            except Exception:
+                pass
+        self.send_json_response({"ok": True, "lat": lat, "lon": lon, "name": label, "subtitle": subtitle})
 
     def send_json_response(self, data: Any):
         encoded = json.dumps(data, ensure_ascii=False).encode("utf-8")

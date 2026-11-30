@@ -1723,6 +1723,136 @@ svg.leaflet-image-layer.leaflet-interactive path {
     .flood-row {display:flex; align-items:center; justify-content:space-between; gap:10px; border:1px solid #e2e8f0; border-radius:9px; background:white; padding:10px 12px; text-align:left; color:#1e293b; font-size:0.82rem; font-weight:600; cursor:pointer;}
     .flood-row span {font-size:0.74rem; font-weight:700; padding:3px 9px; border-radius:10px; background:#fef3c7; color:#b45309; flex-shrink:0;}
     .flood-row[data-blocked=true] span {background:#fee2e2; color:#dc2626;}
+
+    /* Swap Origin <-> Destination Button */
+    .swap-route-col {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .btn-swap-route {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #475569;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+      transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.25s ease;
+      padding: 0;
+    }
+    .btn-swap-route:hover {
+      background: #eff6ff;
+      border-color: #2563eb;
+      color: #2563eb;
+    }
+    .btn-swap-route:active {
+      transform: scale(0.94);
+    }
+    .btn-swap-route.swapped svg {
+      transform: rotate(180deg);
+    }
+    .btn-swap-route svg {
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Header Auth Pill & Auth Modal */
+    .auth-header-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 32px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #1e293b;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.18s ease;
+      max-width: 132px;
+    }
+    .auth-header-btn:hover {
+      background: #eff6ff;
+      border-color: #2563eb;
+      color: #1d4ed8;
+    }
+    .auth-header-btn.logged-in {
+      background: #eff6ff;
+      border-color: #93c5fd;
+      color: #1e3a8a;
+      padding: 0 9px 0 4px;
+    }
+    .auth-avatar-dot {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      color: #ffffff;
+      font-size: 0.72rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .auth-header-label {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .auth-tabs {
+      display: flex;
+      background: #f1f5f9;
+      border-radius: 10px;
+      padding: 3px;
+      gap: 4px;
+      margin-bottom: 14px;
+    }
+    .auth-tab-btn {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: #475569;
+      font-size: 0.82rem;
+      font-weight: 700;
+      padding: 8px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .auth-tab-btn.active {
+      background: #ffffff;
+      color: #2563eb;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
+    }
+    .auth-error-box {
+      display: none;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #b91c1c;
+      font-size: 0.78rem;
+      line-height: 1.4;
+    }
+    .auth-success-box {
+      display: none;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      color: #15803d;
+      font-size: 0.78rem;
+      line-height: 1.4;
+    }
   </style>
 </head>
 <body>
@@ -1741,6 +1871,10 @@ svg.leaflet-image-layer.leaflet-interactive path {
       </div>
       <div class="collapsed-summary" id="collapsedSummary" onclick="toggleTopPanel()" title="Chạm để mở rộng hoặc thu gọn" style="cursor:pointer;">Hàng Xanh ➔ ĐH Ngoại Thương</div>
       <div class="header-actions">
+        <button class="auth-header-btn" type="button" onclick="openAuthModal()" id="authHeaderBtn" title="Đăng nhập / Tài khoản">
+          <svg style="width:14px; height:14px; flex-shrink:0;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+          <span class="auth-header-label" id="authHeaderLabel">Đăng nhập</span>
+        </button>
         <button class="user-avatar-btn" onclick="toggleM5FloodMapLayer()" id="m5FloodMapToggleBtn" title="Bật/tắt bản đồ ngập từng tuyến đường (bán kính 5 km)" style="width:32px; height:32px; padding:0; font-size:0.82rem; background:#eff6ff; border-color:#2563eb; color:#1d4ed8;">
           <span>🗺️</span>
         </button>
@@ -1790,6 +1924,14 @@ svg.leaflet-image-layer.leaflet-interactive path {
             <button type="button" onclick="clearPlaceInput('dest')" title="Xóa để gõ mới" style="position:absolute; right:6px; top:50%; transform:translateY(-50%); background:none; border:none; color:#94a3b8; font-size:15px; cursor:pointer; padding:2px 4px;">&times;</button>
             <div id="destDropdown" style="display:none; position:absolute; left:0; right:0; top:calc(100% + 3px); background:#ffffff; border:1px solid #cbd5e1; border-radius:10px; box-shadow:0 8px 24px rgba(15,23,42,0.18); max-height:260px; overflow-y:auto; z-index:2300; padding:4px;"></div>
           </div>
+        </div>
+        <div class="swap-route-col">
+          <button type="button" id="swapOriginDestBtn" class="btn-swap-route" onclick="swapOriginDest()" title="Đảo chiều điểm đi & điểm đến" aria-label="Đảo chiều điểm đi và điểm đến">
+            <svg style="width:16px; height:16px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M7 16V4M7 4L3 8M7 4l4 4"/>
+              <path d="M17 8v12m0 0 4-4m-4 4-4-4"/>
+            </svg>
+          </button>
         </div>
       </div>
 
@@ -1929,6 +2071,64 @@ svg.leaflet-image-layer.leaflet-interactive path {
       <div class="alert-banner-sub" id="hapticAlertSub">Phía trước 50m có điểm ngập sâu! Đang rung điện thoại & phát giọng nói...</div>
     </div>
     <button class="btn-close-alert" onclick="dismissHapticAlert()">✕</button>
+  </div>
+
+  <!-- Account Login / Register Modal (DB-backed FastAPI Auth) -->
+  <div id="authModal" class="modal-backdrop" onclick="if(event.target===this) closeAuthModal()">
+    <div class="modal-card" style="max-width: 390px; display: flex; flex-direction: column;">
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:12px;">
+        <div class="modal-title" id="authModalTitle" style="font-size:1rem;">Tài khoản SmartRoute</div>
+        <button type="button" class="btn-close-modal" onclick="closeAuthModal()">✕</button>
+      </div>
+
+      <!-- Logged-out View: Login & Register Tabs -->
+      <div id="authLoggedOutView">
+        <div class="auth-tabs">
+          <button type="button" id="authTabLogin" class="auth-tab-btn active" onclick="switchAuthTab('login')">Đăng nhập</button>
+          <button type="button" id="authTabRegister" class="auth-tab-btn" onclick="switchAuthTab('register')">Đăng ký</button>
+        </div>
+
+        <form id="authForm" onsubmit="submitAuthForm(event)" style="display:flex; flex-direction:column; gap:11px;">
+          <div>
+            <label for="authUsernameInput" id="authUserLabel" style="font-size:0.78rem; font-weight:600; color:#475569; display:block; margin-bottom:4px;">Tên tài khoản</label>
+            <input type="text" id="authUsernameInput" class="input-box" placeholder="Ví dụ: nguyenvana" autocomplete="username" minlength="3" maxlength="32" required>
+          </div>
+          <div>
+            <label for="authPasswordInput" id="authPassLabel" style="font-size:0.78rem; font-weight:600; color:#475569; display:block; margin-bottom:4px;">Mật khẩu</label>
+            <div style="position:relative;">
+              <input type="password" id="authPasswordInput" class="input-box" placeholder="Ít nhất 6 ký tự..." autocomplete="current-password" minlength="6" maxlength="128" required style="padding-right:36px;">
+              <button type="button" id="authTogglePassBtn" onclick="toggleAuthPasswordVisibility()" title="Hiện/ẩn mật khẩu" style="position:absolute; right:8px; top:50%; transform:translateY(-50%); background:none; border:none; color:#64748b; cursor:pointer; font-size:0.85rem; padding:2px 4px;">👁️</button>
+            </div>
+          </div>
+
+          <div id="authErrorBox" class="auth-error-box"></div>
+          <div id="authSuccessBox" class="auth-success-box"></div>
+
+          <div style="display:flex; gap:8px; margin-top:4px;">
+            <button type="button" id="authCancelBtn" onclick="closeAuthModal()" style="flex:0.8; background:#f1f5f9; border:none; border-radius:8px; padding:10px; font-size:0.85rem; font-weight:600; color:#475569; cursor:pointer;">Đóng</button>
+            <button type="submit" id="authSubmitBtn" style="flex:1.4; background:#2563eb; border:none; border-radius:8px; padding:10px; font-size:0.85rem; font-weight:700; color:#fff; cursor:pointer;">Đăng nhập</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Logged-in View: Account Summary & Actions -->
+      <div id="authLoggedInView" style="display:none; flex-direction:column; gap:12px;">
+        <div style="display:flex; align-items:center; gap:12px; padding:12px; border-radius:10px; background:#f8fafc; border:1px solid #e2e8f0;">
+          <div id="authProfileAvatar" class="auth-avatar-dot" style="width:40px; height:40px; font-size:1rem;">U</div>
+          <div style="min-width:0; flex:1;">
+            <div id="authProfileName" style="font-size:0.94rem; font-weight:700; color:#0f172a; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">—</div>
+            <div id="authProfileRole" style="font-size:0.75rem; color:#475569; margin-top:2px;">Thành viên SmartRoute</div>
+          </div>
+        </div>
+
+        <a id="authDevPortalLink" href="/dev" style="display:none; text-align:center; text-decoration:none; background:#fff7ed; color:#c2410c; border:1px solid #fdba74; border-radius:8px; padding:9px 12px; font-size:0.82rem; font-weight:700;">🛠️ Mở Dev Simulation Console (/dev)</a>
+
+        <div style="display:flex; gap:8px;">
+          <button type="button" id="authOpenSettingsBtn" onclick="closeAuthModal(); openLogin();" style="flex:1; background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; border-radius:8px; padding:9px; font-size:0.82rem; font-weight:700; cursor:pointer;">⚙️ Cài đặt xe</button>
+          <button type="button" id="authLogoutBtn" onclick="handleAuthLogout()" style="flex:1; background:#fef2f2; color:#dc2626; border:1px solid #fecaca; border-radius:8px; padding:9px; font-size:0.82rem; font-weight:700; cursor:pointer;">Đăng xuất</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- User Setup Modal -->
@@ -2706,6 +2906,45 @@ svg.leaflet-image-layer.leaflet-interactive path {
       updateSummaryText();
       if (triggerRoute && selectedPlace('origin', document.getElementById('originSelect').value) && selectedPlace('dest', document.getElementById('destSelect').value)) {
         executeRouting();
+      }
+    }
+
+    function swapOriginDest() {
+      const oSel = document.getElementById('originSelect');
+      const dSel = document.getElementById('destSelect');
+      const oInp = document.getElementById('originSearchBox');
+      const dInp = document.getElementById('destSearchBox');
+      const oDrop = document.getElementById('originDropdown');
+      const dDrop = document.getElementById('destDropdown');
+      const btn = document.getElementById('swapOriginDestBtn');
+
+      if (pickingRole) pickMapPoint(pickingRole);
+      if (oDrop) oDrop.style.display = 'none';
+      if (dDrop) dDrop.style.display = 'none';
+
+      const prevOrigKey = oSel ? oSel.value : '';
+      const prevDestKey = dSel ? dSel.value : '';
+      const prevOrigText = oInp ? oInp.value : '';
+      const prevDestText = dInp ? dInp.value : '';
+      const prevOrigPt = mapPoints.origin ? { ...mapPoints.origin } : null;
+      const prevDestPt = mapPoints.dest ? { ...mapPoints.dest } : null;
+
+      mapPoints.origin = prevDestPt;
+      mapPoints.dest = prevOrigPt;
+      if (oSel) oSel.value = prevDestKey;
+      if (dSel) dSel.value = prevOrigKey;
+      if (oInp) oInp.value = prevDestText;
+      if (dInp) dInp.value = prevOrigText;
+
+      if (btn) btn.classList.toggle('swapped');
+      updateSummaryText();
+
+      const hasOrigin = !!selectedPlace('origin', oSel ? oSel.value : '');
+      const hasDest = !!selectedPlace('dest', dSel ? dSel.value : '');
+      if (hasOrigin && hasDest) {
+        executeRouting();
+      } else if ((oInp && oInp.value.trim()) && (dInp && dInp.value.trim())) {
+        submitPlaces();
       }
     }
 
@@ -3511,6 +3750,253 @@ svg.leaflet-image-layer.leaflet-interactive path {
 
     function closeLogin() {
       document.getElementById('loginModal').style.display = 'none';
+    }
+
+    // --- Account Authentication (FastAPI /api/v1/auth/* & /api/v1/me) ---
+    let currentAuthUser = null;
+    let currentAuthCanDev = false;
+    let authModalMode = 'login';
+
+    function updateAuthUI() {
+      const isEn = currentLang === 'en';
+      const headerBtn = document.getElementById('authHeaderBtn');
+      const loggedOutView = document.getElementById('authLoggedOutView');
+      const loggedInView = document.getElementById('authLoggedInView');
+      const modalTitle = document.getElementById('authModalTitle');
+      const tabLogin = document.getElementById('authTabLogin');
+      const tabReg = document.getElementById('authTabRegister');
+      const userLbl = document.getElementById('authUserLabel');
+      const passLbl = document.getElementById('authPassLabel');
+      const userInp = document.getElementById('authUsernameInput');
+      const passInp = document.getElementById('authPasswordInput');
+      const submitBtn = document.getElementById('authSubmitBtn');
+      const cancelBtn = document.getElementById('authCancelBtn');
+      const settingsBtn = document.getElementById('authOpenSettingsBtn');
+      const logoutBtn = document.getElementById('authLogoutBtn');
+      const devLink = document.getElementById('authDevPortalLink');
+
+      if (tabLogin) tabLogin.textContent = isEn ? 'Sign in' : 'Đăng nhập';
+      if (tabReg) tabReg.textContent = isEn ? 'Register' : 'Đăng ký';
+      if (userLbl) userLbl.textContent = isEn ? 'Username' : 'Tên tài khoản';
+      if (passLbl) passLbl.textContent = isEn ? 'Password' : 'Mật khẩu';
+      if (userInp) userInp.placeholder = isEn ? 'e.g. nguyenvana' : 'Ví dụ: nguyenvana';
+      if (passInp) {
+        passInp.placeholder = isEn ? 'At least 6 characters...' : 'Ít nhất 6 ký tự...';
+        passInp.autocomplete = authModalMode === 'register' ? 'new-password' : 'current-password';
+      }
+      if (cancelBtn) cancelBtn.textContent = isEn ? 'Close' : 'Đóng';
+      if (submitBtn) {
+        submitBtn.textContent = authModalMode === 'register'
+          ? (isEn ? 'Create account' : 'Tạo tài khoản')
+          : (isEn ? 'Sign in' : 'Đăng nhập');
+      }
+      if (settingsBtn) settingsBtn.textContent = isEn ? '⚙️ Vehicle settings' : '⚙️ Cài đặt xe';
+      if (logoutBtn) logoutBtn.textContent = isEn ? 'Sign out' : 'Đăng xuất';
+      if (modalTitle) {
+        modalTitle.textContent = currentAuthUser
+          ? (isEn ? 'Your Account' : 'Tài khoản của bạn')
+          : (isEn ? 'SmartRoute Account' : 'Tài khoản SmartRoute');
+      }
+
+      if (headerBtn) {
+        if (currentAuthUser && currentAuthUser.username) {
+          const uname = String(currentAuthUser.username);
+          const initial = uname.charAt(0).toUpperCase() || 'U';
+          headerBtn.classList.add('logged-in');
+          headerBtn.title = isEn ? `Signed in as ${uname}` : `Đang đăng nhập: ${uname}`;
+          headerBtn.innerHTML = `<span class="auth-avatar-dot">${initial}</span><span class="auth-header-label" id="authHeaderLabel"></span>`;
+          const lbl = document.getElementById('authHeaderLabel');
+          if (lbl) lbl.textContent = uname;
+        } else {
+          headerBtn.classList.remove('logged-in');
+          headerBtn.title = isEn ? 'Sign in / Register' : 'Đăng nhập / Đăng ký';
+          headerBtn.innerHTML = `<svg style="width:14px; height:14px; flex-shrink:0;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg><span class="auth-header-label" id="authHeaderLabel">${isEn ? 'Sign in' : 'Đăng nhập'}</span>`;
+        }
+      }
+
+      if (loggedOutView && loggedInView) {
+        if (currentAuthUser) {
+          loggedOutView.style.display = 'none';
+          loggedInView.style.display = 'flex';
+          const uname = String(currentAuthUser.username || '');
+          const avatarEl = document.getElementById('authProfileAvatar');
+          const nameEl = document.getElementById('authProfileName');
+          const roleEl = document.getElementById('authProfileRole');
+          if (avatarEl) avatarEl.textContent = uname.charAt(0).toUpperCase() || 'U';
+          if (nameEl) nameEl.textContent = uname;
+          if (roleEl) {
+            const isDev = currentAuthUser.role === 'dev';
+            roleEl.textContent = isDev
+              ? (isEn ? 'Developer / Admin Role' : 'Vai trò Nhà phát triển (Dev)')
+              : (isEn ? 'SmartRoute Member' : 'Thành viên SmartRoute');
+          }
+          if (devLink) {
+            devLink.style.display = currentAuthCanDev ? 'block' : 'none';
+            devLink.textContent = isEn ? '🛠️ Open Dev Simulation Console (/dev)' : '🛠️ Mở Dev Simulation Console (/dev)';
+          }
+        } else {
+          loggedOutView.style.display = 'block';
+          loggedInView.style.display = 'none';
+        }
+      }
+    }
+
+    function _clearAuthMessages() {
+      const errBox = document.getElementById('authErrorBox');
+      const okBox = document.getElementById('authSuccessBox');
+      if (errBox) { errBox.style.display = 'none'; errBox.textContent = ''; }
+      if (okBox) { okBox.style.display = 'none'; okBox.textContent = ''; }
+    }
+
+    function _showAuthError(msg) {
+      const errBox = document.getElementById('authErrorBox');
+      const okBox = document.getElementById('authSuccessBox');
+      if (okBox) okBox.style.display = 'none';
+      if (errBox) {
+        errBox.textContent = msg;
+        errBox.style.display = 'block';
+      }
+    }
+
+    function switchAuthTab(mode) {
+      authModalMode = mode === 'register' ? 'register' : 'login';
+      const tabLogin = document.getElementById('authTabLogin');
+      const tabReg = document.getElementById('authTabRegister');
+      if (tabLogin) tabLogin.classList.toggle('active', authModalMode === 'login');
+      if (tabReg) tabReg.classList.toggle('active', authModalMode === 'register');
+      _clearAuthMessages();
+      updateAuthUI();
+    }
+
+    function openAuthModal(mode = 'login') {
+      const modal = document.getElementById('authModal');
+      if (!modal) return;
+      _clearAuthMessages();
+      if (!currentAuthUser) {
+        switchAuthTab(mode);
+      } else {
+        updateAuthUI();
+      }
+      modal.style.display = 'flex';
+      if (!currentAuthUser) {
+        setTimeout(() => {
+          const inp = document.getElementById('authUsernameInput');
+          if (inp) inp.focus();
+        }, 60);
+      }
+    }
+
+    function closeAuthModal() {
+      const modal = document.getElementById('authModal');
+      if (modal) modal.style.display = 'none';
+    }
+
+    function toggleAuthPasswordVisibility() {
+      const inp = document.getElementById('authPasswordInput');
+      const btn = document.getElementById('authTogglePassBtn');
+      if (!inp) return;
+      const isHidden = inp.type === 'password';
+      inp.type = isHidden ? 'text' : 'password';
+      if (btn) btn.textContent = isHidden ? '🙈' : '👁️';
+    }
+
+    async function loadAuthSession() {
+      try {
+        const resp = await fetch('/api/v1/me', { credentials: 'same-origin' });
+        if (!resp.ok) {
+          currentAuthUser = null;
+          currentAuthCanDev = false;
+          updateAuthUI();
+          return;
+        }
+        const data = await resp.json();
+        if (data && data.authenticated && data.user) {
+          currentAuthUser = data.user;
+          currentAuthCanDev = !!data.can_access_dev;
+          const legacyUserInp = document.getElementById('usernameInput');
+          if (legacyUserInp && data.user.username) legacyUserInp.value = data.user.username;
+        } else {
+          currentAuthUser = null;
+          currentAuthCanDev = false;
+        }
+      } catch (e) {
+        currentAuthUser = null;
+        currentAuthCanDev = false;
+      }
+      updateAuthUI();
+    }
+
+    async function submitAuthForm(event) {
+      event.preventDefault();
+      _clearAuthMessages();
+      const isEn = currentLang === 'en';
+      const userInp = document.getElementById('authUsernameInput');
+      const passInp = document.getElementById('authPasswordInput');
+      const submitBtn = document.getElementById('authSubmitBtn');
+      const username = (userInp ? userInp.value : '').trim();
+      const password = passInp ? passInp.value : '';
+
+      if (username.length < 3) {
+        _showAuthError(isEn ? 'Username must be at least 3 characters.' : 'Tên tài khoản phải có ít nhất 3 ký tự.');
+        return;
+      }
+      if (password.length < 6) {
+        _showAuthError(isEn ? 'Password must be at least 6 characters.' : 'Mật khẩu phải có ít nhất 6 ký tự.');
+        return;
+      }
+
+      const endpoint = authModalMode === 'register' ? '/api/v1/auth/register' : '/api/v1/auth/login';
+      const payload = authModalMode === 'register'
+        ? { username, password, preferred_lang: currentLang }
+        : { username, password };
+
+      if (submitBtn) submitBtn.disabled = true;
+      try {
+        const resp = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify(payload),
+        });
+        let data = {};
+        try { data = await resp.json(); } catch (_) {}
+        if (!resp.ok) {
+          if (resp.status === 404) {
+            _showAuthError(isEn
+              ? 'Login API requires the FastAPI server (uvicorn smartroute.web.app:app).'
+              : 'Tính năng đăng nhập yêu cầu chạy máy chủ FastAPI (uvicorn smartroute.web.app:app).');
+          } else {
+            _showAuthError(data.detail || (isEn ? 'Authentication failed.' : 'Đăng nhập / đăng ký thất bại.'));
+          }
+          return;
+        }
+        if (passInp) passInp.value = '';
+        await loadAuthSession();
+        closeAuthModal();
+        const uname = (data.user && data.user.username) || username;
+        showFabToast(
+          authModalMode === 'register'
+            ? (isEn ? `✅ Registered & signed in as ${uname}` : `✅ Đã tạo tài khoản và đăng nhập: ${uname}`)
+            : (isEn ? `✅ Signed in as ${uname}` : `✅ Đăng nhập thành công: ${uname}`),
+          2800
+        );
+      } catch (err) {
+        _showAuthError(isEn ? 'Network error while signing in.' : 'Lỗi kết nối máy chủ khi đăng nhập.');
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
+      }
+    }
+
+    async function handleAuthLogout() {
+      const isEn = currentLang === 'en';
+      try {
+        await fetch('/api/v1/auth/logout', { method: 'POST', credentials: 'same-origin' });
+      } catch (e) {}
+      currentAuthUser = null;
+      currentAuthCanDev = false;
+      updateAuthUI();
+      closeAuthModal();
+      showFabToast(isEn ? '👋 Signed out.' : '👋 Đã đăng xuất.', 2400);
     }
 
     function toggleTopPanel(forceCollapse = null) {
@@ -5675,6 +6161,8 @@ function browserRoutes(origin, destination, tier, hSafeCm, hour, presetDepthCm, 
       setText('simLabel', isSimulating ? t.stopNav : t.startNav);
       setTitle('floodOverviewBtn', t.floodOverviewBtnTitle);
       setTitle('avatarBtn', t.avatarBtnTitle);
+      setTitle('swapOriginDestBtn', currentLang === 'en' ? 'Swap origin & destination' : 'Đảo chiều điểm đi & điểm đến');
+      if (typeof updateAuthUI === 'function') updateAuthUI();
       setTitle('fabReportBtn', t.fabTitle);
       setPh('modalVehicleSearch', t.vehicleSearchPh);
       setPh('customVehNameInput', t.vehicleNamePh);
@@ -5807,6 +6295,7 @@ function browserRoutes(origin, destination, tier, hSafeCm, hour, presetDepthCm, 
       setCurrentTime(true);
       startLiveClockSync();
       applyLanguage(currentLang);
+      loadAuthSession();
       executeRouting();
     };
   </script>

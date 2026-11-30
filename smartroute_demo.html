@@ -1831,11 +1831,13 @@ svg.leaflet-image-layer.leaflet-interactive path {
 
   <!-- Bottom Navigation Card (Google Maps ETA Summary) -->
   <div class="bottom-card" id="bottomCard">
+    <div id="degradedNotice" role="alert" aria-live="assertive" hidden style="padding:7px 12px;font-size:12px;font-weight:600;background:#fef3c7;color:#92400e;border-bottom:1px solid #fcd34d;border-radius:12px 12px 0 0;"></div>
     <div id="routingNotice" role="status" aria-live="polite" hidden style="padding:8px 12px;font-size:13px"></div>
     <div class="eta-header">
       <div class="eta-main">
         <div class="eta-time" id="etaTime">4 phút</div>
         <div class="eta-distance" id="etaDistance">• 1.9 km</div>
+        <span id="routeProvenanceBadge" hidden style="display:inline-flex;align-items:center;margin-left:8px;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:0.01em;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;"></span>
       </div>
     </div>
 
@@ -3601,6 +3603,10 @@ svg.leaflet-image-layer.leaflet-interactive path {
       const notice = document.getElementById('routingNotice');
       notice.textContent = message;
       notice.hidden = false;
+      const degNotice = document.getElementById('degradedNotice');
+      if (degNotice) { degNotice.textContent = ''; degNotice.hidden = true; }
+      const provBadge = document.getElementById('routeProvenanceBadge');
+      if (provBadge) { provBadge.textContent = ''; provBadge.hidden = true; }
       document.getElementById('etaTime').textContent = 'Không có tuyến';
       document.getElementById('etaDistance').textContent = '';
       document.getElementById('btnSimulateDrive').disabled = true;
@@ -3614,12 +3620,50 @@ svg.leaflet-image-layer.leaflet-interactive path {
       startMarker.setLatLng(r.coords[0]);
       endMarker.setLatLng(r.coords[r.coords.length - 1]);
       document.getElementById('btnSimulateDrive').disabled = r.hasFlood || r.coords.length < 2;
+
+      // Always display true routing engine provenance on the route card (F-0002)
+      const provBadge = document.getElementById('routeProvenanceBadge');
+      if (provBadge) {
+        const engineMeta = r.engine === 'osrm_citywide'
+          ? { label: 'OSRM citywide', bg: '#fff7ed', fg: '#c2410c', bd: '#fdba74' }
+          : (r.engine === 'astar_browser'
+            ? { label: 'A* JS', bg: '#f1f5f9', fg: '#334155', bd: '#cbd5e1' }
+            : { label: 'A* offline', bg: '#eff6ff', fg: '#1d4ed8', bd: '#bfdbfe' });
+        provBadge.textContent = engineMeta.label;
+        provBadge.style.background = engineMeta.bg;
+        provBadge.style.color = engineMeta.fg;
+        provBadge.style.borderColor = engineMeta.bd;
+        provBadge.hidden = false;
+      }
+
+      // Keep DEGRADED_DATA warning independent of the flood banner (F-0002)
+      const degNotice = document.getElementById('degradedNotice');
+      if (degNotice) {
+        if (r.degraded) {
+          const degTextVi = 'Cảnh báo DEGRADED_DATA: Dữ liệu ngập hiện có đã cũ hoặc thiếu — cần kiểm tra thực tế.';
+          degNotice.dataset.viText = degTextVi;
+          degNotice.textContent = degTextVi;
+          if (currentLang === 'en') translateDynamicNode(degNotice, degTextVi);
+          degNotice.hidden = false;
+        } else {
+          degNotice.textContent = '';
+          degNotice.dataset.viText = '';
+          degNotice.hidden = true;
+        }
+      }
+
       const notice = document.getElementById('routingNotice');
       if (r.hasFlood) {
         const floodNoticeVi = `Tuyến so sánh ngập ${r.dynamicDepthCm} cm, vượt ngưỡng xe. Thời gian hiển thị là khi đường khô.`;
         notice.dataset.viText = floodNoticeVi;
         notice.textContent = floodNoticeVi;
         if (currentLang === 'en') translateDynamicNode(notice, floodNoticeVi);
+        notice.hidden = false;
+      } else if (r.engine === 'osrm_citywide') {
+        const osrmNoticeVi = r.notice || 'OSRM citywide · Tuyến ô tô tham khảo ngoài vùng đồ thị A* xác thực.';
+        notice.dataset.viText = osrmNoticeVi;
+        notice.textContent = osrmNoticeVi;
+        if (currentLang === 'en') translateDynamicNode(notice, osrmNoticeVi);
         notice.hidden = false;
       } else {
         notice.textContent = '';
@@ -4026,10 +4070,18 @@ function browserRoutes(origin, destination, tier, hSafeCm, hour, presetDepthCm, 
         && ['OK', 'DEGRADED_DATA'].includes(data.status) && data.coords?.length
         && Number.isFinite(data.total_time_s) && Number.isFinite(data.distance_m);
       let result, engine, message;
+      const isDegraded = data?.status === 'DEGRADED_DATA';
       if (validServerRoute && !offlineReports.length) {
         result = data;
         engine = data.engine;
-        message = 'A* máy chủ · Tính theo giờ khởi hành và các báo cáo đang có hiệu lực.';
+        if (engine === 'osrm_citywide') {
+          message = 'OSRM citywide · Tuyến ô tô tham khảo ngoài vùng đồ thị A* Bình Thạnh (không thay thế kiểm chứng ngập cục bộ).';
+        } else {
+          message = 'A* offline · Tính theo giờ khởi hành và các báo cáo đang có hiệu lực.';
+        }
+        if (isDegraded) {
+          message += ' [DEGRADED_DATA: dữ liệu ngập cũ hoặc suy giảm]';
+        }
       } else {
         if (data && lastVerifiedFloodCount !== (data.verified_floods || []).length) {
           showNoRoute('Chưa nhận đủ vị trí ngập đã xác thực để tính tuyến.');
@@ -4037,8 +4089,8 @@ function browserRoutes(origin, destination, tier, hSafeCm, hour, presetDepthCm, 
         }
         result = browserRoutes(pA, pB, vehTier, hSafeCm, hour + minute / 60, floodDepthCm, [...reports, ...forecastZones]);
         engine = 'astar_browser';
-        message = data ? 'A* trên máy · Đã tính với dữ liệu ngập hiện có.'
-                       : 'A* trên máy · Dùng báo cáo trên thiết bị và kịch bản ngập mô phỏng.';
+        message = data ? 'A* JS · Đã tính trên máy với dữ liệu ngập hiện có.'
+                       : 'A* JS · Dùng báo cáo trên thiết bị và kịch bản ngập mô phỏng.';
       }
       if (!result) {
         showNoRoute('Không tìm được tuyến phù hợp với ngưỡng ngập và đường xe được phép đi.');
@@ -4051,7 +4103,7 @@ function browserRoutes(origin, destination, tier, hSafeCm, hour, presetDepthCm, 
         hydro.drainageModel = data.hydrology.drainage_model || hydro.drainageModel;
       }
       function displayRoute(route, title, m5Safety = null) {
-        return {engine, title, coords:route.coords, edges:route.edges || [], arrival_times:route.arrival_times || [],
+        return {engine, degraded:isDegraded, title, coords:route.coords, edges:route.edges || [], arrival_times:route.arrival_times || [],
                 total_time_s:route.total_time_s, distance_m:route.distance_m,
                 etaMinutes:route.eta_minutes, distKm:(route.distance_m / 1000).toFixed(1),
                 details:route.details, m5Safety:m5Safety || route.m5_safety || null,
@@ -4775,20 +4827,74 @@ function browserRoutes(origin, destination, tier, hSafeCm, hour, presetDepthCm, 
       }
 
       if (!data || !data.slots) {
-        const slots = [
-          { time: timeVal, offset_min: 0, tide_m: 1.72, max_flood_cm: 35.0, eta_minutes: 28.5, status: 'DANGER_FLOOD', is_golden: false },
-          { time: '17:45', offset_min: 15, tide_m: 1.68, max_flood_cm: 31.0, eta_minutes: 26.0, status: 'DANGER_FLOOD', is_golden: false },
-          { time: '18:00', offset_min: 30, tide_m: 1.58, max_flood_cm: 22.0, eta_minutes: 21.0, status: 'DANGER_FLOOD', is_golden: false },
-          { time: '18:15', offset_min: 45, tide_m: 1.45, max_flood_cm: 7.5, eta_minutes: 14.5, status: 'SAFE', is_golden: true },
-          { time: '18:30', offset_min: 60, tide_m: 1.35, max_flood_cm: 4.0, eta_minutes: 14.0, status: 'SAFE', is_golden: false },
-          { time: '19:00', offset_min: 90, tide_m: 1.20, max_flood_cm: 0.0, eta_minutes: 13.8, status: 'SAFE', is_golden: false },
-        ];
+        // Offline advisor: compute real slots via browser A* JS from user's selected timeVal (F-0003)
+        const pA = selectedPlace('origin', orig);
+        const pB = selectedPlace('dest', dest);
+        const [baseH, baseM] = (timeVal || '07:30').split(':').map(n => parseInt(n, 10) || 0);
+        const offsets = [0, 15, 30, 45, 60, 90];
+        const computedSlots = [];
+        for (const off of offsets) {
+          const totalMin = baseH * 60 + baseM + off;
+          const slotH = Math.floor(totalMin / 60) % 24;
+          const slotM = totalMin % 60;
+          const slotTime = `${String(slotH).padStart(2, '0')}:${String(slotM).padStart(2, '0')}`;
+          const slotHydro = typeof computeClientHydrology === 'function'
+            ? computeClientHydrology(dateVal, slotTime)
+            : { tideM: 0, primaryDepthCm: 0, zones: [] };
+          const slotZones = (slotHydro.zones || []).slice(1).filter(z => z.depthCm > 0).map(z => ({ ...z, basinId: z.id }));
+          const routeRes = (pA && pB && typeof browserRoutes === 'function')
+            ? browserRoutes(pA, pB, vehTier, hSafeCm, slotH + slotM / 60, slotHydro.primaryDepthCm || 0, slotZones)
+            : null;
+          if (routeRes && Number.isFinite(routeRes.total_time_s)) {
+            const maxDepthCm = Math.round((routeRes.max_depth_m || 0) * 1000) / 10;
+            const etaMin = Math.round((routeRes.total_time_s / 60) * 10) / 10;
+            computedSlots.push({
+              time: slotTime,
+              offset_min: off,
+              tide_m: Number((slotHydro.tideM || 0).toFixed(2)),
+              max_flood_cm: maxDepthCm,
+              eta_minutes: etaMin,
+              status: 'SAFE',
+              is_golden: false,
+            });
+          } else {
+            computedSlots.push({
+              time: slotTime,
+              offset_min: off,
+              tide_m: Number((slotHydro.tideM || 0).toFixed(2)),
+              max_flood_cm: Number((slotHydro.primaryDepthCm || 0).toFixed(1)),
+              eta_minutes: null,
+              status: 'NO_SAFE_ROUTE',
+              is_golden: false,
+            });
+          }
+        }
+        const safeSlots = computedSlots.filter(s => s.status === 'SAFE' && Number.isFinite(s.eta_minutes));
+        if (!safeSlots.length) {
+          cachedAdvisorData = null;
+          selectedGoldenTime = null;
+          sumEl.innerHTML = `<span style="color:#64748b; font-weight:600;">${currentLang === 'en' ? 'No offline departure data available for this trip.' : 'Không có dữ liệu ngoại tuyến cho lộ trình này.'}</span>`;
+          chartEl.innerHTML = '';
+          return;
+        }
+        const bestSlot = safeSlots.reduce((a, b) => (b.eta_minutes < a.eta_minutes ? b : a), safeSlots[0]);
+        bestSlot.is_golden = true;
+        const baseSlot = computedSlots[0];
+        const savedMin = (baseSlot.status === 'SAFE' && Number.isFinite(baseSlot.eta_minutes))
+          ? Math.max(0, Math.round((baseSlot.eta_minutes - bestSlot.eta_minutes) * 10) / 10)
+          : 0.0;
+        const recVi = bestSlot.offset_min === 0
+          ? `Khởi hành lúc ${bestSlot.time} là tối ưu (A* JS ngoại tuyến: ${bestSlot.eta_minutes} phút, ngập ${bestSlot.max_flood_cm} cm).`
+          : (savedMin > 0
+            ? `Khởi hành lúc ${bestSlot.time} giúp tiết kiệm ${savedMin.toFixed(1)} phút (A* JS ngoại tuyến: ${bestSlot.eta_minutes} phút).`
+            : `Khởi hành lúc ${bestSlot.time} an toàn hơn (A* JS ngoại tuyến: ${bestSlot.eta_minutes} phút, ngập ${bestSlot.max_flood_cm} cm).`);
         data = {
           base_time: timeVal,
-          optimal_time: '18:15',
-          time_saved_min: 14.0,
-          slots: slots,
-          recommendation: 'Khởi hành lúc 18:15 giúp tiết kiệm 14.0 phút và né đỉnh triều cường!'
+          optimal_time: bestSlot.time,
+          time_saved_min: savedMin,
+          m5_engine: 'A* JS offline',
+          slots: computedSlots,
+          recommendation: recVi,
         };
       }
 
@@ -4829,7 +4935,7 @@ function browserRoutes(origin, destination, tier, hSafeCm, hour, presetDepthCm, 
                 ${s.time} ${isGolden ? `<span style="background:#16a34a; color:#fff; font-size:0.65rem; padding:1px 6px; border-radius:4px; margin-left:4px;">${goldenBadge}</span>` : ''}
               </div>
               <div style="font-size:0.75rem; color:#475569;">
-                ETA: <strong>${s.eta_minutes} ${minLbl}</strong> | ${floodLbl}: <strong style="color:${s.max_flood_cm > hSafeCm ? '#dc2626' : '#16a34a'};">${s.max_flood_cm} cm</strong>
+                ETA: <strong>${s.eta_minutes != null ? `${s.eta_minutes} ${minLbl}` : (isEnAdv ? 'No safe route' : 'Không có tuyến')}</strong> | ${floodLbl}: <strong style="color:${s.max_flood_cm > hSafeCm ? '#dc2626' : '#16a34a'};">${s.max_flood_cm} cm</strong>
               </div>
             </div>
             <div style="font-size:0.68rem; color:#64748b; margin-bottom:4px;">${tideLbl} ${s.tide_m} m${drainInfo}${dhInfo}</div>

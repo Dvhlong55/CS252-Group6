@@ -13,12 +13,34 @@ import difflib
 import json
 import os
 import re
+import tempfile
+import threading
 import time
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
 from .dataset import VEHICLE_CATALOG
+
+_QUEUE_LOCK = threading.Lock()
+
+
+def _atomic_write_json(path: Path, payload: Any) -> None:
+    """Write JSON atomically via temp file in same directory + os.replace."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp_name = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=str(path.parent))
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            json.dump(payload, handle, indent=2, ensure_ascii=False)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(tmp_name, path)
+    except Exception:
+        try:
+            os.unlink(tmp_name)
+        except OSError:
+            pass
+        raise
 
 # 4 baseline design tiers agreed in course report & cross-module contracts
 DEFAULT_TIER_H_SAFE: dict[str, float] = {
@@ -221,34 +243,36 @@ def record_unlisted_vehicle(
     h_safe_m: float,
     queue_path: Path | str | None = None,
 ) -> None:
-    """Enqueue unlisted vehicle query locally for subsequent dataset expansion sync."""
+    """Enqueue unlisted vehicle query locally with lock + atomic write (F-0012)."""
     path = Path(queue_path or DEFAULT_QUEUE_FILE)
-    items: list[dict[str, Any]] = []
-    if path.is_file():
-        try:
-            items = json.loads(path.read_text(encoding="utf-8"))
-            if not isinstance(items, list):
+    with _QUEUE_LOCK:
+        items: list[dict[str, Any]] = []
+        if path.is_file():
+            try:
+                items = json.loads(path.read_text(encoding="utf-8"))
+                if not isinstance(items, list):
+                    items = []
+            except Exception:
                 items = []
-        except Exception:
-            items = []
 
-    # Avoid duplicate identical queries within the unlisted queue
-    for existing in items:
-        if existing.get("query", "").lower() == query.lower():
-            existing["count"] = existing.get("count", 1) + 1
-            existing["last_seen"] = time.time()
-            path.write_text(json.dumps(items, indent=2, ensure_ascii=False), encoding="utf-8")
-            return
+        # Avoid duplicate identical queries within the unlisted queue
+        for existing in items:
+            if existing.get("query", "").lower() == query.lower():
+                existing["count"] = existing.get("count", 1) + 1
+                existing["last_seen"] = time.time()
+                _atomic_write_json(path, items)
+                return
 
-    items.append({
-        "query": query,
-        "chosen_tier": chosen_tier,
-        "h_safe_m": h_safe_m,
-        "first_seen": time.time(),
-        "last_seen": time.time(),
-        "count": 1,
-    })
-    path.write_text(json.dumps(items, indent=2, ensure_ascii=False), encoding="utf-8")
+        now = time.time()
+        items.append({
+            "query": query,
+            "chosen_tier": chosen_tier,
+            "h_safe_m": h_safe_m,
+            "first_seen": now,
+            "last_seen": now,
+            "count": 1,
+        })
+        _atomic_write_json(path, items)
 
 
 def sync_unlisted_queue(
@@ -257,19 +281,19 @@ def sync_unlisted_queue(
 ) -> dict[str, Any]:
     """Simulate or execute synchronization of locally accumulated unlisted vehicles."""
     path = Path(queue_path or DEFAULT_QUEUE_FILE)
-    if not path.is_file():
-        return {"status": "empty", "synced_count": 0}
-
-    try:
-        items = json.loads(path.read_text(encoding="utf-8"))
-        if not items:
+    with _QUEUE_LOCK:
+        if not path.is_file():
             return {"status": "empty", "synced_count": 0}
 
-        count = len(items)
-        if mock_server_ack:
-            # Clear or archive processed queue
-            path.write_text("[]", encoding="utf-8")
-            return {"status": "success", "synced_count": count, "message": "Batch synced successfully"}
-        return {"status": "pending", "synced_count": count}
-    except Exception as exc:
-        return {"status": "error", "message": str(exc), "synced_count": 0}
+        try:
+            items = json.loads(path.read_text(encoding="utf-8"))
+            if not items:
+                return {"status": "empty", "synced_count": 0}
+
+            count = len(items)
+            if mock_server_ack:
+                _atomic_write_json(path, [])
+                return {"status": "success", "synced_count": count, "message": "Batch synced successfully"}
+            return {"status": "pending", "synced_count": count}
+        except Exception as exc:
+            return {"status": "error", "message": str(exc), "synced_count": 0}

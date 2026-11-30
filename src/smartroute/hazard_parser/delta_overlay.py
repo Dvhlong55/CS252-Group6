@@ -283,6 +283,28 @@ class InMemoryDeltaOverlay:
             safety_hold=self._safety_hold,
         )
 
+    @staticmethod
+    def _is_persistent_closure(state: HazardState) -> bool:
+        """Non-flood CLOSED barricades persist until explicitly cleared (F-0021)."""
+        return "CLOSED" in state.flags and not (
+            state.is_flood and state.peak_depth_m > 0.50
+        )
+
+    def _is_expired_or_dissipated(
+        self, state: HazardState, expires_at: float, query_t: float
+    ) -> bool:
+        """Unified expiration/dissipation check shared by get, get_by_street, and purge_stale."""
+        if self._is_persistent_closure(state):
+            return False
+        if query_t > expires_at:
+            return True
+        if state.is_flood and not self._safety_hold:
+            delta_t = max(0.0, query_t - state.t_report)
+            depth = state.peak_depth_m * math.exp(-state.decay_lambda * delta_t)
+            if depth < 0.05:
+                return True
+        return False
+
     def get(self, edge: tuple[int, int, int], t: float | None = None) -> HazardState | None:
         """Read-only O(1) hazard state lookup per edge at query timestamp t.
 
@@ -299,15 +321,11 @@ class InMemoryDeltaOverlay:
             if query_t < base_state.t_report:
                 return None
 
-            # Hard safety closures: non-flood CLOSED barricades persist
-            # and do not expire prematurely to prevent routing into danger
-            if "CLOSED" in base_state.flags and not (
-                base_state.is_flood and base_state.peak_depth_m > 0.50
-            ):
+            if self._is_persistent_closure(base_state):
                 return base_state
 
             expires_at = self._expiry_table.get(edge, float("inf"))
-            if query_t > expires_at:
+            if self._is_expired_or_dissipated(base_state, expires_at, query_t):
                 return None
 
             return self._evaluate_decay(base_state, query_t)
@@ -322,8 +340,14 @@ class InMemoryDeltaOverlay:
             if not base:
                 return None
 
+            if now < base.t_report:
+                return None
+
+            if self._is_persistent_closure(base):
+                return base
+
             expires_at = self._street_expiry_table.get(street_name, float("inf"))
-            if now > expires_at:
+            if self._is_expired_or_dissipated(base, expires_at, now):
                 return None
 
             return self._evaluate_decay(base, now)
@@ -331,6 +355,7 @@ class InMemoryDeltaOverlay:
     def purge_stale(self, current_time: float | None = None) -> int:
         """Explicit garbage collection purging expired and dissipated hazards.
 
+        Uses the exact same persistence/expiry policy as get() and get_by_street() (F-0021).
         Returns the number of edge records removed from memory.
         """
         now = current_time if current_time is not None else time.time()
@@ -340,36 +365,17 @@ class InMemoryDeltaOverlay:
             # Purge edge table
             for edge, state in list(self._edge_table.items()):
                 expires_at = self._expiry_table.get(edge, float("inf"))
-                if now > expires_at:
+                if self._is_expired_or_dissipated(state, expires_at, now):
                     self._edge_table.pop(edge, None)
                     self._expiry_table.pop(edge, None)
                     purged_count += 1
-                    continue
-
-                if state.is_flood:
-                    eff_lambda = 0.0 if self._safety_hold else state.decay_lambda
-                    delta_t = max(0.0, now - state.t_report)
-                    depth = state.peak_depth_m * math.exp(-eff_lambda * delta_t)
-                    if depth < 0.05 and not self._safety_hold:
-                        self._edge_table.pop(edge, None)
-                        self._expiry_table.pop(edge, None)
-                        purged_count += 1
 
             # Purge street table
             for street, state in list(self._street_table.items()):
                 expires_at = self._street_expiry_table.get(street, float("inf"))
-                if now > expires_at:
+                if self._is_expired_or_dissipated(state, expires_at, now):
                     self._street_table.pop(street, None)
                     self._street_expiry_table.pop(street, None)
-                    continue
-
-                if state.is_flood:
-                    eff_lambda = 0.0 if self._safety_hold else state.decay_lambda
-                    delta_t = max(0.0, now - state.t_report)
-                    depth = state.peak_depth_m * math.exp(-eff_lambda * delta_t)
-                    if depth < 0.05 and not self._safety_hold:
-                        self._street_table.pop(street, None)
-                        self._street_expiry_table.pop(street, None)
 
         return purged_count
 

@@ -19,11 +19,14 @@
   - Viết **Script thuyết trình 15 phút** bám sát đúng mạch Slide thống nhất của nhóm.
   - Luyện bấm & nói mượt **5 phút Live Demo** trên lớp + chuẩn bị ý trả lời **Q&A**.
 
-### 3. NGUYỄN THÁI BẢO (`25125051`) — *Routing Engine & Departure-Time Advisor (`SECTION_3`)*
+### 3. NGUYỄN THÁI BẢO (`25125051`) — *Routing Engine, Departure-Time Advisor & Web Deploy (`SECTION_3`)*
 - Viết Report + nội dung Slide (theo đúng Form mẫu của Long) cho:
   - **Time-Dependent $A^*$** (Heuristic Euclidean, FIFO, $O(1)$ cache).
   - **Bounded Penalty Alternatives** (`< 70%` overlap, `<= 1.5x` ETA).
   - **Departure-Time Optimization (`/api/departure_advisor`)** + vẽ sơ đồ luồng xử lý đồ thị.
+- **Deploy Web App chạy cố định lên Render (Ưu tiên làm ngay):**
+  - Kết nối repo `CS252-Group6` (nhánh `demo_fix`) lên **Render.com** (*Web Service*, Build: `pip install -r requirements.txt`, Start: `python server.py`, cấu hình biến môi trường API Key nếu cần).
+  - Kiểm tra link `https://...onrender.com` + nút **Add to Home Screen** trên điện thoại, rồi gửi link cho **Thanh Toàn** & cả nhóm đi rải cho người dùng test Google Form ngay hôm nay.
 
 ### 4. PHẠM TIẾN DŨNG (`25125041`) — *Hydrology, Cost $W(e,t)$, Future Work & Quay Video Demo (`SECTION_1` & `SECTION_4`)*
 - Viết Report + nội dung Slide (theo đúng Form mẫu) cho:

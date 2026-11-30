@@ -38,6 +38,10 @@
 | 26 | presentation/Week10/main.tex:785 [784] | `12.8 ms p50 (and 28.5 ms p95) stay well under the 50 ms SLA.` | `p50 < 50 ms for all methods; p95 < 50 ms only on I4 compile_snapshot (46.9 ms). Real plan_route TD-A*: p95 53.7 ms; per-query overlay changes: p95 > 50 ms for every method.` | T1 (static + dynamic rows); RC #1, #3 |
 | 27 | report/Week10_Final/SLIDE_AND_REPORT_ASSIGNMENT.md:64 | `(chứng minh giảm 25% đỉnh mở rộng & đạt < 50 ms SLA)` | `(cắt tỉa 24.7% đỉnh mở rộng, T1; p95 < 50 ms chỉ đạt với I4 compile_snapshot = 46.9 ms, còn plan_route/TD-A* p95 = 53.7 ms; mô phỏng seed 42)` | T1; RC #3, #4 |
 
+| 28 | presentation/Week10/main.tex:450, 497 | `Simulation (seed 42), 200 OD pairs` | `Simulation (seed 42), 50 OD pairs` (fix of edits 5/13: T1 uses 50 pairs; only T1b uses 200) | `docs/routing/evidence/algorithm_queries.csv` = 50 rows per iteration; REPORT_TABLES.md D1 |
+| 29 | presentation/Week10/main.tex:450, 497, 785 | `p95 < 50 ms only for I4` | `among flood/signal-aware methods only I4 (I1 static baseline: 10.3 ms)` / `only on the benchmark path I4 compile_snapshot` | T1 (I1 p95 10.3 ms); REPORT_TABLES.md D2 |
+| 30 | presentation/Week10/main.tex:497 | three literal TAB characters (`\tiny`, `\textcolor`, `\texttt` had been written as TAB+`iny` etc., would not compile) | `\tiny\textcolor{…}` / `\texttt{…}` restored | file had 0 tabs before edit 13; now 0 tabs |
+
 LaTeX check: braces balanced (997/997 after removing escaped braces); no macros added or removed; no slide restructured. No LaTeX toolchain on this machine, so the deck was not recompiled here.
 
 ## Report (document.pdf) — not in repo
@@ -48,6 +52,7 @@ The final report source (`document.pdf`, 30/11/2026) is not in any branch, so th
 - **Section 2 (text vs code):** items 2.1–2.10.
 - **Section 3 ("[Điền …]" placeholders):** all rows (CPU/RAM, OD pairs, repeats, p99 58.5 ms, cProfile line removed, 5.2B QĐ16/17/18).
 - **Section 4:** 5.2A Google Maps table — see UNBACKED below.
+- **Corrections to REPORT_CORRECTIONS itself** (see `REPORT_TABLES.md`, Discrepancies D1–D5): T1 uses **50** OD pairs, not 200 (§3 "[Điền số cặp OD]" should read "50 cặp OD cho T1, 200 cặp cho T1b"); the T1 machine is not recorded; "Apple Silicon" is an inference (file says "arm"); §4's 23.07 % has no source file.
 
 ## UNBACKED — not applied as fact
 
@@ -57,5 +62,5 @@ The final report source (`document.pdf`, 30/11/2026) is not in any branch, so th
 | 5.2A Google Maps 7 axes × 3 time slots table | report 5.2A; SLIDE_AND_REPORT_ASSIGNMENT.md:66 (task "Bảng 3") | `data/gmaps_ground_truth/gmaps_trips.csv` has 2 rows, no screenshots. Mark "chưa thu thập" or replace per RC §4. |
 | Google Form user survey (N responses, 1–5 star means) | SLIDE_AND_REPORT_ASSIGNMENT.md:68 (task "Bảng 5"); report, if used | No survey data file in the repo. |
 | α* ≈ 0.55 sensitivity sweep (N = 1,000; 366 s > 342 s; 55%/45%; saves 1.7 min; Φ = 2.33) | presentation/Week10/main.tex slide "Parameter Sensitivity" (≈ lines 530–578) | Only source is `presentation/Week7/simulation.py` (α* = 0.5517), which `docs/routing/DECISIONS.md` calls "a single two-corridor illustration". Not an evidence file; left unchanged, should be called illustrative, not "empirical". |
-| A* vs Dijkstra on 160 queries: 41.21% fewer expansions (429,299 vs 730,204), p50 36.49 / p95 101.91 ms | report/Week10_Final/SECTION_1_COMPUTATIONAL_THINKING.md:81; SECTION_5_TESTING_VERIFICATION_PLAN.md:59 | Week 8 benchmark (`docs/routing/week8/QA_routing.md`), not in the W10 evidence set and inconsistent with T1 (24.7%, 200 pairs). Left unchanged; replace with T1 numbers or label as Week 8. |
+| A* vs Dijkstra on 160 queries: 41.21% fewer expansions (429,299 vs 730,204), p50 36.49 / p95 101.91 ms | report/Week10_Final/SECTION_1_COMPUTATIONAL_THINKING.md:81; SECTION_5_TESTING_VERIFICATION_PLAN.md:59 | Week 8 benchmark (`docs/routing/week8/QA_routing.md`), not in the W10 evidence set and inconsistent with T1 (24.7%, 50 pairs). Left unchanged; replace with T1 numbers or label as Week 8. |
 | Overlay "< 1 ms", regex "0.2 s" / "< 1.5 ms" | report KPI row 5 (RC #10); SECTION_2_FEATURE_SPEC.md:84, SECTION_4_MOSCOW_MVP_FEATURE_SELECTION.md:24 (`< 1.5 ms`) | RC #10 numbers come from `benchmarks/routing/report_micro.py`, which has no output file under `tests/evaluation_results/w10/` or `docs/routing/evidence/`. Not on the slides. "< 1.5 ms" agrees with RC #10 (max 0.95 ms), so it was left as is. |

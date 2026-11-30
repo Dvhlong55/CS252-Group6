@@ -447,7 +447,7 @@
                     \textbf{I4 $\cdot$ A* Compiled ($O(1)$)} & \textbf{22.2 ms} & \textbf{46.9 ms} & \textbf{3,830} \\
                 \end{tabular}\par
                 \vspace{2pt}
-                {\fontsize{5.9pt}{7.0pt}\selectfont\textcolor{textMuted}{*I1: static baseline (ignores flood depth \& signals). Simulation (seed 42), 200 OD pairs, static overlay; p95 $<$ 50 ms only for I4.}}
+                {\fontsize{5.9pt}{7.0pt}\selectfont\textcolor{textMuted}{*I1: static baseline (ignores flood depth \& signals). Simulation (seed 42), 50 OD pairs, static overlay; p95 $<$ 50 ms: among flood/signal-aware methods only I4 (I1 static baseline: 10.3 ms).}}
             \end{minicard}
         \end{column}
         
@@ -494,7 +494,7 @@
                     \legend{p50, p95}
                 \end{axis}
             \end{tikzpicture}\par
-    {	iny	extcolor{textMuted}{Simulation (seed 42), 200 OD pairs, static overlay. p95 $<$ 50 ms only for I4 (compiled snapshot); real 	exttt{plan\_route} TD-A* p95 = 53.7 ms; if the overlay changes every query, p95 $>$ 50 ms for every method.}}
+    {\tiny\textcolor{textMuted}{Simulation (seed 42), 50 OD pairs, static overlay. p95 $<$ 50 ms among flood/signal-aware methods only for I4 (compiled snapshot, benchmark path); real \texttt{plan\_route} TD-A* p95 = 53.7 ms; if the overlay changes every query, p95 $>$ 50 ms for every method.}}
 \end{frame}
 
 % ============================================================================
@@ -782,7 +782,7 @@
                     \setlength{\itemsep}{1.5pt}
                     \item \textbf{Travel-Time Savings:} $6.4\%$ mean saved vs. V1 static shortest path over S1--S3 (simulation, seed 42); $15\text{--}25\%$ target not met.
                     \item \textbf{Heuristic Pruning:} Admissible Euclidean heuristic cuts $24.7\%$ of node expansions.
-                    \item \textbf{Real-Time SLA:} p50 $< 50\text{ ms}$ for all methods; p95 $< 50\text{ ms}$ only on I4 \texttt{compile\_snapshot} ($46.9\text{ ms}$). Real \texttt{plan\_route} TD-A*: p95 $53.7\text{ ms}$; per-query overlay changes: p95 $> 50\text{ ms}$ for every method.
+                    \item \textbf{Real-Time SLA:} p50 $< 50\text{ ms}$ for all methods; p95 $< 50\text{ ms}$ only on the benchmark path I4 \texttt{compile\_snapshot} ($46.9\text{ ms}$). Real \texttt{plan\_route} TD-A*: p95 $53.7\text{ ms}$; per-query overlay changes: p95 $> 50\text{ ms}$ for every method.
                 \end{itemize}
             \end{cardbox}
         \end{column}

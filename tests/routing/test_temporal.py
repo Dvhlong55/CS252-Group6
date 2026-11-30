@@ -152,7 +152,7 @@ def test_td_safety_500_cases():
             for e, t in zip(result.edges, result.arrival_times):
                 state = overlay.get(e, t)
                 violations += state is not None and (
-                    "CLOSED" in state.flags or state.depth_m > min(vehicle.h_safe, 0.5)
+                    "CLOSED" in state.flags or state.depth_m >= min(vehicle.h_safe, 0.5)
                 )
     assert successes > 0 and violations == 0
     Path("docs/routing/evidence/safety_sweep_td.json").write_text(

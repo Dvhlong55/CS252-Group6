@@ -258,6 +258,7 @@ def plan_route(
 
         def verified(src: int, dst: int) -> tuple[RouteResult, set[EdgeId]]:
             banned: set[EdgeId] = set()
+            rejected: RouteResult | None = None
             while True:
                 search_cost = _Excluding(cost, banned) if banned else cost
                 searched = search(graph, src, dst, search_cost, depart_at, vehicle)
@@ -265,6 +266,9 @@ def plan_route(
                 checked = verify_route(
                     graph, searched, cost, depart_at, vehicle, overlay=live_overlay
                 )
+                if rejected is not None and searched.status == RouteStatus.NO_SAFE_ROUTE:
+                    # No detour exists: keep the verifier's reason, not an empty result.
+                    return rejected, set()
                 if (
                     checked.status != RouteStatus.NO_SAFE_ROUTE
                     or searched.status not in (RouteStatus.OK, RouteStatus.DEGRADED_DATA)
@@ -276,6 +280,7 @@ def plan_route(
                 blocked = first_live_hazard_edge(searched, live_overlay, limit)
                 if blocked is None or blocked in banned:
                     return checked, banned
+                rejected = rejected or checked
                 banned.add(blocked)
 
         result, banned = verified(source, target)

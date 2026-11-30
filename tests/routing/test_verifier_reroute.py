@@ -32,6 +32,7 @@ def test_midtrip_closure_on_every_path_is_still_no_safe_route(toy_graph):
     route = plan_route(0, 3, 0, Vehicle.SUV, graph=toy_graph, overlay=overlay, k_alternatives=0)
     assert route.status == RouteStatus.NO_SAFE_ROUTE
     assert not route.edges
+    assert any("verification rejected" in line for line in route.explanation)
 
 
 def test_reroute_attempts_are_bounded(grid_factory, monkeypatch):

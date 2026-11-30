@@ -7,6 +7,19 @@
 
 ---
 
+## ⚡ VIỆC GẤP PHẢI LÀM NGAY TRONG 1–2 TIẾNG TỚI (SÁNG 30/11)
+
+> Đây là các đầu việc **mở đường** để cả nhóm không bị kẹt tiến độ trong chiều & tối nay:
+
+1. **Nguyễn Thái Bảo:** Deploy ngay nhánh `demo_fix` lên **Render.com** (`python server.py`) $\rightarrow$ lấy link HTTPS chạy cố định + test **Add to Home Screen** rồi quăng link vào group ngay.
+2. **Đỗ Viết Hoàng Long:**
+   - Chia sẻ quyền xem **Google Form Responses** cho **Đặng Thanh Toàn**.
+   - Chốt nhanh **Problem Definition (3–4 dòng + Sample I/O)** và **Form Pattern mẫu** để các bạn nhìn theo viết cho đồng nhất.
+3. **Phạm Trung Duy:** Xuất sớm **Bảng Inputs / Outputs + Data Types** cho mục *"Abstraction of Problem Definition into Formal Specification"* để ghép lên đầu Slide & Report.
+4. **Cả 7 thành viên (ngay khi Bảo gửi link Render):** Rải ngay **Link Web + Link Google Form** cho bạn bè/người thân test (mỗi người ~3–4 lượt) để **Đặng Thanh Toàn** có đủ **15–25 phản hồi thật** xử lý số liệu trong chiều nay.
+
+---
+
 ## 1. BẢNG PHÂN CÔNG ĐỀU TAY CHO 7 THÀNH VIÊN
 
 ### 1. ĐỖ VIẾT HOÀNG LONG (`25125024`) — *Leader, Form Architect, Problem Framing & Ghép Nộp*

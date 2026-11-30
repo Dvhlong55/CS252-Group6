@@ -45,6 +45,9 @@ from smartroute.crowd_consensus.clearance import (
     get_vehicle_clearance,
 )
 
+# Module M3: signal delay (one shared formula, audit F-0007)
+from smartroute.signals.webster import webster_uniform_term_s
+
 # 3. Module M2/M8: Routing Fallback & Verification (Bao)
 from smartroute.routing.fallback import (
     FLOOD_ZONE_LAT,
@@ -89,17 +92,15 @@ class PipelineResult:
 
 
 def compute_webster_delay(highway_type: str = "primary", is_peak: bool = True) -> float:
-    """Compute Webster signal delay at key intersections (Toan - M3)."""
-    # Cycle C = 90s (peak) or 60s (off-peak), Green ratio g/C = 0.33
+    """Webster uniform delay term d1 at a key intersection, seconds (M3).
+
+    Uses the shared smartroute.signals.webster formula. Cycle, green ratio and
+    saturation below are illustrative demo assumptions, not field counts.
+    """
     cycle_s = 90.0 if is_peak else 60.0
     green_ratio = 0.35 if highway_type == "primary" else 0.45
     saturation_ratio = 0.85 if is_peak else 0.60  # x = q / s
-
-    # Webster formula: d = (C * (1 - lambda)^2) / (2 * (1 - lambda * x))
-    numerator = cycle_s * ((1.0 - green_ratio) ** 2)
-    denominator = 2.0 * (1.0 - green_ratio * saturation_ratio)
-    uniform_delay = numerator / max(0.1, denominator)
-    return round(uniform_delay, 1)
+    return round(webster_uniform_term_s(cycle_s, green_ratio, saturation_ratio), 1)
 
 
 def run_pipeline(

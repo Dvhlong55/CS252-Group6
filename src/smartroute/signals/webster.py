@@ -1,10 +1,17 @@
-"""Webster Traffic Signal Delay Modeling (Module M3).
+"""Signal delay model (Module M3): the uniform-arrival delay term.
 
-This module implements the probabilistic intersection delay model based on
-Webster's formula (1958) and its context-aware refinements across 3 CT iterations.
+What this is (audit F-0007): only the *uniform delay term* of Webster (1958),
+    d1 = C (1 - lambda)^2 / (2 (1 - lambda x)),   lambda = G / C,  C = R + G.
+At x -> 0 it reduces to R^2 / (2C), the expected red wait for arrivals spread
+uniformly over the cycle. Webster's random/overflow term and the empirical
+correction are NOT modelled, and nothing here is calibrated against measured
+queues in Binh Thanh. Call it "uniform delay R^2/(2C)", not "Webster delay".
 
-Report reference: Section 4.1 (Traffic Signal Delay Modeling), Eq. (4)
-dsignal(v, t0) = R_v^2 / (2 * (R_v + G_v)) * CongestionFactor(t0)
+Report reference: Section 4.1, Eq. (4): dsignal = R^2 / (2 (R + G)) * CF.
+CF >= 1 is a dimensionless multiplier: either 1 / (1 - lambda x) (the d1
+denominator, given a saturation degree x) or an explicit assumption.
+There is no sourced x2.5 peak multiplier (C_traffic = 0.4) in this module; the
+router (routing/costs.py) uses signal_cf from routing_config.yaml.
 """
 
 from __future__ import annotations
@@ -23,8 +30,10 @@ DEFAULT_SIGNAL_BY_HIGHWAY: dict[str, dict[str, float]] = {
     "default": {"red_s": 45.0, "green_s": 35.0},
 }
 
-# Hourly congestion multipliers for HCMC urban transit (0-23h ICT)
-# Peak hours (07:00-08:59 and 17:00-18:59) experience queue backlogs across multiple cycles.
+# ASSUMPTION, NO PUBLISHED SOURCE (audit F-0007): illustrative hourly CF values
+# (1.00-1.50, 0-23h ICT) chosen by the team, never calibrated on HCMC counts.
+# Used only by calculate_node_signal_delay(timestamp=...); the router does not
+# read this table. Do not present these values as measured queue behaviour.
 CONGESTION_BY_HOUR: list[float] = [
     1.00, 1.00, 1.00, 1.00, 1.00, 1.00,  # 00:00 - 05:59 (late night/early morning)
     1.10, 1.35, 1.40, 1.15, 1.10, 1.15,  # 06:00 - 11:59 (morning rush & midday)
@@ -53,8 +62,33 @@ def signal_delay_v1(base_delay: float = 15.0) -> float:
     return float(base_delay)
 
 
+def uniform_delay_s(red_s: float, green_s: float) -> float:
+    """Uniform-arrival delay term R^2 / (2C) in seconds, C = R + G > 0."""
+    _validate_signal_inputs(red_s, green_s, 1.0)
+    return (red_s * red_s) / (2.0 * (red_s + green_s))
+
+
+def webster_uniform_term_s(
+    cycle_s: float, green_ratio: float, saturation_x: float = 0.0
+) -> float:
+    """Webster d1 = C(1-lambda)^2 / (2(1-lambda x)) in seconds.
+
+    Same quantity as signal_delay_v3(R, G, saturation_x=x) with R = C(1-lambda),
+    G = C lambda. Validates C > 0, 0 < lambda <= 1 and 0 <= x < 1 first.
+    """
+    if not all(math.isfinite(v) for v in (cycle_s, green_ratio, saturation_x)):
+        raise ValueError("Cycle, green ratio and saturation must be finite")
+    if cycle_s <= 0:
+        raise ValueError(f"Cycle length must be strictly positive: {cycle_s}")
+    if not 0.0 < green_ratio <= 1.0:
+        raise ValueError(f"Green ratio must be in (0, 1]: {green_ratio}")
+    return signal_delay_v3(
+        cycle_s * (1.0 - green_ratio), cycle_s * green_ratio, saturation_x=saturation_x
+    )
+
+
 def signal_delay_v2(red_s: float, green_s: float) -> float:
-    """Iteration 2 (V2 Probabilistic): Uniform-arrival Webster delay.
+    """Iteration 2 (V2 Probabilistic): uniform-arrival delay term R^2/(2C).
     
     Assumes vehicle arrival times are distributed uniformly at random over
     the cycle length C = R + G.
@@ -75,16 +109,16 @@ def signal_delay_v3(
     *,
     saturation_x: float | None = None,
 ) -> float:
-    """Iteration 3 (V3 Context-Aware Dynamic): Webster delay with congestion/queue clearance.
-    
-    Incorporates congestion factor CF >= 1.0, modeling queue overflow and clearance delay
-    when traffic volume approaches or exceeds capacity.
-    
-    If saturation degree X is explicitly provided (0 <= X < 1):
-        CF = 1.0 / (1.0 - (green_s / (red_s + green_s)) * X)
+    """Iteration 3 (V3): uniform delay term R^2/(2C) scaled by CF >= 1.
+
+    CF is an uncalibrated multiplier, not a queue/overflow model. If saturation
+    degree X is given (0 <= X < 1), CF = 1 / (1 - lambda X), lambda = G / C,
+    which makes the result exactly Webster's first (uniform) term d1.
     """
     if saturation_x is not None:
-        if not (0.0 <= saturation_x < 1.0):
+        # Validate the cycle before dividing by its length (audit F-0018).
+        _validate_signal_inputs(red_s, green_s, 1.0)
+        if not (math.isfinite(saturation_x) and 0.0 <= saturation_x < 1.0):
             raise ValueError("Saturation degree X must be in [0, 1)")
         lambda_ratio = green_s / (red_s + green_s)
         congestion_factor = 1.0 / (1.0 - lambda_ratio * saturation_x)

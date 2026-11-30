@@ -95,11 +95,11 @@ CS252-Group6/
 │   └── Team_Contract.md            # Working agreement and operational policies (Ex 2)
 │
 ├── src/                            # System source code
-│   ├── input_understanding/        # Request parsing, entity extraction, and constraint validation
-│   ├── core_logic/                 # Deterministic routing, graph/heuristic engines, state management
-│   ├── capability_layer/           # LLM agent integration, synthesis, and external adapters
-│   ├── validation_safety/          # Sandbox execution, verification, and boundary defenses
-│   └── main.py                     # System entry point
+│   ├── smartroute/                 # Core packages: routing, signals, crowd_consensus, hazard_parser, web
+│   ├── flood_predictor/            # Hydrology, harmonic tide, future flood forecasting, and safety buffer
+│   ├── input_understanding/        # City-wide geocoding, landmark resolution, and query helpers
+│   ├── smartroute_integrations/    # Canonical cross-module integration bridges (clearance, signal)
+│   └── main.py                     # CLI pipeline entry point
 │
 ├── tests/                          # Testing and empirical evaluation suite
 │   ├── benchmark/                  # Curated benchmark datasets and edge-case suites

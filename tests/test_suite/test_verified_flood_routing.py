@@ -52,9 +52,13 @@ def demo(web, monkeypatch):
     epoch = [datetime.fromisoformat("2026-11-21T10:00:00+07:00").timestamp()]
     monkeypatch.setattr(module, "time", SimpleNamespace(time=lambda: epoch[0], perf_counter=time.perf_counter))
 
-    def call(endpoint, post=False, **params):
+    def call(endpoint, post=False, headers=None, **params):
         form = urlencode(params)
-        req = Request(base + endpoint, data=form.encode()) if post else base + endpoint + "?" + form
+        req = (
+            Request(base + endpoint, data=form.encode(), headers=headers or {})
+            if post
+            else Request(base + endpoint + "?" + form, headers=headers or {})
+        )
         with urlopen(req, timeout=20) as response:
             return json.load(response)
 
@@ -89,8 +93,8 @@ def test_flood_at_departure_blocks_only_vehicles_over_limit(demo):
     before = demo.route()
     lat, lon = before["coords"][0]
     params = dict(street="Lối ra", lat=lat, lon=lon, depth=40)
-    assert not demo.call("consensus", **params)["verified"]
-    assert demo.call("consensus", **params)["verified"]
+    assert not demo.call("consensus", post=True, **params)["verified"]
+    assert demo.call("consensus", post=True, **params)["verified"]
     for result in (demo.route(), demo.route("SUV", custom_h=0.2)):
         assert result["engine"] == "astar_offline"
         assert result["status"] == "NO_SAFE_ROUTE" and result["coords"] == []
@@ -112,7 +116,17 @@ def test_fallback_rejects_crossing_between_vertices(demo, monkeypatch):
     monkeypatch.setattr(module, "PRECOMPUTED", matrix)
     # Even a provider that returns an unchecked route must not bypass the final guard.
     monkeypatch.setattr(module, "fallback_route", partial(module.fallback_route, live=lambda *a, **kw: entry(cross)))
-    assert demo.call("consensus", street="Test", lat=lat, lon=lon, depth=40, official="true")["verified"]
+    monkeypatch.setenv("SMARTROUTE_DEV_KEY", "test-official-key")
+    assert demo.call(
+        "consensus",
+        post=True,
+        headers={"X-Dev-Key": "test-official-key"},
+        street="Test",
+        lat=lat,
+        lon=lon,
+        depth=40,
+        official="true",
+    )["verified"]
     chosen = demo.route()
     assert chosen["engine"] == "osrm_precomputed" and chosen["coords"] == detour
     assert closest_m(chosen["coords"], (lat, lon)) > module.REPORT_RADIUS_M

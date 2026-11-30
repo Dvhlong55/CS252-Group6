@@ -933,7 +933,37 @@ def _route_osrm_citywide(
 
         formatted = [_fmt(r) for r in routes]
         safe_routes = [r for r in formatted if not r["blocked"]]
-        chosen = safe_routes[0] if safe_routes else formatted[0]
+        if not safe_routes:
+            blocked_best = formatted[0]
+            return {
+                **snapshot,
+                "coords": [],
+                "distance_m": 0.0,
+                "total_time_s": None,
+                "eta_minutes": None,
+                "edges": [],
+                "arrival_times": [],
+                "details": blocked_best["details"],
+                "engine": "osrm_citywide",
+                "status": "NO_SAFE_ROUTE",
+                "latency_ms": round((time.perf_counter() - started) * 1000, 1),
+                "reported_depth_on_route_cm": round(blocked_best["reported_depth_m"] * 100.0, 1),
+                "max_depth_m": blocked_best["reported_depth_m"],
+                "margin_m": round(clearance - blocked_best["reported_depth_m"], 3),
+                "is_rerouted": False,
+                "comparison": None,
+                "blocked_preview": {
+                    **blocked_best,
+                    "depth_cm": round(blocked_best["reported_depth_m"] * 100.0, 1),
+                },
+                "crosses_flood_zone": True,
+                "flood_depth_cm": round(flood_depth * 100),
+                "vehicle_safe_cm": round(veh_prof.h_safe_m * 100),
+                "m5_safety": None,
+                "alert": {"triggered": True, "message": "Không có tuyến an toàn ngoài vùng ngập."},
+                "explanation": "City-wide HCMC routing (OSRM + live Firebase/RSS flood overlay): all candidate routes exceed vehicle clearance.",
+            }
+        chosen = safe_routes[0]
         alt = next((r for r in formatted if r is not chosen), None)
         rerouted = bool(formatted[0]["blocked"] and not chosen["blocked"])
         comparison = (
@@ -951,7 +981,7 @@ def _route_osrm_citywide(
             "arrival_times": [],
             "details": chosen["details"],
             "engine": "osrm_citywide",
-            "status": "NO_SAFE_ROUTE" if chosen["blocked"] else "OK",
+            "status": "OK",
             "latency_ms": round((time.perf_counter() - started) * 1000, 1),
             "reported_depth_on_route_cm": round(chosen["reported_depth_m"] * 100.0, 1),
             "max_depth_m": chosen["reported_depth_m"],
@@ -984,6 +1014,11 @@ def endpoint(params, role, key):
     return y, x
 
 
+_CONSENSUS_RATE_LOCK = threading.Lock()
+_CONSENSUS_RATE_LIMIT: dict[str, list[float]] = {}
+_CONSENSUS_MAX_PER_MIN = 20
+
+
 class SmartRouteHandler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(ROOT), **kwargs)
@@ -998,7 +1033,10 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
         elif url.path == "/api/vehicles":
             self.handle_vehicles_api(url.query)
         elif url.path == "/api/consensus":
-            self.handle_consensus_api(url.query)
+            self.send_json_response(
+                {"error": "Method Not Allowed: use POST /api/consensus to submit reports."},
+                status=405,
+            )
         elif url.path == "/api/parse_hazard":
             self.handle_parse_hazard_api(url.query)
         elif url.path == "/api/hydrology":
@@ -1037,9 +1075,19 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
 
     def do_POST(self):
         url = urlsplit(self.path)
-        content_length = int(self.headers.get("Content-Length", 0))
-        post_data = self.rfile.read(content_length).decode("utf-8") if content_length > 0 else ""
-        if url.path == "/api/parse_hazard":
+        try:
+            content_length = int(self.headers.get("Content-Length", 0))
+        except (TypeError, ValueError):
+            self.send_json_response({"error": "Invalid Content-Length header."}, status=400)
+            return
+        if content_length < 0 or content_length > 1_048_576:
+            self.send_json_response({"error": "Payload too large or invalid Content-Length."}, status=413)
+            return
+        post_data = self.rfile.read(content_length).decode("utf-8", errors="replace") if content_length > 0 else ""
+        if url.path == "/api/consensus":
+            payload = post_data if post_data.strip() else url.query
+            self.handle_consensus_api(payload)
+        elif url.path == "/api/parse_hazard":
             self.handle_parse_hazard_api(post_data)
         elif url.path == "/api/translate":
             self.handle_translate_api(post_data)
@@ -1218,22 +1266,120 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
             data = {"total_vehicles": db.count, "sample": [p.display_name for p in db._profiles[:15]]}
         self.send_json_response(data)
 
-    def handle_consensus_api(self, query_string: str):
-        params = parse_qs(query_string)
-        street = params.get("street", ["Ung Văn Khiêm"])[0]
-        depth = float(params.get("depth", [30.0])[0])
-        lat = float(params.get("lat", [10.8062])[0])
-        lon = float(params.get("lon", [106.7165])[0])
-        requested_official = params.get("official", ["false"])[0].lower() == "true"
+    def handle_consensus_api(self, raw_payload: str):
+        # Per-IP sliding-window rate limit (N-01), Render/proxy-aware via X-Forwarded-For
+        forwarded_for = (
+            self.headers.get("X-Forwarded-For", "")
+            if hasattr(self, "headers") and self.headers
+            else ""
+        ).split(",")[0].strip()
+        client_ip = forwarded_for or (
+            self.client_address[0]
+            if hasattr(self, "client_address") and self.client_address
+            else "local"
+        )
+        now_ts = time.time()
+        with _CONSENSUS_RATE_LOCK:
+            window = [t for t in _CONSENSUS_RATE_LIMIT.get(client_ip, []) if now_ts - t < 60.0]
+            if len(window) >= _CONSENSUS_MAX_PER_MIN:
+                _CONSENSUS_RATE_LIMIT[client_ip] = window
+                self.send_json_response(
+                    {"error": "Too Many Requests: consensus rate limit exceeded."},
+                    status=429,
+                )
+                return
+            window.append(now_ts)
+            _CONSENSUS_RATE_LIMIT[client_ip] = window
+
+        stripped = (raw_payload or "").strip()
+        body: dict[str, Any] = {}
+        if stripped.startswith("{"):
+            try:
+                parsed_json = json.loads(stripped)
+                if not isinstance(parsed_json, dict):
+                    raise ValueError("JSON body must be an object")
+                body = parsed_json
+            except (json.JSONDecodeError, ValueError) as exc:
+                self.send_json_response({"error": f"Invalid JSON payload: {exc}"}, status=400)
+                return
+        else:
+            qs = parse_qs(stripped)
+            body = {k: v[0] for k, v in qs.items() if v}
+
+        street = str(body.get("street", "Ung Văn Khiêm")).strip() or "Ung Văn Khiêm"
+
+        # Explicit unit contract: depth_cm (cm) or depth_m (m); legacy depth is cm (F-0009, F-0010)
+        has_cm = "depth_cm" in body and body["depth_cm"] not in (None, "")
+        has_m = "depth_m" in body and body["depth_m"] not in (None, "")
+        has_legacy = "depth" in body and body["depth"] not in (None, "")
+        if has_cm and has_m:
+            self.send_json_response(
+                {"error": "Specify either depth_cm or depth_m, not both."},
+                status=400,
+            )
+            return
+
+        def _strict_float(val: Any) -> float:
+            if isinstance(val, bool):
+                raise ValueError("Boolean is not a valid numeric value")
+            return float(val)
+
+        try:
+            if has_m:
+                depth_m = _strict_float(body["depth_m"])
+            elif has_cm:
+                depth_m = _strict_float(body["depth_cm"]) / 100.0
+            elif has_legacy:
+                depth_m = _strict_float(body["depth"]) / 100.0
+            else:
+                depth_m = 0.30
+            lat = _strict_float(body.get("lat", 10.8062))
+            lon = _strict_float(body.get("lon", 106.7165))
+        except (TypeError, ValueError):
+            self.send_json_response(
+                {"error": "Invalid numeric parameter for depth, lat, or lon."},
+                status=400,
+            )
+            return
+
+        if not (math.isfinite(depth_m) and math.isfinite(lat) and math.isfinite(lon)):
+            self.send_json_response(
+                {"error": "Parameters depth, lat, and lon must be finite numbers."},
+                status=400,
+            )
+            return
+        if depth_m < 0.0 or depth_m > 5.0:
+            self.send_json_response(
+                {"error": "Depth out of valid range (0 m to 5.0 m)."},
+                status=400,
+            )
+            return
+        if not (10.785 <= lat <= 10.835 and 106.685 <= lon <= 106.735):
+            self.send_json_response(
+                {"error": "Coordinates outside Binh Thanh pilot bounding box."},
+                status=400,
+            )
+            return
+
+        raw_official = body.get("official", False)
+        requested_official = (
+            raw_official
+            if isinstance(raw_official, bool)
+            else str(raw_official).strip().lower() == "true"
+        )
         dev_key = os.environ.get("SMARTROUTE_DEV_KEY", "").strip()
-        supplied_key = (self.headers.get("X-Dev-Key", "") if hasattr(self, "headers") and self.headers else "").strip()
-        can_official = (not dev_key) or hmac.compare_digest(supplied_key, dev_key)
+        supplied_key = (
+            self.headers.get("X-Dev-Key", "")
+            if hasattr(self, "headers") and self.headers
+            else ""
+        ).strip()
+        can_official = bool(dev_key) and hmac.compare_digest(supplied_key, dev_key)
         is_official = bool(requested_official and can_official)
 
         rep = HazardReport(
             street=street,
-            depth_m=depth / 100.0 if depth > 5 else depth,
-            timestamp=time.time(),
+            depth_m=round(depth_m, 4),
+            timestamp=now_ts,
             latitude=lat,
             longitude=lon,
             confidence=0.95 if is_official else 0.80,
@@ -1245,6 +1391,8 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
             "verified": committed,
             "consensus_probability": round(updated.consensus_probability, 3),
             "depth_m": updated.depth_m,
+            "depth_cm": round(updated.depth_m * 100.0, 2),
+            "is_official": is_official,
             "pending_count": pending_count,
             "verified_count": verified_count,
         }
@@ -1910,14 +2058,14 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
                 rank_penalty = 2
             elif route_eta is not None:
                 eta = route_eta
-                if baseline_depth_cm > clearance_cm:
+                if baseline_depth_cm >= clearance_cm:
                     status = "DANGER_FLOOD" if not rerouted else "REROUTED"
                     rank_penalty = 1 if status == "DANGER_FLOOD" else 0
                 else:
                     status = "SAFE"
                     rank_penalty = 0
             else:
-                is_flooded = baseline_depth_cm > clearance_cm
+                is_flooded = baseline_depth_cm >= clearance_cm
                 eta = round(12.5 + (baseline_depth_cm - clearance_cm) * 0.45 + 10.0, 1) if is_flooded else round(12.0 + baseline_depth_cm * 0.15, 1)
                 status = "DANGER_FLOOD" if is_flooded else "SAFE"
                 rank_penalty = 1 if is_flooded else 0
@@ -1939,7 +2087,8 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
                 "status": status,
                 "is_golden": False,
             }
-            rank_key = (rank_penalty, 1 if baseline_depth_cm > clearance_cm else 0, eta, baseline_depth_cm)
+            rank_eta = eta if eta is not None else float("inf")
+            rank_key = (rank_penalty, 1 if baseline_depth_cm >= clearance_cm else 0, rank_eta, baseline_depth_cm)
             if best_key is None or rank_key < best_key:
                 best_key = rank_key
                 best_slot = slot_info
@@ -1948,9 +2097,12 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
         if best_slot:
             best_slot["is_golden"] = True
 
-        time_saved = round(
-            slots[0]["eta_minutes"] - (best_slot["eta_minutes"] if best_slot else slots[0]["eta_minutes"]),
-            1,
+        base_eta = slots[0]["eta_minutes"]
+        best_eta = best_slot["eta_minutes"] if best_slot else base_eta
+        time_saved = (
+            round(base_eta - best_eta, 1)
+            if (base_eta is not None and best_eta is not None)
+            else 0.0
         )
         rec = (
             f"Khởi hành lúc {best_slot['time']} giúp tiết kiệm {max(0.0, time_saved)} phút "
@@ -2650,9 +2802,9 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
                 pass
         self.send_json_response({"ok": True, "lat": lat, "lon": lon, "name": label, "subtitle": subtitle})
 
-    def send_json_response(self, data: Any):
-        encoded = json.dumps(data, ensure_ascii=False).encode("utf-8")
-        self.send_response(200)
+    def send_json_response(self, data: Any, status: int = 200):
+        encoded = json.dumps(data, ensure_ascii=False, allow_nan=False).encode("utf-8")
+        self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Length", str(len(encoded)))

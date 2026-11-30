@@ -88,10 +88,17 @@ class HazardReport:
                 lat = float(obj["latitude"]) if obj["latitude"] is not None else None
                 lon = float(obj["longitude"]) if obj["longitude"] is not None else None
 
-            # Depth handling: if given in cm (e.g. depth > 5), convert to metres
-            depth = float(obj.get("depth", obj.get("depth_m", 0.0)))
-            if depth > 5.0 and depth <= 200.0:
-                depth = depth / 100.0
+            # Explicit unit contract: depth_cm (cm -> m) or depth_m / depth (m). No magic cutoff.
+            if obj.get("depth_cm") is not None:
+                depth = float(obj["depth_cm"]) / 100.0
+            elif obj.get("depth_m") is not None:
+                depth = float(obj["depth_m"])
+            elif obj.get("depth") is not None:
+                depth = float(obj["depth"])
+            else:
+                depth = 0.0
+            if not math.isfinite(depth) or depth < 0.0:
+                raise ValueError(f"Invalid hazard depth: {depth!r}")
 
             ts = parse_timestamp_seconds(obj.get("timestamp", 0.0))
             is_off = bool(obj.get("is_official_bulletin", obj.get("is_official", False)))
@@ -115,9 +122,19 @@ class HazardReport:
 
         # Object duck-typing (e.g. Phuc's ParsedHazardReport)
         street = getattr(obj, "street_name", getattr(obj, "street", ""))
-        depth = getattr(obj, "depth_m", getattr(obj, "depth", 0.0))
-        if depth > 5.0 and depth <= 200.0:
-            depth = depth / 100.0
+        raw_cm = getattr(obj, "depth_cm", None)
+        raw_m = getattr(obj, "depth_m", None)
+        raw_d = getattr(obj, "depth", None)
+        if raw_cm is not None:
+            depth = float(raw_cm) / 100.0
+        elif raw_m is not None:
+            depth = float(raw_m)
+        elif raw_d is not None:
+            depth = float(raw_d)
+        else:
+            depth = 0.0
+        if not math.isfinite(depth) or depth < 0.0:
+            raise ValueError(f"Invalid hazard depth: {depth!r}")
 
         ts = parse_timestamp_seconds(getattr(obj, "timestamp", 0.0))
         lat = getattr(obj, "latitude", None)

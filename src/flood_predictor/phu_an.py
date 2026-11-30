@@ -149,8 +149,26 @@ def resolve_day(value, bulletin_day):
     return result
 
 
-def parse_tables(text, tables, url, retrieved_at, digest):
-    """Parse only explicitly headed 10-column observed/forecast tables."""
+STATION_NAME_MAP = {
+    "Phú An": "Phu An",
+    "Nhà Bè": "Nha Be",
+    "Thủ Dầu Một": "Thu Dau Mot",
+    "Biên Hòa": "Bien Hoa",
+    "Vũng Tàu": "Vung Tau",
+    "Tân An": "Tan An",
+    "Bến Lức": "Ben Luc",
+    "Gò Dầu Hạ": "Go Dau Ha",
+    "Dầu Tiếng": "Dau Tieng",
+}
+
+
+def parse_tables(text, tables, url, retrieved_at, digest, *, stations=None):
+    """Parse explicitly headed 10-column observed/forecast tables.
+
+    By default (``stations=None``), parses only Phú An (requiring both observed
+    and forecast rows). Pass ``stations=("Nhà Bè",)`` or ``stations="all"`` to
+    extract additional HCMC basin stations from the same KTTV Nam Bo bulletin.
+    """
     text = unicodedata.normalize("NFC", text)
     publication = re.search(r"Tin phát lúc:\s*(\d{1,2})[:h](\d{2})\s*giờ ngày\s*(\d{1,2})"
                             r"\s*tháng\s*(\d{1,2})\s*năm\s*(\d{4})", text, re.I)
@@ -158,6 +176,16 @@ def parse_tables(text, tables, url, retrieved_at, digest):
         raise DataError("Cannot locate bulletin issue timestamp")
     hour, minute, day, month, year = map(int, publication.groups())
     issued = datetime(year, month, day, hour, minute, tzinfo=LOCAL)
+
+    default_single = stations is None
+    if default_single:
+        allowed_vn = {"Phú An"}
+    elif stations == "all":
+        allowed_vn = set(STATION_NAME_MAP.keys())
+    else:
+        rev_map = {v: k for k, v in STATION_NAME_MAP.items()}
+        allowed_vn = {rev_map.get(s, s) for s in stations}
+
     result = []
     observed_rows = 0
     for table in tables:
@@ -178,34 +206,42 @@ def parse_tables(text, tables, url, retrieved_at, digest):
             if not mode or len(cells) != 10:
                 continue
             if mode == "observed":
-                if cells[0] != "Phú An" or cells[1] != "Sài Gòn":
+                row_station = cells[0]
+                if row_station not in allowed_vn:
                     continue
+                if default_single and cells[1] != "Sài Gòn":
+                    continue
+                canonical_station = STATION_NAME_MAP.get(row_station, row_station)
                 event_day = observed_day
                 observed_rows += 1
             else:
                 if cells[0]:
                     station = cells[0]
-                if station != "Phú An" or not re.fullmatch(r"\d{2}/\d{2}", cells[1]):
+                if station not in allowed_vn or not re.fullmatch(r"\d{2}/\d{2}", cells[1]):
                     continue
+                canonical_station = STATION_NAME_MAP.get(station, station)
                 event_day = resolve_day(cells[1], issued.date())
             for slot in range(4):
                 level_raw, time_raw = cells[2 + slot * 2:4 + slot * 2]
                 level, clock = parse_level(level_raw), parse_clock(time_raw)
                 timestamp = datetime.combine(event_day, datetime.min.time(), tzinfo=LOCAL) + clock if clock is not None else None
                 result.append(dict(zip(FIELDS, [
-                    "Phu An", mode, "high" if slot < 2 else "low", slot + 1,
+                    canonical_station, mode, "high" if slot < 2 else "low", slot + 1,
                     event_day.isoformat(), timestamp.isoformat() if timestamp else None,
                     timestamp.astimezone(timezone.utc).isoformat() if timestamp else None,
                     level, "available" if level is not None and timestamp is not None else "missing",
                     level_raw, time_raw, issued.isoformat(), issued.date().isoformat(),
                     "station_datum_unspecified_in_bulletin", url, retrieved_at, digest,
                 ])))
-    if observed_rows != 1 or not any(row["kind"] == "forecast" for row in result):
-        raise DataError("Expected one Phu An observed row and a separate forecast block; format may have changed")
+    if default_single:
+        if observed_rows != 1 or not any(row["kind"] == "forecast" for row in result):
+            raise DataError("Expected one Phu An observed row and a separate forecast block; format may have changed")
+    elif observed_rows < 1:
+        raise DataError(f"No observed rows found for requested stations={sorted(allowed_vn)}")
     return result
 
 
-def parse_pdf(data, url, retrieved_at):
+def parse_pdf(data, url, retrieved_at, *, stations=None):
     try:
         import pdfplumber
     except ImportError as exc:
@@ -215,7 +251,7 @@ def parse_pdf(data, url, retrieved_at):
     with pdfplumber.open(BytesIO(data)) as document:
         text = "\n".join(page.extract_text() or "" for page in document.pages)
         tables = [table for page in document.pages for table in page.extract_tables()]
-    return parse_tables(text, tables, url, retrieved_at, hashlib.sha256(data).hexdigest())
+    return parse_tables(text, tables, url, retrieved_at, hashlib.sha256(data).hexdigest(), stations=stations)
 
 
 def export_csv(path, rows):

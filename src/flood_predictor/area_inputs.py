@@ -73,7 +73,7 @@ def prepare_area_inputs(mapping, config, *, at, run_issued_at=None,
         if harmonic_model.metadata.get("source_metadata", {}).get("absolute_datum_verified") is False:
             transfer = harmonic_model.metadata.get("station_transfer", {})
             if not (config.get("allow_assumed_tide_datum") is True
-                    and transfer.get("schema") == "phu-an-extrema-transfer-v1"
+                    and transfer.get("schema") in ("phu-an-extrema-transfer-v1", "station-extrema-transfer-v1")
                     and harmonic_model.metadata["vertical_datum"] == "station_datum_unspecified_in_bulletin"):
                 raise ValueError("Relative-datum tide cannot produce absolute flood depth; "
                                  "a verified datum alignment and local station transfer are required. "

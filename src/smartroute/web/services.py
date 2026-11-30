@@ -913,6 +913,7 @@ class RuntimeResources:
         self._live_lock = threading.Lock()
         self._live_fc: Any = None
         self._live_last_check: float = 0.0
+        self._live_error: str | None = None
         self._rss_cache: dict[bool, tuple[float, dict[str, Any]]] = {}
         self._rss_cache_ttl_s: float = 300.0
         self._rss_lock = threading.Lock()
@@ -1182,27 +1183,34 @@ class RuntimeResources:
             return None, err or "M5 unavailable"
         if not self.settings.allow_live_network:
             return None, "live_network_disabled"
+        requested_at = time.monotonic()
         with self._live_lock:
-            now_mono = time.perf_counter()
+            age = time.monotonic() - self._live_last_check
+            # Concurrent callers share the completed attempt, including a manual refresh.
+            if self._live_last_check >= requested_at or (self._live_error and age < 15.0):
+                return self._live_fc, self._live_error
             if (
                 not force_refresh
                 and self._live_fc is not None
-                and (now_mono - self._live_last_check) < min(300.0, cache_ttl_minutes * 60.0)
+                and age < min(300.0, cache_ttl_minutes * 60.0)
             ):
                 return self._live_fc, None
             try:
-                live_fc = self._live_fc or base.for_live_rain_refresh()
-                live_fc.refresh_rain_forecast(
+                live_fc = base.for_live_rain_refresh()
+                capture = live_fc.refresh_rain_forecast(
                     provider="open-meteo",
                     cache_ttl_minutes=cache_ttl_minutes,
                     force_refresh=force_refresh,
                     allow_stale_fallback=True,
+                    request_timeout_s=4.0,
                 )
                 self._live_fc = live_fc
-                self._live_last_check = now_mono
-                return live_fc, None
+                self._live_error = capture.error if capture.fallback_used else None
             except Exception as exc:
-                return None, str(exc)
+                self._live_fc = None
+                self._live_error = str(exc)
+            self._live_last_check = time.monotonic()
+            return self._live_fc, self._live_error
 
     def resolve_production_hydrology(
         self,

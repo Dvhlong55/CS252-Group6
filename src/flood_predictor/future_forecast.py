@@ -16,6 +16,7 @@ from collections.abc import Mapping, Sequence
 from copy import copy, deepcopy
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
+from functools import partial
 from pathlib import Path
 from typing import Any, Literal
 
@@ -50,6 +51,7 @@ from .forecast import (
 )
 from .harmonic_tide import HarmonicTideModel
 from .history import normalize_phu_an_events
+from .open_meteo import fetch_json, fetch_multi_json
 from .phu_an import LOCAL
 from .rain_bias import apply_bias_correction
 from .response_groups import _edge_midpoint_lonlat, effective_parameters
@@ -2466,6 +2468,7 @@ class FutureFloodForecaster:
         api_key: str | None = None,
         fetcher: Any = None,
         as_of: TimestampLike | None = None,
+        request_timeout_s: float | None = None,
     ) -> RainForecastCaptureResult:
         """Refresh rain forecast in place without reloading the compiled M2 road graph."""
         defaults = self._live_rain_defaults
@@ -2488,6 +2491,8 @@ class FutureFloodForecaster:
             and len(locs) > 1
             and resolved_provider == "open-meteo"
         )
+        if request_timeout_s is not None and fetcher is None and resolved_provider == "open-meteo":
+            fetcher = partial(fetch_multi_json if use_grid else fetch_json, timeout=request_timeout_s, attempts=1)
         if use_grid:
             capture = ensure_rain_grid_forecast(
                 locs,

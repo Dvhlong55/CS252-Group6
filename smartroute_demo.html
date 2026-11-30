@@ -2935,6 +2935,8 @@ svg.leaflet-image-layer.leaflet-interactive path {
       updateSummaryText();
       if (triggerRoute && selectedPlace('origin', document.getElementById('originSelect').value) && selectedPlace('dest', document.getElementById('destSelect').value)) {
         executeRouting();
+      } else if (role === 'origin' && !selectedPlace('dest', document.getElementById('destSelect').value)) {
+        refreshM5FloodMap();
       }
     }
 
@@ -2990,7 +2992,8 @@ svg.leaflet-image-layer.leaflet-interactive path {
     let m5FloodCanvasRenderer = null;
     let currentM5FloodMap = null;
     let m5FloodMapEnabled = true;
-    let m5FloodMapRequest = 0;
+    let pendingM5Map = null;
+    let m5DrawFrame = 0;
     let m5StreetFilterMode = 'flooded';
     let m5FocusHighlightLayer = null;
     let currentHydrologyData = null;
@@ -3349,7 +3352,8 @@ svg.leaflet-image-layer.leaflet-interactive path {
       const rainTxt = wf.rainfall_1h_mm != null ? `${wf.rainfall_1h_mm} mm` : '—';
       const tideTxt = wf.tide_level_m != null ? `${Number(wf.tide_level_m).toFixed(2)} m` : '—';
       const cDrainTxt = wf.effective_drainage_mm_h != null ? `${wf.effective_drainage_mm_h} mm/h` : '—';
-      const cacheTag = wf.cache_hit === true ? 'cache' : (wf.cache_hit === false ? (isEn ? 'fresh' : 'mới tải') : '');
+      const cacheTag = wf.stale ? (isEn ? 'stale forecast' : 'dự báo cũ') :
+        (wf.cache_hit === true ? 'cache' : (wf.cache_hit === false ? (isEn ? 'fresh' : 'mới tải') : ''));
       const rainLbl = isEn ? 'Rain' : 'Mưa';
       const tideLbl = isEn ? 'Tide' : 'Triều';
 
@@ -3369,6 +3373,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
     }
 
     function drawM5FloodMap(data) {
+      cancelAnimationFrame(m5DrawFrame);
       if (!m5FloodMapLayerGroup) return;
       m5FloodMapLayerGroup.clearLayers();
       if (!m5FloodMapEnabled || !data || data.status !== 'OK') return;
@@ -3391,7 +3396,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
       const sourceLabel = isLive ? 'Open-Meteo Live' : 'Kịch bản M5';
       const hSafeCm = data.h_safe_cm != null ? data.h_safe_cm : 20;
 
-      (data.segments || []).forEach(seg => {
+      function addSegment(seg) {
         if (!seg.coords || seg.coords.length < 2) return;
         const color = floodSeverityColor(seg.depth_cm);
         const poly = L.polyline(seg.coords, {
@@ -3418,11 +3423,18 @@ svg.leaflet-image-layer.leaflet-interactive path {
         `;
         poly.bindPopup(infoHtml);
         poly.bindTooltip(`${seg.name}: ${seg.depth_cm} cm`, { sticky: true });
-      });
+      }
+      const segments = data.segments || [];
+      let index = 0;
+      function drawBatch() {
+        const end = Math.min(index + 80, segments.length);
+        while (index < end) addSegment(segments[index++]);
+        if (index < segments.length) m5DrawFrame = requestAnimationFrame(drawBatch);
+      }
+      m5DrawFrame = requestAnimationFrame(drawBatch);
     }
 
     async function loadM5FloodMap5km({ lat, lon, dateVal, timeVal, vehTier, hSafeM, rainSurge = null, forceRefresh = false }) {
-      const reqId = ++m5FloodMapRequest;
       const q = new URLSearchParams({
         lat: String(lat),
         lon: String(lon),
@@ -3440,9 +3452,24 @@ svg.leaflet-image-layer.leaflet-interactive path {
         q.set('rain_surge_mm_h', String(rainSurge.intensity));
         q.set('surge_pre_min', String(rainSurge.preMin || 30));
       }
-      let resp, data, errorMessage;
+      const key = q.toString();
+      if (pendingM5Map?.key === key) return pendingM5Map.promise;
+      pendingM5Map?.controller.abort();
+      const controller = new AbortController();
+      const promise = fetchM5Map(key, controller, forceRefresh);
+      pendingM5Map = { key, promise, controller };
       try {
-        resp = await fetch('/api/m5_flood_map?' + q.toString(), { cache: 'no-store' });
+        return await promise;
+      } finally {
+        if (pendingM5Map?.controller === controller) pendingM5Map = null;
+      }
+    }
+
+    async function fetchM5Map(key, controller, forceRefresh) {
+      let resp, data, errorMessage;
+      const timeout = setTimeout(() => controller.abort(), 20000);
+      try {
+        resp = await fetch('/api/m5_flood_map?' + key, { cache: 'no-store', signal: controller.signal });
         if (!resp.ok) {
           errorMessage = `Máy chủ trả về HTTP ${resp.status}.`;
         } else {
@@ -3454,11 +3481,14 @@ svg.leaflet-image-layer.leaflet-interactive path {
       } catch (e) {
         console.log('M5 5km flood map unavailable:', e);
         errorMessage = resp ? 'Không đọc được phản hồi M5.' : 'Không kết nối được máy chủ M5.';
+        if (controller.signal.aborted) errorMessage = currentLang === 'en' ? 'Request timed out. Tap refresh to retry.' : 'Quá thời gian chờ. Bấm làm mới để thử lại.';
+      } finally {
+        clearTimeout(timeout);
       }
-      if (reqId !== m5FloodMapRequest) return null;
+      if (pendingM5Map?.controller !== controller) return null;
       currentM5FloodMap = errorMessage ? null : data;
-      drawM5FloodMap(currentM5FloodMap);
       updateM5WeatherStatusBar(currentM5FloodMap, errorMessage);
+      drawM5FloodMap(currentM5FloodMap);
       const badge = document.getElementById('floodCountBadge');
       if (badge) badge.textContent = String(currentM5FloodMap?.summary?.flooded_named_streets ?? '—');
       const modal = document.getElementById('floodOverviewModal');
@@ -3479,6 +3509,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
         if (currentM5FloodMap) drawM5FloodMap(currentM5FloodMap);
         showFabToast('🗺️ Đã bật bản đồ ngập từng con đường (5 km)', 2200);
       } else {
+        cancelAnimationFrame(m5DrawFrame);
         if (m5FloodMapLayerGroup) m5FloodMapLayerGroup.clearLayers();
         showFabToast('🗺️ Đã tắt lớp ngập từng con đường', 2000);
       }
@@ -3493,17 +3524,23 @@ svg.leaflet-image-layer.leaflet-interactive path {
       renderFloodOverviewList();
     }
 
-    async function refreshM5FloodMapLive() {
+    function refreshM5FloodMap(forceRefresh = false) {
+      if (!map) return null;
       const orig = document.getElementById('originSelect').value;
-      const pA = selectedPlace('origin', orig);
+      const center = map.getCenter();
+      const pA = selectedPlace('origin', orig) || { lat: center.lat, lon: center.lng };
       const nowVn = getCurrentVnDateTime();
       const dateVal = (document.getElementById('departureDateInput') && document.getElementById('departureDateInput').value) || nowVn.dateStr;
       const timeVal = (document.getElementById('departureTimeInput') && document.getElementById('departureTimeInput').value) || nowVn.timeStr;
       const vehTier = activeVehicle ? activeVehicle.tier : 'SCOOTER_AUTO';
       const hSafeM = activeVehicle ? activeVehicle.h_safe_m : 0.20;
       const badgeEl = document.getElementById('m5WeatherBadgeText');
-      if (badgeEl) badgeEl.textContent = '⏳ Đang gọi Open-Meteo Weather Forecast...';
-      const data = await loadM5FloodMap5km({ lat: pA.lat, lon: pA.lon, dateVal, timeVal, vehTier, hSafeM, forceRefresh: true });
+      if (badgeEl && forceRefresh) badgeEl.textContent = currentLang === 'en' ? 'Updating forecast…' : 'Đang cập nhật dự báo…';
+      return loadM5FloodMap5km({ lat: pA.lat, lon: pA.lon, dateVal, timeVal, vehTier, hSafeM, forceRefresh });
+    }
+
+    async function refreshM5FloodMapLive() {
+      const data = await refreshM5FloodMap(true);
       if (data && data.weather_forecast) {
         const wf = data.weather_forecast;
         if (wf.mode === 'live_open_meteo' || wf.mode === 'live_open_meteo_with_surge') {
@@ -6488,7 +6525,7 @@ function browserRoutes(origin, destination, tier, hSafeCm, hour, presetDepthCm, 
       updateSummaryText();
     }
 
-    window.onload = function() {
+    document.addEventListener('DOMContentLoaded', function() {
       initMap();
       initVehicleCatalog();
       setCurrentTime(true);
@@ -6496,7 +6533,7 @@ function browserRoutes(origin, destination, tier, hSafeCm, hour, presetDepthCm, 
       applyLanguage(currentLang);
       loadAuthSession();
       executeRouting();
-    };
+    });
   </script>
 </body>
 </html>

@@ -2294,8 +2294,11 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
                 "status": status,
                 "is_golden": False,
             }
-            rank_eta = eta if eta is not None else float("inf")
-            rank_key = (rank_penalty, 1 if baseline_depth_cm >= clearance_cm else 0, rank_eta, baseline_depth_cm)
+            # QĐ17: recommend the earliest arrival t0 + ETA (as services._rank_departure_slots),
+            # not the shortest ride; a verified route is not penalised for baseline flooding.
+            rank_arrival = off + eta if eta is not None else float("inf")
+            baseline_flag = 0 if route_eta is not None else (1 if baseline_depth_cm >= clearance_cm else 0)
+            rank_key = (rank_penalty, baseline_flag, rank_arrival, baseline_depth_cm)
             if best_key is None or rank_key < best_key:
                 best_key = rank_key
                 best_slot = slot_info
@@ -2307,12 +2310,12 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
         base_eta = slots[0]["eta_minutes"]
         best_eta = best_slot["eta_minutes"] if best_slot else base_eta
         time_saved = (
-            round(base_eta - best_eta, 1)
+            round(base_eta - (best_slot["offset_min"] + best_eta), 1)
             if (base_eta is not None and best_eta is not None)
             else 0.0
         )
         rec = (
-            f"Khởi hành lúc {best_slot['time']} giúp tiết kiệm {max(0.0, time_saved)} phút "
+            f"Khởi hành lúc {best_slot['time']} đến nơi sớm hơn {max(0.0, time_saved)} phút so với đi ngay "
             f"(ngập cực đại {best_slot['max_flood_cm']} cm, C_drain {best_slot['effective_drainage_mm_h']} mm/h)."
             if best_slot and best_slot["offset_min"] > 0
             else f"Khởi hành ngay lúc {eff_time} đang tối ưu ({slots[0]['eta_minutes']} phút, ngập {slots[0]['max_flood_cm']} cm)."

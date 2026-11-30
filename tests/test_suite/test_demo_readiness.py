@@ -92,3 +92,19 @@ def test_advisor_slots_carry_arrival_time_and_flood_points(srv):
         expected = (h * 60 + m + s["eta_minutes"]) % (24 * 60)
         ah, am = map(int, s["arrival_time"].split(":"))
         assert abs((ah * 60 + am) - expected) <= 1, s
+
+
+def test_advisor_recommends_earliest_arrival_not_shortest_ride(srv):
+    """QĐ17 / T4b: the recommended (golden) slot is the earliest arrival t0 + ETA
+    among routed slots, as in services._rank_departure_slots. Ranking by in-vehicle
+    ETA alone told users to leave 2 h later to 'save 2.5 min' (DEMO_CHECK)."""
+    res = _call(srv, "handle_departure_advisor_api", urlencode(dict(
+        orig="landmark81", dest="ftu2", date="2025-11-06", time="17:00",
+        vehicle="Honda Vision", tier="SCOOTER_AUTO", h_safe="20",
+    )))
+    routed = [s for s in res["slots"] if s["arrive_at"] is not None and s["status"] != "NO_SAFE_ROUTE"]
+    assert routed
+    golden = [s for s in res["slots"] if s["is_golden"]]
+    assert len(golden) == 1
+    assert golden[0]["arrive_at"] == min(s["arrive_at"] for s in routed), golden[0]
+    assert res["optimal_time"] == golden[0]["time"]

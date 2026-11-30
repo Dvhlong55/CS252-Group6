@@ -16,7 +16,11 @@
   "forecast_max_lead_hours": 6,
   "max_rain_capture_age_hours": 6,
   "max_tide_bulletin_age_hours": 36,
-  "parameter_version": "binh-thanh-b0-phu-an-offset-089-drain-v3",
+  "parameter_version": "binh-thanh-b1-phu-an-offset-089-drain-v4",
+  "hydrology_mode": "b1_stateful",
+  "b1_warmup_hours": 3.0,
+  "b1_step_minutes": 15,
+  "b1_recession_scale": 1.0,
   "allow_assumed_tide_datum": true,
   "tide_datum_offset_reference": "https://vjs.ac.vn/index.php/jse/article/download/9702/pdf/0",
   "forecast_location": {
@@ -32,7 +36,7 @@
     "method": "smooth_convective",
     "burst_threshold_mm": 2.0,
     "burst_ramp_end_mm_h": 12.0,
-    "burst_factor": 4.0,
+    "burst_factor": 3.0,
     "max_corrected_mm_h": 140.0,
     "factors": {
       "open-meteo": 2.0,

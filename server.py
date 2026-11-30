@@ -376,27 +376,7 @@ def _get_m5_live_forecaster(
             return _M5_LIVE_FORECASTER, None
         try:
             if _M5_LIVE_FORECASTER is None or _M5_LIVE_FORECASTER.area_id != area_id:
-                live_fc = base.__class__.__new__(base.__class__)
-                live_fc._config = base._config
-                live_fc._as_of = base._as_of
-                live_fc._elevation_mode = base._elevation_mode
-                live_fc._apply_rain_bias_arg = None
-                live_fc._phu_an_csv_arg = base._phu_an_csv_arg
-                live_fc._tide_source_arg = base._tide_source_arg
-                live_fc._tide_model_arg = (
-                    base._forcing._harmonic_model
-                    if base._forcing._harmonic_model is not None
-                    else base._tide_model_arg
-                )
-                live_fc._enforce_as_of_not_future = False
-                live_fc._last_rain_capture = None
-                live_fc._live_rain_defaults = dict(base._live_rain_defaults)
-                live_fc._hydrology_mode = getattr(base, "_hydrology_mode", "b0")
-                live_fc._b1_warmup_hours = getattr(base, "_b1_warmup_hours", 3.0)
-                live_fc._b1_step_minutes = getattr(base, "_b1_step_minutes", 15)
-                live_fc._refresh_lock = threading.RLock()
-                live_fc._store = base._store
-                live_fc._forcing = base._forcing
+                live_fc = base.for_live_rain_refresh()
             else:
                 live_fc = _M5_LIVE_FORECASTER
 
@@ -761,10 +741,7 @@ def _merge_m5_depths_into(
     if fc is None or graph is None or not hasattr(graph, "edges"):
         return 0
     dt_utc = eval_dt.astimezone(timezone.utc) if eval_dt.tzinfo else eval_dt.replace(tzinfo=VN_TZ).astimezone(timezone.utc)
-    forcing = fc._forcing.forcing_at(dt_utc)
-    arr_depths, valid_mask = fc._store.evaluate_all_depths_vectorized(
-        forcing, fc.rain_window_hours
-    )
+    arr_depths, valid_mask = fc.depth_arrays_at(dt_utc)
     wet_added = 0
     edge_tuples = fc._store._vec_edge_tuples
     for idx in range(len(arr_depths)):
@@ -2034,8 +2011,7 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
         import numpy as np
 
         spatial = _get_m5_edge_spatial_index(fc, GRAPH)
-        forcing = fc._forcing.forcing_at(query_dt)
-        depths_m, valid_mask = fc._store.evaluate_all_depths_vectorized(forcing, fc.rain_window_hours)
+        depths_m, valid_mask = fc.depth_arrays_at(query_dt)
 
         mid_lat = spatial["mid_lat"]
         mid_lon = spatial["mid_lon"]

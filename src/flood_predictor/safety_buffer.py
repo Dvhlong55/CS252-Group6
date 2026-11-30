@@ -974,7 +974,7 @@ def _find_last_safe_escape_junction(
             candidate_groups.append((j, node_u, cands))
 
     if escape_batch_times:
-        forecaster._forcing.forcing_for_many(sorted(escape_batch_times))
+        forecaster._forecast_forcings(sorted(escape_batch_times))
 
     # Walk backwards from the threatened edge's entry node to the vehicle's current
     # position to find the closest upstream intersection offering a safe turnoff.
@@ -1383,7 +1383,7 @@ def evaluate_route_safety_buffer(
         )
         batch_times.add(r1)
         batch_times.add(r2)
-    forecaster._forcing.forcing_for_many(sorted(batch_times))
+    forecaster._forecast_forcings(sorted(batch_times))
 
     # 3. Evaluate each scheduled edge.
     entries: list[RouteEdgeSafetyEntry] = []

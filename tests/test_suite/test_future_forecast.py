@@ -661,15 +661,10 @@ def test_binh_thanh_m2_full_graph_accuracy_and_performance():
 
     # 2) Anti-lookahead guard: querying as_of before calibrated model.json available_at
     #    must honestly return NO_DATA with HARMONIC_MODEL_UNAVAILABLE_AS_OF.
-    rain_capture = (
-        ROOT
-        / "data/flood/rain_forecasts/a9cb50256aeed0d552a0f4ae784456edcc333bcba586d867709b674911a6ca96.json"
-    )
     early_fc = FutureFloodForecaster.for_area(
         "binh_thanh",
         as_of="2026-11-03T15:00:00+00:00",
-        rain_source="tomorrow-io",
-        rain_forecasts=[rain_capture],
+        rain_series={"2026-11-03T15:00:00+00:00": 0.0},
     )
     early_res = early_fc.predict_edge(sample_edge, "2026-11-03T15:00:00+00:00")
     assert early_res.h_water_m is None

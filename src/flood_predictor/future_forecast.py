@@ -13,7 +13,7 @@ import math
 import threading
 from collections import OrderedDict
 from collections.abc import Mapping, Sequence
-from copy import deepcopy
+from copy import copy, deepcopy
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -35,6 +35,7 @@ from .area_config import (
     resolve_area_config_path,
     resolve_area_forecast_location,
     validate_area_config,
+    validate_b1_parameters,
 )
 from .forecast import (
     DEFAULT_FORECAST_MAX_LEAD_HOURS,
@@ -51,7 +52,7 @@ from .response_groups import effective_parameters
 from .road_input import validate_road_input
 from .road_provider import M2RoadProvider
 from .water_depth import (
-    DepthUncertainty,
+    DepthUncertainty as DepthUncertainty,
     HistoricalWaterEstimator,
     _utc,
     calculate_h_water,
@@ -588,6 +589,9 @@ class _ForecastForcingCache:
 
         self._point_cache: OrderedDict[datetime, _ForcingPoint] = OrderedDict()
         self._point_cache_maxsize = 8192
+        self._b1_history_cache: OrderedDict[
+            tuple[datetime, float, int], tuple[list[float], list[float | None]] | None
+        ] = OrderedDict()
         self._lock = threading.RLock()
 
     @property
@@ -646,41 +650,73 @@ class _ForecastForcingCache:
         step_minutes: int = 15,
     ) -> tuple[list[float], list[float | None]] | None:
         """Return sequential ``(step_rain_mm, step_tide_m)`` ending at ``valid_at`` for B1 storage."""
-        step_h = step_minutes / 60.0
-        n_steps = max(1, int(round(warmup_hours / step_h)))
-        step_delta = timedelta(minutes=step_minutes)
-        step_times = [valid_at - step_delta * (n_steps - 1 - i) for i in range(n_steps)]
+        cache_key = (valid_at, float(warmup_hours), int(step_minutes))
+        with self._lock:
+            if cache_key in self._b1_history_cache:
+                self._b1_history_cache.move_to_end(cache_key)
+                return self._b1_history_cache[cache_key]
 
-        # Evaluate harmonic tide in one batch for all warmup steps (including < as_of).
-        tide_vals: list[float | None] = [None] * n_steps
-        if self._harmonic_model is not None and self._harmonic_unavailable_reason is None:
-            tide_vals = self._harmonic_model.predict(step_times, as_of=self.as_of)
-        else:
-            for idx, st in enumerate(step_times):
-                bulletin = self._bulletin_for_day(st.astimezone(LOCAL).date())
-                if bulletin.estimator is not None:
-                    lvl, _ = bulletin.estimator.tide_at(st, self.max_tide_gap_hours)
-                    tide_vals[idx] = lvl
+        return self.forcing_history_steps_many(
+            [valid_at], warmup_hours=warmup_hours, step_minutes=step_minutes
+        )[valid_at]
 
-        rain_vals: list[float] = []
-        if not self._rain_has_data:
-            return None
-        for idx, st in enumerate(step_times):
-            raw_mm, _ = self._rain_estimator.rainfall_at(st, step_h)
-            if raw_mm is None:
-                if idx == n_steps - 1:
-                    return None
-                # Missing earlier warmup history starts dry rather than failing the current step.
-                rain_vals.append(0.0)
-                continue
-            if self._apply_rain_bias:
-                corr_mm, _ = apply_bias_correction(
-                    raw_mm, self.rain_source, self.bias_cfg, duration_hours=step_h
-                )
-                rain_vals.append(float(corr_mm) if corr_mm is not None else 0.0)
+    def forcing_history_steps_many(
+        self,
+        timestamps: Sequence[datetime],
+        *,
+        warmup_hours: float,
+        step_minutes: int,
+    ) -> dict[datetime, tuple[list[float], list[float | None]] | None]:
+        """Evaluate each distinct warmup step once, including overlapping windows."""
+        result = {}
+        with self._lock:
+            for ts in dict.fromkeys(timestamps):
+                key = (ts, warmup_hours, step_minutes)
+                if key in self._b1_history_cache:
+                    result[ts] = self._b1_history_cache[key]
+                    self._b1_history_cache.move_to_end(key)
+        missing = [ts for ts in dict.fromkeys(timestamps) if ts not in result]
+        if not missing:
+            return result
+
+        step_hours = step_minutes / 60.0
+        step_count = max(1, round(warmup_hours / step_hours))
+        delta = timedelta(minutes=step_minutes)
+        if self._rain_has_data:
+            windows = {
+                ts: [ts - i * delta for i in reversed(range(step_count))]
+                for ts in missing
+            }
+            steps = sorted({t for window in windows.values() for t in window})
+            if self._harmonic_model is not None and self._harmonic_unavailable_reason is None:
+                tides = dict(zip(steps, self._harmonic_model.predict(steps, as_of=self.as_of)))
             else:
-                rain_vals.append(float(raw_mm))
-        return rain_vals, tide_vals
+                tides = {}
+                for t in steps:
+                    bulletin = self._bulletin_for_day(t.astimezone(LOCAL).date())
+                    tides[t] = (bulletin.estimator.tide_at(t, self.max_tide_gap_hours)[0]
+                                if bulletin.estimator is not None else None)
+            rain = {}
+            for t in steps:
+                mm, _ = self._rain_estimator.rainfall_at(t, step_hours)
+                if mm is not None and self._apply_rain_bias:
+                    mm, _ = apply_bias_correction(
+                        mm, self.rain_source, self.bias_cfg, duration_hours=step_hours
+                    )
+                rain[t] = mm
+            for ts, window in windows.items():
+                # Start dry for missing warmup history, but require rain at the target step.
+                result[ts] = None if rain[ts] is None else (
+                    [rain[t] or 0.0 for t in window], [tides[t] for t in window]
+                )
+        else:
+            result.update(dict.fromkeys(missing))
+        with self._lock:
+            for ts in missing:
+                self._b1_history_cache[ts, warmup_hours, step_minutes] = result[ts]
+            while len(self._b1_history_cache) > self._point_cache_maxsize:
+                self._b1_history_cache.popitem(last=False)
+        return result
 
     def forcing_at(self, valid_at: datetime) -> _ForcingPoint:
         """Evaluate (and cache) rain + tide forcing at one UTC timestamp."""
@@ -1118,6 +1154,7 @@ class _CompiledEdgeStore:
         hydrology_mode: str = "b0",
         b1_steps: tuple[list[float], list[float | None]] | None = None,
         b1_step_hours: float = 0.25,
+        b1_recession_scale: float = 1.0,
     ) -> tuple[np.ndarray, np.ndarray]:
         """Return ``(depths_m, valid_mask)`` aligned with ``self.edge_ids`` in < 1 ms."""
         self._prepare_vectorized(forcing.tide_datums)
@@ -1140,6 +1177,8 @@ class _CompiledEdgeStore:
                         duration_hours=b1_step_hours,
                     )
                     net_mm = r_mm - eff_c * b1_step_hours
+                    if b1_recession_scale != 1.0:
+                        net_mm = np.where(net_mm < 0.0, net_mm * b1_recession_scale, net_mm)
                     storage = np.maximum(0.0, storage + net_mm * self._vec_runoff / 1000.0)
                 rain_ponding = storage
             else:
@@ -1180,6 +1219,7 @@ class _CompiledEdgeStore:
                 hydrology_mode=hydrology_mode,
                 b1_steps=b1_steps,
                 b1_step_hours=b1_step_hours,
+                b1_recession_scale=b1_recession_scale,
             )
             if evaluated["h_water_m"] is not None:
                 depths[idx] = evaluated["h_water_m"]
@@ -1261,6 +1301,7 @@ def evaluate_compiled_edge(
     hydrology_mode: str = "b0",
     b1_steps: tuple[list[float], list[float | None]] | None = None,
     b1_step_hours: float = 0.25,
+    b1_recession_scale: float = 1.0,
 ) -> dict[str, Any]:
     """Evaluate one compiled edge at one forcing point with exact M5 parity."""
     known_parts: list[tuple[float, float, float, str, float]] = []
@@ -1329,6 +1370,8 @@ def evaluate_compiled_edge(
                     tide_to_road_offset_m=float(effective_offset),  # type: ignore[arg-type]
                     runoff_accumulation_ratio=piece.runoff_accumulation_ratio,
                     drainage_model=drainage_model,
+                    recession_scale=b1_recession_scale,
+                    _validated=True,
                 )
                 ponding_m = storage_hist[-1] if storage_hist else ponding_m
             known_parts.append(
@@ -1406,15 +1449,7 @@ class FloodHazardOverlay:
         if cached is not None:
             self._depth_slice_cache.move_to_end(t)
             return cached
-        ts = normalize_timestamp(t)
-        forcing = self._forecaster._forcing.forcing_at(ts)
-        depths, valid_mask = store.evaluate_all_depths_vectorized(
-            forcing,
-            self._forecaster._forcing.rain_window_hours,
-            hydrology_mode=self._forecaster._hydrology_mode,
-            b1_steps=self._forecaster._b1_steps_for(forcing),
-            b1_step_hours=self._forecaster._b1_step_minutes / 60.0,
-        )
+        depths, valid_mask = self._forecaster.depth_arrays_at(t)
         self._depth_slice_cache[t] = (depths, valid_mask)
         if len(self._depth_slice_cache) > self._slice_cache_maxsize:
             self._depth_slice_cache.popitem(last=False)
@@ -1487,8 +1522,10 @@ class FutureFloodForecaster:
         if resolved_hydro not in ("b0", "b1_stateful"):
             raise ValueError("hydrology_mode must be 'b0' or 'b1_stateful'")
         self._hydrology_mode: str = resolved_hydro
-        self._b1_warmup_hours: float = 3.0
-        self._b1_step_minutes: int = 15
+        self._b1_warmup_hours: float = float(self._config.get("b1_warmup_hours") or 3.0)
+        self._b1_step_minutes: int = int(self._config.get("b1_step_minutes") or 15)
+        raw_rec = self._config.get("b1_recession_scale")
+        self._b1_recession_scale: float = 1.0 if raw_rec is None else float(raw_rec)
         self._refresh_lock = threading.RLock()
         loaded_roads = road_provider.load_edges(self._config["area_id"])
         if isinstance(road_provider, M2RoadProvider):
@@ -1821,6 +1858,18 @@ class FutureFloodForecaster:
         key = normalize_edge_id(edge_id)
         return self._store.get_compiled_edge(key).total_length_m
 
+    def for_live_rain_refresh(self) -> FutureFloodForecaster:
+        """Share the compiled model and give live rain refresh its own mutable state."""
+        with self._refresh_lock:
+            derived = copy(self)
+            derived._refresh_lock = threading.RLock()
+            derived._live_rain_defaults = dict(self._live_rain_defaults)
+            derived._apply_rain_bias_arg = None
+            derived._tide_model_arg = self._forcing._harmonic_model or self._tide_model_arg
+            derived._enforce_as_of_not_future = False
+            derived._last_rain_capture = None
+        return derived
+
     def with_rain_series(
         self,
         rain_series: Mapping[TimestampLike, float | None],
@@ -1849,6 +1898,7 @@ class FutureFloodForecaster:
         derived._hydrology_mode = self._hydrology_mode
         derived._b1_warmup_hours = self._b1_warmup_hours
         derived._b1_step_minutes = self._b1_step_minutes
+        derived._b1_recession_scale = self._b1_recession_scale
         derived._refresh_lock = threading.RLock()
         derived._store = self._store
         derived._forcing = _ForecastForcingCache(
@@ -1869,17 +1919,20 @@ class FutureFloodForecaster:
         self,
         hydrology_mode: Literal["b0", "b1_stateful"],
         *,
-        warmup_hours: float = 3.0,
-        step_minutes: int = 15,
+        warmup_hours: float | None = None,
+        step_minutes: int | None = None,
+        recession_scale: float | None = None,
     ) -> FutureFloodForecaster:
-        """Return a derived forecaster sharing the compiled road store with ``b0`` or ``b1_stateful``."""
+        """Share the compiled road store and override only the specified B1 settings."""
         if hydrology_mode not in ("b0", "b1_stateful"):
             raise ValueError("hydrology_mode must be 'b0' or 'b1_stateful'")
+        validate_b1_parameters(warmup_hours, step_minutes, recession_scale)
         derived = self.__class__.__new__(self.__class__)
         derived.__dict__.update(self.__dict__)
         derived._hydrology_mode = hydrology_mode
-        derived._b1_warmup_hours = float(warmup_hours)
-        derived._b1_step_minutes = int(step_minutes)
+        derived._b1_warmup_hours = self._b1_warmup_hours if warmup_hours is None else float(warmup_hours)
+        derived._b1_step_minutes = self._b1_step_minutes if step_minutes is None else step_minutes
+        derived._b1_recession_scale = self._b1_recession_scale if recession_scale is None else float(recession_scale)
         derived._refresh_lock = threading.RLock()
         return derived
 
@@ -1906,6 +1959,7 @@ class FutureFloodForecaster:
         new_forcing.__dict__.update(self._forcing.__dict__)
         new_forcing._harmonic_model = anchored_tide
         new_forcing._point_cache = OrderedDict()
+        new_forcing._b1_history_cache = OrderedDict()
         new_forcing._lock = threading.RLock()
         derived._forcing = new_forcing
         return derived
@@ -2155,6 +2209,17 @@ class FutureFloodForecaster:
                 return float(rmse)
         return 0.168
 
+    def _forecast_forcings(self, timestamps: Sequence[datetime]) -> list[_ForcingPoint]:
+        forcing_cache = self._forcing
+        points = forcing_cache.forcing_for_many(timestamps)
+        if self._hydrology_mode == "b1_stateful":
+            forcing_cache.forcing_history_steps_many(
+                timestamps,
+                warmup_hours=self._b1_warmup_hours,
+                step_minutes=self._b1_step_minutes,
+            )
+        return points
+
     def _b1_steps_for(self, forcing: _ForcingPoint) -> tuple[list[float], list[float | None]] | None:
         if self._hydrology_mode != "b1_stateful":
             return None
@@ -2163,6 +2228,19 @@ class FutureFloodForecaster:
             warmup_hours=self._b1_warmup_hours,
             step_minutes=self._b1_step_minutes,
         )
+
+    def _depth_arrays(self, forcing: _ForcingPoint) -> tuple[np.ndarray, np.ndarray]:
+        return self._store.evaluate_all_depths_vectorized(
+            forcing, self.rain_window_hours,
+            hydrology_mode=self._hydrology_mode,
+            b1_steps=self._b1_steps_for(forcing),
+            b1_step_hours=self._b1_step_minutes / 60.0,
+            b1_recession_scale=self._b1_recession_scale,
+        )
+
+    def depth_arrays_at(self, timestamp: TimestampLike) -> tuple[np.ndarray, np.ndarray]:
+        """Return depth in metres and validity in compiled edge order for the selected model."""
+        return self._depth_arrays(self._forcing.forcing_at(normalize_timestamp(timestamp)))
 
     def _build_forecast(
         self, compiled: _CompiledEdge, forcing: _ForcingPoint
@@ -2178,6 +2256,7 @@ class FutureFloodForecaster:
             hydrology_mode=self._hydrology_mode,
             b1_steps=b1_steps,
             b1_step_hours=self._b1_step_minutes / 60.0,
+            b1_recession_scale=self._b1_recession_scale,
         )
         elev_sigma = (
             compiled.elevation_uncertainty_m
@@ -2305,7 +2384,7 @@ class FutureFloodForecaster:
         compiled = self._store.get_compiled_edge(key)
         if not normalized_times:
             return ()
-        forcings = self._forcing.forcing_for_many(normalized_times)
+        forcings = self._forecast_forcings(normalized_times)
         return tuple(self._build_forecast(compiled, f)[0] for f in forcings)
 
     def _window_timestamps(
@@ -2348,7 +2427,7 @@ class FutureFloodForecaster:
         normalized_times = [normalize_timestamp(ts) for ts in timestamps]
         if not normalized_times:
             return {}
-        forcings = self._forcing.forcing_for_many(normalized_times)
+        forcings = self._forecast_forcings(normalized_times)
 
         if edge_ids is not None:
             keys = [normalize_edge_id(e) for e in edge_ids]
@@ -2364,13 +2443,7 @@ class FutureFloodForecaster:
         output = {}
         all_ids = self._store.edge_ids
         for forcing in forcings:
-            depths, valid_mask = self._store.evaluate_all_depths_vectorized(
-                forcing,
-                self._forcing.rain_window_hours,
-                hydrology_mode=self._hydrology_mode,
-                b1_steps=self._b1_steps_for(forcing),
-                b1_step_hours=self._b1_step_minutes / 60.0,
-            )
+            depths, valid_mask = self._depth_arrays(forcing)
             depth_list = depths.tolist()
             mask_list = valid_mask.tolist()
             output[forcing.valid_at] = {
@@ -2411,7 +2484,7 @@ class FutureFloodForecaster:
         timestamps = self._window_timestamps(
             start, horizon_minutes=horizon_minutes, step_minutes=step_minutes
         )
-        forcings = self._forcing.forcing_for_many(timestamps)
+        forcings = self._forecast_forcings(timestamps)
         epochs = [ts.timestamp() for ts in timestamps]
         as_of_epoch = self._as_of.timestamp()
         stale = any(f.stale for f in forcings)
@@ -2457,13 +2530,7 @@ class FutureFloodForecaster:
             depth_matrix = np.empty((n_times, n_edges), dtype=np.float64)
             valid_matrix = np.empty((n_times, n_edges), dtype=np.bool_)
             for t_idx, forcing in enumerate(forcings):
-                depths, valid_mask = self._store.evaluate_all_depths_vectorized(
-                    forcing,
-                    self._forcing.rain_window_hours,
-                    hydrology_mode=self._hydrology_mode,
-                    b1_steps=self._b1_steps_for(forcing),
-                    b1_step_hours=self._b1_step_minutes / 60.0,
-                )
+                depths, valid_mask = self._depth_arrays(forcing)
                 depth_matrix[t_idx] = depths
                 valid_matrix[t_idx] = valid_mask
 

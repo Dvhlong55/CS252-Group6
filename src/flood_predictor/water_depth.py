@@ -116,6 +116,7 @@ def simulate_ponding_state(
     drainage_model: dict | None = None,
     initial_storage_m: float = 0.0,
     recession_scale: float = 1.0,
+    _validated: bool = False,
 ) -> list[float]:
     """B1 stateful street-ponding balance across sequential steps of ``step_hours``.
 
@@ -123,34 +124,100 @@ def simulate_ponding_state(
     and drains standing water during recession proportional to ``C_drain_eff`` so
     water recedes gradually after heavy rain and stays trapped while tide chokes outfalls.
     """
-    _number("step_hours", step_hours, minimum=0)
-    if step_hours == 0:
-        raise ValueError("step_hours must be positive")
-    _number("initial_storage_m", initial_storage_m, minimum=0)
-    _number("recession_scale", recession_scale, minimum=0)
+    if not _validated:
+        _number("step_hours", step_hours, minimum=0)
+        if step_hours == 0:
+            raise ValueError("step_hours must be positive")
+        _number("initial_storage_m", initial_storage_m, minimum=0)
+        _number("recession_scale", recession_scale, minimum=0)
     if len(step_rain_mm) != len(step_tide_m):
         raise ValueError("step_rain_mm and step_tide_m must have equal length")
-    if drainage_model and drainage_model.get("enabled", False):
+
+    dm_enabled = bool(drainage_model and drainage_model.get("enabled", False))
+    if dm_enabled and not _validated:
         validate_drainage_model(drainage_model)
+
     storage = float(initial_storage_m)
     history: list[float] = []
+    normal_cap = float(drainage_capacity_mm_h)
+    inv_step_h = 1.0 / float(step_hours)
+    accum_factor = float(runoff_accumulation_ratio) / 1000.0
+    recess_factor = accum_factor * float(recession_scale)
+
+    if not dm_enabled or normal_cap == 0.0:
+        drain_step = normal_cap * step_hours
+        for rain_mm in step_rain_mm:
+            net_mm = float(rain_mm) - drain_step
+            if net_mm >= 0.0:
+                storage += net_mm * accum_factor
+            else:
+                storage = max(0.0, storage + net_mm * recess_factor)
+            history.append(storage)
+        return history
+
+    assert drainage_model is not None
+    heavy_lo = float(drainage_model.get("heavy_rain_threshold_mm_h", 70.0))
+    heavy_hi = float(drainage_model.get("heavy_rain_saturation_mm_h", 80.0))
+    heavy_cap = min(normal_cap, float(drainage_model.get("heavy_rain_capacity_mm_h", 22.5)))
+    heavy_span = heavy_hi - heavy_lo
+    tide_choke = float(drainage_model.get("tide_choke_threshold_m", 1.32))
+    tide_block = float(drainage_model.get("tide_full_block_m", 1.60))
+    tide_span = tide_block - tide_choke
+    high_max = float(drainage_model.get("high_tide_max_capacity_mm_h", 10.0))
+    high_min = float(drainage_model.get("high_tide_min_capacity_mm_h", 0.0))
+    smooth_transition = bool(
+        drainage_model.get("smooth_transition", False)
+        or drainage_model.get("method") == "tide_rain_smooth"
+    )
+    max_fb_raw = drainage_model.get("tide_choke_max_freeboard_m")
+    has_fb = road_elevation_m is not None and max_fb_raw is not None
+    max_fb = float(max_fb_raw) if has_fb else 0.0
+    full_fb_raw = drainage_model.get("tide_choke_full_freeboard_m") if has_fb else None
+    full_fb = 0.0 if full_fb_raw is None else float(full_fb_raw)
+    fb_span = max_fb - full_fb
+    road_elev_minus_offset = float(road_elevation_m) - float(tide_to_road_offset_m) if has_fb else 0.0
+
     for rain_mm, tide_m in zip(step_rain_mm, step_tide_m):
-        eff_c = effective_drainage_capacity_mm_h(
-            base_drainage_mm_h=drainage_capacity_mm_h,
-            tide_level_m=tide_m,
-            rainfall_mm=rain_mm,
-            duration_hours=step_hours,
-            basin_connected=basin_connected,
-            drainage_model=drainage_model,
-            road_elevation_m=road_elevation_m,
-            tide_to_road_offset_m=tide_to_road_offset_m,
-            _validated=True,
-        )
-        net_mm = float(rain_mm) - eff_c * step_hours
-        if net_mm >= 0.0:
-            storage += net_mm * runoff_accumulation_ratio / 1000.0
+        r_val = float(rain_mm)
+        intensity_mm_h = r_val * inv_step_h
+        if intensity_mm_h <= heavy_lo:
+            low_tide_eff = normal_cap
+        elif intensity_mm_h >= heavy_hi or heavy_span == 0.0:
+            low_tide_eff = heavy_cap
         else:
-            storage = max(0.0, storage + net_mm * runoff_accumulation_ratio * recession_scale / 1000.0)
+            low_tide_eff = normal_cap - ((intensity_mm_h - heavy_lo) / heavy_span) * (normal_cap - heavy_cap)
+
+        if basin_connected and tide_m is not None and tide_m > tide_choke:
+            if tide_m >= tide_block or tide_span == 0.0:
+                tide_cap = high_min
+            elif smooth_transition:
+                frac = (tide_m - tide_choke) / tide_span
+                smooth = frac * frac * (3.0 - 2.0 * frac)
+                min_cap = min(low_tide_eff, high_min)
+                tide_cap = low_tide_eff - smooth * (low_tide_eff - min_cap)
+            else:
+                frac = (tide_m - tide_choke) / tide_span
+                tide_cap = high_max - frac * (high_max - high_min)
+            choked_cap = min(low_tide_eff, tide_cap)
+            if has_fb:
+                freeboard = road_elev_minus_offset - float(tide_m)
+                if freeboard <= full_fb:
+                    eff_c = choked_cap
+                elif freeboard >= max_fb:
+                    eff_c = low_tide_eff
+                else:
+                    w = (max_fb - freeboard) / fb_span
+                    eff_c = low_tide_eff - w * (low_tide_eff - choked_cap)
+            else:
+                eff_c = choked_cap
+        else:
+            eff_c = low_tide_eff
+
+        net_mm = r_val - eff_c * step_hours
+        if net_mm >= 0.0:
+            storage += net_mm * accum_factor
+        else:
+            storage = max(0.0, storage + net_mm * recess_factor)
         history.append(storage)
     return history
 

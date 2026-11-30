@@ -321,31 +321,6 @@ def _get_spatial_index(fc: Any, graph: Any) -> dict[str, Any]:
         return built
 
 
-def _clone_live_forecaster(base: Any) -> Any:
-    live_fc = base.__class__.__new__(base.__class__)
-    live_fc._config = base._config
-    live_fc._as_of = base._as_of
-    live_fc._elevation_mode = base._elevation_mode
-    live_fc._apply_rain_bias_arg = None
-    live_fc._phu_an_csv_arg = base._phu_an_csv_arg
-    live_fc._tide_source_arg = base._tide_source_arg
-    live_fc._tide_model_arg = (
-        base._forcing._harmonic_model
-        if base._forcing._harmonic_model is not None
-        else base._tide_model_arg
-    )
-    live_fc._enforce_as_of_not_future = False
-    live_fc._last_rain_capture = None
-    live_fc._live_rain_defaults = dict(base._live_rain_defaults)
-    live_fc._hydrology_mode = getattr(base, "_hydrology_mode", "b0")
-    live_fc._b1_warmup_hours = getattr(base, "_b1_warmup_hours", 3.0)
-    live_fc._b1_step_minutes = getattr(base, "_b1_step_minutes", 15)
-    live_fc._refresh_lock = threading.RLock()
-    live_fc._store = base._store
-    live_fc._forcing = base._forcing
-    return live_fc
-
-
 def _build_weather_meta(
     fc: Any,
     query_dt_utc: datetime,
@@ -407,8 +382,7 @@ def _merge_m5_depths(
 ) -> int:
     if fc is None or graph is None:
         return 0
-    forcing = fc._forcing.forcing_at(query_dt_utc)
-    arr_depths, valid_mask = fc._store.evaluate_all_depths_vectorized(forcing, fc.rain_window_hours)
+    arr_depths, valid_mask = fc.depth_arrays_at(query_dt_utc)
     edge_tuples = fc._store._vec_edge_tuples
     wet_added = 0
     for idx in range(len(arr_depths)):
@@ -523,7 +497,7 @@ class RuntimeResources:
             ):
                 return self._live_fc, None
             try:
-                live_fc = self._live_fc or _clone_live_forecaster(base)
+                live_fc = self._live_fc or base.for_live_rain_refresh()
                 live_fc.refresh_rain_forecast(
                     provider="open-meteo",
                     cache_ttl_minutes=cache_ttl_minutes,
@@ -987,8 +961,7 @@ class RuntimeResources:
         import numpy as np
 
         spatial = _get_spatial_index(fc, self.graph)
-        forcing = fc._forcing.forcing_at(query_dt)
-        depths_m, valid_mask = fc._store.evaluate_all_depths_vectorized(forcing, fc.rain_window_hours)
+        depths_m, valid_mask = fc.depth_arrays_at(query_dt)
 
         mid_lat = spatial["mid_lat"]
         mid_lon = spatial["mid_lon"]

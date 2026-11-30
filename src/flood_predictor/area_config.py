@@ -86,6 +86,19 @@ def validate_parameters(values):
             _number(name, value, minimum=0 if name in ("drainage_capacity_mm_h", "runoff_accumulation_ratio") else None)
 
 
+def validate_b1_parameters(warmup_hours, step_minutes, recession_scale):
+    if warmup_hours is not None:
+        _number("b1_warmup_hours", warmup_hours, minimum=0)
+        if warmup_hours == 0:
+            raise ValueError("b1_warmup_hours must be positive")
+    if step_minutes is not None and (
+        isinstance(step_minutes, bool) or not isinstance(step_minutes, int) or step_minutes <= 0
+    ):
+        raise ValueError("b1_step_minutes must be a positive integer")
+    if recession_scale is not None:
+        _number("b1_recession_scale", recession_scale, minimum=0)
+
+
 def validate_area_config(config):
     if not isinstance(config, dict):
         raise ValueError("Area config must be an object")
@@ -147,6 +160,9 @@ def validate_area_config(config):
     if "hydrology_mode" in config and config["hydrology_mode"] is not None:
         if config["hydrology_mode"] not in ("b0", "b1_stateful"):
             raise ValueError("hydrology_mode must be 'b0' or 'b1_stateful'")
+    validate_b1_parameters(
+        config.get("b1_warmup_hours"), config.get("b1_step_minutes"), config.get("b1_recession_scale")
+    )
     if "forecast_locations" in config and config["forecast_locations"] is not None:
         locs = config["forecast_locations"]
         if not isinstance(locs, list) or not locs:

@@ -1,0 +1,596 @@
+{
+  "commit": "d4c4401",
+  "coordinates_reference": "https://ttqlhtkt.hochiminhcity.gov.vn/documents/20197/31303/1.%2BBCTongHop_KSatvaDanhGiaThietHaiNgapLut.pdf/b72d3dc7-101c-461b-a888-cfc7ba42427c",
+  "rain_archive_documentation": "https://open-meteo.com/en/docs/historical-forecast-api",
+  "single_run_documentation": "https://open-meteo.com/en/docs/single-runs-api",
+  "time_basis": "Window bounds in local hours from midnight (UTC+07). Each input is a regular hourly series of preceding-hour totals.",
+  "events": [
+    {
+      "event_id": "bt_20160926_nhc",
+      "date": "2016-09-26",
+      "rain_start": 16,
+      "rain_end": 20,
+      "stat": "sum",
+      "gauge_mm": 172.2,
+      "note": "Thanh Đa. Wider 16–20h envelope around the late-afternoon storm; no exact-window error.",
+      "street": "Nguyễn Hữu Cảnh",
+      "depth_start": 16,
+      "depth_end": 20,
+      "spatial_precision": "street_level_low",
+      "infrastructure_era": "pre_2021_upgrade",
+      "sources": [
+        "https://scholar.dlu.edu.vn/thuvienso/bitstream/DLU123456789/170821/1/CTv161S802022025.pdf",
+        "https://tuoitre.vn/plo/mua-ngap-tam-nhin-va-nhung-con-so-biet-noi-ngay-26-9-109407271.htm",
+        "https://doi.org/10.23708/8Y16HU"
+      ],
+      "observations": [
+        {
+          "observation_id": "bt_20160926_nhc_peak",
+          "event_id": "bt_20160926_nhc",
+          "street": "Nguyễn Hữu Cảnh",
+          "location_description": "Nguyễn Hữu Cảnh (street-wide, low spatial precision; DataSuds Obs_51)",
+          "coordinates_lon_lat": null,
+          "landmark_radius_m": null,
+          "spatial_precision": "street_level_low",
+          "time_start_local": 16.0,
+          "time_end_local": 20.0,
+          "time_precision": "window_hours",
+          "depth_min_cm": null,
+          "depth_max_cm": 50.0,
+          "reported_max_cm": 50.0,
+          "observation_kind": "street_max_press_report",
+          "evidence_tier": "flood_presence_only",
+          "flood_confirmed": true,
+          "infrastructure_era": "pre_2021_upgrade",
+          "sources": [
+            "https://tuoitre.vn/plo/mua-ngap-tam-nhin-va-nhung-con-so-biet-noi-ngay-26-9-109407271.htm",
+            "https://doi.org/10.23708/8Y16HU"
+          ],
+          "note": "DataSuds Obs_51 reports a street maximum up to 50 cm with low spatial precision; used for flood detection and street-max range check, not point error."
+        }
+      ]
+    },
+    {
+      "event_id": "bt_20160927_ntl",
+      "date": "2016-09-27",
+      "rain_start": 14,
+      "rain_end": 19,
+      "stat": "peak",
+      "gauge_mm": 58.6,
+      "note": "Thanh Đa. Approximately one hour, exact endpoints unknown; optimistic maximum.",
+      "street": "Nơ Trang Long",
+      "depth_start": 16,
+      "depth_end": 19,
+      "spatial_precision": "street_level",
+      "infrastructure_era": "current",
+      "sources": [
+        "https://tuoitre.vn/sai-gon-lai-mua-lon-nhieu-tuyen-duong-ngap-nang-1178544.htm"
+      ],
+      "observations": [
+        {
+          "observation_id": "bt_20160927_ntl_flood",
+          "event_id": "bt_20160927_ntl",
+          "street": "Nơ Trang Long",
+          "location_description": "Nơ Trang Long (street-level heavy flooding reported)",
+          "coordinates_lon_lat": null,
+          "landmark_radius_m": null,
+          "spatial_precision": "street_level",
+          "time_start_local": 16.0,
+          "time_end_local": 19.0,
+          "time_precision": "window_hours",
+          "depth_min_cm": null,
+          "depth_max_cm": null,
+          "observation_kind": "flood_presence_only",
+          "evidence_tier": "flood_presence_only",
+          "flood_confirmed": true,
+          "infrastructure_era": "current",
+          "sources": [
+            "https://tuoitre.vn/sai-gon-lai-mua-lon-nhieu-tuyen-duong-ngap-nang-1178544.htm"
+          ],
+          "note": "Source confirms heavy flooding without a numeric depth in cm; score detection only."
+        }
+      ]
+    },
+    {
+      "event_id": "bt_20181125_nhc",
+      "date": "2018-11-25",
+      "rain_start": 7,
+      "rain_end": 33,
+      "stat": "sum",
+      "gauge_mm": 364.5,
+      "note": "Nguyễn Hữu Cảnh gauge. Exact reported 26h window; district grid proxy.",
+      "street": "Nguyễn Hữu Cảnh",
+      "depth_start": 15,
+      "depth_end": 20.75,
+      "spatial_precision": "street_level",
+      "infrastructure_era": "pre_2021_upgrade",
+      "sources": [
+        "https://thanhnien.vn/tphcm-co-toi-102-diem-ngap-trong-con-mua-lich-su-sau-bao-so-9-185807167.htm",
+        "https://vncold.vn/Modules/CMS/Upload/10/PhatTrienNuoc/181207/NgapLut_TP_HCM_TVT.pdf",
+        "https://vtcnews.vn/mua-lon-keo-dai-tphcm-co-40-diem-ngap-sau-ar441494.html"
+      ],
+      "observations": [
+        {
+          "observation_id": "bt_20181125_nhc_flood",
+          "event_id": "bt_20181125_nhc",
+          "street": "Nguyễn Hữu Cảnh",
+          "location_description": "Nguyễn Hữu Cảnh (street-level severe storm-9 flooding)",
+          "coordinates_lon_lat": null,
+          "landmark_radius_m": null,
+          "spatial_precision": "street_level",
+          "time_start_local": 15.0,
+          "time_end_local": 20.75,
+          "time_precision": "window_hours",
+          "depth_min_cm": null,
+          "depth_max_cm": null,
+          "observation_kind": "flood_presence_only",
+          "evidence_tier": "flood_presence_only",
+          "flood_confirmed": true,
+          "infrastructure_era": "pre_2021_upgrade",
+          "sources": [
+            "https://thanhnien.vn/tphcm-co-toi-102-diem-ngap-trong-con-mua-lich-su-sau-bao-so-9-185807167.htm",
+            "https://vncold.vn/Modules/CMS/Upload/10/PhatTrienNuoc/181207/NgapLut_TP_HCM_TVT.pdf",
+            "https://vtcnews.vn/mua-lon-keo-dai-tphcm-co-40-diem-ngap-sau-ar441494.html"
+          ],
+          "note": "Severe flooding confirmed during Typhoon Usagi remnants (364.5 mm / 26h); no point depth cm in fixture, score detection and check rainfall over-amplification."
+        }
+      ]
+    },
+    {
+      "event_id": "bt_20190510_nhc",
+      "date": "2019-05-10",
+      "rain_start": 14,
+      "rain_end": 15,
+      "stat": "sum",
+      "gauge_mm": null,
+      "note": "No station-specific rain total. Observers reported 30–50 cm on Nguyễn Hữu Cảnh.",
+      "street": "Nguyễn Hữu Cảnh",
+      "depth_start": 14,
+      "depth_end": 17,
+      "spatial_precision": "street_level",
+      "infrastructure_era": "pre_2021_upgrade",
+      "sources": [
+        "https://www.vietnamplus.vn/mua-dau-mua-gay-ngap-nhieu-tuyen-duong-tai-thanh-pho-ho-chi-minh-post568561.vnp",
+        "https://doi.org/10.23708/8Y16HU"
+      ],
+      "observations": [
+        {
+          "observation_id": "bt_20190510_nhc_interval",
+          "event_id": "bt_20190510_nhc",
+          "street": "Nguyễn Hữu Cảnh",
+          "location_description": "Nguyễn Hữu Cảnh (street-level press estimate, cross-checked with DataSuds Obs_115)",
+          "coordinates_lon_lat": null,
+          "landmark_radius_m": null,
+          "spatial_precision": "street_level",
+          "time_start_local": 14.0,
+          "time_end_local": 17.0,
+          "time_precision": "window_hours",
+          "depth_min_cm": 30.0,
+          "depth_max_cm": 50.0,
+          "observation_kind": "press_depth_interval",
+          "evidence_tier": "press_interval",
+          "flood_confirmed": true,
+          "infrastructure_era": "pre_2021_upgrade",
+          "sources": [
+            "https://www.vietnamplus.vn/mua-dau-mua-gay-ngap-nhieu-tuyen-duong-tai-thanh-pho-ho-chi-minh-post568561.vnp",
+            "https://doi.org/10.23708/8Y16HU"
+          ],
+          "note": "First-hand VietnamPlus report of 30–50 cm along Nguyễn Hữu Cảnh (Obs_115)."
+        }
+      ]
+    },
+    {
+      "event_id": "bt_20200806_nhc",
+      "date": "2020-08-06",
+      "rain_start": 18,
+      "rain_end": 23.5,
+      "stat": "sum",
+      "gauge_mm": 199.5,
+      "note": "Thanh Đa. Reported 18–23:30; partial hour assumes constant intensity. Nearby Nguyễn Hữu Cảnh gauge ~195 mm.",
+      "street": "Nguyễn Hữu Cảnh",
+      "depth_start": 18,
+      "depth_end": 23.5,
+      "spatial_precision": "street_level",
+      "infrastructure_era": "pre_2021_upgrade",
+      "sources": [
+        "https://thanhnien.vn/sau-tran-mua-lich-su-co-bao-nhieu-tuyen-duong-tai-tphcm-chim-trong-bien-nuoc-185982112.htm"
+      ],
+      "observations": [
+        {
+          "observation_id": "bt_20200806_nhc_flood",
+          "event_id": "bt_20200806_nhc",
+          "street": "Nguyễn Hữu Cảnh",
+          "location_description": "Nguyễn Hữu Cảnh (street-level severe flooding reported)",
+          "coordinates_lon_lat": null,
+          "landmark_radius_m": null,
+          "spatial_precision": "street_level",
+          "time_start_local": 18.0,
+          "time_end_local": 23.5,
+          "time_precision": "window_hours",
+          "depth_min_cm": null,
+          "depth_max_cm": null,
+          "observation_kind": "flood_presence_only",
+          "evidence_tier": "flood_presence_only",
+          "flood_confirmed": true,
+          "infrastructure_era": "pre_2021_upgrade",
+          "sources": [
+            "https://thanhnien.vn/sau-tran-mua-lich-su-co-bao-nhieu-tuyen-duong-tai-tphcm-chim-trong-bien-nuoc-185982112.htm"
+          ],
+          "note": "Historic 199.5 mm Thanh Đa / ~195 mm NHC storm; source confirms deep flooding without numeric cm."
+        }
+      ]
+    },
+    {
+      "event_id": "bt_20241008_ngt",
+      "date": "2024-10-08",
+      "rain_start": 14,
+      "rain_end": 18,
+      "stat": "peak",
+      "gauge_mm": 116,
+      "note": "Thanh Đa. One-hour gauge burst; exact endpoints unknown. Highest modeled one-hour amount in broad afternoon window.",
+      "street": "Nguyễn Gia Trí",
+      "depth_start": 14,
+      "depth_end": 20,
+      "spatial_precision": "street_level",
+      "infrastructure_era": "current",
+      "sources": [
+        "https://plo.vn/luong-mua-116mm-vuot-kha-nang-thiet-ke-cua-he-thong-thoat-nuoc-tai-tphcm-post814328.html",
+        "https://thanhnien.vn/nha-ngap-nuoc-suot-6-tieng-sau-tran-mua-lon-don-dep-toi-tan-nua-dem-185241008223740042.htm"
+      ],
+      "observations": [
+        {
+          "observation_id": "bt_20241008_ngt_flood",
+          "event_id": "bt_20241008_ngt",
+          "street": "Nguyễn Gia Trí",
+          "location_description": "Nguyễn Gia Trí (street-level flooding lasting ~6 hours after heavy rain)",
+          "coordinates_lon_lat": null,
+          "landmark_radius_m": null,
+          "spatial_precision": "street_level",
+          "time_start_local": 14.0,
+          "time_end_local": 20.0,
+          "time_precision": "window_hours",
+          "depth_min_cm": null,
+          "depth_max_cm": null,
+          "observation_kind": "flood_presence_only",
+          "evidence_tier": "flood_presence_only",
+          "flood_confirmed": true,
+          "infrastructure_era": "current",
+          "sources": [
+            "https://plo.vn/luong-mua-116mm-vuot-kha-nang-thiet-ke-cua-he-thong-thoat-nuoc-tai-tphcm-post814328.html",
+            "https://thanhnien.vn/nha-ngap-nuoc-suot-6-tieng-sau-tran-mua-lon-don-dep-toi-tan-nua-dem-185241008223740042.htm"
+          ],
+          "note": "Source confirms flooding lasting ~6 hours after 116 mm/1h burst at Thanh Đa; no numeric street cm in fixture."
+        }
+      ]
+    },
+    {
+      "event_id": "bt_20260910_uvk",
+      "date": "2026-09-10",
+      "rain_start": 12,
+      "rain_end": 22,
+      "stat": "sum",
+      "gauge_mm": 137,
+      "note": "Approximate Thanh Đa event total; 12–22h is an assumed wide comparison window. Strongest rain 17–20h. Ung Văn Khiêm ~25 cm.",
+      "street": "Ung Văn Khiêm",
+      "depth_start": 17,
+      "depth_end": 20,
+      "spatial_precision": "street_level",
+      "infrastructure_era": "current",
+      "sources": [
+        "https://vnexpress.net/33-duong-tp-hcm-ngap-sau-tran-mua-lon-nhat-tu-dau-nam-5119511.html",
+        "https://znews.vn/nguoi-dan-dat-xe-loi-nuoc-ve-nha-sau-2-gio-mua-tam-ta-o-tphcm-post1682419.html"
+      ],
+      "observations": [
+        {
+          "observation_id": "bt_20260910_uvk_25cm",
+          "event_id": "bt_20260910_uvk",
+          "street": "Ung Văn Khiêm",
+          "location_description": "Ung Văn Khiêm (street-level rush-hour press estimate ~25 cm)",
+          "coordinates_lon_lat": null,
+          "landmark_radius_m": null,
+          "spatial_precision": "street_level",
+          "time_start_local": 17.0,
+          "time_end_local": 20.0,
+          "time_precision": "window_hours",
+          "depth_min_cm": 25.0,
+          "depth_max_cm": 25.0,
+          "observation_kind": "press_depth_estimate",
+          "evidence_tier": "press_interval",
+          "flood_confirmed": true,
+          "infrastructure_era": "current",
+          "sources": [
+            "https://vnexpress.net/33-duong-tp-hcm-ngap-sau-tran-mua-lon-nhat-tu-dau-nam-5119511.html",
+            "https://znews.vn/nguoi-dan-dat-xe-loi-nuoc-ve-nha-sau-2-gio-mua-tam-ta-o-tphcm-post1682419.html"
+          ],
+          "note": "Press reported ~25 cm on Ung Văn Khiêm during 17–20h rush-hour storm (~137 mm Thanh Đa)."
+        }
+      ]
+    },
+    {
+      "event_id": "bt_20260930_bq",
+      "date": "2026-09-30",
+      "rain_start": 18,
+      "rain_end": 20,
+      "stat": "sum",
+      "gauge_mm": null,
+      "note": "No station-specific rain total. Flooding reported around 18:30–19h; Phú An recorded peak of 1.56 m.",
+      "street": "Bình Quới",
+      "depth_start": 18.5,
+      "depth_end": 19.5,
+      "spatial_precision": "street_level",
+      "infrastructure_era": "current",
+      "observed_tide_peak_m": 1.56,
+      "observed_tide_peak_hour_local": 19.0,
+      "sources": [
+        "https://baotintuc.vn/tp-ho-chi-minh-mua-lon-ket-hop-trieu-cuong-khien-nhieu-khu-vuc-ngap-post1390277.html"
+      ],
+      "observations": [
+        {
+          "observation_id": "bt_20260930_bq_flood",
+          "event_id": "bt_20260930_bq",
+          "street": "Bình Quới",
+          "location_description": "Bình Quới (street-level tidal + rain flood confirmation around 18:30–19:30)",
+          "coordinates_lon_lat": null,
+          "landmark_radius_m": null,
+          "spatial_precision": "street_level",
+          "time_start_local": 18.5,
+          "time_end_local": 19.5,
+          "time_precision": "window_hours",
+          "depth_min_cm": null,
+          "depth_max_cm": null,
+          "observation_kind": "flood_presence_only",
+          "evidence_tier": "flood_presence_only",
+          "flood_confirmed": true,
+          "infrastructure_era": "current",
+          "sources": [
+            "https://baotintuc.vn/tp-ho-chi-minh-mua-lon-ket-hop-trieu-cuong-khien-nhieu-khu-vuc-ngap-post1390277.html"
+          ],
+          "note": "Street observation only confirms flooding; Phú An published peak was 1.56 m at ~19h (sensitivity test)."
+        }
+      ]
+    },
+    {
+      "event_id": "bt_20200520_nhc_manor",
+      "date": "2020-05-20",
+      "rain_start": 11,
+      "rain_end": 14,
+      "stat": "sum",
+      "gauge_mm": null,
+      "note": "The Manor, Nguyen Huu Canh: 20-30 cm at midday, road dry by about 14h. No gauge value; noon window assumed.",
+      "street": "Nguyễn Hữu Cảnh",
+      "depth_start": 11,
+      "depth_end": 14,
+      "spatial_precision": "landmark_segment",
+      "infrastructure_era": "pre_2021_upgrade",
+      "sources": [
+        "https://thanhnien.vn/mua-keo-dai-1-gio-duong-nguyen-huu-canh-lai-ngap-185957299.htm"
+      ],
+      "nearby_osm_node_lon_lat": [
+        106.7184473,
+        10.793332
+      ],
+      "landmark_radius_m": 180,
+      "landmark_note": "OSM node 3166144992 (Chung cu Manor). 180 m search radius around the landmark approximates the reported 300 m street section.",
+      "observations": [
+        {
+          "observation_id": "bt_20200520_nhc_manor_midday",
+          "event_id": "bt_20200520_nhc_manor",
+          "street": "Nguyễn Hữu Cảnh",
+          "location_description": "Trước The Manor, Nguyễn Hữu Cảnh (đoạn ~300 m, bán kính 180 m quanh node OSM 3166144992)",
+          "coordinates_lon_lat": [
+            106.7184473,
+            10.793332
+          ],
+          "landmark_radius_m": 180,
+          "spatial_precision": "landmark_segment",
+          "time_start_local": 11.0,
+          "time_end_local": 13.0,
+          "time_precision": "assumed_noon_window",
+          "depth_min_cm": 20.0,
+          "depth_max_cm": 30.0,
+          "observation_kind": "press_depth_interval",
+          "evidence_tier": "press_interval",
+          "flood_confirmed": true,
+          "infrastructure_era": "pre_2021_upgrade",
+          "sources": [
+            "https://thanhnien.vn/mua-keo-dai-1-gio-duong-nguyen-huu-canh-lai-ngap-185957299.htm"
+          ],
+          "note": "Ngập 20–30 cm lúc trưa trên đoạn ~300 m trước The Manor; hạ tầng trước nâng cấp Nguyễn Hữu Cảnh năm 2021."
+        },
+        {
+          "observation_id": "bt_20200520_nhc_manor_dry_14h",
+          "event_id": "bt_20200520_nhc_manor",
+          "street": "Nguyễn Hữu Cảnh",
+          "location_description": "Trước The Manor, Nguyễn Hữu Cảnh (đoạn ~300 m, bán kính 180 m quanh node OSM 3166144992)",
+          "coordinates_lon_lat": [
+            106.7184473,
+            10.793332
+          ],
+          "landmark_radius_m": 180,
+          "spatial_precision": "landmark_segment",
+          "time_start_local": 14.0,
+          "time_end_local": 14.0,
+          "time_precision": "approximate_hour",
+          "depth_min_cm": 0.0,
+          "depth_max_cm": 0.0,
+          "observation_kind": "dry_confirmation",
+          "evidence_tier": "dry_confirmation",
+          "flood_confirmed": false,
+          "infrastructure_era": "pre_2021_upgrade",
+          "sources": [
+            "https://thanhnien.vn/mua-keo-dai-1-gio-duong-nguyen-huu-canh-lai-ngap-185957299.htm"
+          ],
+          "note": "Đường đã khô khoảng 14 giờ (0 cm); dùng để chấm báo ngập nhầm và tốc độ rút nước."
+        }
+      ]
+    }
+  ],
+  "rain": [
+    {
+      "id": "2024-10-08_best_match",
+      "date": "2024-10-08",
+      "model": "best_match",
+      "url": "https://historical-forecast-api.open-meteo.com/v1/forecast?latitude=10.8118&longitude=106.716&hourly=precipitation&start_date=2024-10-08&end_date=2024-10-08&timezone=Asia%2FHo_Chi_Minh",
+      "grid": [
+        10.790861,
+        106.71088
+      ],
+      "utc_offset_seconds": 25200,
+      "first_interval_end": "2024-10-08T00:00",
+      "hourly_mm": [0, 0, 0, 0, 0, 0, 0, 0, 0.1, 0.2, 0, 0.1, 0, 0, 0.9, 2.8, 9.8, 0.3, 0, 3.4, 0.7, 0.1, 0.1, 0]
+    },
+    {
+      "id": "2026-09-10_best_match",
+      "date": "2026-09-10",
+      "model": "best_match",
+      "url": "https://historical-forecast-api.open-meteo.com/v1/forecast?latitude=10.8118&longitude=106.716&hourly=precipitation&start_date=2026-09-10&end_date=2026-09-10&timezone=Asia%2FHo_Chi_Minh",
+      "grid": [
+        10.790861,
+        106.71088
+      ],
+      "utc_offset_seconds": 25200,
+      "first_interval_end": "2026-09-10T00:00",
+      "hourly_mm": [0.7, 1, 0.9, 0.3, 2, 1.6, 2, 1, 2.8, 0.1, 0, 0.1, 0.2, 0.2, 0, 0, 0.1, 1.2, 2.6, 1.2, 3, 1.4, 1.1, 1.1]
+    },
+    {
+      "id": "2026-09-30_best_match",
+      "date": "2026-09-30",
+      "model": "best_match",
+      "url": "https://historical-forecast-api.open-meteo.com/v1/forecast?latitude=10.8118&longitude=106.716&hourly=precipitation&start_date=2026-09-30&end_date=2026-09-30&timezone=Asia%2FHo_Chi_Minh",
+      "grid": [
+        10.790861,
+        106.71088
+      ],
+      "utc_offset_seconds": 25200,
+      "first_interval_end": "2026-09-30T00:00",
+      "hourly_mm": [0.1, 0, 0.5, 0.3, 0.1, 0, 0, 0, 0, 0, 0, 0, 0.1, 0.1, 0, 0, 1.2, 1.8, 0.2, 0.1, 1.7, 0.1, 0, 0]
+    },
+    {
+      "id": "2019-05-10_ecmwf_ifs",
+      "date": "2019-05-10",
+      "model": "ecmwf_ifs",
+      "url": "https://archive-api.open-meteo.com/v1/archive?latitude=10.816&longitude=106.723&hourly=precipitation&start_date=2019-05-10&end_date=2019-05-10&timezone=Asia%2FHo_Chi_Minh&models=ecmwf_ifs",
+      "grid": [
+        10.790861,
+        106.71088
+      ],
+      "utc_offset_seconds": 25200,
+      "first_interval_end": "2019-05-10T00:00",
+      "hourly_mm": [0, 0, 0, 0, 0, 0, 0, 0.1, 0, 0.1, 0.1, 0.2, 1, 7.8, 0, 0.9, 0.1, 0, 0, 0, 0.3, 0.1, 0, 0]
+    },
+    {
+      "id": "2016-09-26_era5",
+      "date": "2016-09-26",
+      "model": "era5",
+      "url": "https://archive-api.open-meteo.com/v1/archive?latitude=10.816&longitude=106.723&hourly=precipitation&start_date=2016-09-26&end_date=2016-09-26&timezone=Asia%2FHo_Chi_Minh&models=era5",
+      "grid": [
+        10.75,
+        106.75
+      ],
+      "utc_offset_seconds": 25200,
+      "first_interval_end": "2016-09-26T00:00",
+      "hourly_mm": [0.5, 0.2, 0, 0, 0, 0, 0, 0, 0.3, 0.4, 0.4, 0.5, 0.5, 1.4, 0.2, 3, 8, 2.4, 1.8, 1.1, 0.4, 0.4, 0.1, 0.3]
+    },
+    {
+      "id": "2016-09-27_era5",
+      "date": "2016-09-27",
+      "model": "era5",
+      "url": "https://archive-api.open-meteo.com/v1/archive?latitude=10.816&longitude=106.723&hourly=precipitation&start_date=2016-09-27&end_date=2016-09-28&timezone=Asia%2FHo_Chi_Minh&models=era5",
+      "grid": [
+        10.75,
+        106.75
+      ],
+      "utc_offset_seconds": 25200,
+      "first_interval_end": "2016-09-27T00:00",
+      "hourly_mm": [0.5, 0.6, 0, 0, 0, 0.5, 0.5, 0, 0, 0.2, 0.3, 0.4, 0.5, 1.9, 1.6, 6.1, 1.8, 1.1, 0.7, 0.3, 0, 0, 0, 0, 0, 0, 0.4, 0.3, 0.3, 0.2, 0, 0, 0, 0.1, 0.2, 0.2, 0.3, 0.4, 0.2, 0.2, 1.5, 2.3, 1.8, 1.2, 0.5, 0.6, 0.2, 0.3]
+    },
+    {
+      "id": "2018-11-25_ecmwf_ifs",
+      "date": "2018-11-25",
+      "model": "ecmwf_ifs",
+      "url": "https://archive-api.open-meteo.com/v1/archive?latitude=10.816&longitude=106.723&hourly=precipitation&start_date=2018-11-25&end_date=2018-11-26&timezone=Asia%2FHo_Chi_Minh&models=ecmwf_ifs",
+      "grid": [
+        10.790861,
+        106.71088
+      ],
+      "utc_offset_seconds": 25200,
+      "first_interval_end": "2018-11-25T00:00",
+      "hourly_mm": [1.8, 1.6, 1.6, 3, 9.9, 5.3, 3.9, 2.3, 4.5, 4.6, 2.2, 1.9, 3.5, 5.3, 9.3, 7.4, 8.4, 9.1, 9.1, 10.1, 4.8, 9.6, 13.4, 5.6, 0.9, 0.8, 0.2, 0.4, 0.2, 0.1, 0, 0, 0, 0.1, 0.1, 0.1, 0, 0, 0.1, 0.9, 0.8, 1.5, 0.3, 0.3, 0.3, 0.3, 0.4, 0.5]
+    },
+    {
+      "id": "2020-08-06_ecmwf_ifs",
+      "date": "2020-08-06",
+      "model": "ecmwf_ifs",
+      "url": "https://archive-api.open-meteo.com/v1/archive?latitude=10.816&longitude=106.723&hourly=precipitation&start_date=2020-08-06&end_date=2020-08-07&timezone=Asia%2FHo_Chi_Minh&models=ecmwf_ifs",
+      "grid": [
+        10.790861,
+        106.71088
+      ],
+      "utc_offset_seconds": 25200,
+      "first_interval_end": "2020-08-06T00:00",
+      "hourly_mm": [4.4, 3.1, 1.4, 0.8, 0.5, 0.2, 0, 0, 0, 0.1, 0.1, 0.2, 0.2, 4.6, 0.4, 0.5, 6.9, 0.5, 3.1, 1.1, 0.8, 0.7, 0.5, 0.4, 0.8, 4.1, 1.5, 0.3, 0.1, 0.1, 0.2, 0.1, 0.2, 0, 0.2, 0.3, 0.3, 0.1, 0.1, 1.9, 0.2, 1.7, 0.2, 0, 0, 0, 0, 0]
+    },
+    {
+      "id": "2024-10-08_IFS 00 UTC",
+      "date": "2024-10-08",
+      "model": "IFS 00 UTC",
+      "url": "https://single-runs-api.open-meteo.com/v1/forecast?latitude=10.8118&longitude=106.716&hourly=precipitation&models=ecmwf_ifs&timezone=GMT&run=2024-10-08T00%3A00&forecast_days=1",
+      "grid": [
+        10.790861,
+        106.71088
+      ],
+      "utc_offset_seconds": 0,
+      "first_interval_end": "2024-10-08T00:00",
+      "hourly_mm": [null, 0.3, 0.2, 0.2, 0.1, 0, 0.8, 0.2, 0, 4.1, 8.5, 0.7, 0.2, 0.1, 0.2, 0.3, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
+      "id": "2026-09-10_IFS 00 UTC",
+      "date": "2026-09-10",
+      "model": "IFS 00 UTC",
+      "url": "https://single-runs-api.open-meteo.com/v1/forecast?latitude=10.8118&longitude=106.716&hourly=precipitation&models=ecmwf_ifs&timezone=GMT&run=2026-09-10T00%3A00&forecast_days=1",
+      "grid": [
+        10.790861,
+        106.71088
+      ],
+      "utc_offset_seconds": 0,
+      "first_interval_end": "2026-09-10T00:00",
+      "hourly_mm": [null, 2.8, 0.1, 0, 0.1, 0.2, 0.2, 0.8, 18.6, 9, 3.5, 1.5, 2, 1.7, 1.8, 1.1, 0.8, 0.7, 0.4, 0, 0.2, 2.3, 1.6, 0.5]
+    },
+    {
+      "id": "2026-09-30_IFS 00 UTC",
+      "date": "2026-09-30",
+      "model": "IFS 00 UTC",
+      "url": "https://single-runs-api.open-meteo.com/v1/forecast?latitude=10.8118&longitude=106.716&hourly=precipitation&models=ecmwf_ifs&timezone=GMT&run=2026-09-30T00%3A00&forecast_days=1",
+      "grid": [
+        10.790861,
+        106.71088
+      ],
+      "utc_offset_seconds": 0,
+      "first_interval_end": "2026-09-30T00:00",
+      "hourly_mm": [null, 0, 0, 0, 0, 0.1, 0.1, 0, 1, 1.2, 1.3, 0.3, 3.3, 0.7, 0.2, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
+      "id": "2020-05-20_ecmwf_ifs",
+      "date": "2020-05-20",
+      "model": "ecmwf_ifs",
+      "url": "https://archive-api.open-meteo.com/v1/archive?latitude=10.8118&longitude=106.716&hourly=precipitation&start_date=2020-05-20&end_date=2020-05-20&timezone=Asia%2FHo_Chi_Minh&models=ecmwf_ifs",
+      "grid": [
+        10.790861,
+        106.71088
+      ],
+      "utc_offset_seconds": 25200,
+      "first_interval_end": "2020-05-20T00:00",
+      "hourly_mm": [1.4, 4.2, 3.1, 0.7, 0.5, 0.5, 0.3, 0.1, 0.2, 0.3, 0.7, 3.7, 0.8, 0, 2.7, 0.7, 0.2, 0.2, 0, 0, 0, 0, 0, 0]
+    }
+  ],
+  "infrastructure_change": "https://www.vietnamplus.vn/tphcm-hoan-thanh-nang-cap-giai-quyet-diem-ngap-nguyen-huu-canh-post709777.vnp",
+  "datasuds": {
+    "doi": "10.23708/8Y16HU",
+    "file_id": 50143,
+    "md5": "1f618063abb8344471af01b3780c0519",
+    "used_for_cross_check": [
+      "Obs_51 (2016-09-26): Nguyen Huu Canh, reported maximum 50 cm, low spatial precision.",
+      "Obs_115 (2019-05-10): 30-50 cm; Obs_339 on the same street/date reports up to 100 cm. The 30-50 cm comparison is the VietnamPlus first-hand account; records are not independent."
+    ]
+  }
+}

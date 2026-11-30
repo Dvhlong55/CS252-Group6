@@ -220,3 +220,7 @@ def test_m5_live_weather_forecast_auto_mode_and_hhmm_clamping(srv, monkeypatch, 
     assert meta["capture_file"] == captured_path.name
     assert meta["cache_hit"] is True
     assert meta["rainfall_1h_mm"] is not None and meta["rainfall_1h_mm"] > 0.0
+    # The live clone must also evaluate depths with the area's B1 settings.
+    depths, valid = fc.depth_arrays_at(query_dt)
+    idx = next(i for i, ok in enumerate(valid) if ok)
+    assert depths[idx] == pytest.approx(fc.predict_edge(fc._store.edge_ids[idx], query_dt).h_water_m)

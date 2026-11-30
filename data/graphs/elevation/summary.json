@@ -25,7 +25,7 @@
     "estimated_max_m": 16.360000610351562,
     "files": {
       "binh_thanh.graphml.gz": "69e2ab45cd1afb34c477444faa476ed8edca9c0e177147f47a9bf0ed9f3b6f58",
-      "binh_thanh.meta.json": "b40e373491b1460114843b29b8b5827ec4ec3293be7f367e079783eb6dcafcad",
+      "binh_thanh.meta.json": "5770477079a3999b2c2934881904139c8c4801eed5139fb1975077ab2247c7c1",
       "binh_thanh.road_input.json.gz": "796ac63347869419ec8917e49ba0d774534ac158ef059f66bf1bcc2a192cd3d2",
       "binh_thanh.elevation.csv.gz": "9c8cd0d1a0e6b3cd682753b4c779cd53229efc8933bd18ea05579d9af0252272"
     }
@@ -56,7 +56,7 @@
     "estimated_max_m": 13.699999809265137,
     "files": {
       "binh_thanh_drive.graphml.gz": "4ea1bb798ad3e93ed18694d848e101e4085c0b9134b8992461db7a88c865e350",
-      "binh_thanh_drive.meta.json": "bd52d3972921d7acc79aee5778cbf3d86ca3587dd58e9bea67c30ed6d4202716",
+      "binh_thanh_drive.meta.json": "750d31699f9d8548822fab7a673c94be7c18ac73f209c89af438fe9dc81c1631",
       "binh_thanh_drive.road_input.json.gz": "f71780e63b7a0f7d8632158add0641bdbd5da804809fbbce42009aa8ce1478aa",
       "binh_thanh_drive.elevation.csv.gz": "134f14d0455813efc062ef82769ac9c29691fdcf6cab0f501925ec9fc90d653f"
     }

@@ -80,7 +80,7 @@ def verify_route(
                         "CLOSED" in state.flags
                         or not math.isfinite(state.depth_m)
                         or state.depth_m < 0
-                        or state.depth_m > limit
+                        or state.depth_m >= limit
                     ):
                         raise ValueError("Live arrival-time hazard forbids edge")
                     seen_depth = True

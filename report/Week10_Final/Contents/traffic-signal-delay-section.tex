@@ -1,0 +1,59 @@
+\subsection{Traffic Signal Delay Modeling}
+\label{sec:traffic-signal-delay}
+\vspace{1em}
+
+As highlighted in our problem statement, commercial routing APIs absorb intersection wait times into an averaged link speed. This velocity smoothing fails in Ho Chi Minh City, where encountering consecutive 60--90s red lights on arterial roads significantly deviates the ETA by 3--5 minutes. To abstract and incorporate this discrete cyclic impedance into our Graph Pathfinding module, we evaluated two competing modeling directions:
+
+\subsubsection{Division}
+To calculate the penalty of traffic lights at graph nodes (intersections), we split into sub-groups to research two distinct computational abstractions:
+
+\begin{itemize}
+    \item \textbf{Track S-A: Deterministic Signal Phase and Timing (SPaT) Tracking:}\\
+    This approach models the exact real-time state of the traffic light. It requires pre-programming the cycle length ($C = \text{Red} + \text{Green} + \text{Yellow}$) and an absolute sync timestamp. When the routing algorithm expands a path to node $v$ at an arrival timestamp $t_a$, it calculates exactly which phase the light is in using modulo arithmetic: $\text{Phase} = (t_a - \phi_v) \pmod{C_v}$.
+    
+    \item \textbf{Track S-B: Stochastic Expected Delay Modeling (Probabilistic Queuing):}\\
+    Instead of predicting the exact color of the light at the moment of arrival, this approach calculates the \textit{Expected Value} of the delay based on the intersection's Red-to-Green ratio and real-time congestion data, using a simplified queuing theory formula.
+\end{itemize}
+
+\subsubsection{Debate \& Trade-offs}
+\begin{itemize}
+    \item \textbf{Track S-A Advantages \& Shortfalls:} Track S-A allows for the ultimate ``Green Wave'' routing---theoretically guiding users to hit every green light. However, it requires near-impossible data collection for every intersection in HCMC. More critically, its deterministic nature is extremely fragile: a 10-second micro-delay (e.g., getting stuck behind a slow vehicle) shifts the arrival time $t_a$, completely invalidating the phase calculation for all subsequent intersections. Furthermore, HCMC traffic police frequently override signal timers manually during rush hours, breaking the mathematical cycle.
+    
+    \item \textbf{Track S-B Advantages \& Shortfalls:} Track S-B is computationally lightweight ($\mathcal{O}(1)$ constant time addition per intersection) and highly resilient to micro-delays and manual traffic police overrides, as it relies on statistical averages rather than absolute timestamps. However, it cannot guarantee a ``Green Wave'' and might slightly over-penalize a lucky driver who happens to catch a string of green lights.
+\end{itemize}
+
+\begin{table}[htbp]
+\centering
+\caption{Comparison of the two signal-delay tracks (S-A vs.\ S-B).}
+\label{tab:signal-tracks}
+\begin{tabularx}{\textwidth}{@{} p{3.8cm} X X @{}}
+\toprule
+\textbf{Evaluation Metric} & \textbf{Track S-A: Deterministic SPaT} & \textbf{Track S-B: Stochastic Expected Delay} \\
+\midrule
+\textbf{Data Collection Feasibility} & Extremely Low (Requires exact timer sync for thousands of nodes) & High (Requires only estimated Red/Green ratios) \\
+\addlinespace
+\textbf{Robustness to Micro-Delays} & Brittle (A 10s delay ruins subsequent predictions) & Highly Resilient (Averages absorb micro-variations) \\
+\addlinespace
+\textbf{Resilience to Manual Overrides} & Fails entirely if police alter the cycle & Degrades gracefully; adjusts via congestion factor \\
+\addlinespace
+\textbf{Computational Overhead} & Moderate (Modulo arithmetic and time-state tracking per node) & Minimal (Pre-computed expected value addition) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsubsection{Tentative Selection \& Validation Benchmark}
+Given the chaotic reality of Ho Chi Minh City's traffic, our team tentatively selects \textbf{Track S-B (Stochastic Expected Delay)}. Since this is a ``Planning to do'' milestone, the choice is to be validated by the benchmark below rather than assumed.
+
+For this snapshot milestone, we apply Eq.~\eqref{eq:signal-delay} at every signalised junction to obtain the node weight $d_{\text{signal}}(v, t_0)$. Here $R_v$ is the effective red duration (amber counted in the red), $G_v$ is the green duration, $C_v = R_v + G_v$, and $\text{CongestionFactor}(t_0) \ge 1$ is a dimensionless multiplier for queue clearance. The term $R_v^2 / (2C_v)$ is the classical expected wait of a vehicle arriving uniformly at random during a cycle~\cite{webster1958traffic}. Under Webster's uniform-delay term, $\text{CongestionFactor}$ corresponds to $1/\bigl(1-(G_v/C_v)\,X_v\bigr)$, where $X_v$ is the junction's degree of saturation, so it is $\ge 1$ and grows with congestion~\cite{webster1958traffic,hcm6}.
+
+\vspace{0.5em}
+\textbf{Planned hybrid extension:} Track S-A may later be applied to a small whitelist of mega-intersections (e.g., Hang Xanh roundabout, Pham Van Dong -- Phan Van Tri intersection) during off-peak hours, where cycles exceed 120 seconds and are strictly enforced by automated systems rather than manual policing. This extension is out of scope for the current snapshot design: S-A needs the vehicle's arrival time $t_a$ at the junction, i.e., a time-dependent search, which the snapshot design (Section~\ref{sec:initial-ct-formulation}) does not provide. If that search is built, the hybrid is expected to improve ETA accuracy at the city's most notorious choke points while keeping S-B as the robust default.
+
+\vspace{0.5em}
+\textbf{Validation benchmark (planned).} No results exist yet; the following will be measured:
+\begin{itemize}
+    \item \textbf{Metric:} MAE and MAPE of predicted versus observed red-light wait per junction.
+    \item \textbf{Data:} team field observation (phone video or stopwatch) of a sample of junctions at peak and off-peak; the sample size $N$ is to be decided. HCMC does not publish signal timings, so $R_v$ and $G_v$ are observed estimates, not official values.
+    \item \textbf{Baselines:} zero signal delay, and pure S-B (the reference against which the extension is judged).
+    \item \textbf{Decision rule:} keep S-B citywide; consider S-A at a junction only if its observed cycles are stable and S-A lowers the error relative to S-B.
+\end{itemize}

@@ -1,0 +1,40 @@
+% Section 4.4, written by task R7
+\subsection{CT Iterations So Far and Open Questions}
+\label{sec:ct-iterations}
+
+The changes below are design-level iterations driven by the W3 TA review and by internal debate within the team; quantitative before/after evidence will come from the evaluation harness (M10), not from this milestone. \Cref{tab:ct-iterations} lists each change with the evidence available now and the planned validation.
+
+\begin{table}[htbp]
+\centering
+\caption{CT iterations from v0 to the current v1 design (design-level; no measured results).}
+\label{tab:ct-iterations}
+\begingroup
+\footnotesize
+\renewcommand{\arraystretch}{1.1}
+\setlength{\tabcolsep}{3pt}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\begin{tabularx}{\textwidth}{@{}c>{\raggedright\arraybackslash}p{1.9cm}YY>{\raggedright\arraybackslash}p{1.8cm}Y@{}}
+\toprule
+\# & \textbf{Trigger} & \textbf{v0 design} & \textbf{v1 design (current)} & \textbf{CT pillar} & \textbf{Evidence now / planned validation}\\
+\midrule
+1 & W3 TA review (\cref{sec:multi-source-override}) & CCTV computer vision for water level (Track I-A) & Multi-source telemetry fusion (Track I-B); CCTV kept only as optional offline verification & Abstraction; algorithm design & Design-level. Planned: flagged edges vs.\ recorded flood points.\\
+2 & W3 TA review (\cref{sec:multi-source-override}) & Blanket flood ban on every flooded edge & Vehicle clearance tiers (three tiers by $H_{\text{safe}}$) & Abstraction; pattern recognition & Illustrative computation (District 7 scenario): v0 also blocks the SUV, v1 lets it pass at 202.7\,s. Planned: false-prune rate in the benchmark grid.\\
+3 & W3 TA review (\cref{sec:bao-routing}) & Google Maps API as the routing engine & OSM graph with our own search (Track R-A / R-B) & Decomposition; algorithm design & Design-level. Planned: Track R-A vs.\ R-B checks.\\
+4 & W3 TA review (\cref{sec:multi-source-override}) & Static OSM graph & Override overlay on top of OSM, including closures & Abstraction; decomposition & Design-level. Planned: closure use case in the benchmark grid.\\
+5 & Internal debate (\cref{sec:multi-source-override}) & Full graph rebuild on every update (Track G-A) & Delta overlay on an immutable base graph (Track G-B) & Decomposition; algorithm design & Toy graph, cost 4 $\to$ 6 after a weight update (\cref{sec:bao-routing}), as a test case. Planned: update latency and query P95.\\
+6 & Internal debate (\cref{sec:traffic-signal-delay}) & Exact SPaT at every junction (Track S-A) & Expected delay (Track S-B); SPaT is a planned extension & Abstraction; algorithm design & Design-level. Planned: predicted vs.\ observed red-light wait at sampled junctions.\\
+\bottomrule
+\end{tabularx}
+\endgroup
+\end{table}
+
+\textbf{Planned evaluation.} All items here are planned for M10, not yet run. The \emph{benchmark grid} is origin--destination pairs $\times$ the four vehicle classes $\times$ \{dry, tide peak, tide + rain\}. The \emph{error taxonomy} separates false prune (a passable edge removed), missed hazard (an impassable edge kept), and ETA error by component ($T_{\text{drive}}$, $T_{\text{signal}}$, $T_{\text{hazard}}$). For \emph{regression}, the whole grid is rerun after each design change so that the effect of every iteration in \cref{tab:ct-iterations} is measured the same way.
+
+\textbf{Open questions.}
+\begin{itemize}\setlength\itemsep{0pt}
+    \item \textbf{Depth model:} the flood-depth equation applies one gauge level across a basin (a ``bathtub'' model). Alternatives (gauge interpolation, crowd-only depth, hydrological simulation) will be compared once flood-point ground truth exists.
+    \item \textbf{Where ML is justified:} candidates are CongestionFactor from historical speeds, $C_{\text{drain}}$ calibration, and crowd-report credibility; none is committed.
+    \item \textbf{Alternative routes:} the method for up to two alternative routes is not yet chosen and is left to the next milestone.
+    \item \textbf{Calibration:} how to calibrate $\alpha$, $\lambda$ and $H_{\text{safe}}$ (currently design assumptions) against field reports and gauge recession.
+    \item \textbf{Signal data access:} whether signal timings can be obtained, or must be estimated from team field observation.
+\end{itemize}

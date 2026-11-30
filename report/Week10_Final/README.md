@@ -18,10 +18,13 @@
    ```bash
    git pull origin demo_fix
    ```
-2. Mở đúng file `SECTION_*.md` được phân công dưới đây và bổ sung các phần nâng cấp **Tuần 9–10** theo đúng mạch **CT Pipeline**:
-   $$\text{Observation} \longrightarrow \text{Pattern} \longrightarrow \text{Plan Solution (Decomposition)} \longrightarrow \text{Algorithm} \longrightarrow \text{Abstraction} \longrightarrow \text{Reasoning}$$
-3. Chi tiết phân công Slide & Report xem tại: [SLIDE_AND_REPORT_ASSIGNMENT.md](SLIDE_AND_REPORT_ASSIGNMENT.md).
-4. Sau khi mọi người điền xong vào các file Markdown, **Hoàng Long** sẽ tổng hợp toàn bộ sang file **Word (`.docx`)** và dựng **Slide (`.pptx`)** chuẩn hóa theo đúng cấu trúc báo cáo.
+2. **Đọc 3 file hướng dẫn đặt sẵn ngay trong thư mục này trước khi viết:**
+   - [claim.md](claim.md) — Nhận xét bắt buộc của giảng viên.
+   - [experience.md](experience.md) — Pipeline lập luận 6 bước chuẩn CT (*Observation $\rightarrow$ Pattern $\rightarrow$ Plan Solution $\rightarrow$ Abstraction $\rightarrow$ Algorithm $\rightarrow$ Reasoning*).
+   - [SLIDE_AND_REPORT_ASSIGNMENT.md](SLIDE_AND_REPORT_ASSIGNMENT.md) — Phân công chi tiết cho từng thành viên.
+3. **File viết Report (LaTeX):** Chỉnh sửa trực tiếp trong [main.tex](main.tex) và các file trong thư mục `Contents/` (kế thừa từ template chuẩn HCMUS của `docs/reports/`).
+4. **File làm Slide (Beamer LaTeX):** Chỉnh sửa trong [../../presentation/Week10/main.tex](../../presentation/Week10/main.tex).
+5. Sau khi hoàn thiện Report LaTeX, **Hoàng Long** sẽ xuất sang **Word (`.docx`)** và xuất Slide Beamer sang **PowerPoint (`.pptx`)** để nộp Moodle trước **11:00 AM ngày 01/12/2026**.
 
 ---
 

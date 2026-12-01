@@ -457,6 +457,7 @@
 		\begin{itemize}
 			\item \textit{Spatial \& Temporal Reasoning:} The geodesic lower bound combined with $V_{\max}$ biases expansion toward $B$ (while still permitting detours around floods or bridges). Evaluating weights at $t_{\text{arr}} = t_0 + g(u)$ rather than static $t_0$ captures localized tidal inundation shifts along the trip.
 			\item \textit{Deductive Reasoning:} Because $d_{\text{haversine}}$ obeys the triangle inequality, $L_e \ge d_{\text{haversine}}(u, v)$, and $V_{\max} \ge V_{\text{real}}(e, t)$ (since $\Phi_{\text{water}} \ge 1, C_{\text{edge}} \le 1$), $h(u)$ is \textit{consistent (monotone)}: $h(u) \le W_{\text{eff}}(e, t) + h(v)$ (and strictly positive via $\alpha \ge 0.20$). Under no-waiting and FIFO ($t_1 < t_2 \Rightarrow t_1 + W(t_1) \le t_2 + W(t_2)$), Time-Dependent $A^*$ finds the optimal path without node re-expansion. \textit{Caveat:} step transitions in $C_{\text{edge}}(t)$ or reopening of $+\infty$ edges can locally violate FIFO (see D7B), making this an engineering approximation requiring automated FIFO grid tests.
+			\item \textit{Inductive Reasoning:} Recurring diurnal tide and rush-hour cycles are generalized into a time-dependent edge cost $W_{\text{eff}}(e,t_{\text{arr}})$, which is why a static shortest path is replaced.
 		\end{itemize}
 	\end{enumerate}
 	
@@ -533,6 +534,7 @@
 		\begin{itemize}
 			\item \textit{Inductive Reasoning:} Distinct structural layouts across common local vehicle classes support grouping into 4 intuitive categories.
 			\item \textit{Deductive Reasoning:} Deterministic lookup eliminates manual input friction and ensures consistent enforcement of the Hard Safety Gate (D3C).
+			\item \textit{Deontic Reasoning:} Each $H_{\text{safe}}$ constant is a conservative upper limit: a vehicle must not enter water at or above its class value.
 		\end{itemize}
 	\end{enumerate}
 	
@@ -559,6 +561,7 @@
 		\begin{itemize}
 			\item \textit{Deontic Reasoning:} Because hydrolock causes severe financial damage and personal danger, $H_{\text{water}} \ge H_{\text{safe}} \implies W_{\text{eff}} = +\infty$ is enforced as a mandatory top-priority safety obligation.
 			\item \textit{Deductive Reasoning:} Since any finite penalty can be outweighed by a long enough detour, only $+\infty$ guarantees model invariant $\mathcal{I}_1$ ($0\%$ simulated violations; real-world safety remains subject to flood-depth estimation accuracy).
+			\item \textit{Abductive Reasoning:} V2 still sent $52\%$ of simulated S2 trips through floodwater; the most likely cause is that any finite penalty can be outweighed by a long enough detour, which points to a hard gate rather than a larger penalty.
 		\end{itemize}
 	\end{enumerate}
 	
@@ -585,6 +588,7 @@
 		\begin{itemize}
 			\item \textit{Inductive Reasoning:} Addressing habitual corridor behavior via privacy-preserving push alerts and comparative alternatives bridges both passive and active commuter needs.
 			\item \textit{Deductive Reasoning:} Sharing $\Delta_{\text{overlay}}$ and the Hard Gate ensures all alternatives preserve $\mathcal{I}_1$, while \texttt{verify\_route()} prevents temporary penalty factors from distorting displayed ETAs.
+			\item \textit{Spatial \& Temporal Reasoning:} Alternatives are judged on route geometry ($\text{Overlap}<70\%$) and on time ($\text{ETA}\le1.5\times$ the primary route), so both space and time constrain the choice.
 		\end{itemize}
 	\end{enumerate}
 	
@@ -642,6 +646,7 @@
 			\item \textit{Abductive Reasoning:} Diagnosing the severe $45.9\%\text{--}53.3\%$ MAPE of V1/V2 on Scenario S2 traced the root cause to smoothed-speed models erasing discrete $V=0$ red-light stops.
 			\item \textit{Inductive Reasoning:} Repeated junction stops confirm two distinct physical mechanisms in urban travel time.
 			\item \textit{Deductive Reasoning:} Separating $T_{\text{transit}}$ (with $C_{\text{edge}}$) and $T_{\text{signal}}$ (with $C_{\text{queue}}$) structurally avoids conflating mid-block rolling slowdowns with intersection queuing, enabling independent calibration.
+			\item \textit{Spatial \& Temporal Reasoning:} Signal delay is evaluated at the arrival time $t+T_{\text{transit}}(e,t)$, so the order of events along the route (roll first, then wait) is part of the formula.
 		\end{itemize}
 	\end{enumerate}
 	
@@ -698,6 +703,7 @@
 		\begin{itemize}
 			\item \textit{Inductive Reasoning:} Recurring rush-hour slowdowns justify modeling rolling speed as a function of time of day $t$.
 			\item \textit{Deductive Reasoning:} Lower-bounding $C_{\text{edge}}(t) \ge 0.4$ guarantees $V_{\text{real}} > 0$ and prevents division by zero, while decoupling from $C_{\text{queue}}(t)$ avoids double-counting intersection queues. \textit{FIFO Note:} the lower bound $0.4$ does not by itself guarantee FIFO; full FIFO preservation requires piecewise-linear smoothing with bounded slope across peak transitions (currently treated as an engineering approximation).
+			\item \textit{Spatial \& Temporal Reasoning:} $C_{\text{edge}}(t)$ depends on the time of day, and step-function profiles are checked against the FIFO property at hour boundaries.
 		\end{itemize}
 	\end{enumerate}
 	
@@ -723,6 +729,7 @@
 		\begin{itemize}
 			\item \textit{Probabilistic Reasoning:} Under uniform arrival on $C = R_v + G_v$, $P(\text{Red}) = \frac{R_v}{R_v + G_v}$ and $\mathbb{E}[\text{wait} \mid \text{Red}] = \frac{R_v}{2}$, yielding $\mathbb{E}[\text{wait}] = \frac{R_v^2}{2(R_v + G_v)}$. Expected-value modeling degrades gracefully rather than breaking under manual overrides.
 			\item \textit{Deductive Reasoning:} Scaling by $1/C_{\text{queue}}(t_{\text{arr}})$ provides a linear approximation of peak queue growth while remaining independently calibratable from $C_{\text{edge}}(t)$.
+			\item \textit{Inductive Reasoning:} Signal cycles $(R_v,G_v)$ repeat by road tier across independent trips, which supports using one expected wait per junction.
 		\end{itemize}
 	\end{enumerate}
 	
@@ -771,6 +778,7 @@
 		\begin{itemize}
 			\item \textit{Inductive Reasoning:} Local compound flood events motivate combining both tidal and pluvial sources rather than modeling either in isolation.
 			\item \textit{Spatial \& Temporal Reasoning:} $I_{\text{basin}}(e)$ prevents false tidal flood alerts on high inland roads, while the pluvial term activates only when rainfall exceeds $C_{\text{drain}}(e) \cdot \Delta t$ (converted from mm to m via $/1000$).
+			\item \textit{Deductive Reasoning:} Given the additive rule, depth is tide overflow (only where the basin mask applies) plus excess rainfall over $z(e)$; the sum follows from the two premises.
 		\end{itemize}
 	\end{enumerate}
 	
@@ -791,6 +799,7 @@
 		\item \textbf{Reasoning:}
 		\begin{itemize}
 			\item \textit{Deontic Reasoning:} Error costs are severely asymmetric: a cautious warning merely slows a commuter, whereas a fail-open ``dry'' assumption during an outage can cause vehicle hydrolock.
+			\item \textit{Deductive Reasoning:} Rule: if an input is missing, keep the latest overlay and do not clear to \texttt{OK}; the conclusion (never $H_{\text{water}}=0$) follows from the rule for every outage.
 		\end{itemize}
 	\end{enumerate}
 	
@@ -815,6 +824,7 @@
 		\item \textbf{Reasoning:}
 		\begin{itemize}
 			\item \textit{Spatial \& Deductive Reasoning:} By gravity, sub-grade road geometry ($L(e) < 0$ or tunnels) concentrates runoff; static preprocessing adds zero query-time latency while compensating for coarse DEM blind spots.
+			\item \textit{Deontic Reasoning:} An underpass tag raises a rain warning but is not an unverified $+\infty$ ban, so the tag only advises and never forbids a route by itself.
 		\end{itemize}
 	\end{enumerate}
 	
@@ -847,6 +857,7 @@
 		\begin{itemize}
 			\item \textit{Inductive Reasoning:} Localized flood footprints render full-graph reconstruction wasteful.
 			\item \textit{Deductive Reasoning:} Storing only vehicle-invariant $H_{\text{peak}}$ on affected edges ($<500\text{ KB}$ RAM) with atomic snapshot swaps ensures consistent concurrent reads and sub-millisecond updates.
+			\item \textit{Spatial \& Temporal Reasoning:} The overlay is keyed by edge (space) and expires by TTL, and copy-on-write snapshots keep readers consistent over time.
 		\end{itemize}
 	\end{enumerate}
 	
@@ -879,6 +890,7 @@
 			\item \textit{Abductive Reasoning:} When $\ge 2$ independent reports converge tightly within $50\text{ m}$ and $300\text{ s}$, the best explanation is a genuine field incident rather than random GPS noise.
 			\item \textit{Inductive Reasoning:} Natural crowd convergence supports the $(K \ge 2, 50\text{ m}, 300\text{ s})$ filter rule.
 			\item \textit{Probabilistic Reasoning:} Under conditional independence, two $p_i = 0.6$ reports yield $P_{\text{event}} = 1 - (0.4)^2 = 0.84 \ge 0.80$, while single hoaxes ($K=1$) are blocked.
+			\item \textit{Spatial \& Temporal Reasoning:} A report counts toward consensus only if it falls within $50\text{ m}$ and $300\text{ s}$ of others ($K\ge2$), a joint space and time test.
 		\end{itemize}
 	\end{enumerate}
 	
@@ -907,6 +919,7 @@
 		\begin{itemize}
 			\item \textit{Deontic Reasoning:} Reaching $H_{\text{safe}}$ mandates escalating to \texttt{CRITICAL} via hands-free audio to protect both vehicle mechanics and rider road-safety compliance.
 			\item \textit{Spatial \& Temporal Reasoning:} Fixed $100\text{ m}$ yields only $\approx 9\text{ s}$ at $40\text{ km/h}$; combining \texttt{distance\_m} and \texttt{time\_to\_hazard\_s} adapts warning lead-time to speed while avoiding spam in stationary queues.
+			\item \textit{Deductive Reasoning:} Tier rules are applied as written: $H_{\text{water}}<0.05\text{ m}\Rightarrow$ \texttt{INFO}, $0.05\le H_{\text{water}}<H_{\text{safe}}\Rightarrow$ \texttt{WARNING}, $H_{\text{water}}\ge H_{\text{safe}}$ or \texttt{CLOSED} $\Rightarrow$ \texttt{CRITICAL}.
 		\end{itemize}
 	\end{enumerate}
 	
@@ -940,6 +953,7 @@
 		\begin{itemize}
 			\item \textit{Deontic Reasoning (Strict AI Boundary):} Enforces the core principle: \textit{``AI is one computational component, not the entire architecture''}---confining AI to linguistic ambiguity while eliminating routing hallucinations and prompt-injection risks on $H_{\text{safe}}$.
 			\item \textit{Deductive Reasoning:} Guardrails block out-of-domain values, while the Regex Fallback ($p_{50}=0.14\text{ ms}$) guarantees core availability during cellular/API outages.
+			\item \textit{Inductive Reasoning:} Diverse colloquial Vietnamese reduces to one recurring entity frame (origin, destination, time, vehicle, urgency), which is what the typed JSON schema and regex templates capture.
 		\end{itemize}
 	\end{enumerate}
 	
@@ -966,6 +980,7 @@
 		\item \textbf{Reasoning:}
 		\begin{itemize}
 			\item \textit{Spatial \& Temporal Reasoning:} Exploiting phase offsets between receding tides and easing rush hour turns $9$ independent $A^*$ runs into an actionable departure-planning chart at modest compute cost.
+			\item \textit{Inductive Reasoning:} Tide and traffic repeat on daily cycles, so a later slot can be better; this is why $t_0$ is searched instead of fixed.
 		\end{itemize}
 	\end{enumerate}
 	
@@ -998,6 +1013,7 @@
 		\begin{itemize}
 			\item \textit{Spatial \& Temporal Reasoning:} Optimizing over $V_{\text{hub}}$ bridges personal-bike dry coverage with transit flood resilience (addressing the $24\%$ isolated S3 cases; $V_{\text{hub}}$ rescued $2/24$ in simulation), while $t_{\text{buffer}}$ absorbs linear extrapolation noise in $\frac{dH}{dt}$.
 			\item \textit{Deontic Reasoning:} Placing the guard at the last escape junction preserves the rider's ability to exit safely before becoming trapped.
+			\item \textit{Deductive Reasoning:} Trying every hub and keeping the minimum of (ride to hub $+\,T_{\text{transfer}}+$ transit to $B$) gives the best plan over the hub set by construction.
 		\end{itemize}
 	\end{enumerate}
 	

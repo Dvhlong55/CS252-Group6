@@ -148,7 +148,7 @@ class HazardReport:
         lat = getattr(obj, "latitude", None)
         lon = getattr(obj, "longitude", None)
         is_off = getattr(obj, "is_official_bulletin", False)
-        source_type = str(getattr(obj, "source_type", "official" if is_off else "citizen"))
+        source_type = str(getattr(obj, "source_type", None) or ("official" if is_off else "citizen"))
         default_conf = 0.95 if is_off else (0.85 if source_type == "rss_news" else 0.80)
         conf = float(getattr(obj, "confidence", default_conf))
         edges = getattr(obj, "edge_ids", [])
@@ -224,6 +224,7 @@ class CrowdConsensusFilter:
 
         has_cand_geo = candidate.latitude is not None and candidate.longitude is not None
         matches: list[HazardReport] = [candidate]
+        seen_sources = {candidate.source_id} if candidate.source_id else set()
         seen_reporters: set[str] = set()
         if require_distinct_reporters and candidate.reporter_id:
             seen_reporters.add(candidate.reporter_id)
@@ -233,7 +234,7 @@ class CrowdConsensusFilter:
             if prior.hazard_type != candidate.hazard_type:
                 continue
             # Deduplicate same RSS article / user submission so it cannot self-quorum
-            if candidate.source_id and prior.source_id and candidate.source_id == prior.source_id:
+            if prior.source_id and prior.source_id in seen_sources:
                 continue
 
             # Anti-spam / Sybil guard: ignore duplicate corroborations from the same reporter
@@ -266,6 +267,8 @@ class CrowdConsensusFilter:
 
             if matched_prior:
                 matches.append(prior)
+                if prior.source_id:
+                    seen_sources.add(prior.source_id)
                 if require_distinct_reporters and prior.reporter_id:
                     seen_reporters.add(prior.reporter_id)
 

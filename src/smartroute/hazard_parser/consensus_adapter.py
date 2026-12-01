@@ -27,6 +27,9 @@ def _coerce_report(item: ParsedHazardReport | dict[str, Any]) -> ParsedHazardRep
     depth_m = item.get("depth_m")
     if depth_m is None:
         depth_m = float(item.get("depth_cm", 0.0)) / 100.0
+    source_type = item.get("source_type")
+    source_id = item.get("source_id") or item.get("url") or item.get("article_url") or item.get("user_id")
+    reporter_id = item.get("reporter_id")
     return ParsedHazardReport(
         street_name=str(item.get("street_name") or item.get("street") or "Không rõ"),
         hazard_type=HazardType.from_string(str(item.get("hazard_type", "FLOOD"))),
@@ -36,7 +39,10 @@ def _coerce_report(item: ParsedHazardReport | dict[str, Any]) -> ParsedHazardRep
         latitude=float(lat) if lat is not None else None,
         longitude=float(lon) if lon is not None else None,
         timestamp=float(item.get("timestamp", time.time())),
-        confidence=float(item.get("confidence", 0.9)),
+        confidence=float(item.get("confidence", 0.85 if source_type == "rss_news" else 0.9)),
+        source_type=source_type,
+        source_id=str(source_id) if source_id is not None else None,
+        reporter_id=str(reporter_id) if reporter_id is not None else None,
         raw_text=str(item.get("raw_text", "")),
         verified=bool(item.get("verified", False)),
         is_official_bulletin=bool(item.get("is_official_bulletin", False)),

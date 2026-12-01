@@ -70,6 +70,32 @@ class TestRssCrowdConsensus(unittest.TestCase):
         self.assertIsNotNone(state)
         self.assertGreaterEqual(state.depth_m, 0.36)
 
+    def test_bridge_preserves_source_and_reporter_identity(self):
+        bridge = ConsensusBridge()
+        report = {"street_name": "D5", "timestamp": 100, "depth_cm": 32, "edge_ids": [(1, 2, 0)]}
+        rss = {**report, "source_type": "rss_news", "article_url": "article-1", "reporter_id": "publisher"}
+        verified, pending = bridge.ingest_report(rss)
+        self.assertFalse(verified)
+        self.assertEqual(pending.confidence, 0.85)
+        self.assertEqual(pending.to_dict()["source_id"], "article-1")
+        self.assertEqual(pending.to_dict()["source_type"], "rss_news")
+        self.assertFalse(bridge.ingest_report({**rss, "timestamp": 110})[0])
+        self.assertFalse(bridge.ingest_report({**rss, "article_url": "article-2"})[0])
+        self.assertIsNone(bridge.overlay.get((1, 2, 0), 110))
+
+        citizen = {**report, "source_type": "citizen", "source_id": "user-2", "depth_cm": 20}
+        verified, committed = bridge.ingest_report(citizen)
+        self.assertTrue(verified)
+        self.assertAlmostEqual(committed.depth_m, 0.32)
+
+    def test_repeated_history_source_contributes_only_once(self):
+        flt = CrowdConsensusFilter()
+        candidate = {"street": "D5", "depth_m": 0.2, "source_id": "citizen", "confidence": 0.5}
+        rss = {**candidate, "source_id": "article-1", "source_type": "rss_news"}
+        verified, probability, _ = flt.evaluate(candidate, [rss, dict(rss)])
+        self.assertFalse(verified)
+        self.assertAlmostEqual(probability, 0.75)
+
     def test_rss_default_confidence(self):
         rep = HazardReport.from_source({"street": "Đinh Bộ Lĩnh", "source_type": "rss_news"})
         self.assertEqual(rep.confidence, 0.85)

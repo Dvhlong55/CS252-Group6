@@ -154,6 +154,10 @@ class ParsedHazardReport:
     is_official_bulletin: bool = False
     edge_ids: list[tuple[int, int, int]] = field(default_factory=list)
 
+    source_type: str | None = None
+    source_id: str | None = None
+    reporter_id: str | None = None
+
     @property
     def geo_point(self) -> GeoPoint | None:
         """Return GeoPoint representation if coordinates are available."""
@@ -164,7 +168,7 @@ class ParsedHazardReport:
     def to_dict(self) -> dict[str, Any]:
         """Serialize report to strict JSON-compatible dictionary."""
         coords = [self.latitude, self.longitude] if self.latitude is not None else None
-        return {
+        result = {
             "report_id": self.report_id,
             "street_name": self.street_name,
             "hazard_type": self.hazard_type.value,
@@ -172,7 +176,7 @@ class ParsedHazardReport:
             # QĐ16 report schema {street_name, estimated_depth_cm, severity, source_type}.
             "estimated_depth_cm": round(self.depth_m * 100.0, 1),
             "severity": self.severity.value,
-            "source_type": "official" if self.is_official_bulletin else "crowd",
+            "source_type": "official" if self.is_official_bulletin else (self.source_type or "crowd"),
             "location_desc": self.location_desc,
             "coordinates": coords,
             "timestamp": self.timestamp,
@@ -182,6 +186,11 @@ class ParsedHazardReport:
             "is_official_bulletin": self.is_official_bulletin,
             "edge_ids": [f"{u}:{v}:{k}" for u, v, k in self.edge_ids],
         }
+        if self.source_id is not None:
+            result["source_id"] = self.source_id
+        if self.reporter_id is not None:
+            result["reporter_id"] = self.reporter_id
+        return result
 
 
 @dataclass(frozen=True)

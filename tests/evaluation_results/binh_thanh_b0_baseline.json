@@ -1,0 +1,540 @@
+[
+  {
+    "product": "2024-10-08_best_match",
+    "raw_mm": 9.8,
+    "corrected_mm": 71.114,
+    "gauge_mm": 116,
+    "rain_peak_hour": 16,
+    "street": "Nguyễn Gia Trí",
+    "directed_edges": 34,
+    "median_edge_peak_cm": 8.07,
+    "max_edge_peak_cm": 22.47,
+    "edges_over_5cm": 30,
+    "hourly_time_rain_tide_maxcm": [
+      [
+        14,
+        1.8,
+        -1.408,
+        0.0
+      ],
+      [
+        15,
+        5.91,
+        -1.34,
+        0.0
+      ],
+      [
+        16,
+        71.11,
+        -0.927,
+        22.47
+      ],
+      [
+        17,
+        0.6,
+        -0.299,
+        0.0
+      ],
+      [
+        18,
+        0.0,
+        0.277,
+        0.0
+      ],
+      [
+        19,
+        7.89,
+        0.662,
+        0.0
+      ],
+      [
+        20,
+        1.4,
+        0.903,
+        0.0
+      ]
+    ]
+  },
+  {
+    "product": "2026-09-10_best_match",
+    "raw_mm": 10.8,
+    "corrected_mm": 22.266,
+    "gauge_mm": 137,
+    "rain_peak_hour": null,
+    "street": "Ung Văn Khiêm",
+    "directed_edges": 43,
+    "median_edge_peak_cm": 0.0,
+    "max_edge_peak_cm": 0.0,
+    "edges_over_5cm": 0,
+    "hourly_time_rain_tide_maxcm": [
+      [
+        17,
+        2.4,
+        0.842,
+        0.0
+      ],
+      [
+        18,
+        5.36,
+        0.385,
+        0.0
+      ],
+      [
+        19,
+        2.4,
+        -0.147,
+        0.0
+      ],
+      [
+        20,
+        6.5,
+        -0.731,
+        0.0
+      ]
+    ],
+    "b1_hour_median_max_cm": [
+      [
+        17,
+        0.0,
+        0.0
+      ],
+      [
+        18,
+        0.0,
+        0.0
+      ],
+      [
+        19,
+        0.0,
+        0.0
+      ],
+      [
+        20,
+        0.0,
+        0.0
+      ]
+    ]
+  },
+  {
+    "product": "2026-09-30_best_match",
+    "raw_mm": 1.8,
+    "corrected_mm": 3.6,
+    "gauge_mm": null,
+    "rain_peak_hour": null,
+    "street": "Bình Quới",
+    "directed_edges": 204,
+    "median_edge_peak_cm": 0.0,
+    "max_edge_peak_cm": 9.77,
+    "edges_over_5cm": 32,
+    "hourly_time_rain_tide_maxcm": [
+      [
+        19,
+        0.2,
+        1.299,
+        4.93
+      ]
+    ],
+    "observed_peak_tide_sensitivity_19h": {
+      "max_depth_cm": 31.0,
+      "edges_over_5cm": 62
+    }
+  },
+  {
+    "product": "2019-05-10_ecmwf_ifs",
+    "raw_mm": 0.9,
+    "corrected_mm": 1.8,
+    "gauge_mm": null,
+    "rain_peak_hour": null,
+    "street": "Nguyễn Hữu Cảnh",
+    "directed_edges": 102,
+    "median_edge_peak_cm": 0.0,
+    "max_edge_peak_cm": 0.0,
+    "edges_over_5cm": 0,
+    "hourly_time_rain_tide_maxcm": [
+      [
+        14,
+        0.0,
+        0.482,
+        0.0
+      ],
+      [
+        15,
+        1.8,
+        0.342,
+        0.0
+      ],
+      [
+        16,
+        0.2,
+        0.418,
+        0.0
+      ],
+      [
+        17,
+        0.0,
+        0.707,
+        0.0
+      ]
+    ]
+  },
+  {
+    "product": "2016-09-26_era5",
+    "raw_mm": 5.7,
+    "corrected_mm": 11.467,
+    "gauge_mm": 172.2,
+    "rain_peak_hour": null,
+    "street": "Nguyễn Hữu Cảnh",
+    "directed_edges": 102,
+    "median_edge_peak_cm": 6.2,
+    "max_edge_peak_cm": 15.68,
+    "edges_over_5cm": 71,
+    "hourly_time_rain_tide_maxcm": [
+      [
+        16,
+        47.1,
+        -0.359,
+        15.68
+      ],
+      [
+        17,
+        4.87,
+        -0.797,
+        0.0
+      ],
+      [
+        18,
+        3.6,
+        -1.245,
+        0.0
+      ],
+      [
+        19,
+        2.2,
+        -1.492,
+        0.0
+      ],
+      [
+        20,
+        0.8,
+        -1.337,
+        0.0
+      ]
+    ]
+  },
+  {
+    "product": "2016-09-27_era5",
+    "raw_mm": 6.1,
+    "corrected_mm": 25.612,
+    "gauge_mm": 58.6,
+    "rain_peak_hour": 15,
+    "street": "Nơ Trang Long",
+    "directed_edges": 195,
+    "median_edge_peak_cm": 0.0,
+    "max_edge_peak_cm": 0.0,
+    "edges_over_5cm": 0,
+    "hourly_time_rain_tide_maxcm": [
+      [
+        16,
+        3.6,
+        0.115,
+        0.0
+      ],
+      [
+        17,
+        2.2,
+        -0.284,
+        0.0
+      ],
+      [
+        18,
+        1.4,
+        -0.752,
+        0.0
+      ],
+      [
+        19,
+        0.6,
+        -1.218,
+        0.0
+      ]
+    ]
+  },
+  {
+    "product": "2018-11-25_ecmwf_ifs",
+    "raw_mm": 111.5,
+    "corrected_mm": 634.32,
+    "gauge_mm": 364.5,
+    "rain_peak_hour": null,
+    "street": "Nguyễn Hữu Cảnh",
+    "directed_edges": 102,
+    "median_edge_peak_cm": 43.0,
+    "max_edge_peak_cm": 104.01,
+    "edges_over_5cm": 96,
+    "hourly_time_rain_tide_maxcm": [
+      [
+        15,
+        39.66,
+        0.152,
+        9.73
+      ],
+      [
+        16,
+        52.31,
+        0.962,
+        19.85
+      ],
+      [
+        17,
+        61.69,
+        1.464,
+        68.77
+      ],
+      [
+        18,
+        61.69,
+        1.71,
+        96.73
+      ],
+      [
+        19,
+        75.07,
+        1.746,
+        103.73
+      ],
+      [
+        20,
+        15.11,
+        1.568,
+        70.37
+      ]
+    ]
+  },
+  {
+    "product": "2020-08-06_ecmwf_ifs",
+    "raw_mm": 3.9,
+    "corrected_mm": 7.8,
+    "gauge_mm": 199.5,
+    "rain_peak_hour": null,
+    "street": "Nguyễn Hữu Cảnh",
+    "directed_edges": 102,
+    "median_edge_peak_cm": 0.0,
+    "max_edge_peak_cm": 13.05,
+    "edges_over_5cm": 6,
+    "hourly_time_rain_tide_maxcm": [
+      [
+        18,
+        6.83,
+        1.031,
+        13.05
+      ],
+      [
+        19,
+        2.2,
+        0.828,
+        0.0
+      ],
+      [
+        20,
+        1.6,
+        0.464,
+        0.0
+      ],
+      [
+        21,
+        1.4,
+        0.002,
+        0.0
+      ],
+      [
+        22,
+        1.0,
+        -0.456,
+        0.0
+      ],
+      [
+        23,
+        0.8,
+        -0.862,
+        0.0
+      ]
+    ]
+  },
+  {
+    "product": "2024-10-08_IFS 00 UTC",
+    "raw_mm": 8.5,
+    "corrected_mm": 53.631,
+    "gauge_mm": 116,
+    "rain_peak_hour": 17,
+    "street": "Nguyễn Gia Trí",
+    "directed_edges": 34,
+    "median_edge_peak_cm": 4.77,
+    "max_edge_peak_cm": 13.3,
+    "edges_over_5cm": 16,
+    "hourly_time_rain_tide_maxcm": [
+      [
+        14,
+        0.4,
+        -1.408,
+        0.0
+      ],
+      [
+        15,
+        0.0,
+        -1.34,
+        0.0
+      ],
+      [
+        16,
+        11.0,
+        -0.927,
+        0.0
+      ],
+      [
+        17,
+        53.63,
+        -0.299,
+        13.3
+      ],
+      [
+        18,
+        1.4,
+        0.277,
+        0.0
+      ],
+      [
+        19,
+        0.4,
+        0.662,
+        0.0
+      ],
+      [
+        20,
+        0.2,
+        0.903,
+        0.0
+      ]
+    ]
+  },
+  {
+    "product": "2026-09-10_IFS 00 UTC",
+    "raw_mm": 40.2,
+    "corrected_mm": 226.812,
+    "gauge_mm": 137,
+    "rain_peak_hour": null,
+    "street": "Ung Văn Khiêm",
+    "directed_edges": 43,
+    "median_edge_peak_cm": 0.0,
+    "max_edge_peak_cm": 0.0,
+    "edges_over_5cm": 0,
+    "hourly_time_rain_tide_maxcm": [
+      [
+        17,
+        8.28,
+        0.842,
+        0.0
+      ],
+      [
+        18,
+        3.0,
+        0.385,
+        0.0
+      ],
+      [
+        19,
+        4.0,
+        -0.147,
+        0.0
+      ],
+      [
+        20,
+        3.4,
+        -0.731,
+        0.0
+      ]
+    ],
+    "b1_hour_median_max_cm": [
+      [
+        17,
+        33.33,
+        96.01
+      ],
+      [
+        18,
+        0.0,
+        0.0
+      ],
+      [
+        19,
+        0.0,
+        0.0
+      ],
+      [
+        20,
+        0.0,
+        0.0
+      ]
+    ]
+  },
+  {
+    "product": "2026-09-30_IFS 00 UTC",
+    "raw_mm": 4.0,
+    "corrected_mm": 8.917,
+    "gauge_mm": null,
+    "rain_peak_hour": null,
+    "street": "Bình Quới",
+    "directed_edges": 204,
+    "median_edge_peak_cm": 0.0,
+    "max_edge_peak_cm": 9.77,
+    "edges_over_5cm": 32,
+    "hourly_time_rain_tide_maxcm": [
+      [
+        19,
+        7.52,
+        1.299,
+        4.93
+      ]
+    ],
+    "observed_peak_tide_sensitivity_19h": {
+      "max_depth_cm": 31.9,
+      "edges_over_5cm": 64
+    }
+  },
+  {
+    "product": "2020-05-20_ecmwf_ifs",
+    "raw_mm": 3.5,
+    "corrected_mm": 7.227,
+    "gauge_mm": null,
+    "rain_peak_hour": null,
+    "street": "Nguyễn Hữu Cảnh",
+    "directed_edges": 24,
+    "median_edge_peak_cm": 0.0,
+    "max_edge_peak_cm": 0.0,
+    "edges_over_5cm": 0,
+    "hourly_time_rain_tide_maxcm": [
+      [
+        11,
+        9.11,
+        0.132,
+        0.0
+      ],
+      [
+        12,
+        1.6,
+        0.656,
+        0.0
+      ],
+      [
+        13,
+        0.0,
+        1.08,
+        0.0
+      ],
+      [
+        14,
+        5.63,
+        1.367,
+        0.0
+      ]
+    ]
+  }
+]

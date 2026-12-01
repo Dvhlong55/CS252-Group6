@@ -23,12 +23,13 @@ _DEFAULT_CONFIG: dict[str, Any] = {
         "tertiary": 30, "residential": 25, "living_street": 15,
         "service": 15, "unclassified": 25, "default": 20,
     },
-    "signal": {"red_s": 90, "green_s": 30, "congestion_multiplier": 1.2},
+    "signal": {"red_s": 90, "green_s": 30},
     "signal_by_highway": {
         "primary": {"red_s": 90, "green_s": 30},
         "secondary": {"red_s": 60, "green_s": 40},
     },
     "traffic": {"peak_hours": [8.0, 17.75], "sigma_hours": 1.0, "min_speed_factor": 0.4},
+    "queue": {"peak_hours": [8.0, 17.75], "sigma_hours": 1.0, "min_factor": 0.4},
     "flood": {"threshold_m": 0.05, "universal_limit_m": 0.50, "tier_multiplier": 2.0},
     "pothole": {
         "affected_length_factor": 20.0,
@@ -53,11 +54,23 @@ def gaussian_traffic_factor(hour: float, traffic: dict[str, Any]) -> float:
     return 1.0 - (1.0 - traffic["min_speed_factor"]) * peak_weight
 
 
+def gaussian_queue_factor(hour: float, queue: dict[str, Any]) -> float:
+    """C_queue at a fractional local hour, in [min_factor, 1] (QĐ8)."""
+    return gaussian_traffic_factor(
+        hour,
+        {
+            "peak_hours": queue["peak_hours"],
+            "sigma_hours": queue["sigma_hours"],
+            "min_speed_factor": queue["min_factor"],
+        },
+    )
+
+
 def load_config(path: Path | None = None) -> dict[str, Any]:
     """Load routing assumptions (metres, seconds, km/h as labelled)."""
     cfg_path = path or Path(__file__).with_name("routing_config.yaml")
     if yaml is not None and cfg_path.exists():
-        with cfg_path.open() as stream:
+        with cfg_path.open(encoding="utf-8") as stream:
             result: dict[str, Any] = yaml.safe_load(stream)
     else:
         import copy
@@ -72,6 +85,15 @@ def load_config(path: Path | None = None) -> dict[str, Any]:
         or not 0.4 <= traffic["min_speed_factor"] <= 1
     ):
         raise ValueError("Invalid Gaussian rush-hour speed profile")
+    queue = result.setdefault("queue", copy_queue(_DEFAULT_CONFIG["queue"]))
+    if (
+        not queue["peak_hours"]
+        or any(not 0 <= hour < 24 for hour in queue["peak_hours"])
+        or not math.isfinite(queue["sigma_hours"])
+        or queue["sigma_hours"] <= 0
+        or not 0.4 <= queue["min_factor"] <= 1
+    ):
+        raise ValueError("Invalid junction queue profile: C_queue must stay in [0.4, 1]")
     pothole = result["pothole"]
     estimates = pothole["estimated_diameter_m"]
     for value in (
@@ -88,6 +110,10 @@ def load_config(path: Path | None = None) -> dict[str, Any]:
         gaussian_traffic_factor(h, traffic) for h in range(24)
     ]
     return result
+
+
+def copy_queue(queue: dict[str, Any]) -> dict[str, Any]:
+    return {**queue, "peak_hours": list(queue["peak_hours"])}
 
 
 CONFIG = load_config()

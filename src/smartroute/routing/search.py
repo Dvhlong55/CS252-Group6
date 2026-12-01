@@ -87,6 +87,11 @@ def _search(
     if not math.isfinite(vmax) or vmax <= 0:
         raise ValueError("v_max_mps must be positive and finite")
     heuristics: dict[int, float] = {}
+    # QĐ5: an alpha-weighted objective scales travel seconds by alpha, so the
+    # time heuristic must shrink by the same factor to stay admissible.
+    scale = float(getattr(cost_fn, "heuristic_scale", 1.0))
+    if not math.isfinite(scale) or not 0 < scale <= 1:
+        raise ValueError("heuristic_scale must be in (0, 1]")
 
     def h(node: int) -> float:
         if node not in heuristics:
@@ -95,7 +100,7 @@ def _search(
             if algorithm == "astar" and all("x" in p and "y" in p for p in (a, b)):
                 value = great_circle_m(a["y"], a["x"], b["y"], b["x"])
                 if not distance_objective:
-                    value /= vmax
+                    value = value / vmax * scale
             heuristics[node] = value
         return heuristics[node]
 

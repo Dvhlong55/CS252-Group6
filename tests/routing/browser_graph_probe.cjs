@@ -4,6 +4,10 @@ const path = require('node:path');
 const vm = require('node:vm');
 const html = fs.readFileSync(path.join(__dirname, '../../smartroute_demo.html'), 'utf8');
 global.window = {};
+// The shipped script also wires UI handlers at load; give it an inert DOM.
+const inert = new Proxy(function () {}, {get: (t, k) => (k === Symbol.toPrimitive ? () => '' : inert), apply: () => inert});
+global.document = inert;
+global.localStorage = {getItem: () => null, setItem() {}, removeItem() {}};
 vm.runInThisContext(html.split('<script>').pop().split('</script>')[0]);
 
 const points = Object.fromEntries(Object.entries(LANDMARKS).map(([id,p]) => [id, [p.lat, p.lon]]));

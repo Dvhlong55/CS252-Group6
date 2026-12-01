@@ -26,6 +26,7 @@ import numpy as np
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
+from smartroute.routing.access import advance_access, road_access
 from smartroute.routing.alternatives import alternatives, overlap_fraction
 from smartroute.routing.costs import ReferenceCost
 from smartroute.routing.graph_builder import ROOT, load_graph
@@ -153,7 +154,8 @@ def scenarios(
             for vehicle in (Vehicle.SCOOTER_AUTO, Vehicle.SUV):
                 for model in ("V1", "V2", "V3"):
                     cost = ReferenceCost(
-                        model, overlay=overlay, snapshot_at=0, congestion_factor=cf
+                        model, overlay=overlay, snapshot_at=0, congestion_factor=cf,
+                        queue_factor=SCENARIO_QUEUE_FACTOR,
                     )
                     route = astar(graph, source, target, cost, 0, vehicle)
                     from truth import PARAMS, evaluate_route
@@ -376,26 +378,68 @@ def scenarios(
     return summary, nodes
 
 
+ACCESS_PHASES = (0, 1, 2)
+
+
 def flattened(graph: nx.MultiDiGraph, cost: Any, vehicle: Vehicle) -> nx.DiGraph:
+    """Static I1 baseline over the engine's (node, access phase) states (F-0023).
+
+    Nodes are (osm_node, phase) with the same destination-access rule as
+    search.py (advance_access): destination-only roads may form a prefix and/or
+    a suffix, never a shortcut between public roads. Plain node flattening let
+    I1 take illegal shortcuts, so I1 and I2 optimised different problems.
+    """
     simple = nx.DiGraph()
-    simple.add_nodes_from(sorted(graph))
+    simple.add_nodes_from((n, p) for n in sorted(graph) for p in ACCESS_PHASES)
     for e in sorted(graph.edges(keys=True)):
-        value, _ = cost(e, graph.get_edge_data(*e), 0, vehicle)
-        if math.isfinite(value) and (
-            not simple.has_edge(e[0], e[1]) or value < simple[e[0]][e[1]]["weight"]
-        ):
-            simple.add_edge(e[0], e[1], weight=value, key=e[2])
+        data = graph.get_edge_data(*e)
+        value, _ = cost(e, data, 0, vehicle)
+        if not math.isfinite(value):
+            continue
+        access = road_access(data, vehicle)
+        for phase in ACCESS_PHASES:
+            nxt = advance_access(phase, access)
+            if nxt < 0:
+                continue
+            a, b = (e[0], phase), (e[1], nxt)
+            if not simple.has_edge(a, b) or value < simple[a][b]["weight"]:
+                simple.add_edge(a, b, weight=value, key=e[2])
     return simple
 
 
+def flat_shortest_paths(
+    simple: nx.DiGraph, source: int, target: int, k: int
+) -> list[list[tuple[int, int]]]:
+    """Up to k NetworkX (Yen) shortest (node, phase) paths, ending in any phase."""
+    sink = ("sink", target)
+    simple.add_edges_from(((target, p), sink, {"weight": 0.0}) for p in ACCESS_PHASES)
+    try:
+        paths = nx.shortest_simple_paths(simple, (source, 0), sink, weight="weight")
+        return [path[:-1] for path in itertools.islice(paths, k)]
+    finally:
+        simple.remove_node(sink)
+
+
+def flat_shortest_path(simple: nx.DiGraph, source: int, target: int) -> list[tuple[int, int]]:
+    """NetworkX shortest (node, phase) path from phase 0 to the target in any phase."""
+    sink = ("sink", target)
+    simple.add_edges_from(((target, p), sink, {"weight": 0.0}) for p in ACCESS_PHASES)
+    try:
+        return nx.shortest_path(simple, (source, 0), sink, weight="weight")[:-1]
+    finally:
+        simple.remove_node(sink)
+
+
 def route_from_nodes(
-    graph: nx.MultiDiGraph, simple: nx.DiGraph, nodes: list[int]
+    graph: nx.MultiDiGraph, simple: nx.DiGraph, states: list[tuple[int, int]]
 ) -> RouteResult:
-    edges = [(u, v, simple[u][v]["key"]) for u, v in zip(nodes, nodes[1:])]
+    """Rebuild a RouteResult from a flattened (node, phase) path."""
+    nodes = [n for n, _ in states]
+    edges = [(a[0], b[0], simple[a][b]["key"]) for a, b in zip(states, states[1:])]
     elapsed = 0.0
     arrivals = [0.0]
-    for u, v, _ in edges:
-        elapsed += simple[u][v]["weight"]
+    for a, b in zip(states, states[1:]):
+        elapsed += simple[a][b]["weight"]
         arrivals.append(elapsed)
     return RouteResult(
         RouteStatus.OK,
@@ -423,7 +467,7 @@ def algorithm_tracks(
     flatten_ms = (time.perf_counter() - start) * 1000
     methods = {
         "I1 NetworkX static": lambda a, b: route_from_nodes(
-            graph, simple, nx.shortest_path(simple, a, b, weight="weight")
+            graph, simple, flat_shortest_path(simple, a, b)
         ),
         "I2 Dijkstra": lambda a, b: dijkstra(graph, a, b, cost, 0, vehicle),
         "I3 A*": lambda a, b: astar(graph, a, b, cost, 0, vehicle),
@@ -505,9 +549,7 @@ def track_comparisons(
         start = time.perf_counter()
         yen = [
             route_from_nodes(graph, simple, p)
-            for p in itertools.islice(
-                nx.shortest_simple_paths(simple, source, target, weight="weight"), 3
-            )
+            for p in flat_shortest_paths(simple, source, target, 3)
         ]
         yen_ms = (time.perf_counter() - start) * 1000
         for method, values, elapsed in [
@@ -556,6 +598,13 @@ def track_comparisons(
     return rows, graph_rows
 
 
+# The controlled S1-S3 experiment pins C_edge per scenario (cf). It pins C_queue
+# the same way, to the constant 1/1.2 signal multiplier the frozen evidence was
+# produced with, so docs/routing/evidence stays reproducible after QĐ8 added a
+# time-of-day C_queue(t) to the live router.
+SCENARIO_QUEUE_FACTOR = 1 / 1.2
+
+
 def monte_carlo(
     graph: nx.MultiDiGraph,
     source: int,
@@ -572,7 +621,8 @@ def monte_carlo(
     for label, depth in [("expected depth", 0.16), ("depth +5cm margin", 0.21)]:
         overlay = DictOverlay({edge: HazardState(depth)}, decay_per_min=0)
         cost = ReferenceCost(
-            "V3", overlay=overlay, snapshot_at=0, congestion_factor=0.6
+            "V3", overlay=overlay, snapshot_at=0, congestion_factor=0.6,
+            queue_factor=SCENARIO_QUEUE_FACTOR,
         )
         choices[label] = astar(graph, source, target, cost, 0, vehicle)
     rows = []

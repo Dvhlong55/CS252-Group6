@@ -1,0 +1,186 @@
+{
+  "area_id": "hcmc",
+  "polygon_source": "synthetic",
+  "polygon_version": "hcmc-citywide-bbox-v1",
+  "polygon": {
+    "type": "Polygon",
+    "coordinates": [
+      [
+        [106.35, 10.35],
+        [107.05, 10.35],
+        [107.05, 11.17],
+        [106.35, 11.17],
+        [106.35, 10.35]
+      ]
+    ]
+  },
+  "projected_crs": "EPSG:32648",
+  "grid_size_m": 1000,
+  "grid_origin_m": [
+    647000,
+    1144000
+  ],
+  "max_grid_cells": 50000,
+  "outside_area_policy": "no_data",
+  "rain_window_hours": 1,
+  "max_tide_gap_hours": 12,
+  "forecast_max_lead_hours": 6,
+  "max_rain_capture_age_hours": 6,
+  "max_tide_bulletin_age_hours": 36,
+  "parameter_version": "hcmc-citywide-b1-multistation-v1",
+  "hydrology_mode": "b1_stateful",
+  "b1_warmup_hours": 3.0,
+  "b1_step_minutes": 15,
+  "b1_recession_scale": 1.0,
+  "allow_assumed_tide_datum": true,
+  "tide_datum_offset_reference": "https://vjs.ac.vn/index.php/jse/article/download/9702/pdf/0",
+  "forecast_location": {
+    "latitude": 10.7769,
+    "longitude": 106.7009
+  },
+  "forecast_locations": [
+    {
+      "id": "central_q1_bt",
+      "latitude": 10.7900,
+      "longitude": 106.7050
+    },
+    {
+      "id": "east_thu_duc",
+      "latitude": 10.8400,
+      "longitude": 106.7800
+    },
+    {
+      "id": "south_q7_nha_be",
+      "latitude": 10.7100,
+      "longitude": 106.7300
+    },
+    {
+      "id": "north_q12_hoc_mon",
+      "latitude": 10.8750,
+      "longitude": 106.6300
+    },
+    {
+      "id": "west_binh_chanh_binh_tan",
+      "latitude": 10.7450,
+      "longitude": 106.5900
+    },
+    {
+      "id": "nw_cu_chi",
+      "latitude": 11.0050,
+      "longitude": 106.5050
+    },
+    {
+      "id": "se_can_gio",
+      "latitude": 10.4800,
+      "longitude": 106.8700
+    }
+  ],
+  "tide_station": "Phu An",
+  "default_tide_model": "data/flood/phu_an_2022/calibrated/model.json",
+  "tide_stations": {
+    "phu_an": {
+      "station": "Phu An",
+      "model_path": "data/flood/phu_an_2022/calibrated/model.json",
+      "latitude": 10.7745,
+      "longitude": 106.7068
+    },
+    "nha_be": {
+      "station": "Nha Be",
+      "model_path": "data/flood/nha_be_2022/calibrated/model.json",
+      "latitude": 10.6915,
+      "longitude": 106.7595
+    },
+    "thu_dau_mot": {
+      "station": "Thu Dau Mot",
+      "model_path": "data/flood/thu_dau_mot_2022/calibrated/model.json",
+      "latitude": 10.9760,
+      "longitude": 106.6470
+    }
+  },
+  "deduplicate_satellite_pixels": true,
+  "use_edge_runoff_ratio": true,
+  "rain_bias_correction": {
+    "enabled": true,
+    "method": "smooth_convective",
+    "burst_threshold_mm": 2.0,
+    "burst_ramp_end_mm_h": 12.0,
+    "burst_factor": 3.0,
+    "max_corrected_mm_h": 140.0,
+    "factors": {
+      "open-meteo": 2.0,
+      "gee-gsmap": 2.5,
+      "gee-imerg": 1.3,
+      "gee-imerg-final": 1.3,
+      "gauge-csv": 1.0
+    }
+  },
+  "drainage_model": {
+    "enabled": true,
+    "method": "tide_rain_regime",
+    "smooth_transition": true,
+    "low_tide_capacity_mm_h": 27.5,
+    "heavy_rain_threshold_mm_h": 70.0,
+    "heavy_rain_saturation_mm_h": 80.0,
+    "heavy_rain_capacity_mm_h": 22.5,
+    "tide_choke_threshold_m": 1.32,
+    "tide_full_block_m": 1.60,
+    "high_tide_max_capacity_mm_h": 10.0,
+    "high_tide_min_capacity_mm_h": 0.0,
+    "tide_choke_full_freeboard_m": 0.5,
+    "tide_choke_max_freeboard_m": 1.5
+  },
+  "defaults": {
+    "basin_connected": true,
+    "drainage_capacity_mm_h": 27.5,
+    "tide_to_road_offset_m": 0.89,
+    "local_tide_transfer_id": "phu_an",
+    "runoff_accumulation_ratio": 5.0
+  },
+  "subregion_overrides": [
+    {
+      "id": "south_saigon_nha_be_can_gio",
+      "bbox": [106.58, 10.35, 107.05, 10.755],
+      "parameters": {
+        "basin_connected": true,
+        "drainage_capacity_mm_h": 24.0,
+        "local_tide_transfer_id": "nha_be"
+      }
+    },
+    {
+      "id": "saigon_upstream_q12_hoc_mon_river",
+      "bbox": [106.58, 10.86, 106.74, 11.12],
+      "parameters": {
+        "basin_connected": true,
+        "drainage_capacity_mm_h": 25.0,
+        "local_tide_transfer_id": "thu_dau_mot"
+      }
+    },
+    {
+      "id": "cu_chi_hoc_mon_highlands",
+      "bbox": [106.35, 10.87, 106.64, 11.17],
+      "parameters": {
+        "basin_connected": false,
+        "drainage_capacity_mm_h": 30.0,
+        "local_tide_transfer_id": "thu_dau_mot"
+      }
+    },
+    {
+      "id": "thu_duc_eastern_highlands",
+      "bbox": [106.75, 10.835, 106.87, 10.92],
+      "parameters": {
+        "basin_connected": false,
+        "drainage_capacity_mm_h": 26.0,
+        "local_tide_transfer_id": "phu_an"
+      }
+    },
+    {
+      "id": "go_vap_tan_binh_highlands",
+      "bbox": [106.615, 10.78, 106.695, 10.855],
+      "parameters": {
+        "basin_connected": false,
+        "drainage_capacity_mm_h": 26.0,
+        "local_tide_transfer_id": "phu_an"
+      }
+    }
+  ]
+}

@@ -70,6 +70,9 @@ class HazardReport:
     consensus_probability: float = 0.0
     edge_ids: list[Any] = field(default_factory=list)
     hazard_type: str = "FLOOD"
+    reporter_id: str | None = None
+    source_type: str = "citizen"
+    source_id: str | None = None
 
     @classmethod
     def from_source(cls, obj: Any) -> HazardReport:
@@ -87,14 +90,25 @@ class HazardReport:
                 lat = float(obj["latitude"]) if obj["latitude"] is not None else None
                 lon = float(obj["longitude"]) if obj["longitude"] is not None else None
 
-            # Depth handling: if given in cm (e.g. depth > 5), convert to metres
-            depth = float(obj.get("depth", obj.get("depth_m", 0.0)))
-            if depth > 5.0 and depth <= 200.0:
-                depth = depth / 100.0
+            # Explicit unit contract: depth_cm (cm -> m) or depth_m / depth (m). No magic cutoff.
+            if obj.get("depth_cm") is not None:
+                depth = float(obj["depth_cm"]) / 100.0
+            elif obj.get("depth_m") is not None:
+                depth = float(obj["depth_m"])
+            elif obj.get("depth") is not None:
+                depth = float(obj["depth"])
+            else:
+                depth = 0.0
+            if not math.isfinite(depth) or depth < 0.0:
+                raise ValueError(f"Invalid hazard depth: {depth!r}")
 
             ts = parse_timestamp_seconds(obj.get("timestamp", 0.0))
             is_off = bool(obj.get("is_official_bulletin", obj.get("is_official", False)))
-            conf = float(obj.get("confidence", 0.95 if is_off else 0.80))
+            source_type = str(obj.get("source_type", "official" if is_off else "citizen"))
+            default_conf = 0.95 if is_off else (0.85 if source_type == "rss_news" else 0.80)
+            conf = float(obj.get("confidence", default_conf))
+            raw_sid = obj.get("source_id") or obj.get("url") or obj.get("article_url") or obj.get("user_id")
+            source_id = str(raw_sid) if raw_sid is not None else None
 
             kind = obj.get("hazard_type", "FLOOD")
             return cls(
@@ -109,21 +123,37 @@ class HazardReport:
                 verified=bool(obj.get("verified", False)),
                 edge_ids=list(obj.get("edge_ids", [])),
                 hazard_type=str(getattr(kind, "value", kind)).upper(),
+                reporter_id=(str(obj["reporter_id"]) if obj.get("reporter_id") is not None else None),
+                source_type=source_type,
+                source_id=source_id,
             )
 
         # Object duck-typing (e.g. Phuc's ParsedHazardReport)
         street = getattr(obj, "street_name", getattr(obj, "street", ""))
-        depth = getattr(obj, "depth_m", getattr(obj, "depth", 0.0))
-        if depth > 5.0 and depth <= 200.0:
-            depth = depth / 100.0
+        raw_cm = getattr(obj, "depth_cm", None)
+        raw_m = getattr(obj, "depth_m", None)
+        raw_d = getattr(obj, "depth", None)
+        if raw_cm is not None:
+            depth = float(raw_cm) / 100.0
+        elif raw_m is not None:
+            depth = float(raw_m)
+        elif raw_d is not None:
+            depth = float(raw_d)
+        else:
+            depth = 0.0
+        if not math.isfinite(depth) or depth < 0.0:
+            raise ValueError(f"Invalid hazard depth: {depth!r}")
 
         ts = parse_timestamp_seconds(getattr(obj, "timestamp", 0.0))
         lat = getattr(obj, "latitude", None)
         lon = getattr(obj, "longitude", None)
         is_off = getattr(obj, "is_official_bulletin", False)
-        conf = float(getattr(obj, "confidence", 0.95 if is_off else 0.80))
+        source_type = str(getattr(obj, "source_type", None) or ("official" if is_off else "citizen"))
+        default_conf = 0.95 if is_off else (0.85 if source_type == "rss_news" else 0.80)
+        conf = float(getattr(obj, "confidence", default_conf))
         edges = getattr(obj, "edge_ids", [])
         kind = getattr(obj, "hazard_type", "FLOOD")
+        raw_sid = getattr(obj, "source_id", None) or getattr(obj, "url", None)
 
         return cls(
             street=street,
@@ -137,7 +167,20 @@ class HazardReport:
             verified=bool(getattr(obj, "verified", False)),
             edge_ids=list(edges),
             hazard_type=str(getattr(kind, "value", kind)).upper(),
+            reporter_id=(
+                str(getattr(obj, "reporter_id"))
+                if getattr(obj, "reporter_id", None) is not None
+                else None
+            ),
+            source_type=source_type,
+            source_id=str(raw_sid) if raw_sid is not None else None,
         )
+
+
+# QĐ14: a cluster is committed only if P_event = 1 - prod(1 - p_i) >= TAU_CONF.
+# 0.80 is the report's example threshold, a design assumption to calibrate.
+TAU_CONF = 0.80
+OFFICIAL_P = 0.99
 
 
 class CrowdConsensusFilter:
@@ -148,17 +191,27 @@ class CrowdConsensusFilter:
         quorum_count: int = 2,
         max_distance_m: float = 50.0,
         max_time_window_s: float = 300.0,
+        tau_conf: float = TAU_CONF,
     ) -> None:
+        if not 0.0 < tau_conf <= 1.0:
+            raise ValueError("tau_conf must be in (0, 1]")
         self.quorum_count = quorum_count
         self.max_distance_m = max_distance_m
         self.max_time_window_s = max_time_window_s
+        self.tau_conf = tau_conf
 
     def evaluate(
         self,
         candidate_obj: Any,
         history_objs: list[Any],
+        *,
+        require_distinct_reporters: bool = True,
     ) -> tuple[bool, float, float]:
-        """Check if candidate report meets spatiotemporal consensus.
+        """Check if candidate report meets spatiotemporal consensus (QĐ14).
+
+        Cluster = same hazard type, Haversine d <= 50 m, |dt| <= 300 s, reports
+        from distinct accounts (by default), K >= quorum_count; committed only
+        when the Noisy-OR P_event >= tau_conf. Official bulletins bypass with 0.99.
 
         Returns:
             (is_verified: bool, consensus_probability: float, aggregated_depth_m: float)
@@ -167,21 +220,33 @@ class CrowdConsensusFilter:
 
         # Principle: Official authoritative broadcasts bypass citizen quorum
         if candidate.is_official_bulletin:
-            return True, 0.99, candidate.depth_m
+            return True, OFFICIAL_P, candidate.depth_m
 
         has_cand_geo = candidate.latitude is not None and candidate.longitude is not None
         matches: list[HazardReport] = [candidate]
+        seen_sources = {candidate.source_id} if candidate.source_id else set()
+        seen_reporters: set[str] = set()
+        if require_distinct_reporters and candidate.reporter_id:
+            seen_reporters.add(candidate.reporter_id)
 
         for item in history_objs:
             prior = HazardReport.from_source(item)
             if prior.hazard_type != candidate.hazard_type:
                 continue
+            # Deduplicate same RSS article / user submission so it cannot self-quorum
+            if prior.source_id and prior.source_id in seen_sources:
+                continue
 
-            # Check temporal window (Report Sec 4.3: <= 300s / 5 minutes)
+            # Anti-spam / Sybil guard: ignore duplicate corroborations from the same reporter
+            if require_distinct_reporters and prior.reporter_id and prior.reporter_id in seen_reporters:
+                continue
+
+            # Check temporal window (Report QĐ14: <= 300s / 5 minutes)
             if abs(candidate.timestamp - prior.timestamp) > self.max_time_window_s:
                 continue
 
             has_prior_geo = prior.latitude is not None and prior.longitude is not None
+            matched_prior = False
 
             # Spatial check: enforce physical distance <= 50m when GPS is available
             if has_cand_geo and has_prior_geo:
@@ -192,32 +257,37 @@ class CrowdConsensusFilter:
                     prior.longitude,  # type: ignore[arg-type]
                 )
                 if dist <= self.max_distance_m:
-                    matches.append(prior)
+                    matched_prior = True
             else:
                 # Fallback to street name match only when GPS coordinates are absent
                 s1 = candidate.street.lower().strip()
                 s2 = prior.street.lower().strip()
                 if s1 and s2 and s1 == s2:
-                    matches.append(prior)
+                    matched_prior = True
 
-            if len(matches) >= self.quorum_count:
-                # Joint independent probability: P = 1 - PROD(1 - p_i)
-                unreliable_prod = 1.0
-                depth_sum = 0.0
-                weight_sum = 0.0
+            if matched_prior:
+                matches.append(prior)
+                if prior.source_id:
+                    seen_sources.add(prior.source_id)
+                if require_distinct_reporters and prior.reporter_id:
+                    seen_reporters.add(prior.reporter_id)
 
-                for m in matches:
-                    unreliable_prod *= (1.0 - min(0.95, m.confidence))
-                    w = m.confidence
-                    depth_sum += m.depth_m * w
-                    weight_sum += w
-
-                consensus_prob = min(0.99, 1.0 - unreliable_prod)
-                # Weighted average depth with conservative floor to maximum depth reported
-                agg_depth = depth_sum / weight_sum if weight_sum > 0 else candidate.depth_m
-                agg_depth = max(agg_depth, max(m.depth_m for m in matches))
-
+        if len(matches) >= self.quorum_count:
+            # Noisy-OR: P = 1 - PROD(1 - p_i), p_i capped at 0.95 per crowd report.
+            unreliable_prod = 1.0
+            depth_sum = 0.0
+            weight_sum = 0.0
+            for m in matches:
+                unreliable_prod *= (1.0 - min(0.95, m.confidence))
+                depth_sum += m.depth_m * m.confidence
+                weight_sum += m.confidence
+            consensus_prob = min(0.99, 1.0 - unreliable_prod)
+            # Weighted average depth with conservative floor to maximum depth reported
+            agg_depth = depth_sum / weight_sum if weight_sum > 0 else candidate.depth_m
+            agg_depth = max(agg_depth, max(m.depth_m for m in matches))
+            if consensus_prob >= self.tau_conf:
                 return True, consensus_prob, agg_depth
+            return False, consensus_prob, candidate.depth_m
 
         # Uncorroborated single citizen report (attenuated confidence)
         return False, candidate.confidence * 0.5, candidate.depth_m

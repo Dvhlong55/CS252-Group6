@@ -1,9 +1,41 @@
 """Date-indexed hydrology scenario bundled with the Bình Thạnh demo."""
 
+from functools import lru_cache
 import math
 from typing import Any
 
+from .area_config import DEFAULT_AREA_ID, load_area_config, resolve_area_config_path
 from .water_depth import calculate_h_water
+
+_FALLBACK_DRAINAGE_MODEL: dict[str, Any] = {
+    "enabled": True,
+    "method": "tide_rain_regime",
+    "smooth_transition": True,
+    "low_tide_capacity_mm_h": 27.5,
+    "heavy_rain_threshold_mm_h": 70.0,
+    "heavy_rain_saturation_mm_h": 80.0,
+    "heavy_rain_capacity_mm_h": 22.5,
+    "tide_choke_threshold_m": 1.32,
+    "tide_full_block_m": 1.60,
+    "high_tide_max_capacity_mm_h": 10.0,
+    "high_tide_min_capacity_mm_h": 0.0,
+    "tide_choke_full_freeboard_m": 0.5,
+    "tide_choke_max_freeboard_m": 1.5,
+}
+
+
+@lru_cache(maxsize=8)
+def load_demo_drainage_model(area_id: str = DEFAULT_AREA_ID) -> dict[str, Any]:
+    """Load the dynamic tide/rain C_drain model from the area M2 config."""
+    try:
+        cfg_path = resolve_area_config_path(area_id, road_source="m2")
+        cfg = load_area_config(cfg_path)
+        model = cfg.get("drainage_model")
+        if isinstance(model, dict) and model.get("enabled", False):
+            return dict(model)
+    except Exception:
+        pass
+    return dict(_FALLBACK_DRAINAGE_MODEL)
 
 
 HYDROLOGY_BASINS = [
@@ -59,17 +91,114 @@ HYDROLOGY_BASINS = [
     },
 ]
 
+CITYWIDE_HYDROLOGY_BASINS = [
+    *HYDROLOGY_BASINS,
+    {
+        "id": "hydro_htp_q7",
+        "name": "Huỳnh Tấn Phát (Quận 7 – Cầu Phú Mỹ)",
+        "district": "Quận 7",
+        "tide_station_id": "nha_be",
+        "lat": 10.7320,
+        "lon": 106.7370,
+        "radius_m": 160,
+        "z_fabdem_m": 1.55,
+        "z_eff_hondau_m": 1.28,
+        "drainage_mm_h": 24.0,
+    },
+    {
+        "id": "hydro_td_thaodien",
+        "name": "Quốc Hương – Thảo Điền (TP. Thủ Đức)",
+        "district": "TP. Thủ Đức",
+        "tide_station_id": "phu_an",
+        "lat": 10.8058,
+        "lon": 106.7335,
+        "radius_m": 140,
+        "z_fabdem_m": 1.68,
+        "z_eff_hondau_m": 1.35,
+        "drainage_mm_h": 25.0,
+    },
+    {
+        "id": "hydro_td_vvn",
+        "name": "Võ Văn Ngân – Chợ Thủ Đức (TP. Thủ Đức)",
+        "district": "TP. Thủ Đức",
+        "tide_station_id": "phu_an",
+        "basin_connected": False,
+        "lat": 10.8508,
+        "lon": 106.7576,
+        "radius_m": 140,
+        "z_fabdem_m": 4.20,
+        "z_eff_hondau_m": 3.30,
+        "drainage_mm_h": 22.0,
+    },
+    {
+        "id": "hydro_q8_pth",
+        "name": "Phạm Thế Hiển – Bến Bình Đông (Quận 8)",
+        "district": "Quận 8",
+        "tide_station_id": "nha_be",
+        "lat": 10.7435,
+        "lon": 106.6630,
+        "radius_m": 145,
+        "z_fabdem_m": 1.62,
+        "z_eff_hondau_m": 1.32,
+        "drainage_mm_h": 24.0,
+    },
+    {
+        "id": "hydro_nb_lvl",
+        "name": "Lê Văn Lương – Cầu Long Kiểng (Nhà Bè)",
+        "district": "Huyện Nhà Bè",
+        "tide_station_id": "nha_be",
+        "lat": 10.6920,
+        "lon": 106.7060,
+        "radius_m": 165,
+        "z_fabdem_m": 1.48,
+        "z_eff_hondau_m": 1.25,
+        "drainage_mm_h": 22.0,
+    },
+    {
+        "id": "hydro_gv_phi",
+        "name": "Phan Huy Ích – Nguyễn Văn Quá (Gò Vấp / Q.12)",
+        "district": "Gò Vấp - Quận 12",
+        "tide_station_id": "thu_dau_mot",
+        "basin_connected": False,
+        "lat": 10.8365,
+        "lon": 106.6335,
+        "radius_m": 150,
+        "z_fabdem_m": 4.80,
+        "z_eff_hondau_m": 3.90,
+        "drainage_mm_h": 23.0,
+    },
+    {
+        "id": "hydro_tb_ac",
+        "name": "Âu Cơ – Bàu Cát (Tân Bình / Tân Phú)",
+        "district": "Tân Bình - Tân Phú",
+        "tide_station_id": "phu_an",
+        "basin_connected": False,
+        "lat": 10.7855,
+        "lon": 106.6445,
+        "radius_m": 135,
+        "z_fabdem_m": 3.90,
+        "z_eff_hondau_m": 3.00,
+        "drainage_mm_h": 24.0,
+    },
+]
 
-def compute_hydrology_snapshot(date_str: str = "", time_str: str = "17:30") -> dict[str, Any]:
+
+def compute_hydrology_snapshot(
+    date_str: str = "",
+    time_str: str = "17:30",
+    *,
+    area_id: str = DEFAULT_AREA_ID,
+) -> dict[str, Any]:
     """Deterministic presentation scenario using modeled tide/rain and the M5 water-depth model."""
-    from datetime import date as dt_date
-    eff_date = date_str.strip() if date_str and date_str.strip() else "2026-11-21"
+    from datetime import date as dt_date, datetime as dt_datetime, timedelta as dt_timedelta, timezone as dt_timezone
+    today_vn = dt_datetime.now(dt_timezone(dt_timedelta(hours=7))).date()
+    eff_date = date_str.strip() if date_str and date_str.strip() else today_vn.isoformat()
     try:
         parts_d = [int(x) for x in eff_date.split("-")]
         d_obj = dt_date(parts_d[0], parts_d[1], parts_d[2])
     except Exception:
-        d_obj = dt_date(2026, 11, 21)
-        eff_date = "2026-11-21"
+        d_obj = today_vn
+        eff_date = today_vn.isoformat()
 
     h, m = 17, 30
     if time_str and ":" in time_str:
@@ -114,19 +243,27 @@ def compute_hydrology_snapshot(date_str: str = "", time_str: str = "17:30") -> d
     else:
         alarm = "An toàn (<1.40m)"
 
+    drainage_model = load_demo_drainage_model(area_id)
+    basins = (
+        CITYWIDE_HYDROLOGY_BASINS
+        if str(area_id).lower() in ("hcmc", "tphcm", "citywide")
+        else HYDROLOGY_BASINS
+    )
     zones_out = []
-    for b in HYDROLOGY_BASINS:
+    for b in basins:
         res = calculate_h_water(
             road_elevation_m=b["z_eff_hondau_m"],
             tide_level_m=tide_m,
             rainfall_mm=rain_mm,
             duration_hours=1.0,
             drainage_capacity_mm_h=b["drainage_mm_h"],
-            basin_connected=True,
+            basin_connected=bool(b.get("basin_connected", True)),
             tide_to_road_offset_m=0.0,
+            drainage_model=drainage_model,
         )
-        depth_m = round(res.h_water_m or 0.0, 2)
-        depth_cm = int(round(depth_m * 100))
+        raw_m = res.h_water_m or 0.0
+        depth_cm = int(math.floor(raw_m * 100.0 + 0.5))
+        depth_m = round(depth_cm / 100.0, 2)
         zones_out.append({
             "id": b["id"],
             "name": b["name"],
@@ -137,25 +274,32 @@ def compute_hydrology_snapshot(date_str: str = "", time_str: str = "17:30") -> d
             "z_eff_hondau_m": b["z_eff_hondau_m"],
             "tide_m": tide_m,
             "rain_mm": rain_mm,
-            "tidal_depth_cm": int(round((res.tidal_depth_m or 0.0) * 100)),
-            "rain_ponding_cm": int(round((res.rain_ponding_m or 0.0) * 100)),
+            "base_drainage_mm_h": b["drainage_mm_h"],
+            "effective_drainage_mm_h": round(res.drainage_capacity_mm_h, 2),
+            "tidal_depth_cm": int(math.floor((res.tidal_depth_m or 0.0) * 100.0 + 0.5)),
+            "rain_ponding_cm": int(math.floor((res.rain_ponding_m or 0.0) * 100.0 + 0.5)),
             "depth_cm": depth_cm,
             "depth_m": depth_m,
         })
 
     primary_cm = zones_out[0]["depth_cm"] if zones_out else 0
+    max_cm = max((z["depth_cm"] for z in zones_out), default=0)
     active_count = sum(1 for z in zones_out if z["depth_cm"] >= 5)
     return {
         "date": eff_date,
-        "source": "demo_model",
+        "source": "demo_model_c_drain_v2",
+        "area_id": area_id,
         "time": f"{h:02d}:{m:02d}",
         "tide_phu_an_m": tide_m,
         "tide_alarm": alarm,
         "rainfall_mm": rain_mm,
+        "drainage_model": drainage_model.get("method", "tide_rain_regime"),
+        "effective_drainage_mm_h": zones_out[0]["effective_drainage_mm_h"] if zones_out else None,
         "dem_dataset": "FABDEM V1-2 (NASA/EGM2008)",
         "datum_offset_m": -0.89,
         "primary_depth_cm": primary_cm,
         "primary_depth_m": round(primary_cm / 100.0, 2),
+        "max_flood_depth_cm": max_cm,
         "active_zone_count": active_count,
         "zones": zones_out,
     }

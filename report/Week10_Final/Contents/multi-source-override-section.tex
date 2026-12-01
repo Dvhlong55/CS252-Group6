@@ -1,0 +1,173 @@
+\subsection{Multi-Source Data \& Dynamic Override Subsystem}
+\label{sec:multi-source-override}
+
+\subsubsection{Decomposition and Computational Thinking Rationale}
+To reflect transient municipal disruptions inside our routing network in real time without processing bottlenecks or breaching local API usage limits, the ingestion pipeline is partitioned into four operational phases:
+\begin{itemize}
+    \item \textbf{Non-blocking Telemetry Ingestion:} Fetching real-time hydrometric gauge levels, radar-derived precipitation streams, and lightweight commuter incident flags through asynchronous channels.
+    \item \textbf{Physical Flood Depth Estimation:} Receiving \texttt{edge\_id} and $t_0$, then calculating $H_{\text{telemetry}}(e,t_0)$ from configured gauge/rainfall sources and baseline road topography.
+    \item \textbf{In-Memory Delta Overlay \& Decay:} Overlaying localized water depths onto the immutable base graph via an ephemeral delta structure with progressive exponential depth decay.
+    \item \textbf{Vehicle Clearance Evaluation:} Benchmarking water depths against the commuter's vehicle clearance profile ($H_{\text{safe}}$) at query time to evaluate traversal tiers.
+\end{itemize}
+
+\paragraph{Computational Thinking Analysis:}
+\begin{itemize}
+    \item \textbf{Decomposition:} Separates external hydrological ingestion from pathfinding, preventing external API latencies from stalling search executions.
+    \item \textbf{Abstraction:} Converts complex environmental fluid dynamics into one time-cost term, the $W_{\text{eff}}$ of Eq.~\eqref{eq:weff}, preserving standard edge-weight structures.
+    \item \textbf{Pattern Recognition:} Because tides follow regular semi-diurnal cycles (P1), $H_{\text{tide}}(t_0)$ for a future departure is read from the tide forecast instead of being assumed constant; crowd-report depth recedes by exponential decay (P7).
+    \item \textbf{Algorithm Design:} Uses a hash-map overlay lookup with expected $\mathcal{O}(1)$ cost per lookup during edge relaxation.
+\end{itemize}
+
+\subsubsection{Flooding \& Clearance Dynamics}
+To avoid engine hydro-lock while preventing unnecessary detours around manageable puddles, edge traversability is evaluated against vehicle-specific parameters.
+
+\paragraph{1. Flood Depth Calculation}
+M5 exposes \texttt{h\_telemetry(edge\_id, t0)} after its road and weather providers have been configured. Coordinate-to-edge matching takes place upstream in the separate edge lookup module. The detailed estimate preserves the graph version, the exact target timestamp in UTC, and missing-data reason codes. The telemetry-only depth below retains \texttt{h\_water\_m} as a compatibility field; combining it with crowd reports belongs to M6.
+
+\begin{equation}
+H_{\text{telemetry}}(e, t_0) = I_{\text{basin}}(e) \cdot \max\bigl(0,\, H_{\text{tide}}(t_0) - z(e)\bigr) + P_{\text{rain}}(e, t_0)
+\label{eq:flood-depth}
+\end{equation}
+\begin{itemize}
+    \item $H_{\text{telemetry}}(e,t_0)$ [m]: estimated depth from rain/tide inputs on edge $e$ at the requested time $t_0$; \texttt{null} when the required data are unavailable, distinct from a calculated dry value of 0.
+    \item $I_{\text{basin}}(e) \in \{0, 1\}$ [dimensionless]: hydraulic basin mask that limits the tidal term to coastal or canal-adjacent corridors.
+    \item $H_{\text{tide}}(t_0)$ [m]: the live gauge reading (e.g., Phú An and Nhà Bè) \cite{srhnc2026tide} if $t_0 \approx$ now, otherwise the forecast tide curve at $t_0$ (UC-9 in Table~\ref{tab:use-cases}); changes during the trip are out of scope (Section~2 non-goals).
+    \item $z(e)$ [m]: the lowest elevation sampled along the edge geometry, not only at its endpoints, from a public digital elevation model, refined with municipal survey points where available; DEM vertical error is a stated data-quality risk. (The signed grade $g_e$ of Section~\ref{sec:bao-routing} uses endpoint elevations, is an attribute only, and does not enter this equation.)
+    \item $P_{\text{rain}}(e,t_0)$ [m]: estimated surface ponding depth, i.e. rain exceeding the local drainage capacity, $P_{\text{rain}} = \max\bigl(0, (r(e,t_0) - C_{\text{drain}}(e))\,\Delta t\bigr)$, converted to metres.
+    \item $r(e,t_0)$ [mm/h]: rainfall rate from meteorological radar products and weather feeds (availability and licence to be confirmed); $C_{\text{drain}}(e)$ [mm/h]: local drainage capacity; $\Delta t$ [h]: accumulation window.
+\end{itemize}
+$H_{\text{tide}}$ and $z(e)$ are referenced to the same vertical datum (assumed to be the national Hòn Dấu datum; to be confirmed with the gauge operator); a datum offset is a data-quality risk, comparable in size to $H_{\text{safe}}$.
+
+\paragraph{2. Clearance Profile Categories ($H_{\text{safe}}$)}
+The values below are design assumptions, to be validated against manufacturer wading depths and field reports.
+\begin{itemize}
+    \item \textbf{Low-Clearance Automatic Scooters:} $H_{\text{safe}} = 0.20\,\text{m}$ ($20\,\text{cm}$), due to low-slung air inlets and transmission belt vents.
+    \item \textbf{Sedans \& Compact Passenger Cars:} $H_{\text{safe}} = 0.25\,\text{m}$ ($25\,\text{cm}$), to prevent undercarriage flooding and cabin seepage.
+    \item \textbf{Manual Motorbikes:} $H_{\text{safe}} = 0.30\,\text{m}$ ($30\,\text{cm}$), owing to elevated exhaust placement and manual clutch control.
+    \item \textbf{High-Clearance SUVs \& Light Commercial Vans:} $H_{\text{safe}} = 0.50\,\text{m}$ ($50\,\text{cm}$), given high chassis clearance and elevated engine intakes.
+\end{itemize}
+
+\paragraph{3. Operational Traversal Tiers}
+The tiers are those of Eq.~\eqref{eq:tiers}, applied to $H_{\text{water}}$ from Eq.~\eqref{eq:flood-depth}:
+\begin{itemize}
+    \item \textbf{Tier 1 --- Free-Flow Baseline ($H_{\text{water}} < 0.05\,\text{m}$):} no hazard penalty, $\Delta W_{\text{hazard}} = 0$.
+    \item \textbf{Tier 2 --- Passable with Hydrodynamic Drag ($0.05\,\text{m} \le H_{\text{water}} \le H_{\text{safe}}$):} the Tier 2 branch of Eq.~\eqref{eq:tiers}, $\Delta W_{\text{hazard}} = \alpha\, W_{\text{base}}\,\frac{H_{\text{water}} - H_0}{H_{\text{safe}} - H_0}$ with $\alpha \approx 2.0$ (design estimate, to be calibrated) and onset $H_0 = 0.05\,\text{m}$. A vehicle at exactly $H_{\text{water}} = H_{\text{safe}}$ is still passable, with the maximum drag: $\Delta W_{\text{hazard}} = 2\,W_{\text{base}}$, i.e.\ $3\,W_{\text{base}}$ in total.
+    \item \textbf{Tier 3 --- Clearance Exceeded / Impassable ($H_{\text{water}} > H_{\text{safe}}$):} $\Delta W_{\text{hazard}} = +\infty$; the segment is pruned from search expansion. For example, $0.30\,\text{m}$ prunes automatic scooters and sedans while SUVs proceed; floods above $0.50\,\text{m}$ prune all four classes.
+\end{itemize}
+
+\subsubsection{Engineering Trade-off: Ingestion Strategy}
+
+\paragraph{1. Division}
+To track localized urban flooding, two pipeline designs were analyzed:
+\begin{itemize}
+    \item \textbf{Track I-A (Computer Vision on CCTV Feeds):} Processing continuous video frames from public traffic cameras \cite{hcmc_dot2026} with object-detection models to estimate submersion levels.
+    \item \textbf{Track I-B (Multi-Source Telemetry Fusion):} Combining official gauge bulletins and radar streams with lightweight crowdsourced incident reports.
+\end{itemize}
+\textbf{Crowd-report payload.} A report carries a GPS location, a type \{flood, closure, jam\}, a depth category (e.g., ankle / below exhaust / knee) mapped to $H_{\text{peak}}$ as a design assumption, and an optional photo kept for administrator review only, never for automatic ingestion. M4 map-matches the report to the nearest edge(s); a consensus rule (2 matching reports within 50\,m over 5\,min; our design parameter, to be tuned in M10) promotes it to an overlay write (Section~\ref{sec:override-graph-state}), where decay or TTL applies. A per-device rate limit curbs abuse.
+
+\paragraph{2. Debate \& Trade-offs}
+Track I-A carries major operational risks: strict endpoint rate limits, high network overhead, per-frame computation latency, and visual distortion from rain-covered lenses. Track I-B reduces bandwidth and avoids video scraping, but has its own costs: only two official gauges (Phú An, Nhà Bè) cover the whole basin; radar rainfall is spatially coarse; crowd reports are sparse at night and can be spoofed; and no public drainage-capacity ($C_{\text{drain}}$) data exists. All latency, bandwidth, and memory figures in this section are design estimates to be measured by the evaluation harness (M10).
+
+\begin{table}[htbp]
+\centering
+\caption{Trade-offs between Track I-A and Track I-B. [Est.] marks a design estimate, to be measured by M10.}
+\label{tab:ingestion-tracks}
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.9cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Metric} & \textbf{Track I-A: CCTV video processing} & \textbf{Track I-B: Telemetry fusion (tentative)} \\
+\midrule
+Data bandwidth & High ($>50\,\text{MB/min}$ video) [Est.] & Low ($<100\,\text{KB/min}$ JSON) [Est.] \\
+Processing latency & Slow ($5$--$15\,\text{s}$ per frame) [Est.] & Low ($<200\,\text{ms}$ API round-trip) [Est.] \\
+Weather resilience & Vulnerable (blurred lenses, cameras offline) & Numerical sensors; but radar is coarse \\
+API compliance & Risky (rate limits, access blocking) & SRHMC bulletin data; access method and terms to be confirmed \\
+Main limitations & Policy and scraping risk; not real-time & Two gauges only; sparse and spoofable crowd reports; no public $C_{\text{drain}}$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{3. Tentative Selection \& Validation Benchmark}
+Track I-B is tentatively selected as the automated ingestion path. Continuous video processing is excluded; municipal camera images are kept only as an optional offline verification tool for administrators. \emph{Planned benchmark:} compare the edges that Track I-B flags as flooded against a held-out set of recorded flood points from past events (source to be confirmed), reporting the \emph{hit rate} (recorded points that were flagged) and the \emph{false-alarm rate} (flagged edges with no recorded flooding). If the hit rate is low where no gauge covers the area, Track I-A's offline verification or a denser crowd-report policy is reconsidered.
+
+\subsubsection{Engineering Trade-off: Graph State Updates}
+\label{sec:override-graph-state}
+
+\paragraph{1. Division}
+While OpenStreetMap provides rich topological data \cite{osm2026planet}, static map files update too slowly to reflect flash floods or emergency barricades. To superimpose live incidents onto the routing graph:
+\begin{itemize}
+    \item \textbf{Track G-A (Rebuild on Change):} Re-compiling, re-weighting, and re-serializing the entire road graph whenever a validated update arrives (or in periodic batches).
+    \item \textbf{Track G-B (Decoupled Ephemeral Overlay):} Keeping the base OSM graph immutable in RAM, while active inundation states live in an ephemeral concurrent hash map:
+    \[ \text{Overlay}: \text{EdgeID} \to \{H_{\text{peak}}, t_{\text{report}}, \text{TTL}, \text{flags}\} \]
+\end{itemize}
+
+\paragraph{2. Debate \& Trade-offs}
+Track G-A is simple: it yields one unified graph, adds no lookup cost to the search, and needs no concurrency control. Its cost grows with graph size and update rate: a full re-serialization of a metropolitan graph occupies the CPU, so queries wait or run on a stale copy.
+
+Track G-B makes an update a single in-memory write, and one shared overlay serves all commuters, because water depth is kept separate from vehicle mechanics. Its costs: an extra lookup on every edge relaxation (expected $\mathcal{O}(1)$, consumed in both Track R-A and Track R-B, Section~\ref{sec:bao-routing}); keeping the static graph separate from dynamic metrics is a common route-planning practice \cite{delling2009engineering}; the overlay may change mid-query, so each query must read one versioned snapshot; TTL and decay parameters need tuning; and concurrent access adds implementation complexity. The tier logic of Eq.~\eqref{eq:tiers} is applied to the overlay depth at query time.
+
+\begin{table}[htbp]
+\centering
+\caption{Trade-offs between Track G-A and Track G-B. [Est.] marks a design estimate, to be measured by M10.}
+\label{tab:graph-state-tracks}
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Metric} & \textbf{Track G-A: Rebuild on change} & \textbf{Track G-B: Ephemeral delta overlay (tentative)} \\
+\midrule
+State update latency & $15{,}000$--$30{,}000\,\text{ms}$ (CPU-bound rebuild) [Est.] & $<1\,\text{ms}$ (in-memory write) [Est.] \\
+Search lookup cost & None (baked into static edges) & Extra expected $\mathcal{O}(1)$ hash check per relaxed edge [Est.] \\
+RAM overhead & Second copy of the 50k+ edge graph during rebuild [Est.] & On the order of $100\,\text{KB}$ for 2{,}000 flooded edges [Est.] \\
+Query consistency & Queries wait for, or read, the previous graph & Needs versioned snapshot reads \\
+Tuning and complexity & Few parameters; simple & TTL and $\lambda$ tuning; concurrency handling \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{3. Tentative Selection \& Validation Benchmark}
+Track G-B is tentatively selected. \emph{Planned benchmark:} on the OSMnx Ho Chi Minh City graph, apply $K$ synthetic updates ($K$ to be chosen) and measure update latency and query P95 for both tracks. \emph{Decision rule:} keep Track G-B unless its query P95 is clearly worse than Track G-A's (margin set in advance); otherwise batched rebuilds (G-A) are reconsidered.
+
+\paragraph{Progressive Hydrological Decay.}
+To model gradual drainage without manual deletion, crowd-reported depth recedes exponentially, with $t$ and $t_{\text{report}}$ in minutes, $H_{\text{peak}}$ in metres, and $\lambda$ in $\text{min}^{-1}$:
+\begin{equation}
+H_{\text{water}}^{\text{report}}(e, t) = H_{\text{peak}} \times \exp\bigl(-\lambda (t - t_{\text{report}})\bigr)
+\label{eq:decay}
+\end{equation}
+For edges with both gauge telemetry and an active validated crowd report, the effective depth is conservatively $H_{\text{water}}(e, t) = \max(H_{\text{water}}^{\text{telemetry}}(e, t), H_{\text{water}}^{\text{report}}(e, t))$.
+\begin{itemize}
+    \item \textbf{Progressive Road Re-opening:} With an illustrative $\lambda \approx 0.015$--$0.020\,\text{min}^{-1}$ (to be calibrated against gauge recession), a $0.30\,\text{m}$ peak recedes below $0.05\,\text{m}$ (Tier 1, no penalty) within about $90$--$120$ min. Vehicles regain passage earlier, in descending order of $H_{\text{safe}}$, as the depth falls below each threshold.
+    \item \textbf{Safety Hold Rule:} Decay is suspended ($\lambda = 0$) while live telemetry stays at or above Warning Level 3 (currently $1.60\,\text{m}$ at Phú An; configurable) \cite{srhmc_alarm_levels,voh2026alarm} or radar indicates sustained rainfall $> 15\,\text{mm/h}$, preventing premature hazard eviction.
+    \item \textbf{Self-Cleaning TTL Eviction:} Once $H_{\text{water}}(t) < 0.05\,\text{m}$ (Tier 1) or the elapsed time exceeds the TTL, a background collector evicts the edge key, avoiding memory leaks.
+    \item \textbf{Closures (flag CLOSED):} A construction closure or barricade, from crowd consensus or an official notice, is written to the hard-restriction set that Section~\ref{sec:bao-routing} keeps separate from durations (UC-10). It applies to all vehicles, does not decay, and expires only by TTL or confirmation.
+\end{itemize}
+
+\subsubsection{Practical Case Scenario: District 7 Inundation}
+This is an illustrative computation, not a measurement.
+\begin{itemize}
+    \item \textbf{Corridor Context:} Trần Xuân Soạn street alongside Kênh Tẻ canal (length $L = 800\,\text{m}$, baseline transit time $W_{\text{base}} = 96\,\text{s}$, elevation $z = 1.35\,\text{m}$). The segment has no signalised head node in this example, so $d_{\text{signal}} = 0$ and $W_{\text{eff}} = W_{\text{base}} + \Delta W_{\text{hazard}}$ (Eq.~\eqref{eq:weff}).
+    \item \textbf{Weather Event:} The tidal peak at Phú An reaches $1.60\,\text{m}$ (Warning Level 3, currently $1.60\,\text{m}$ at Phú An and configurable, which activates the Safety Hold) with $0.05\,\text{m}$ of surface ponding, so by Eq.~\eqref{eq:flood-depth} (with $I_{\text{basin}} = 1$) $H_{\text{water}} = (1.60 - 1.35) + 0.05 = 0.30\,\text{m}$ ($30\,\text{cm}$).
+\end{itemize}
+
+\paragraph{Dynamic Routing Responses}
+\begin{itemize}
+    \item \textbf{Commuter 1 --- Automatic Scooter ($H_{\text{safe}} = 0.20\,\text{m}$):}
+    \begin{itemize}
+        \item \textit{Status Check:} Water depth ($0.30\,\text{m}$) exceeds safe clearance ($0.20\,\text{m}$).
+        \item \textit{Depth-unaware baseline:} A router that ignores water depth sees only a moderate delay and may keep the scooter on the flooded segment.
+        \item \textit{Proposed Engine Outcome:} Tier 3 ($W_{\text{eff}} = +\infty$): the segment is pruned and the route detours along Nguyễn Thị Thập street, an alternative corridor (illustrative).
+    \end{itemize}
+    \item \textbf{Commuter 2 --- Compact SUV ($H_{\text{safe}} = 0.50\,\text{m}$):}
+    \begin{itemize}
+        \item \textit{Status Check:} Water depth ($0.30\,\text{m}$) is below the vehicle limit ($0.50\,\text{m}$), leaving a margin of $20\,\text{cm}$.
+        \item \textit{Proposed Engine Outcome:} The segment remains passable with a drag penalty (Tier 2 branch of Eq.~\eqref{eq:tiers}):
+        \begin{equation}
+        \begin{aligned}
+            W_{\text{eff}} &= 96\,\text{s} + 0 + 96\,\text{s} \times 2.0 \times \left(\frac{0.30 - 0.05}{0.50 - 0.05}\right) \\
+            &= 96\,\text{s} \times \left[ 1 + 2.0 \times \frac{0.25}{0.45} \right] \approx 202.7\,\text{s} \quad (3.4\text{ minutes})
+        \end{aligned}
+        \label{eq:scenario}
+        \end{equation}
+        \item \textit{Travel Time Impact:} Avoids an unnecessary detour and estimates a reduced crawling speed of $14.2\,\text{km/h}$ ($800\,\text{m}$ in $202.7\,\text{s}$, against $30\,\text{km/h}$ when dry).
+    \end{itemize}
+\end{itemize}

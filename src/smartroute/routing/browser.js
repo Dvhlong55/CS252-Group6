@@ -53,6 +53,10 @@ function clientSnapshot(tier, hSafeCm, hour, presetDepthCm, reports) {
   const {edges, traffic, flood} = BINH_THANH_GRAPH;
   const peakDistance = Math.min(...traffic.peak_hours.map(peak => Math.abs((hour - peak + 36) % 24 - 12)));
   const speedFactor = 1 - (1 - traffic.min_speed_factor) * Math.exp(-0.5 * (peakDistance / traffic.sigma_hours) ** 2);
+  // QĐ8: T_signal = D_base[v] / C_queue(t); C_queue has its own profile in [0.4, 1].
+  const queue = BINH_THANH_GRAPH.queue || {peak_hours: traffic.peak_hours, sigma_hours: traffic.sigma_hours, min_factor: traffic.min_speed_factor};
+  const queueDistance = Math.min(...queue.peak_hours.map(peak => Math.abs((hour - peak + 36) % 24 - 12)));
+  const queueFactor = 1 - (1 - queue.min_factor) * Math.exp(-0.5 * (queueDistance / queue.sigma_hours) ** 2);
   const limit = Math.min(hSafeCm, flood.universal_limit_m * 100);
   const threshold = flood.threshold_m * 100;
   const car = tier === 'SEDAN' || tier === 'SUV';
@@ -74,15 +78,15 @@ function clientSnapshot(tier, hSafeCm, hour, presetDepthCm, reports) {
       if (report.depthCm > depth && edgeTouchesDisk(e, report)) depth = report.depthCm;
     }
     depths[id] = depth;
-    if (!access[id] || depth > limit) {
+    if (!access[id] || depth >= limit) {
       times[id] = Infinity;
       return;
     }
     const drag = depth <= threshold ? 1 : 1 + flood.tier_multiplier * (depth - threshold) / (hSafeCm - threshold);
     const drive = e[8]?.[tier] ?? e[2];
-    times[id] = drive / speedFactor * drag + e[5];
+    times[id] = drive / speedFactor * drag + e[5] / queueFactor;
   });
-  return {times, depths, limit, access, tier, speedFactor};
+  return {times, depths, limit, access, tier, speedFactor, queueFactor};
 }
 
 function runClientAStar(start, goal, snapshot, penalties) {
@@ -163,7 +167,7 @@ function runClientAStar(start, goal, snapshot, penalties) {
     total += snapshot.times[id];
     length += e[3];
     rolling += (e[8]?.[snapshot.tier] ?? e[2]) / snapshot.speedFactor;
-    delay += e[5];
+    delay += e[5] / snapshot.queueFactor;
     signals += Number(e[5] > 0);
     const label = BINH_THANH_GRAPH.underpasses[id];
     if (label && label !== lastUnderpass) underpasses.push(label);
@@ -187,10 +191,10 @@ function browserRoutes(origin, destination, tier, hSafeCm, hour, presetDepthCm, 
   const state = clientSnapshot(tier, hSafeCm, hour, presetDepthCm, reports);
   const best = runClientAStar(s, t, state);
   if (!best || !best.edgeIds.length) return best;
-  if (presetDepthCm > state.limit || reports.some(r => r.depthCm > state.limit)) {
+  if (presetDepthCm >= state.limit || reports.some(r => r.depthCm >= state.limit)) {
     const dry = runClientAStar(s, t, clientSnapshot(tier, hSafeCm, hour, 0, []));
     const depth = dry.edgeIds.reduce((d, id) => Math.max(d, state.depths[id]), 0);
-    if (depth > state.limit) {
+    if (depth >= state.limit) {
       best.comparison = {...dry, blocked:true, depth_cm:depth};
       return best;
     }

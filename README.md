@@ -25,6 +25,18 @@
 
 - **Project Title:** Context-Aware Dynamic Routing Assistant Minimizing Real-World Urban Travel Time
 
+### FastAPI web service
+
+Install the backend dependencies with `python -m pip install -r requirements.txt` and start
+the integrated web UI and API with `python run_web.py`. Locally the UI opens at
+`http://127.0.0.1:8000/`. On Railway, `railway.toml` starts the same launcher on the
+platform's `PORT` and checks `/healthz`. Use `/api/v1/health` for routing and forecast status.
+
+Accounts, saved places, and reports use SQLite. For persistence across deployments, set
+`SMARTROUTE_DB_PATH` to a file on the service's persistent volume. Keep the existing database
+path when upgrading a service that already has one. Mount a new volume separately from the
+repository's `data/` directory so the packaged routing graphs remain available.
+
 Rainfall and tide inputs for the Binh Thanh pilot now support **GEE GSMaP / IMERG**
 and **local UTide harmonic reconstruction**. The command-line default is GSMaP
 with a supplied station model. First configure an Earth Engine project and fit a
@@ -95,11 +107,11 @@ CS252-Group6/
 │   └── Team_Contract.md            # Working agreement and operational policies (Ex 2)
 │
 ├── src/                            # System source code
-│   ├── input_understanding/        # Request parsing, entity extraction, and constraint validation
-│   ├── core_logic/                 # Deterministic routing, graph/heuristic engines, state management
-│   ├── capability_layer/           # LLM agent integration, synthesis, and external adapters
-│   ├── validation_safety/          # Sandbox execution, verification, and boundary defenses
-│   └── main.py                     # System entry point
+│   ├── smartroute/                 # Core packages: routing, signals, crowd_consensus, hazard_parser, web
+│   ├── flood_predictor/            # Hydrology, harmonic tide, future flood forecasting, and safety buffer
+│   ├── input_understanding/        # City-wide geocoding, landmark resolution, and query helpers
+│   ├── smartroute_integrations/    # Canonical cross-module integration bridges (clearance, signal)
+│   └── main.py                     # CLI pipeline entry point
 │
 ├── tests/                          # Testing and empirical evaluation suite
 │   ├── benchmark/                  # Curated benchmark datasets and edge-case suites

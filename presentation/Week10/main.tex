@@ -1,0 +1,792 @@
+\documentclass[aspectratio=169, 10pt]{beamer}
+
+% Load custom template
+\input{template}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+
+\begin{document}
+
+% ============================================================================
+% SLIDE 1: Problem Formulation & Objective
+% ============================================================================
+\begin{frame}
+    \frametitle{Dynamic Risk-Aware Urban Navigation}
+    \framesubtitle{\coursebadge{CS252}}
+    
+    \begin{columns}[T, onlytextwidth]
+        % Left Column: Well-Defined Problem Statement
+        \begin{column}{0.49\textwidth}
+            {\fontsize{8.5pt}{10.5pt}\selectfont\bfseries\textcolor{primaryDark}{WELL-DEFINED PROBLEM FORMULATION}}\par
+            \vspace{2pt}
+            \begin{cardbox}[top=2.5pt, bottom=2.5pt, left=5pt, right=5pt]
+                \fontsize{7.0pt}{8.9pt}\selectfont
+                \textbf{Problem:} Given a commuter query $(A, B, t_0)$ with vehicle clearance $H_{safe}$, mapped onto a dynamic urban road network where each segment $e$ has an estimated water depth $H_{water}(e, t)$ and discrete signal delays:\par
+                \vspace{3pt}
+                What is the optimal path that minimizes real-world travel time while strictly guaranteeing
+                \vspace{1pt}
+                {\small
+                \[
+                    H_{water}(e, t) < H_{safe}
+                \]
+                }
+                \vspace{-3pt}
+                \noindent for all traversed segments, and how is that total travel time deterministically decomposed across transit, intersection delay, and fluid drag?
+            \end{cardbox}
+        \end{column}%
+        \hfill
+        % Right Column: Constrained Optimization Model
+        \begin{column}{0.485\textwidth}
+            {\fontsize{8.5pt}{10.5pt}\selectfont\bfseries\textcolor{primaryDark}{CONSTRAINED OPTIMIZATION FORMULATION}}\par
+            \vspace{2pt}
+            \begin{cardbox}[top=2.5pt, bottom=2.5pt, left=5pt, right=5pt]
+                \centering
+                {\fontsize{7.8pt}{9.5pt}\selectfont\bfseries\textcolor{primaryDark}{ROUTING SEARCH OBJECTIVE ($A^*$)}}\par
+                \vspace{1pt}
+                {\fontsize{6.8pt}{8.2pt}\selectfont
+                \[
+                    \min_{P} \sum_{e \in P} \Big[ \alpha\, T_{travel}(e, t) + (1 - \alpha)\,\text{RiskPenalty}(e, t) \Big]
+                \]
+                }
+                \vspace{-3pt}
+                {\scriptsize\textbf{where} $\alpha \in [0, 1]$ \quad (\textit{Time-Priority Factor})}\par
+                
+                \cardrule
+                
+                {\fontsize{7.8pt}{9.5pt}\selectfont\bfseries\textcolor{primaryDark}{PHYSICAL TRAVEL TIME DECOMPOSITION}}\par
+                \vspace{1pt}
+                {\fontsize{6.8pt}{8.2pt}\selectfont
+                \[
+                    T_{travel}(e, t) = T_{transit}(e, t) + T_{signal}(v, t)
+                \]
+                }
+                \vspace{-5pt}
+                \begin{itemize}
+                    \setlength{\itemsep}{0.5pt}
+                    \fontsize{6.8pt}{8.2pt}\selectfont
+                    \item $T_{transit}$: Rolling transit duration on road ($V > 0$)
+                    \item $T_{signal}$: Intersection red-light queue delay ($V = 0$)
+                \end{itemize}
+            \end{cardbox}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% ============================================================================
+% SLIDE 2: Pillar 1 - Core Problem Decomposition
+% ============================================================================
+\begin{frame}
+    \frametitle{Pillar 1 $\cdot$ Core Problem Decomposition}
+    
+    {\fontsize{8.5pt}{10.5pt}\selectfont\bfseries\textcolor{primaryDark}{DECOMPOSING URBAN FLOOD NAVIGATION INTO 3 MODULAR SUB-PROBLEMS}}\par
+    \vspace{5pt}
+    
+    \begin{columns}[T, onlytextwidth]
+        % Sub-problem 1
+        \begin{column}{0.315\textwidth}
+            \begin{cardbox}[top=4pt, bottom=4pt, left=5pt, right=5pt]
+                {\fontsize{7.8pt}{9.5pt}\selectfont\bfseries\textcolor{primaryDark}{1. STATIC GRAPH SEARCH}}\par
+                \vspace{2pt}
+                {\fontsize{9.5pt}{11.5pt}\selectfont\bfseries\textcolor{primaryDark}{Shortest-Path Base}}\par
+                \vspace{2pt}
+                \cardrule
+                \fontsize{6.8pt}{8.4pt}\selectfont
+                \begin{itemize}
+                    \setlength{\itemsep}{3pt}
+                    \item \textbf{Static Network $G=(V, E)$:} Models physical road geometry, segment lengths, and baseline speeds $V_{base}(e)$.
+                    \item \textbf{Topographic Profile:} Maps static DEM ground elevation $z(e)$ onto every directed edge and junction.
+                    \item \textbf{Isolation:} Completely decoupled from live weather or traffic fluctuations.
+                \end{itemize}
+            \end{cardbox}
+        \end{column}
+        
+        \hfill
+        
+        % Sub-problem 2
+        \begin{column}{0.315\textwidth}
+            \begin{cardbox}[top=4pt, bottom=4pt, left=5pt, right=5pt]
+                {\fontsize{7.8pt}{9.5pt}\selectfont\bfseries\textcolor{primaryDark}{2. PHYSICAL DELAY \& DRAG}}\par
+                \vspace{2pt}
+                {\fontsize{9.5pt}{11.5pt}\selectfont\bfseries\textcolor{primaryDark}{$T_{signal}$ \& $T_{transit}$}}\par
+                \vspace{2pt}
+                \cardrule
+                \fontsize{6.8pt}{8.4pt}\selectfont
+                \begin{itemize}
+                    \setlength{\itemsep}{3pt}
+                    \item \textbf{Intersection Delay ($T_{signal}$):} Estimates stationary red-light queue waiting times at signalized junctions ($V = 0$).
+                    \item \textbf{Hydrodynamic Drag ($T_{transit}$):} Models non-linear velocity attenuation caused by surface water depth $H_{water}(e, t)$ ($V > 0$).
+                    \item \textbf{Physical Clarity:} Prevents signal queues from distorting fluid resistance.
+                \end{itemize}
+            \end{cardbox}
+        \end{column}
+        
+        \hfill
+        
+        % Sub-problem 3
+        \begin{column}{0.315\textwidth}
+            \begin{cardbox}[top=4pt, bottom=4pt, left=5pt, right=5pt]
+                {\fontsize{7.8pt}{9.5pt}\selectfont\bfseries\textcolor{primaryDark}{3. DYNAMIC COMPOSITION}}\par
+                \vspace{2pt}
+                {\fontsize{9.5pt}{11.5pt}\selectfont\bfseries\textcolor{primaryDark}{Time-Dependent Graph}}\par
+                \vspace{2pt}
+                \cardrule
+                \fontsize{6.8pt}{8.4pt}\selectfont
+                \begin{itemize}
+                    \setlength{\itemsep}{3pt}
+                    \item \textbf{Real-Time Weight Coupling:} Synthesizes static topology, live flood depth, and signal delays into $W(e, t)$.
+                    \item \textbf{Safety \& Risk Gating:} Enforces hard clearance cutoff ($H \ge H_{safe} \Rightarrow +\infty$) and user risk preference $\alpha$.
+                    \item \textbf{Optimal Search:} Feeds unified time-dependent weights into $A^*$ routing.
+                \end{itemize}
+            \end{cardbox}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% ============================================================================
+% SLIDE 3: Pillar 1 - Functional System Decomposition
+% ============================================================================
+\begin{frame}
+    \frametitle{Pillar 1 $\cdot$ Functional System Decomposition}
+    
+    {\fontsize{8.2pt}{10.0pt}\selectfont\bfseries\textcolor{primaryDark}{FUNCTIONAL PIPELINE:}}\par
+    \vspace{6pt}
+    
+    \begin{columns}[T, onlytextwidth]
+        % Column 1: Input & Ingestion
+        \begin{column}{0.305\textwidth}
+            {\fontsize{7.8pt}{9.5pt}\selectfont\bfseries\textcolor{primaryDark}{1. INPUT \& INGESTION}}\par
+            \vspace{3pt}
+            \begin{itemize}
+                \setlength{\itemsep}{4pt}
+                \fontsize{6.6pt}{8.0pt}\selectfont
+                \item \textbf{M1 $\cdot$ Commuter Query:}\\
+                      Origin $A$, destination $B$, departure $t_0$, vehicle clearance limit $H_{safe}$.
+                \item \textbf{M2 $\cdot$ Base Topology:}\\
+                      Static street network $G=(V, E)$ from OSM + DEM elevation profile $z(e)$.
+                \item \textbf{M3 $\cdot$ Multimodal Feeds:}\\
+                      Passive ingestion of weather forecasts, tidal cycles, and roadside water sensors.
+            \end{itemize}
+        \end{column}
+        
+        \hfill
+        
+        % Column 2: Core Computation
+        \begin{column}{0.37\textwidth}
+            {\fontsize{7.8pt}{9.5pt}\selectfont\bfseries\textcolor{primaryDark}{2. CORE COMPUTATION}}\par
+            \vspace{3pt}
+            \begin{itemize}
+                \setlength{\itemsep}{2.5pt}
+                \fontsize{6.6pt}{8.0pt}\selectfont
+                \item \textbf{M4 $\cdot$ Signal Delay Model:}\\
+                      Calculates intersection queue wait $T_{signal}(v, t)$ based on traffic cycles.
+                \item \textbf{M5 $\cdot$ Flood Depth Engine:}\\
+                      Forecasts dynamic water depth $H_{water}(e, t)$ per road segment over time.
+                \item \textbf{M6 $\cdot$ In-Memory Delta Overlay:}\\
+                      Sparse hash table tracks live flooded edges without mutating base graph.
+                \item \textbf{M7 $\cdot$ Two-Tier Cost Gate:}\\
+                      Hard safety block ($H \ge H_{safe} \Rightarrow +\infty$) and fluid-attenuated cost $W_{eff}$.
+                \item \textbf{M8 $\cdot$ Time-Dependent $A^*$ Router:}\\
+                      Computes Pareto-optimal path $P^*$ balancing travel time against virtual risk.
+            \end{itemize}
+        \end{column}
+        
+        \hfill
+        
+        % Column 3: Output & Delivery
+        \begin{column}{0.285\textwidth}
+            {\fontsize{7.8pt}{9.5pt}\selectfont\bfseries\textcolor{primaryDark}{3. OUTPUT \& DELIVERY}}\par
+            \vspace{3pt}
+            \begin{itemize}
+                \setlength{\itemsep}{4pt}
+                \fontsize{6.6pt}{8.0pt}\selectfont
+                \item \textbf{M9 $\cdot$ Commuter UI:}\\
+                      Renders turn-by-turn route, transparent driver ETA ($T_{travel}$), and safety advisory badges.
+                \item \textbf{M10 $\cdot$ System Evaluation:}\\
+                      Stress testing and validation suites benchmark prediction accuracy ($\text{MAPE} < 8\%$).
+            \end{itemize}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% ============================================================================
+% SLIDE 4: Pillar 2 - Real-World Pattern Recognition
+% ============================================================================
+\begin{frame}
+    \frametitle{Pillar 2 $\cdot$ Real-World Pattern Recognition}
+    \vspace{2pt}
+    
+    \begin{columns}[T, onlytextwidth]
+        % Left Column: Hydrological & Sensing Patterns
+        \begin{column}{0.485\textwidth}
+            {\fontsize{8.5pt}{10.5pt}\selectfont\bfseries\textcolor{primaryDark}{HYDROLOGICAL \& SENSING PATTERNS}}\par
+            \vspace{3pt}
+            \begin{itemize}
+                \setlength{\itemsep}{3.5pt}
+                \fontsize{6.5pt}{8.1pt}\selectfont
+                \item \textbf{P1:} Water levels rise and fall in predictable daily tidal cycles (morning \& evening peaks).\\
+                      $\implies$ Dynamic departure-time routing adjusting as water fluctuates throughout the day.
+                
+                \item \textbf{P2:} Inundation naturally pools in low-lying depressions and canal basins (e.g., Thanh Đa).\\
+                      $\implies$ Enrich road graph with topographical elevations to flag natural flood sinks.
+                
+                \item \textbf{P3:} Roads submerge rapidly when heavy rainfall exceeds the discharge capacity of city sewers.\\
+                      $\implies$ Estimate excess rainfall volume against local drainage limits to forecast ponding.
+                
+                \item \textbf{P4:} User reports can be false or stale, while floodwaters gradually drain away over time.\\
+                      $\implies$ Require multiple spatial confirmations and automatically expire alerts as water drains.
+            \end{itemize}
+        \end{column}
+        
+        \hfill
+        
+        % Right Column: Traffic & Vehicle Routing Patterns
+        \begin{column}{0.485\textwidth}
+            {\fontsize{8.5pt}{10.5pt}\selectfont\bfseries\textcolor{primaryDark}{TRAFFIC \& VEHICLE ROUTING PATTERNS}}\par
+            \vspace{3pt}
+            \begin{itemize}
+                \setlength{\itemsep}{3.5pt}
+                \fontsize{6.5pt}{8.1pt}\selectfont
+                \item \textbf{P5:} Moderate floods stall low-intake scooters, but are safe for high-clearance SUVs.\\
+                      $\implies$ Tailor routes to vehicle clearance: allow safe SUV wading while strictly detouring scooters.
+                
+                \item \textbf{P6:} Major intersections have 90--120\,s red-light cycles, independent of cruising speed.\\
+                      $\implies$ Separate stationary junction wait times from rolling travel times to avoid distorted ETA.
+                
+                \item \textbf{P7:} Broad arterial avenues allow fast transit, whereas residential alleys are naturally slower.\\
+                      $\implies$ Categorize road tiers (arterial, collector, alley) and assign realistic baseline speeds.
+                
+                \item \textbf{P8:} Wide boulevards often turn into flood sinks, whereas connected alley networks stay dry.\\
+                      $\implies$ Leverage dense neighborhood alley networks as emergency detours around flooded avenues.
+            \end{itemize}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% ============================================================================
+% SLIDE 4: Pillar 3 - Mathematical Graph Abstraction
+% ============================================================================
+\begin{frame}
+    \frametitle{Pillar 3 $\cdot$ Mathematical Graph Abstraction}
+    
+    {\fontsize{9pt}{11pt}\selectfont\bfseries\textcolor{primaryDark}{MAPPING URBAN FLOOD REALITY TO TIME-DEPENDENT GRAPH SPACE}}\par
+    \vspace{4pt}
+    
+    \begin{columns}[T, onlytextwidth]
+        % Left Column: Graph Formalism
+        \begin{column}{0.485\textwidth}
+            \begin{cardbox}[top=4pt, bottom=4pt, left=6pt, right=6pt]
+                {\fontsize{8pt}{10pt}\selectfont\bfseries\textcolor{primaryDark}{TIME-DEPENDENT DIRECTED GRAPH}}\par
+                \vspace{3pt}
+                \[
+                    G = (V, E, W(t))
+                \]
+                \fontsize{7.2pt}{8.8pt}\selectfont
+                $\bullet$ \textbf{Vertices $V$}: Intersections and road junctions tagged with elevation $z(v)$ and signal attributes.\par
+                \vspace{2.5pt}
+                $\bullet$ \textbf{Edges $E$}: Directional road segments with length, base velocity $V_{base}(e)$, and surface profile.\par
+                \vspace{2.5pt}
+                $\bullet$ \textbf{Dynamic Edge Weight $W(e, t)$}: Time-dependent travel cost combining rolling transit, signal delay, and flood risk.
+            \end{cardbox}
+        \end{column}
+        
+        \hfill
+        
+        % Right Column: Two-Tier Structural Abstraction
+        \begin{column}{0.485\textwidth}
+            \begin{cardbox}[top=4pt, bottom=4pt, left=6pt, right=6pt]
+                {\fontsize{8pt}{10pt}\selectfont\bfseries\textcolor{primaryDark}{TWO-TIER GATING ABSTRACTION}}\par
+                \vspace{2pt}
+                {\small
+                \[
+                    W(e, t) = \begin{cases}
+                        +\infty, & \text{if } H \ge H_{safe} \\
+                        W_{eff}(e, t), & \text{if } H < H_{safe}
+                    \end{cases}
+                \]
+                }
+                \fontsize{7.2pt}{8.8pt}\selectfont
+                $\bullet$ \textbf{Tier 1 (Hard Safety Gate)}: Prunes lethal segments from graph traversal space ($H < H_{safe}$).\par
+                \vspace{2.5pt}
+                $\bullet$ \textbf{Tier 2 (Elastic Space)}: $W_{eff} = \alpha T_{travel} + (1-\alpha)\text{RiskPenalty}$ balances travel time vs. flood penalty.
+            \end{cardbox}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% ============================================================================
+% SLIDE 6: Pillar 3 - Technical Modeling: Hydrodynamics & Webster Delay
+% ============================================================================
+\begin{frame}
+    \frametitle{Pillar 3 $\cdot$ Hydrodynamics \& Signal Delay Modeling}
+    
+    \begin{columns}[T, onlytextwidth]
+        % Left Column: Hydrodynamic Velocity Pipeline
+        \begin{column}{0.53\textwidth}
+            {\fontsize{8.5pt}{10.5pt}\selectfont\bfseries\textcolor{primaryDark}{HYDRODYNAMIC VELOCITY DERIVATION}}\par
+            \vspace{1pt}
+            {\scriptsize Physical non-linear velocity under fluid drag and congestion:}\par
+            \vspace{2pt}
+            
+            % TikZ Vertical Arrow Pipeline
+            \centering
+            \begin{tikzpicture}[>=stealth, font=\scriptsize, node distance=0.06cm, every node/.style={transform shape}]
+                \tikzset{
+                    flowstep/.style={
+                        draw=primaryDark!25,
+                        fill=white,
+                        rounded corners=3pt,
+                        thick,
+                        text width=0.96\linewidth,
+                        inner sep=3.5pt,
+                        align=left
+                    },
+                    flowarrow/.style={
+                        ->,
+                        thick,
+                        accentGoldDark
+                    }
+                }
+                
+                \node[flowstep] (S1) {
+                    \textbf{\textcolor{primaryDark}{1. Base Velocity}}\hfill\textcolor{accentGoldDark}{\textbf{$V_{base}(e)$}}\par
+                    \vspace{1.5pt}
+                    {\tiny Determined by OpenStreetMap functional road hierarchy}
+                };
+                
+                \node[flowstep, below=of S1] (S2) {
+                    \textbf{\textcolor{primaryDark}{2. Peak Congestion}}\hfill\textcolor{accentGoldDark}{\textbf{$C_{traffic}(t)$}}\par
+                    \vspace{1.5pt}
+                    {\tiny Macroscopic Gaussian rush-hour damping factor $\in [0.4, 1.0]$}
+                };
+                
+                \node[flowstep, below=of S2] (S3) {
+                    \textbf{\textcolor{primaryDark}{3. Hydrodynamic Drag}}\hfill\textcolor{accentGoldDark}{\textbf{$\Phi_{water}(e, t)$}}\par
+                    \vspace{1.5pt}
+                    {\tiny Non-linear fluid resistance scaling with edge water depth $H(e, t)$}
+                };
+                
+                \draw[flowarrow] (S1.south) -- (S2.north);
+                \draw[flowarrow] (S2.south) -- (S3.north);
+                \draw[flowarrow] (S3.south) -- ++(0, -0.20cm);
+            \end{tikzpicture}
+            
+            \vspace{1pt}
+            {\scriptsize
+            \[
+                V_{real}(e, t) = \frac{V_{base}(e) \cdot C_{traffic}(t)}{\Phi_{water}(e, t)}
+            \]
+            \vspace{-6pt}
+            \[
+                \implies T_{transit}(e, t) = \frac{\text{Length}(e)}{V_{real}(e, t)}
+            \]
+            }
+        \end{column}
+        
+        \hfill
+        
+        % Right Column: Webster Delay & OSM Road Speeds
+        \begin{column}{0.45\textwidth}
+            \begin{cardbox}[top=2.5pt, bottom=2.5pt, left=5pt, right=5pt]
+                {\fontsize{7.8pt}{9.5pt}\selectfont\bfseries\textcolor{primaryDark}{PIECEWISE FLUID RESISTANCE $\Phi_{water}$}}\par
+                \vspace{1pt}
+                {\tiny
+                \[
+                    \Phi_{water} = \begin{cases}
+                        1.0, & H < 0.05\text{ m} \quad (\text{Dry / Damp}) \\
+                        1 + 2\frac{H - 0.05}{H_{safe} - 0.05}, & 0.05\text{ m} \le H < H_{safe} \quad (\text{Wading}) \\
+                        +\infty, & H \ge H_{safe} \quad (\text{Lethal})
+                    \end{cases}
+                \]
+                }
+                
+                \cardrule
+                
+                {\fontsize{7.8pt}{9.5pt}\selectfont\bfseries\textcolor{primaryDark}{WEBSTER INTERSECTION DELAY $T_{signal}$}}\par
+                \vspace{1pt}
+                {\tiny
+                \[
+                    T_{signal}(v, t) = \frac{R_v^2}{2(R_v + G_v)} \cdot \frac{1}{C_{traffic}(t)}
+                \]
+                }
+                \vspace{-3pt}
+                \begin{itemize}
+                    \setlength{\itemsep}{1.5pt}
+                    \fontsize{6.5pt}{7.8pt}\selectfont
+                    \item \textbf{Boulevard / Secondary:} $40\text{--}45\,\text{km/h}$ vs. $30\text{--}35\,\text{km/h}$
+                    \item \textbf{Alley / Residential:} $15\text{--}20\,\text{km/h}$ ($5.6\,\text{m/s}$)
+                    \item \textbf{Physical Principle:} Congestion slows cruising speed ($\cdot C_{traffic}$) and lengthens queue wait ($\div C_{traffic}$).
+                \end{itemize}
+            \end{cardbox}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% ============================================================================
+% SLIDE 7: Pillar 4 - Algorithm Design & Optimization
+% ============================================================================
+\begin{frame}
+    \frametitle{Pillar 4 $\cdot$ Algorithm Design \& Optimization}
+    
+    {\fontsize{9pt}{11pt}\selectfont\bfseries\textcolor{primaryDark}{QUANTITATIVE ALGORITHM ITERATIONS \& CONVERGENCE (I1 $\rightarrow$ I4)}}\par
+    \vspace{4pt}
+    
+    \begin{columns}[T, onlytextwidth]
+        % Left Column: Algorithm Benchmark Table
+        \begin{column}{0.54\textwidth}
+            \begin{minicard}[top=3pt, bottom=3pt, left=3pt, right=3pt]
+                \centering
+                {\fontsize{7.5pt}{9.5pt}\selectfont\bfseries\textcolor{primaryDark}{ALGORITHM PERFORMANCE BENCHMARK}}\par
+                \vspace{2pt}
+                \fontsize{6.8pt}{8.4pt}\selectfont
+                \begin{tabular}{l|c|c|c}
+                    \textbf{Iteration} & \textbf{p50} & \textbf{p95} & \textbf{Nodes} \\
+                    \hline
+                    \textbf{I1 $\cdot$ NetworkX Static*} & 5.0 ms & 10.3 ms & N/A \\
+                    \textbf{I2 $\cdot$ Dynamic Dijkstra} & 32.3 ms & 78.1 ms & 5,084 \\
+                    \textbf{I3 $\cdot$ Time-Dependent A*} & 25.0 ms & 53.7 ms & 3,830 \\
+                    \textbf{I4 $\cdot$ A* Compiled ($O(1)$)} & \textbf{22.2 ms} & \textbf{46.9 ms} & \textbf{3,830} \\
+                \end{tabular}\par
+                \vspace{2pt}
+                {\fontsize{5.9pt}{7.0pt}\selectfont\textcolor{textMuted}{*I1: static baseline (ignores flood depth \& signals). Simulation (seed 42), 50 OD pairs, static overlay; p95 $<$ 50 ms: among flood/signal-aware methods only I4 (I1 static baseline: 10.3 ms).}}
+            \end{minicard}
+        \end{column}
+        
+        \hfill
+        
+        % Right Column: Algorithmic Takeaways
+        \begin{column}{0.43\textwidth}
+            \begin{cardbox}[top=3pt, bottom=3pt, left=5pt, right=5pt]
+                {\fontsize{7.8pt}{9.5pt}\selectfont\bfseries\textcolor{primaryDark}{OPTIMIZATION HIGHLIGHTS}}\par
+                \vspace{2pt}
+                \fontsize{7.0pt}{8.5pt}\selectfont
+                $\bullet$ \textbf{24.7\% Node Pruning:} Admissible Euclidean heuristic cuts search space from 5,084 to 3,830 nodes.\par
+                \vspace{2.5pt}
+                $\bullet$ \textbf{Snapshot Compilation in I4:} Pre-compiling all edge costs (\texttt{compile\_snapshot}) drops p50 25.0 $\to$ \textbf{22.2 ms} (p95 53.7 $\to$ \textbf{46.9 ms}); the $D_{base}$ memo table alone gives no measurable gain.\par
+                \vspace{2.5pt}
+                $\bullet$ \textbf{FIFO Consistency:} Non-overtaking arrival time guarantees optimal time-dependent $A^*$ search.
+            \end{cardbox}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% ============================================================================
+% CHART: Algorithm Iterations: Latency Comparison
+% ============================================================================
+\begin{frame}
+    \frametitle{Algorithm Iterations: Latency Comparison}
+
+    \centering
+    {\fontsize{8pt}{10pt}\selectfont\bfseries\textcolor{primaryDark}{ALGORITHM ITERATIONS I1 $\rightarrow$ I4 (p50 / p95 LATENCY)}}\par
+    \vspace{2pt}
+    \begin{tikzpicture}
+                \begin{axis}[
+                    ybar, width=0.78\linewidth, height=5.6cm,
+                    bar width=13pt, ymin=0, ymax=95,
+                    symbolic x coords={I1, I2, I3, I4}, xtick=data,
+                    ylabel={ms}, ylabel style={font=\tiny},
+                    tick label style={font=\scriptsize},
+                    nodes near coords, nodes near coords style={font=\fontsize{6pt}{7pt}\selectfont, rotate=90, anchor=west},
+                    legend style={font=\scriptsize, at={(0.5,1.02)}, anchor=south, legend columns=2, draw=none},
+                    area legend, enlarge x limits=0.18, axis lines*=left, ymajorgrids, grid style={dividerLine}
+                ]
+                    \addplot[fill=pathWet, draw=none] coordinates {(I1,5.0) (I2,32.3) (I3,25.0) (I4,22.2)};
+                    \addplot[fill=primaryDark!60, draw=none] coordinates {(I1,10.3) (I2,78.1) (I3,53.7) (I4,46.9)};
+                    \legend{p50, p95}
+                \end{axis}
+            \end{tikzpicture}\par
+    {\tiny\textcolor{textMuted}{Simulation (seed 42), 50 OD pairs, static overlay. p95 $<$ 50 ms among flood/signal-aware methods only for I4 (compiled snapshot, benchmark path); real \texttt{plan\_route} TD-A* p95 = 53.7 ms; if the overlay changes every query, p95 $>$ 50 ms for every method.}}
+\end{frame}
+
+% ============================================================================
+% SLIDE 9: Parameter Sensitivity & Bottleneck Phase Transition
+% ============================================================================
+\begin{frame}
+    \frametitle{Parameter Sensitivity: Bottleneck Phase Transition}
+    
+    \begin{columns}[T, onlytextwidth]
+        % Left Column: Parameters & Scenario Diagram
+        \begin{column}{0.50\textwidth}
+            {\fontsize{8.5pt}{10.5pt}\selectfont\bfseries\textcolor{primaryDark}{CORE SYSTEM PARAMETERS}}\par
+            \vspace{2pt}
+            \begin{columns}[c, onlytextwidth]
+                \begin{column}{0.48\textwidth}
+                    \begin{minicard}[top=2.5pt, bottom=2.5pt]
+                        \centering
+                        {\scriptsize\textbf{Vision Scooter}}\par
+                        \vspace{1pt}
+                        {\footnotesize $H_{safe} = 0.20\text{ m}$}
+                    \end{minicard}
+                \end{column}
+                \begin{column}{0.48\textwidth}
+                    \begin{minicard}[top=2.5pt, bottom=2.5pt]
+                        \centering
+                        {\scriptsize\textbf{Fortuner SUV}}\par
+                        \vspace{1pt}
+                        {\footnotesize $H_{safe} = 0.50\text{ m}$}
+                    \end{minicard}
+                \end{column}
+            \end{columns}
+            
+            \vspace{4pt}
+            {\fontsize{8.5pt}{10.5pt}\selectfont\bfseries\textcolor{primaryDark}{EMPIRICAL BOTTLENECK SCENARIO}}\par
+            \vspace{2pt}
+            % Compact TikZ Bifurcation Diagram
+            \centering
+            \begin{tikzpicture}[>=stealth, font=\tiny, scale=0.82, every node/.style={transform shape}]
+                \node[draw=primaryDark, thick, rounded corners=2pt, fill=white, inner sep=2.5pt] (O) at (0, 0) {\textbf{Origin O}};
+                \node[draw=pathWet, thick, rounded corners=2pt, fill=cardBg, inner sep=2.5pt] (Wet) at (2.8, 0.65) {\textbf{Flooded $e_{wet}$}};
+                \node[draw=pathDry, thick, rounded corners=2pt, fill=cardBg, inner sep=2.5pt] (Dry) at (2.8, -0.65) {\textbf{Detour $e_{dry}$}};
+                \node[draw=primaryDark, thick, rounded corners=2pt, fill=white, inner sep=2.5pt] (D) at (5.6, 0) {\textbf{Dest D}};
+                
+                \draw[->, thick, pathWet] (O) -- (Wet) node[midway, above=1.5pt, sloped] {$1.2\text{km}, 30\text{km/h}$};
+                \draw[->, thick, pathWet] (Wet) -- (D) node[midway, above=1.5pt, sloped] {$15\text{cm}, 1\times\text{Signal}$};
+                
+                \draw[->, thick, pathDry] (O) -- (Dry) node[midway, below=1.5pt, sloped] {$2.8\text{km}, 40\text{km/h}$};
+                \draw[->, thick, pathDry] (Dry) -- (D) node[midway, below=1.5pt, sloped] {$\text{Dry}, 3\times\text{Signals}$};
+            \end{tikzpicture}
+            
+            \vspace{2pt}
+            \raggedright
+            \fontsize{6.6pt}{8.0pt}\selectfont
+            $\bullet$ \textbf{Calibration Procedure:} Sample $N=1{,}000$ values $\alpha_i \sim \text{Uniform}(0, 1)$, sort in ascending order, and mark threshold $\alpha^*$ where routing switches from the dry detour ($P_{dry}$) to prioritizing shorter travel time ($P_{wet}$).
+        \end{column}%
+        \hfill
+        % Right Column: Sensitivity Sweep Findings
+        \begin{column}{0.48\textwidth}
+            \begin{cardbox}[top=3.5pt, bottom=3.5pt, left=6pt, right=6pt]
+                \centering
+                {\fontsize{8.2pt}{10pt}\selectfont\bfseries\textcolor{primaryDark}{SENSITIVITY SWEEP FINDINGS ($N = 1{,}000$)}}\par
+                \vspace{3pt}
+                
+                \begin{flushleft}
+                {\scriptsize
+                $\bullet$ \textbf{Vision Scooter} ($H_{safe} = 0.20\text{ m}$):\par
+                \vspace{1pt}
+                \hspace{6pt}\textbf{No switch $\alpha^*$ in $[0, 1] \implies 100\%$ Detour} ($P_{dry}$)\par
+                \hspace{6pt}{\tiny\textcolor{textMuted}{Heavy drag ($\Phi=2.33$) makes $P_{wet}$ slower ($366\text{s} > 342\text{s}$) $\to$ zero wading $\forall \alpha$.}}\par
+                \vspace{4pt}
+                $\bullet$ \textbf{Fortuner SUV} ($H_{safe} = 0.50\text{ m}$):\par
+                \vspace{1pt}
+                \hspace{6pt}$\mathbf{\alpha^* \approx 0.55 \implies}$ \textbf{Bifurcation Phase Transition}\par
+                \hspace{6pt}{\tiny -- $\alpha < 0.55$: Accepts dry detour ($55\%$, avoids water wear).}\par
+                \hspace{6pt}{\tiny -- $\alpha \ge 0.55$: Prioritizes time, wades $P_{wet}$ ($45\%$, saves $1.7\text{ min}$).}
+                }
+                \end{flushleft}
+                
+                \cardrule
+                
+                \centering
+                {\fontsize{6.8pt}{8.2pt}\selectfont\textbf{\textcolor{primaryDark}{Baseline Note:}} Threshold $\alpha^* \approx 0.55$ reflects standard baseline conditions; real-world deployment maps $\alpha$ into 3 commuter modes.}
+            \end{cardbox}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% ============================================================================
+% SLIDE 10: Multi-Profile Alpha & Multi-Route Visual Delivery
+% ============================================================================
+\begin{frame}
+    \frametitle{Multi-Profile $\alpha$ \& Multi-Route Delivery}
+    
+    {\fontsize{8.5pt}{10.5pt}\selectfont\bfseries\textcolor{primaryDark}{FROM BASELINE $\alpha^*$ CALIBRATION TO USER-CENTRIC MULTI-ROUTE SELECTION}}\par
+    \vspace{4pt}
+    
+    \begin{columns}[T, onlytextwidth]
+        % Left Column: 3 Alpha Profiles
+        \begin{column}{0.485\textwidth}
+            \begin{cardbox}[top=3.5pt, bottom=3.5pt, left=5pt, right=5pt]
+                {\fontsize{7.8pt}{9.5pt}\selectfont\bfseries\textcolor{primaryDark}{3 TIME-VS-RISK PROFILES ($\alpha$ MODES)}}\par
+                \vspace{2pt}
+                {\fontsize{6.6pt}{8.0pt}\selectfont\textcolor{textMuted}{While $\alpha^*$ marks the baseline transition, real commuters have diverse urgency needs mapped to 3 operational regimes:}}\par
+                \vspace{3pt}
+                \begin{itemize}
+                    \setlength{\itemsep}{3.5pt}
+                    \fontsize{6.8pt}{8.3pt}\selectfont
+                    \item \textbf{1. Safe / Relaxed Mode ($\alpha < \alpha^*$):}\\
+                          Prioritizes maximum mechanical safety and dry pavement, willingly accepting longer detour distances.
+                    \item \textbf{2. Balanced Mode ($\alpha \approx \alpha^*$):}\\
+                          Equally weighs moderate shallow wading against excessive detour delays for everyday commuting.
+                    \item \textbf{3. Urgent / Rush Mode ($\alpha > \alpha^*$):}\\
+                          Minimizes physical arrival clock $T_{travel}$ through passable water while strictly guaranteeing $H_{water} < H_{safe}$.
+                \end{itemize}
+            \end{cardbox}
+        \end{column}
+        
+        \hfill
+        
+        % Right Column: Multi-Route & Green-to-Red Spectrum
+        \begin{column}{0.485\textwidth}
+            \begin{cardbox}[top=3.5pt, bottom=3.5pt, left=5pt, right=5pt]
+                {\fontsize{7.8pt}{9.5pt}\selectfont\bfseries\textcolor{primaryDark}{MULTI-ROUTE \& RISK COLOR SPECTRUM}}\par
+                \vspace{3pt}
+                \begin{itemize}
+                    \setlength{\itemsep}{4pt}
+                    \fontsize{6.8pt}{8.3pt}\selectfont
+                    \item \textbf{Multi-Route Generation:}\\
+                          Simultaneously presents alternative paths corresponding to the 3 $\alpha$ profiles so commuters can self-select.
+                    \item \textbf{Transparent Time Pillar Breakdown:}\\
+                          Explicitly decomposes each route's ETA into rolling transit ($T_{transit}$), intersection wait ($T_{signal}$), and flood drag.
+                    \item \textbf{Continuous Green $\longrightarrow$ Red Visual Gradient:}\\
+                          Renders routes along an intuitive color spectrum from \textbf{\textcolor{pathDry}{Green (Dry / Safe)}} $\longrightarrow$ \textbf{\textcolor{accentGoldDark}{Amber (Shallow Wading)}} $\longrightarrow$ \textbf{\textcolor{red!80!black}{Red (High Flood Alert)}}.
+                \end{itemize}
+            \end{cardbox}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% ============================================================================
+% SLIDE 11: Model Version Evolution - Quantitative Benchmark
+% ============================================================================
+\begin{frame}
+    \frametitle{Model Version Evolution: Quantitative Benchmark}
+    
+    {\fontsize{9pt}{11pt}\selectfont\bfseries\textcolor{primaryDark}{RIGOROUS COMPARATIVE EVALUATION (SCENARIO S2: FLOODED ROADWAY)}}\par
+    \vspace{4pt}
+    
+    \begin{minicard}[top=3pt, bottom=3pt, left=4pt, right=4pt]
+        \centering
+        \setlength{\tabcolsep}{3.5pt}
+        \fontsize{6.3pt}{7.8pt}\selectfont
+        \begin{tabular}{l|c|c|c|l}
+            \textbf{Model Version} & \textbf{Safe Rate} & \textbf{Hydrolock} & \textbf{ETA MAPE} & \textbf{Architectural Mechanism} \\
+            \hline
+            \textbf{V1 $\cdot$ Static Shortest} & 30.0\% & 64 / 100 & 53.3\% & Dijkstra on static length; ignores water \\
+            \textbf{V2 $\cdot$ Heuristic Delay} & 42.0\% & 52 / 100 & 45.9\% & Monolithic average speed; ignores water depth \\
+            \textbf{V3 $\cdot$ SmartRoute (Ours)} & \textbf{85.0\%*} & \textbf{0 / 100 (0\%)} & \textbf{11.75\%} & \textbf{Decoupled $T_{tr} + T_{sig}$ + Hard Safety Gate} \\
+        \end{tabular}\par
+        \vspace{2pt}
+        {\fontsize{5.8pt}{6.9pt}\selectfont\textcolor{textMuted}{*Remaining $15.0\%$ ($15/100$ trips) safely halted (\texttt{NO\_SAFE\_ROUTE}) when all paths exceed $H_{safe}$ (V1/V2: 6\%); V\_hub transfer rescues 6 trips (85\% $\to$ 91\%). Simulation (seed 42, T-base truth), not field data.}}
+    \end{minicard}
+    
+    \vspace{4pt}
+    
+    \begin{columns}[T, onlytextwidth]
+        \begin{column}{0.485\textwidth}
+            \begin{cardbox}[top=3pt, bottom=3pt, left=5pt, right=5pt]
+                {\fontsize{7.8pt}{9.5pt}\selectfont\bfseries\textcolor{primaryDark}{FAILURE MODES IN V1 \& V2}}\par
+                \vspace{2pt}
+                \fontsize{7.0pt}{8.5pt}\selectfont
+                $\bullet$ \textbf{Severe Vehicle Damage:} $52\%\text{--}64\%$ of trips enter lethal flood depths ($H \ge H_{safe}$), causing complete engine stall.\par
+                \vspace{2pt}
+                $\bullet$ \textbf{Massive Timing Error:} $45.9\%\text{--}53.3\%$ MAPE due to conflating red-light stops with fluid hydrodynamic resistance.
+            \end{cardbox}
+        \end{column}
+        \hfill
+        \begin{column}{0.485\textwidth}
+            \begin{cardbox}[top=3pt, bottom=3pt, left=5pt, right=5pt]
+                {\fontsize{7.8pt}{9.5pt}\selectfont\bfseries\textcolor{primaryDark}{THE V3 ARCHITECTURAL BREAKTHROUGH}}\par
+                \vspace{2pt}
+                \fontsize{7.0pt}{8.5pt}\selectfont
+                $\bullet$ \textbf{Zero Hydrolock (0\%):} Absolute structural cutoff via Hard Safety Gate protects vehicle mechanics.\par
+                \vspace{2pt}
+                $\bullet$ \textbf{4.5$\times$ Lower ETA Error:} Decoupled time attribution drops MAPE to $11.75\%$ (simulation, seed 42), yielding realistic arrival forecasts.
+            \end{cardbox}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% ============================================================================
+% SLIDE 12: Model Version Evolution: Visual Comparison
+% ============================================================================
+\begin{frame}
+    \frametitle{Model Version Evolution: Visual Comparison}
+
+    \centering
+    {\fontsize{8pt}{10pt}\selectfont\bfseries\textcolor{primaryDark}{MODEL VERSIONS V1 $\rightarrow$ V3 (SCENARIO S2)}}\par
+    \vspace{2pt}
+    \begin{tikzpicture}
+                \begin{axis}[
+                    ybar, width=0.78\linewidth, height=5.6cm,
+                    bar width=13pt, ymin=0, ymax=110,
+                    symbolic x coords={V1, V2, V3}, xtick=data,
+                    ylabel={\%}, ylabel style={font=\tiny},
+                    tick label style={font=\scriptsize},
+                    nodes near coords, nodes near coords style={font=\fontsize{6pt}{7pt}\selectfont, rotate=90, anchor=west},
+                    legend style={font=\scriptsize, at={(0.5,1.02)}, anchor=south, legend columns=3, draw=none},
+                    area legend, enlarge x limits=0.25, axis lines*=left, ymajorgrids, grid style={dividerLine}
+                ]
+                    \addplot[fill=pathDry, draw=none] coordinates {(V1,30) (V2,42) (V3,85)};
+                    \addplot[fill=hazardRed, draw=none] coordinates {(V1,64) (V2,52) (V3,0)};
+                    \addplot[fill=accentGold, draw=none] coordinates {(V1,53.3) (V2,45.9) (V3,11.75)};
+                    \legend{Safe rate, Hydrolock, ETA MAPE}
+                \end{axis}
+            \end{tikzpicture}
+\end{frame}
+
+% ============================================================================
+% SLIDE 13: System Evaluation & Target KPIs
+% ============================================================================
+\begin{frame}
+    \frametitle{System Evaluation \& Target KPIs}
+    
+    {\fontsize{8.5pt}{10.5pt}\selectfont\bfseries\textcolor{primaryDark}{QUANTITATIVE VALIDATION ACROSS THREE TARGET BENCHMARKS}}\par
+    \vspace{3pt}
+    
+    \begin{columns}[T, onlytextwidth]
+        % Column 1: ETA Precision
+        \begin{column}{0.315\textwidth}
+            \begin{cardbox}[top=3pt, bottom=3pt, left=5pt, right=5pt]
+                {\fontsize{7.5pt}{9.0pt}\selectfont\bfseries\textcolor{primaryDark}{ETA PREDICTION PRECISION}}\par
+                \vspace{1pt}
+                {\fontsize{15pt}{17pt}\selectfont\bfseries\textcolor{primaryDark}{MAPE < 8\%}}\par
+                \vspace{1pt}
+                {\tiny $\text{MAPE} = \frac{100\%}{n} \sum_{i=1}^n \frac{|y_i - \hat{y}_i|}{y_i}$}\par
+                \vspace{1.5pt}
+                \cardrule
+                \fontsize{6.5pt}{7.8pt}\selectfont
+                \begin{itemize}
+                    \setlength{\itemsep}{1.5pt}
+                    \item \textbf{Normal Dry Trips (S1):} $12.0\%$ MAPE vs. simulated truth; $< 8\%$ target not yet met.
+                    \item \textbf{Severe Flood (S2):} $11.75\%$ error (down from $53.3\%$ in V1 baseline); simulation (seed 42), not field data.
+                    \item \textbf{Core Driver:} Decoupled time attribution ($T_{transit} + T_{signal}$) isolates flood drag from light waits.
+                \end{itemize}
+            \end{cardbox}
+        \end{column}
+        
+        \hfill
+        
+        % Column 2: Zero Hydrolock
+        \begin{column}{0.315\textwidth}
+            \begin{cardbox}[top=3pt, bottom=3pt, left=5pt, right=5pt]
+                {\fontsize{7.5pt}{9.0pt}\selectfont\bfseries\textcolor{primaryDark}{ZERO HYDROLOCK HAZARD}}\par
+                \vspace{1pt}
+                {\fontsize{15pt}{17pt}\selectfont\bfseries\textcolor{primaryDark}{0\% FAILURES}}\par
+                \vspace{1pt}
+                {\tiny Invariant: $H_{water}(e, t) < H_{safe} \quad \forall e \in P^*$}\par
+                \vspace{1.5pt}
+                \cardrule
+                \fontsize{6.5pt}{7.8pt}\selectfont
+                \begin{itemize}
+                    \setlength{\itemsep}{1.5pt}
+                    \item \textbf{Hard Safety Gate:} Structural barrier ($H \ge H_{safe} \Rightarrow +\infty$) prevents lethal immersion.
+                    \item \textbf{Zero Hydrolock:} $0\%$ stalled trips across 100 runs (eliminates all 64 failures of V1; simulation, seed 42).
+                    \item \textbf{Vehicle Specificity:} Allows safe SUV wading while strictly detouring low-clearance scooters.
+                \end{itemize}
+            \end{cardbox}
+        \end{column}
+        
+        \hfill
+        
+        % Column 3: Optimization & Efficiency
+        \begin{column}{0.315\textwidth}
+            \begin{cardbox}[top=3pt, bottom=3pt, left=5pt, right=5pt]
+                {\fontsize{7.5pt}{9.0pt}\selectfont\bfseries\textcolor{primaryDark}{OPTIMIZATION EFFICIENCY}}\par
+                \vspace{1pt}
+                {\fontsize{15pt}{17pt}\selectfont\bfseries\textcolor{primaryDark}{6.4\% SAVINGS}}\par
+                \vspace{1pt}
+                {\tiny Compiled snapshot (I4): $\mathbf{22.2\text{ ms}}$ p50 (p95 = $46.9\text{ ms}$)}\par
+                \vspace{1.5pt}
+                \cardrule
+                \fontsize{6.5pt}{7.8pt}\selectfont
+                \begin{itemize}
+                    \setlength{\itemsep}{1.5pt}
+                    \item \textbf{Travel-Time Savings:} $6.4\%$ mean saved vs. V1 static shortest path over S1--S3 (simulation, seed 42); $15\text{--}25\%$ target not met.
+                    \item \textbf{Heuristic Pruning:} Admissible Euclidean heuristic cuts $24.7\%$ of node expansions.
+                    \item \textbf{Real-Time SLA:} p50 $< 50\text{ ms}$ for all methods; p95 $< 50\text{ ms}$ only on the benchmark path I4 \texttt{compile\_snapshot} ($46.9\text{ ms}$). Real \texttt{plan\_route} TD-A*: p95 $53.7\text{ ms}$; per-query overlay changes: p95 $> 50\text{ ms}$ for every method.
+                \end{itemize}
+            \end{cardbox}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\end{document}

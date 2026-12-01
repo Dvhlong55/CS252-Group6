@@ -33,7 +33,7 @@ class TestCrowdConsensusFilter(unittest.TestCase):
         filter_engine = CrowdConsensusFilter(quorum_count=2, max_distance_m=50.0, max_time_window_s=300.0)
         rep1 = {
             "street": "Ung Văn Khiêm",
-            "depth": 25.0,  # 25 cm -> 0.25 m
+            "depth_cm": 25.0,  # 25 cm -> 0.25 m
             "severity": "medium",
             "timestamp": 1000.0,
             "coordinates": [10.80620, 106.71650],

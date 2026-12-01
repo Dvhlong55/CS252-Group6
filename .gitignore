@@ -236,8 +236,19 @@ __marimo__/
 *.synctex.gz
 
 # Downloaded hydrometeorological data (raw responses and derived exports)
-/data/flood/
+/data/flood/*
+# The M5 forecaster loads this calibrated model on a fresh checkout.
+!/data/flood/phu_an_2022/
+/data/flood/phu_an_2022/*
+!/data/flood/phu_an_2022/calibrated/
+/data/flood/phu_an_2022/calibrated/*
+!/data/flood/phu_an_2022/calibrated/model.json
 /data/geocoding/
 
 # Local Earth Engine project selection (credentials are managed by Earth Engine)
 /configs/earth_engine.local.json
+
+# Runtime SQLite database files
+/data/smartroute.db
+/data/smartroute.db-wal
+/data/smartroute.db-shm

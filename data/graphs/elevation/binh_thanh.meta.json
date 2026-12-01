@@ -25,7 +25,7 @@
   "network_source_sha256": "93515d02fbb7249ace65e50a43f83e0aa9a02bad11bd3a88671ea12500791f67",
   "track": "G-B",
   "maxspeed_missing_edges": 21159,
-  "built_at_utc": "2026-11-03T08:50:05.901676+00:00",
+  "built_at_utc": "2026-11-28T19:11:05.108265+00:00",
   "osmnx_version": "2.1.1",
   "nodes": 9654,
   "edges": 21928,
@@ -35,7 +35,7 @@
     106.7501274,
     10.8376348
   ],
-  "sha256": "958a110635658e52fc96f5c387be614af1bd7d3bc186f3338ddb21b270fa7b3c",
+  "sha256": "69e2ab45cd1afb34c477444faa476ed8edca9c0e177147f47a9bf0ed9f3b6f58",
   "attribution": "© OpenStreetMap contributors, ODbL 1.0",
   "schema_version": 1,
   "provenance_manifest": "data/graphs/osm_20261102/manifest.json",

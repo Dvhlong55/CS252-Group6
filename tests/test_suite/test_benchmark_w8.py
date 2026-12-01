@@ -85,14 +85,14 @@ class Runner:
         return out
 
     def safe_path_exists(self, res):
-        """Independent oracle: is there any origin->destination path using only edges <= h_safe?"""
+        """Independent oracle: any origin->destination path using only edges < h_safe (QĐ2)?"""
         graph, t0, vehicle = res["graph"], res["t0"], res["vehicle"]
         src, dst = api._snap(res["args"][0], graph), api._snap(res["args"][1], graph)
         H = nx.DiGraph()
         H.add_nodes_from((src, dst))
         for u, v, k in graph.edges(keys=True):
             st = res["truth"].get((u, v, k), t0)
-            if (st.depth_m if st else 0.0) <= vehicle.h_safe:
+            if (st.depth_m if st else 0.0) < vehicle.h_safe:
                 H.add_edge(u, v)
         return nx.has_path(H, src, dst)
 
@@ -132,7 +132,7 @@ def test_after_route_never_deeper_than_h_safe(runner, sid, depth, vehicle):
     assert r["n_edges"] > 0, "scenario streets must match graph edges"
     for u, v, k in r["after"].edges:
         st = r["truth"].get((u, v, k), r["t0"])
-        assert (st.depth_m if st else 0.0) <= vehicle.h_safe, (u, v, k)
+        assert (st.depth_m if st else 0.0) < vehicle.h_safe, (u, v, k)
     if r["after_score"]:
         assert r["after_score"][0] == 0
 
@@ -146,7 +146,7 @@ def test_after_safe_when_flooding_the_dry_route(runner, graphs, sid, depth, vehi
     r = runner.run(sid, 0.32, vehicle, streets=names)
     for e in r["after"].edges:
         st = r["truth"].get(e, r["t0"])
-        assert (st.depth_m if st else 0.0) <= vehicle.h_safe, e
+        assert (st.depth_m if st else 0.0) < vehicle.h_safe, e
 
 
 # (3) NO_SAFE_ROUTE <=> no safe path exists; never return a dangerous route
@@ -179,11 +179,11 @@ def test_no_safe_route_is_actually_exercised(runner):
     assert hits >= 1
 
 
-# (4) depth <= h_safe => OK
+# (4) depth < h_safe => OK (QĐ2: depth >= h_safe is impassable, F-0001)
 @pytest.mark.parametrize("sid,depth,vehicle", _cases(["SC1", "SC2", "SC3"]))
 def test_depth_within_h_safe_is_ok(runner, sid, depth, vehicle):
-    if depth > vehicle.h_safe:
-        pytest.skip("depth above clearance")
+    if depth >= vehicle.h_safe:
+        pytest.skip("depth at or above clearance")
     assert runner.run(sid, depth, vehicle)["after"].status.value == "OK"
 
 

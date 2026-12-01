@@ -1,0 +1,21 @@
+scenario,depth_m,vehicle,od,now_status,now_unsafe_edges,now_flooded_segments,now_arrival_s,now_travel_s,min_travel_s,min_travel_offset_min,best_offset_min,best_arrival_s,best_flooded_segments,arrival_change_s,verdict
+SC1,0.0,SCOOTER_AUTO,OD1,OK,0,0,380.4,380.4,263.3,180,0,380.4,0,0.0,leaving now is already best
+SC1,0.0,SEDAN,OD1,OK,0,0,335.9,335.9,232.5,180,0,335.9,0,0.0,leaving now is already best
+SC1,0.0,MOTORBIKE_MANUAL,OD1,OK,0,0,380.4,380.4,263.3,180,0,380.4,0,0.0,leaving now is already best
+SC1,0.0,SUV,OD1,OK,0,0,335.9,335.9,232.5,180,0,335.9,0,0.0,leaving now is already best
+SC2,0.12,SCOOTER_AUTO,OD1,OK,0,1,396.8,396.8,119.3,180,0,396.8,1,0.0,leaving now is already best
+SC2,0.12,SEDAN,OD1,OK,0,4,383.3,383.3,119.3,180,0,383.3,4,0.0,leaving now is already best
+SC2,0.12,MOTORBIKE_MANUAL,OD1,OK,0,10,363.5,363.5,119.3,180,0,363.5,10,0.0,leaving now is already best
+SC2,0.12,SUV,OD1,OK,0,4,328.3,328.3,119.3,180,0,328.3,4,0.0,leaving now is already best
+SC2,0.32,SCOOTER_AUTO,OD1,NO_SAFE_ROUTE,,,,,119.3,180,30,2113.4,1,,waiting makes a safe trip possible
+SC2,0.32,SEDAN,OD1,NO_SAFE_ROUTE,,,,,119.3,180,15,1350.6,3,,waiting makes a safe trip possible
+SC2,0.32,MOTORBIKE_MANUAL,OD1,NO_SAFE_ROUTE,,,,,119.3,180,15,1261.0,1,,waiting makes a safe trip possible
+SC2,0.32,SUV,OD1,OK,0,4,454.0,454.0,119.3,180,0,454.0,4,0.0,leaving now is already best
+SC3,0.15,SCOOTER_AUTO,OD1,OK,0,1,1001.2,1001.2,417.1,180,0,1001.2,1,0.0,leaving now is already best
+SC3,0.15,SEDAN,OD1,OK,0,1,999.3,999.3,417.1,180,0,999.3,1,0.0,leaving now is already best
+SC3,0.15,MOTORBIKE_MANUAL,OD1,OK,0,1,998.2,998.2,417.1,180,0,998.2,1,0.0,leaving now is already best
+SC3,0.15,SUV,OD1,OK,0,1,996.2,996.2,417.1,180,0,996.2,1,0.0,leaving now is already best
+SC3,0.3,SCOOTER_AUTO,OD1,NO_SAFE_ROUTE,,,,,417.1,180,30,2567.2,1,,waiting makes a safe trip possible
+SC3,0.3,SEDAN,OD1,NO_SAFE_ROUTE,,,,,417.1,180,15,1792.7,1,,waiting makes a safe trip possible
+SC3,0.3,MOTORBIKE_MANUAL,OD1,NO_SAFE_ROUTE,,,,,417.1,180,15,1790.9,1,,waiting makes a safe trip possible
+SC3,0.3,SUV,OD1,OK,0,1,999.9,999.9,417.1,180,0,999.9,1,0.0,leaving now is already best

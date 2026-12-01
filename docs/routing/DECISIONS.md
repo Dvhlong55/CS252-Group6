@@ -127,3 +127,35 @@ The builder CLI --refresh-origins reproduces the sample using the cached or
 downloaded source tile; only the260KB sample and CDLA-Permissive2.0 agreement
 are committed. Footprints are ML/imagery-derived, not verified entrances or demand.
 Source: https://github.com/microsoft/GlobalMLBuildingFootprints .
+
+## F-0006 / QĐ5: risk-preference α in the router (updated 2026-12-01)
+The final report (QĐ5) defines W_eff = α·T_travel + (1−α)·RiskPenalty for
+H < H_safe, with α ∈ [0.20, 1] and UX modes Safe 0.30, Balanced 0.60, Urgent
+0.85. plan_route(..., alpha=1.0) now implements it on the V3 departure snapshot
+(costs.AlphaObjective). RiskPenalty is in seconds: dry free-flow edge time × 4 ×
+(H − 0.05)/(H_safe − 0.05), zero below 0.05 m, separate from the Φwater drag.
+Only the A* ordering uses W_eff; the A* heuristic is scaled by α so it stays
+admissible; returned ETA, breakdown and verification stay pure seconds; the
+QĐ2 hard gate is unchanged. α = 1 reproduces the previous time-only router
+exactly. V3-TD rejects α < 1. The RiskPenalty slope 4.0 and the mode values are
+design assumptions, not calibrated. The alpha* = 0.5517 in
+presentation/Week7/simulation.py is still a single two-corridor illustration.
+Tests: tests/routing/test_alpha_objective.py.
+
+## QĐ18: two-leg V_hub transfer (2026-12-01)
+routing/multimodal.plan_multimodal returns the direct route when it is usable.
+Otherwise it evaluates every hub in HUBS (5 pilot points reusing verified
+landmark coordinates): leg 1 with the traveller's vehicle/clearance, a fixed
+transfer (600 s, design assumption), leg 2 with a high-clearance vehicle (SUV,
+0.50 m) departing at t0 + leg1 + transfer, and picks the lowest total. Both legs
+are full plan_route calls with the hard gate and verification. Hub list and
+transfer times are assumptions to be replaced by real stops/dwell data; the
+server endpoint is not wired yet. Point of No Return lives in
+flood_predictor.safety_buffer (M5). Tests: tests/routing/test_multimodal.py.
+
+## Final report conformance (2026-12-01)
+
+- QĐ8: the signal multiplier is no longer the constant `signal_cf = 1.2`. T_signal = D_base[v] / C_queue(t_arr), with C_queue(t) in [0.4, 1] on its own profile (`routing_config.yaml: queue`, same reference peaks as C_edge, uncalibrated). V3 evaluates C_queue at junction arrival t + T_transit (arrival-time mode) or at departure (snapshot mode); V3-TD samples it hourly like C_edge so each interval stays a step cost. V2 has no queue model unless one is pinned.
+- QĐ2: `signal_delay_table(graph)` memoizes D_base[v] = R_v^2 / (2(R_v + G_v)) per signalised node, cycle from the node's most important incident road. `plan_route` uses it; ad-hoc `ReferenceCost` without a table still reads the cycle per edge. Measured gain is negligible (T1b); the I3 -> I4 gain in T1 comes from `compile_snapshot`.
+- The frozen S1-S3 evidence pins `queue_factor = 1/1.2` (`run_benchmarks.SCENARIO_QUEUE_FACTOR`), the multiplier it was produced with, so `docs/routing/evidence` stays reproducible.
+- QĐ11: `RouteResult.reason_codes`; `plan_route(data_reason_codes=...)` turns OK into DEGRADED_DATA. The web layer derives codes from the hydrology metadata and keeps the last verified floods (`list_active_floods(hold_last_known=True)`).

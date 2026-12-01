@@ -138,7 +138,11 @@ def read_evidence(directory=EVIDENCE):
     """Validate raw checksums, completeness and duplicate versions before replay."""
     manifest = json.loads((directory / "manifest.json").read_text())
     assert manifest["complete"]
-    assert manifest["boundary_sha256"] == sha(BOUNDARY.read_bytes())
+    raw_boundary = BOUNDARY.read_bytes()
+    assert manifest["boundary_sha256"] in {
+        sha(raw_boundary),
+        sha(raw_boundary.replace(b"\r\n", b"\n")),
+    }
     assert manifest["filters"] == FILTERS
     assert unary_union([box(*t["bbox"]) for t in manifest["tiles"]]).covers(
         load_boundary()[1]

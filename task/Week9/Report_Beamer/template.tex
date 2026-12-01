@@ -1,0 +1,127 @@
+% ==============================================================================
+% Template: Beamer Presentation Style
+% Group: Group 6 - CS252 Computational Thinking
+% Description: Clean, modern 16:9 card-based slide template matching the reference
+% ==============================================================================
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\renewcommand{\familydefault}{\sfdefault}
+
+\usepackage{amsmath, amssymb, amsfonts}
+\usepackage{mathtools}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, calc}
+\usepackage{tcolorbox}
+\tcbuselibrary{skins, breakable}
+\usepackage{calc}
+\usepackage{array}
+
+% --- COLOR DEFINITIONS ---
+\definecolor{primaryDark}{HTML}{0B1B33}    % Deep Navy Charcoal for headings & primary text
+\definecolor{accentGold}{HTML}{F2B705}     % Vibrant Gold / Amber accent
+\definecolor{accentGoldDark}{HTML}{D99B00} % Slightly deeper gold
+\definecolor{bgLight}{HTML}{F8FAFC}        % Subtle canvas background
+\definecolor{cardBg}{HTML}{EEF2F7}         % Soft blue-gray card fill
+\definecolor{cardBorder}{HTML}{CBD5E1}     % Crisp card outline
+\definecolor{miniCardBg}{HTML}{E2E8F0}     % Mini sub-box fill
+\definecolor{textMain}{HTML}{0F172A}       % Main body text
+\definecolor{textMuted}{HTML}{475569}      % Secondary / caption text
+\definecolor{dividerLine}{HTML}{CBD5E1}    % Subtle separator lines
+\definecolor{pathWet}{HTML}{0284C7}        % Blue for wet / water-affected path
+\definecolor{pathDry}{HTML}{16A34A}        % Green for dry detour path
+\definecolor{hazardRed}{HTML}{DC2626}      % Red for hazard / hard gate
+
+% Apply background color and basic font color
+\setbeamercolor{background canvas}{bg=bgLight}
+\setbeamercolor{normal text}{fg=textMain}
+\usebeamercolor[fg]{normal text}
+
+% Disable standard navigation symbols
+\setbeamertemplate{navigation symbols}{}
+
+% --- ITEMIZE BULLET CUSTOMIZATION ---
+\setbeamertemplate{itemize item}{\raisebox{0.2ex}{\scalebox{0.65}{\textcolor{primaryDark}{$\blacksquare$}}}}
+\setbeamertemplate{itemize subitem}{\raisebox{0.2ex}{\scalebox{0.55}{\textcolor{accentGoldDark}{$\blacksquare$}}}}
+\setlength{\leftmargini}{1.2em}
+\setlength{\leftmarginii}{1.2em}
+
+% --- SLIDE NUMBER / FOOTLINE ---
+\setbeamertemplate{footline}{
+    \begin{beamercolorbox}[wd=\paperwidth, ht=4ex, dp=2ex, right, rightskip=5mm]{footline}
+        \textcolor{textMuted}{\footnotesize\insertframenumber}
+    \end{beamercolorbox}
+}
+
+% --- HEADLINE & FRAMETITLE CUSTOMIZATION ---
+\setbeamertemplate{frametitle}{
+    \vskip 0.20cm
+    \begin{minipage}[t]{0.84\textwidth}
+        {\fontsize{13pt}{15pt}\selectfont\bfseries\textcolor{primaryDark}{\insertframetitle}}\par
+        \vskip 2pt
+        \textcolor{accentGold}{\rule{3.0cm}{2.0pt}}
+    \end{minipage}%
+    \hfill
+    \begin{minipage}[t]{0.15\textwidth}
+        \raggedleft
+        \insertframesubtitle % Used optionally for badge like CS252
+    \end{minipage}
+    \vskip 0.05cm
+}
+
+% --- HELPER BADGE MACRO ---
+\newcommand{\coursebadge}[1]{%
+    \begin{tcolorbox}[
+        enhanced,
+        boxrule=0pt,
+        colback=accentGold,
+        arc=2mm,
+        auto outer arc,
+        halign=center,
+        valign=center,
+        top=2.5pt, bottom=2.5pt, left=6pt, right=6pt,
+        boxsep=0pt,
+        hbox
+    ]
+        {\bfseries\fontsize{8.5pt}{10.5pt}\selectfont\textcolor{primaryDark}{#1}}
+    \end{tcolorbox}%
+}
+
+% --- REUSABLE CARDBOX COMPONENT ---
+\newtcolorbox{cardbox}[1][]{
+    enhanced,
+    colback=cardBg,
+    colframe=cardBorder,
+    boxrule=0.75pt,
+    arc=3.5mm,
+    auto outer arc,
+    left=9pt,
+    right=9pt,
+    top=8pt,
+    bottom=8pt,
+    boxsep=0pt,
+    #1
+}
+
+% --- MINI CARD COMPONENT (for Scooter / SUV comparison) ---
+\newtcolorbox{minicard}[1][]{
+    enhanced,
+    colback=miniCardBg,
+    colframe=cardBorder,
+    boxrule=0.6pt,
+    arc=2mm,
+    auto outer arc,
+    left=6pt,
+    right=6pt,
+    top=5pt,
+    bottom=5pt,
+    boxsep=0pt,
+    #1
+}
+
+% --- DIVIDER RULE ---
+\newcommand{\cardrule}{\vspace{3pt}{\color{dividerLine}\hrule height 0.6pt}\vspace{4pt}}
+\newcommand{\lightrule}{\vspace{2pt}{\color{dividerLine!60}\hrule height 0.4pt}\vspace{2pt}}

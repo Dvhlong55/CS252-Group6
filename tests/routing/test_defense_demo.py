@@ -11,7 +11,7 @@ def test_real_graph_demo_offline():
     assert result["scooter"].status == result["suv"].status == RouteStatus.OK
     assert result["scooter"].max_depth_m == 0
     assert result["suv"].max_depth_m == 0.32
-    assert result["snapshot_midtrip"].status == RouteStatus.NO_SAFE_ROUTE
+    assert result["snapshot_midtrip"].status == RouteStatus.OK  # verifier reroute, F-0004
     assert result["td_midtrip"].status == RouteStatus.OK
 
 

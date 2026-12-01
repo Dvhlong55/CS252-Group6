@@ -632,7 +632,22 @@ def test_binh_thanh_m2_full_graph_accuracy_and_performance():
     batch = forecaster.predict_edges_at([start, "2026-11-26T10:30:00+00:00"])
     first_dt = next(iter(batch))
     wet_edge = next(eid for eid, val in batch[first_dt].items() if val is not None and val > 0.0)
-    checked_edges = list(forecaster.edge_ids[:10]) + [wet_edge]
+    low_edge = next(
+        eid for eid in forecaster.edge_ids
+        if (ce := forecaster._store._compiled_by_id.get(eid)) is not None
+        and ce.road_elevation_m is not None and ce.road_elevation_m < 2.5
+    )
+    mid_edge = next(
+        eid for eid in forecaster.edge_ids
+        if (ce := forecaster._store._compiled_by_id.get(eid)) is not None
+        and ce.road_elevation_m is not None and 3.0 <= ce.road_elevation_m <= 3.6
+    )
+    high_edge = next(
+        eid for eid in forecaster.edge_ids
+        if (ce := forecaster._store._compiled_by_id.get(eid)) is not None
+        and ce.road_elevation_m is not None and ce.road_elevation_m > 5.0
+    )
+    checked_edges = list(forecaster.edge_ids[:10]) + [wet_edge, low_edge, mid_edge, high_edge]
     if bundle.no_data_edge_ids:
         checked_edges.append(bundle.no_data_edge_ids[0])
     for ts_dt, edge_map in batch.items():
@@ -646,15 +661,10 @@ def test_binh_thanh_m2_full_graph_accuracy_and_performance():
 
     # 2) Anti-lookahead guard: querying as_of before calibrated model.json available_at
     #    must honestly return NO_DATA with HARMONIC_MODEL_UNAVAILABLE_AS_OF.
-    rain_capture = (
-        ROOT
-        / "data/flood/rain_forecasts/a9cb50256aeed0d552a0f4ae784456edcc333bcba586d867709b674911a6ca96.json"
-    )
     early_fc = FutureFloodForecaster.for_area(
         "binh_thanh",
         as_of="2026-11-03T15:00:00+00:00",
-        rain_source="tomorrow-io",
-        rain_forecasts=[rain_capture],
+        rain_series={"2026-11-03T15:00:00+00:00": 0.0},
     )
     early_res = early_fc.predict_edge(sample_edge, "2026-11-03T15:00:00+00:00")
     assert early_res.h_water_m is None

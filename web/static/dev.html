@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SmartRoute · Dev Simulation Workbench</title>
+  <link rel="stylesheet" href="/assets/leaflet-1.9.4/leaflet.css?v=3">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/base.css?v=5">
+</head>
+<body class="has-dev-banner">
+  <div class="css-loaded-hide" style="background:#fef3c7;color:#92400e;border:2px solid #f59e0b;padding:14px;margin:12px;border-radius:10px;font-family:sans-serif;font-size:14px;line-height:1.5">
+    <strong>⚠️ Không tải được CSS/JS của Dev Workbench!</strong><br>
+    Hãy khởi động lại server bằng <code>.venv\Scripts\python.exe run_web.py</code> và truy cập <strong>http://127.0.0.1:8000/dev-login</strong>.
+  </div>
+  <!-- Distinct Dev Sandbox Banner -->
+  <div class="dev-mode-banner">
+    <span>🧪 DEV SIMULATION MODE · Sandbox: <code id="simSessionBadge">...</code> · Cách ly hoàn toàn khỏi User thật</span>
+    <div style="display:flex;gap:6px;align-items:center">
+      <button id="btnResetSandbox" type="button">🧹 Reset Sandbox</button>
+      <button id="btnTriggerIngestion" type="button">🔄 Chạy Ingestion</button>
+      <a href="/api/dev/docs" target="_blank" rel="noopener">📘 Swagger Docs</a>
+      <a href="/">👤 Sang User App</a>
+    </div>
+  </div>
+
+  <div id="map"></div>
+
+  <!-- Dev Simulation Panel -->
+  <aside class="sidebar-panel" id="sidebarPanel">
+    <div class="panel-header">
+      <div class="brand">
+        <span>SmartRoute</span>
+        <span class="mode-pill dev">Dev Sandbox</span>
+      </div>
+      <div class="header-actions">
+        <button id="btnTogglePanel" type="button" class="icon-btn">⌃</button>
+      </div>
+    </div>
+
+    <div class="panel-scroll">
+      <!-- Origin & Destination -->
+      <div class="field-group">
+        <div class="input-row">
+          <input id="originInput" class="input-box" type="text" value="Ngã tư Hàng Xanh" autocomplete="off" style="padding-right:34px">
+          <div class="input-inline-actions">
+            <button id="originPinBtn" type="button" class="mini-btn" title="Chấm điểm đi">📍</button>
+          </div>
+          <div id="originDropdown" class="dropdown-list"></div>
+        </div>
+        <div class="input-row">
+          <input id="destInput" class="input-box" type="text" value="ĐH Ngoại Thương CS2" autocomplete="off" style="padding-right:34px">
+          <div class="input-inline-actions">
+            <button id="destPinBtn" type="button" class="mini-btn" title="Chấm điểm đến">📍</button>
+          </div>
+          <div id="destDropdown" class="dropdown-list"></div>
+        </div>
+      </div>
+
+      <!-- Scenario Date/Time & Flags -->
+      <div class="dev-card">
+        <div style="font-weight:800;color:#9a3412">🎛️ Kịch bản & What-If Sliders (Abstraction)</div>
+        <div class="input-row">
+          <input id="devDate" type="date" class="input-box">
+          <input id="devTime" type="time" class="input-box">
+        </div>
+        <div class="slider-row">
+          <div style="display:flex;justify-content:space-between">
+            <label for="sliderHSafe">Ngưỡng chịu ngập xe (H_safe)</label>
+            <strong id="hSafeLabel">20 cm</strong>
+          </div>
+          <input id="sliderHSafe" type="range" min="10" max="60" step="5" value="20">
+        </div>
+        <div class="slider-row">
+          <div style="display:flex;justify-content:space-between">
+            <label for="sliderRainSurge">Bơm mưa đột ngột (Rain Surge)</label>
+            <strong id="rainSurgeLabel">0 mm/h</strong>
+          </div>
+          <input id="sliderRainSurge" type="range" min="0" max="150" step="10" value="0">
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;font-size:0.72rem">
+          <label><input id="chkDemoScenario" type="checkbox" checked> Bật kịch bản demo_hydrology</label>
+          <label><input id="chkIncludeProd" type="checkbox"> Hiển thị ngập thật (read-only)</label>
+        </div>
+      </div>
+
+      <!-- Sandbox Hazard Injector -->
+      <div class="dev-card" style="background:#f8fafc;border-color:#e2e8f0">
+        <div style="font-weight:700">🌊 Thả điểm ngập giả / Nạp RSS mẫu (Chỉ trong Sandbox)</div>
+        <div class="input-row">
+          <input id="devFloodDepthInput" type="number" class="input-box" value="40" min="5" max="150" style="width:74px" title="Độ sâu (cm)">
+          <label style="font-size:0.72rem;white-space:nowrap"><input id="chkDevOfficial" type="checkbox" checked> Official</label>
+          <button id="btnDropSimFlood" type="button" class="btn-secondary" style="flex:1">📍 Chạm bản đồ thả ngập</button>
+        </div>
+        <div class="chip-row">
+          <button id="btnToggleFloodLayer" type="button" class="chip active">🗺️ Lớp ngập 5km</button>
+          <button id="btnDevAdvisor" type="button" class="chip">📊 Giờ vàng kịch bản</button>
+          <button id="btnInjectMockRss" type="button" class="chip">📰 Nạp RSS mẫu</button>
+        </div>
+      </div>
+
+      <div id="devProvenance" class="provenance-card sim">Đang tải kịch bản mô phỏng...</div>
+      <button id="btnRunDevRoute" type="button" class="btn-primary dev">Chạy định tuyến mô phỏng (Dev A*)</button>
+
+      <!-- Algorithm Inspector, PONR Status & Route Cost Breakdown -->
+      <div id="ponrStatusCard" class="dev-card" style="display:none;background:#fef2f2;border-color:#fca5a5"></div>
+      <div id="algoInspectorBox" class="dev-card" style="display:none"></div>
+      <div id="routeBreakdownCard" class="breakdown-card" style="display:none"></div>
+    </div>
+  </aside>
+
+  <!-- Bottom Simulation Controls (Drive Sim + Sudden Rain PONR) -->
+  <div class="bottom-bar">
+    <div class="bottom-top-row">
+      <div>
+        <div id="etaValue" class="eta-big">— phút</div>
+        <div id="etaSub" class="eta-sub">Chế độ mô phỏng Dev</div>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">
+        <button id="btnSimDrive" type="button" class="nav-btn">▶️ Mô phỏng lái xe</button>
+        <button id="btnInjectRain" type="button" class="nav-btn" style="background:#ea580c" title="Bơm mưa đột ngột +120 mm/h để kiểm tra điểm không thể quay đầu (PONR) & nhánh thoát hiểm">⚡ Bơm mưa PONR</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastBox" class="toast" role="status" aria-live="polite"></div>
+
+  <div id="devAdvisorModal" class="modal-backdrop" style="display:none">
+    <div class="modal-card">
+      <div class="modal-head">
+        <span>📊 Giờ khởi hành vàng (Dev Scenario)</span>
+        <button type="button" class="mini-btn" data-close-modal="devAdvisorModal">✕</button>
+      </div>
+      <div id="devAdvisorBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <script src="/assets/leaflet-1.9.4/leaflet.js?v=3"></script>
+  <script src="/static/js/map_core.js?v=4"></script>
+  <script src="/static/js/geocoder_search.js?v=3"></script>
+  <script src="/static/js/dev_workbench.js?v=5"></script>
+</body>
+</html>

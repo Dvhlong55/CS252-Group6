@@ -27,6 +27,9 @@ def _coerce_report(item: ParsedHazardReport | dict[str, Any]) -> ParsedHazardRep
     depth_m = item.get("depth_m")
     if depth_m is None:
         depth_m = float(item.get("depth_cm", 0.0)) / 100.0
+    source_type = item.get("source_type")
+    source_id = item.get("source_id") or item.get("url") or item.get("article_url") or item.get("user_id")
+    reporter_id = item.get("reporter_id")
     return ParsedHazardReport(
         street_name=str(item.get("street_name") or item.get("street") or "Không rõ"),
         hazard_type=HazardType.from_string(str(item.get("hazard_type", "FLOOD"))),
@@ -36,7 +39,10 @@ def _coerce_report(item: ParsedHazardReport | dict[str, Any]) -> ParsedHazardRep
         latitude=float(lat) if lat is not None else None,
         longitude=float(lon) if lon is not None else None,
         timestamp=float(item.get("timestamp", time.time())),
-        confidence=float(item.get("confidence", 0.9)),
+        confidence=float(item.get("confidence", 0.85 if source_type == "rss_news" else 0.9)),
+        source_type=source_type,
+        source_id=str(source_id) if source_id is not None else None,
+        reporter_id=str(reporter_id) if reporter_id is not None else None,
         raw_text=str(item.get("raw_text", "")),
         verified=bool(item.get("verified", False)),
         is_official_bulletin=bool(item.get("is_official_bulletin", False)),
@@ -65,8 +71,10 @@ def haversine_distance_m(
 
 
 try:
-    from smartroute.crowd_consensus.filter import MockDuyConsensusFilter
+    from smartroute.crowd_consensus.filter import CrowdConsensusFilter, MockDuyConsensusFilter
 except ImportError:
+    CrowdConsensusFilter = None  # type: ignore[assignment,misc]
+
     class MockDuyConsensusFilter:
         """Reference implementation of Trung Duy's P7 Spatiotemporal Consensus Filter.
 
@@ -148,12 +156,17 @@ class ConsensusBridge:
         self,
         overlay: InMemoryDeltaOverlay | None = None,
         duy_filter_fn: Callable[
-            [ParsedHazardReport, list[ParsedHazardReport]], tuple[bool, float]
+            [ParsedHazardReport, list[ParsedHazardReport]], Any
         ]
         | None = None,
     ) -> None:
         self.overlay = overlay if overlay is not None else InMemoryDeltaOverlay()
-        self.duy_filter = duy_filter_fn or MockDuyConsensusFilter().evaluate
+        if duy_filter_fn is not None:
+            self.duy_filter = duy_filter_fn
+        elif CrowdConsensusFilter is not None:
+            self.duy_filter = CrowdConsensusFilter().evaluate
+        else:
+            self.duy_filter = MockDuyConsensusFilter().evaluate
         self.pending_reports: list[ParsedHazardReport] = []
         self.verified_reports: list[ParsedHazardReport] = []
 
@@ -163,11 +176,17 @@ class ConsensusBridge:
         """Process incoming parsed report through Duy's filter and commit if verified."""
         coerced = _coerce_report(report)
         history_pool = self.pending_reports + self.verified_reports
-        is_verified, prob = self.duy_filter(coerced, history_pool)
+        res = self.duy_filter(coerced, history_pool)
+        if len(res) == 3:
+            is_verified, prob, agg_depth = res
+        else:
+            is_verified, prob = res
+            agg_depth = coerced.depth_m
 
         if is_verified:
             coerced.verified = True
             coerced.confidence = prob
+            coerced.depth_m = agg_depth
             self.verified_reports.append(coerced)
             # Commit to live overlay
             self.overlay.register_hazard(coerced)

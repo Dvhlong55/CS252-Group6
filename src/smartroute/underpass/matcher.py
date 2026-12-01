@@ -82,17 +82,32 @@ def _group_key(record: dict[str, Any]) -> Any:
     return record.get("name") or tuple(sorted(record.get("osm_ids") or [])) or record["edge_id"]
 
 
+# QĐ12: ground-level building passages and waterway culverts are not road
+# underpasses; they are excluded from the terrain-trap warning.
+EXCLUDED_KINDS = frozenset({"building_passage", "culvert"})
+# QĐ12: the static flag only raises a context warning during heavy rain.
+# 15 mm/h matches the overlay safety-hold rain threshold (design assumption).
+HEAVY_RAIN_MM_H = 15.0
+
+
 def warnings_for_route(
     route_edges: Sequence[tuple[int, int, int]],
     underpass_edges: Iterable[dict[str, Any]],
     *,
     source: str = "graph OSM tags",
+    rain_mm_h: float | None = None,
 ) -> list[dict[str, Any]]:
     """Advisory warnings, one per contiguous run of route edges inside the same underpass.
 
     Does not alter routing; returns [] when the route touches no underpass edge.
+    rain_mm_h: current rainfall; below HEAVY_RAIN_MM_H no warning is raised.
+    Unknown rainfall (None) keeps the warning (fail-closed).
     """
-    index = {rec["edge"]: rec for rec in underpass_edges}
+    if rain_mm_h is not None and rain_mm_h < HEAVY_RAIN_MM_H:
+        return []
+    index = {
+        rec["edge"]: rec for rec in underpass_edges if rec.get("kind") not in EXCLUDED_KINDS
+    }
     runs: list[list[dict[str, Any]]] = []
     previous_key = None
     for edge in route_edges:

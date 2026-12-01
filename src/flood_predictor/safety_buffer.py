@@ -3,7 +3,7 @@
 Builds on ``FutureFloodForecaster`` to compute:
 1. Local water rising rate ``dH/dt`` (m/s, m/h, cm/min) decomposed into tidal
    and rainfall-ponding components.
-2. Exact time-to-unsafe (when ``H_water(e, t) > H_safe``) via lookahead sampling
+2. Exact time-to-unsafe (when ``H_water(e, t) >= H_safe``, QĐ3C/QĐ18) via lookahead sampling
    plus bisection refinement on the true M5 forecast curve, and remaining
    ``Safety Buffer = time_to_unsafe_s - crossing_time_s``.
 3. Route-level **Point of No Return** scan identifying the first threatened
@@ -135,6 +135,16 @@ def _parse_osm_edge_nodes(edge_id: str) -> tuple[int, int] | None:
         return int(parts[0]), int(parts[1])
     except ValueError:
         return None
+
+
+def _water_drag_multiplier(depth_m: float | None, h_safe_m: float, *, threshold_m: float = 0.05) -> float:
+    """Dimensionless V3 travel-time drag multiplier (>= 1.0) for standing water."""
+    if depth_m is None or not math.isfinite(depth_m) or depth_m <= threshold_m:
+        return 1.0
+    if h_safe_m <= threshold_m:
+        return 3.0
+    ratio = min(1.0, (depth_m - threshold_m) / (h_safe_m - threshold_m))
+    return 1.0 + 2.0 * ratio
 
 
 def _format_duration_vi(seconds: float) -> str:
@@ -514,7 +524,7 @@ def _refine_crossing_time(
             if fc.h_water_m is None:
                 # Stop conservatively at the known-unsafe upper bound if a gap appears.
                 return right
-            if fc.h_water_m > h_safe_m:
+            if fc.h_water_m >= h_safe_m:
                 left, right = prev_t, probe_t
                 found_unsafe = True
                 break
@@ -579,7 +589,7 @@ def compute_edge_safety_buffer(
     """Compute remaining safe time (Safety Buffer) before an edge exceeds ``H_safe``.
 
     ``safety_buffer_s = time_to_unsafe_s - crossing_time_s``:
-    - ``UNSAFE_NOW``: already ``H(t) > H_safe`` at entry time.
+    - ``UNSAFE_NOW``: already ``H(t) >= H_safe`` at entry time.
     - ``CRITICAL``: ``H(t) <= H_safe`` now, but water exceeds ``H_safe`` before
       the vehicle finishes traversing the segment (``safety_buffer_s <= 0``).
     - ``WARNING``: passable through crossing, but ``0 < safety_buffer_s <= warning_buffer_s``.
@@ -611,11 +621,13 @@ def compute_edge_safety_buffer(
 
     if crossing_time_s is not None and speed_mps is not None:
         raise ValueError("Specify either crossing_time_s or speed_mps, not both")
+    derived_from_speed = False
     if crossing_time_s is not None:
         cross_s = _validate_nonnegative_finite("crossing_time_s", crossing_time_s)
     elif speed_mps is not None:
         spd = _validate_positive_finite("speed_mps", speed_mps)
         cross_s = forecaster.edge_length_m(key) / spd
+        derived_from_speed = True
     else:
         cross_s = 0.0
 
@@ -688,6 +700,15 @@ def compute_edge_safety_buffer(
         )
 
     h0 = f0.h_water_m
+    # When crossing time was derived from dry speed_mps, account for water drag slowdown
+    # on already-wet segments so safety_buffer_s is not optimistically overestimated.
+    if derived_from_speed and h0 > 0.05:
+        drag = _water_drag_multiplier(h0, clearance)
+        if drag > 1.0:
+            cross_s = cross_s * drag
+            t_exit_drag = t + timedelta(seconds=cross_s)
+            if t_exit_drag <= max_valid and t_exit_drag not in by_time:
+                by_time[t_exit_drag] = forecaster.predict_edge(key, t_exit_drag)
     margin = clearance - h0
     t_exit = t + timedelta(seconds=cross_s)
     f_exit = by_time.get(t_exit)
@@ -717,8 +738,8 @@ def compute_edge_safety_buffer(
         if (
             first_crossing_bracket is None
             and not hit_gap_before_crossing
-            and h0 <= clearance
-            and fc.h_water_m > clearance
+            and h0 < clearance
+            and fc.h_water_m >= clearance
         ):
             first_crossing_bracket = (prev_time, ts)
         prev_time = ts
@@ -727,7 +748,7 @@ def compute_edge_safety_buffer(
     truncated = horizon_truncated or hit_gap_before_crossing
 
     # Case 1: Already flooded above H_safe at entry time.
-    if h0 > clearance:
+    if h0 >= clearance:
         return EdgeSafetyBuffer(
             edge_id=key,
             graph_version=forecaster.graph_version,
@@ -953,13 +974,14 @@ def _find_last_safe_escape_junction(
             candidate_groups.append((j, node_u, cands))
 
     if escape_batch_times:
-        forecaster._forcing.forcing_for_many(sorted(escape_batch_times))
+        forecaster._forecast_forcings(sorted(escape_batch_times))
 
     # Walk backwards from the threatened edge's entry node to the vehicle's current
     # position to find the closest upstream intersection offering a safe turnoff.
     for j, node_u, cands in candidate_groups:
         entry = entries[j]
-        safe_turnoffs: list[str] = []
+        verified_turnoffs: list[str] = []
+        deadend_turnoffs: list[str] = []
         safe_uturns: list[str] = []
         for cand_id, is_uturn, cross_s in cands:
             if _is_escape_edge_safe(
@@ -976,10 +998,41 @@ def _find_last_safe_escape_junction(
             ):
                 if is_uturn:
                     safe_uturns.append(cand_id)
+                    continue
+                # 2-hop continuity check: reject OSM dead-end alleys (only reverse edge back
+                # to node_u) and 1-edge traps whose onward continuations are all flooded.
+                parsed_cand = _parse_osm_edge_nodes(cand_id)
+                is_deadend_or_trap = False
+                if parsed_cand is not None and parsed_cand[1] in graph:
+                    cand_v = parsed_cand[1]
+                    next_edges = list(graph.out_edges(cand_v, keys=True))
+                    if next_edges:
+                        onward = [(nu, nv, nk) for nu, nv, nk in next_edges if nv != node_u]
+                        if not onward:
+                            is_deadend_or_trap = True
+                        else:
+                            exit_t = entry.entry_time_utc + timedelta(seconds=cross_s)
+                            known_onward = [f"{nu}:{nv}:{nk}" for nu, nv, nk in onward if forecaster.has_edge(f"{nu}:{nv}:{nk}")]
+                            if known_onward and exit_t <= max_valid:
+                                any_passable = False
+                                for next_id in known_onward:
+                                    nh = forecaster.h_water(next_id, exit_t)
+                                    if nh is not None and nh <= h_safe_m:
+                                        any_passable = True
+                                        break
+                                if not any_passable:
+                                    is_deadend_or_trap = True
+                if is_deadend_or_trap:
+                    deadend_turnoffs.append(cand_id)
                 else:
-                    safe_turnoffs.append(cand_id)
+                    verified_turnoffs.append(cand_id)
 
-        escapes = tuple(sorted(safe_turnoffs)) if safe_turnoffs else tuple(sorted(safe_uturns))
+        if verified_turnoffs:
+            escapes = tuple(sorted(verified_turnoffs))
+        elif safe_uturns:
+            escapes = tuple(sorted(safe_uturns))
+        else:
+            escapes = ()
         if escapes:
             last_safe = entries[j - 1].edge_id if j > 0 else None
             dist_to_node = entry.distance_from_start_m
@@ -1021,7 +1074,7 @@ def _is_escape_edge_safe(
         shared_grid=shared_grid,
     )
     series = forecaster.predict_edge_series(edge_id, sample_times)
-    if not series or series[0].h_water_m is None or series[0].h_water_m > h_safe_m:
+    if not series or series[0].h_water_m is None or series[0].h_water_m >= h_safe_m:
         return False
 
     prev_t = sample_times[0]
@@ -1032,7 +1085,7 @@ def _is_escape_edge_safe(
             hit_gap = True
             break
         last_valid = ts
-        if fc.h_water_m > h_safe_m:
+        if fc.h_water_m >= h_safe_m:
             # True crossing is strictly inside (prev_t, ts].
             max_possible_buf = (ts - entry_time).total_seconds() - crossing_time_s
             if max_possible_buf <= warning_buffer_s:
@@ -1330,7 +1383,7 @@ def evaluate_route_safety_buffer(
         )
         batch_times.add(r1)
         batch_times.add(r2)
-    forecaster._forcing.forcing_for_many(sorted(batch_times))
+    forecaster._forecast_forcings(sorted(batch_times))
 
     # 3. Evaluate each scheduled edge.
     entries: list[RouteEdgeSafetyEntry] = []

@@ -27,9 +27,38 @@ def fingerprint(graph):
     ).hexdigest()
 
 
-def worker(path, mode):
-    import resource
+def _peak_rss_mb() -> float:
+    try:
+        import resource
+        return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / (
+            1024**2 if sys.platform == "darwin" else 1024
+        )
+    except ImportError:
+        import ctypes
+        from ctypes import wintypes
 
+        class _PMC(ctypes.Structure):
+            _fields_ = [
+                ("cb", wintypes.DWORD),
+                ("PageFaultCount", wintypes.DWORD),
+                ("PeakWorkingSetSize", ctypes.c_size_t),
+                ("WorkingSetSize", ctypes.c_size_t),
+                ("QuotaPeakPagedPoolUsage", ctypes.c_size_t),
+                ("QuotaPagedPoolUsage", ctypes.c_size_t),
+                ("QuotaPeakNonPagedPoolUsage", ctypes.c_size_t),
+                ("QuotaNonPagedPoolUsage", ctypes.c_size_t),
+                ("PagefileUsage", ctypes.c_size_t),
+                ("PeakPagefileUsage", ctypes.c_size_t),
+            ]
+
+        pmc = _PMC(cb=ctypes.sizeof(_PMC))
+        h = ctypes.windll.kernel32.GetCurrentProcess()
+        if ctypes.windll.psapi.GetProcessMemoryInfo(h, ctypes.byref(pmc), pmc.cb):
+            return pmc.PeakWorkingSetSize / (1024**2)
+        return 0.0
+
+
+def worker(path, mode):
     if mode == "whole XML":
         builder._read_graphml_stream = lambda p: nx.read_graphml(
             p, node_type=int, force_multigraph=True
@@ -37,9 +66,7 @@ def worker(path, mode):
     start = time.perf_counter()
     graph = builder.load_graph(path)
     elapsed = time.perf_counter() - start
-    rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / (
-        1024**2 if sys.platform == "darwin" else 1024
-    )
+    rss = _peak_rss_mb()
     return dict(
         loader=mode,
         load_s=elapsed,

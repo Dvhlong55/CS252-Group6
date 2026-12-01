@@ -104,7 +104,8 @@ def extract_from_graph(graph: nx.MultiDiGraph) -> list[dict[str, Any]]:
     records = []
     for u, v, key, data in graph.edges(keys=True, data=True):
         kind = tunnel_kind(data)
-        if kind is None:
+        # QĐ12: tunnel or layer<0 only; building_passage / culvert are not road underpasses.
+        if kind is None or kind in ("building_passage", "culvert"):
             continue
         records.append(
             {

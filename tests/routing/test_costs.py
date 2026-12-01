@@ -28,9 +28,12 @@ DATA = {"length": 960.0, "speed_base_mps": 10.0, "car_ok": True}
         (0.3, Vehicle.SCOOTER_AUTO, math.inf),
         (0.049, Vehicle.SUV, 96),
         (0.05, Vehicle.SUV, 96),
-        (0.5, Vehicle.SUV, 288),
+        # QĐ2 / F-0001: depth equal to H_safe is already impassable.
+        (0.499, Vehicle.SUV, 96 * (1 + 2 * 0.449 / 0.45)),
+        (0.5, Vehicle.SUV, math.inf),
         (0.501, Vehicle.SUV, math.inf),
-        (0.2, Vehicle.SCOOTER_AUTO, 288),
+        (0.199, Vehicle.SCOOTER_AUTO, 96 * (1 + 2 * 0.149 / 0.15)),
+        (0.2, Vehicle.SCOOTER_AUTO, math.inf),
         (0.201, Vehicle.SCOOTER_AUTO, math.inf),
     ],
 )
@@ -87,14 +90,15 @@ def test_gaussian_traffic_at_local_peaks():
 
 def test_water_drag_only_slows_rolling_motion():
     overlay = DictOverlay({EDGE: HazardState(0.30)}, decay_per_min=0, ttl_s=7200)
-    cost = ReferenceCost("V3", overlay=overlay)
+    # C_queue pinned at its peak floor 0.4: T_signal = 33.75 / 0.4 (QĐ8).
+    cost = ReferenceCost("V3", overlay=overlay, queue_factor=0.4)
     w, parts = cost(EDGE, {**DATA, "signal": True}, 3600, Vehicle.SUV)
     drag = 1 + 2 * (0.30 - 0.05) / (0.50 - 0.05)
     transit = 960 / (10 * 0.4 / drag)
     assert parts.drive_s == pytest.approx(240)
     assert parts.hazard_s == pytest.approx(transit - 240)
-    assert parts.signal_s == pytest.approx(40.5)
-    assert w == pytest.approx(transit + 40.5)
+    assert parts.signal_s == pytest.approx(84.375)
+    assert w == pytest.approx(transit + 84.375)
     assert parts.total == pytest.approx(w)
 
 
@@ -113,13 +117,15 @@ def test_pothole_delay(diameter, length, speed, delay):
     state = HazardState(
         flags=frozenset({"POTHOLE"}), pothole_diameter_m=diameter, severity="HIGH"
     )
-    cost = ReferenceCost("V3", overlay=DictOverlay({EDGE: state}), congestion_factor=1)
+    cost = ReferenceCost(
+        "V3", overlay=DictOverlay({EDGE: state}), congestion_factor=1, queue_factor=1
+    )
     data = dict(length=length, speed_base_mps=speed, signal=True)
     value, parts = cost(EDGE, data, 0, Vehicle.SUV)
     assert parts.drive_s == pytest.approx(length / speed)
-    assert parts.signal_s == pytest.approx(40.5)
+    assert parts.signal_s == pytest.approx(33.75)
     assert parts.hazard_s == pytest.approx(delay)
-    assert value == pytest.approx(length / speed + 40.5 + delay)
+    assert value == pytest.approx(length / speed + 33.75 + delay)
 
 
 @pytest.mark.parametrize("severity,delay", [(None, 1.5), ("LOW", 0.6), ("HIGH", 2.4)])
@@ -137,8 +143,8 @@ def test_pothole_uses_wet_speed_and_obeys_closures_and_expiry():
     state = HazardState(0.2, flags, pothole_diameter_m=0.5)
     overlay = DictOverlay({EDGE: state}, decay_per_min=0, ttl_s=60)
     cost = ReferenceCost("V3", overlay=overlay, congestion_factor=1)
-    # Scooter at clearance moves at 10/3 m/s; the pothole adds no further delay.
-    assert cost(EDGE, DATA, 0, Vehicle.SCOOTER_AUTO)[0] == pytest.approx(288)
+    # Scooter at exactly its clearance is forbidden (QĐ2: H >= H_safe, F-0001).
+    assert math.isinf(cost(EDGE, DATA, 0, Vehicle.SCOOTER_AUTO)[0])
     # SUV at the same depth moves at 6 m/s, so only 10*(1/4 - 1/6) is added.
     assert cost(EDGE, DATA, 0, Vehicle.SUV)[0] == pytest.approx(
         160 + 10 * (1 / 4 - 1 / 6)

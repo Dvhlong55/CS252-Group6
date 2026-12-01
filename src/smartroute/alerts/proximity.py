@@ -21,8 +21,15 @@ class AlertLevel(str, Enum):
     """Categorized hazard severity levels."""
 
     INFO = "INFO"           # Minor road defects (pothole, construction, puddles < 5cm)
-    WARNING = "WARNING"     # Manageable flood (5cm <= depth <= H_safe), reduced speed
-    CRITICAL = "CRITICAL"   # Unpassable barrier (depth > H_safe or CLOSED), reroute needed
+    WARNING = "WARNING"     # Manageable flood (5cm <= depth < H_safe), reduced speed
+    CRITICAL = "CRITICAL"   # Unpassable barrier (depth >= H_safe or CLOSED), reroute needed (QĐ3C/QĐ15)
+
+
+# QĐ15 activation zone: within LOOKAHEAD_DISTANCE_M (slow traffic) OR within
+# LOOKAHEAD_TIME_S of arrival (fast traffic: 100 m at 40 km/h is only ~9 s).
+# 30 s is a design assumption, not a calibrated reaction time.
+LOOKAHEAD_DISTANCE_M = 100.0
+LOOKAHEAD_TIME_S = 30.0
 
 
 class AlertModality(str, Enum):
@@ -79,6 +86,34 @@ class AlertPayload:
     edge_id: EdgeId | None = None
     hazard_coord: tuple[float, float] | None = None
 
+    @property
+    def channels(self) -> tuple[str, ...]:
+        """Report schema channel names: POPUP, SOUND, VIBRATION."""
+        return tuple(m.name for m in self.modalities)
+
+    @property
+    def message(self) -> str:
+        return self.message_vi
+
+    def to_dict(self) -> dict[str, Any]:
+        """AlertPayload in the report's schema {level, channels, distance_m, time_to_hazard_s, message}."""
+
+        def finite(value: float) -> float | None:
+            return value if math.isfinite(value) else None
+
+        return {
+            "triggered": self.triggered,
+            "level": self.level.value if self.level is not None else None,
+            "channels": list(self.channels),
+            "distance_m": finite(self.distance_m),
+            "time_to_hazard_s": finite(self.time_to_hazard_s),
+            "message": self.message_vi,
+            "hazard_type": self.hazard_type,
+            "water_depth_m": self.water_depth_m,
+            "clearance_margin_m": self.clearance_margin_m,
+            "reroute_suggested": self.reroute_suggested,
+        }
+
 
 def haversine_distance_m(
     coord1: tuple[float, float], coord2: tuple[float, float]
@@ -108,8 +143,14 @@ def evaluate_edge_hazard(
     distance_m: float,
     speed_mps: float = 8.33,
     hazard_coord: tuple[float, float] | None = None,
+    clearance_m: float | None = None,
 ) -> AlertPayload:
-    """Evaluate Deontic rules and generate an AlertPayload for an edge."""
+    """Evaluate Deontic rules and generate an AlertPayload for an edge.
+
+    clearance_m overrides the vehicle class H_safe (custom vehicle). Boundaries
+    match QĐ3C/QĐ7A: H >= H_safe is CRITICAL, 0.05 <= H < H_safe WARNING.
+    """
+    h_safe = clearance_m if clearance_m is not None else vehicle.h_safe
     speed = max(speed_mps, 1.0)
     time_to_hazard = distance_m / speed
     depth = hazard_state.depth_m if math.isfinite(hazard_state.depth_m) else 0.0
@@ -133,8 +174,8 @@ def evaluate_edge_hazard(
         )
 
     # Case 2: Water depth exceeds vehicle clearance threshold (H_safe)
-    if depth > vehicle.h_safe:
-        deficit = depth - vehicle.h_safe
+    if depth >= h_safe:
+        deficit = depth - h_safe
         return AlertPayload(
             triggered=True,
             level=AlertLevel.CRITICAL,
@@ -146,16 +187,16 @@ def evaluate_edge_hazard(
             modalities=(AlertModality.POPUP, AlertModality.SOUND, AlertModality.VIBRATION),
             message_vi=(
                 f"NGUY HIỂM: Phía trước {distance_m:.0f}m ngập sâu {depth * 100:.0f}cm "
-                f"(vượt gầm xe {deficit * 100:.0f}cm)! Dừng xe hoặc chuyển hướng ngay!"
+                f"(chạm/vượt ngưỡng xe {deficit * 100:.0f}cm)! Dừng xe hoặc chuyển hướng ngay!"
             ),
             reroute_suggested=True,
             edge_id=edge,
             hazard_coord=hazard_coord,
         )
 
-    # Case 3: Water depth is passable with caution (0.05m <= depth <= H_safe)
+    # Case 3: Water depth is passable with caution (0.05m <= depth < H_safe)
     if depth >= 0.05:
-        margin = vehicle.h_safe - depth
+        margin = h_safe - depth
         return AlertPayload(
             triggered=True,
             level=AlertLevel.WARNING,
@@ -188,7 +229,7 @@ def evaluate_edge_hazard(
         distance_m=distance_m,
         time_to_hazard_s=time_to_hazard,
         water_depth_m=depth,
-        clearance_margin_m=vehicle.h_safe,
+        clearance_margin_m=h_safe,
         modalities=(AlertModality.POPUP,),
         message_vi=f"THÔNG BÁO: Phía trước {distance_m:.0f}m có {defect_label}. Vui lòng chú ý quan sát.",
         reroute_suggested=False,
@@ -206,12 +247,17 @@ def check_route_proximity_alerts(
     edge_coords_map: Mapping[EdgeId, tuple[float, float]] | None = None,
     edge_lengths_map: Mapping[EdgeId, float] | None = None,
     current_speed_mps: float = 8.33,
-    lookahead_distance_m: float = 100.0,
+    lookahead_distance_m: float = LOOKAHEAD_DISTANCE_M,
+    lookahead_time_s: float = LOOKAHEAD_TIME_S,
+    clearance_m: float | None = None,
 ) -> AlertPayload:
     """Scan upcoming route edges within look-ahead horizon and trigger highest-priority alert.
-    
+
+    An edge is inside the activation zone when d_rem <= lookahead_distance_m OR
+    tau_arr = d_rem / speed <= lookahead_time_s (QĐ15).
     Priority order: CRITICAL > WARNING > INFO. Within same level, closer distance wins.
     """
+    speed = max(current_speed_mps, 1.0)
     severity_order = {AlertLevel.CRITICAL: 3, AlertLevel.WARNING: 2, AlertLevel.INFO: 1}
     best_alert: AlertPayload | None = None
     accumulated_distance = 0.0
@@ -231,8 +277,8 @@ def check_route_proximity_alerts(
 
         accumulated_distance += edge_len
 
-        # Stop evaluating if beyond look-ahead horizon
-        if dist > lookahead_distance_m:
+        # Stop once beyond both the distance and the time-to-hazard horizon
+        if dist > lookahead_distance_m and dist / speed > lookahead_time_s:
             break
 
         # Check hazard state
@@ -260,6 +306,7 @@ def check_route_proximity_alerts(
             distance_m=dist,
             speed_mps=current_speed_mps,
             hazard_coord=edge_coord,
+            clearance_m=clearance_m,
         )
 
         if best_alert is None:
@@ -283,7 +330,7 @@ def check_route_proximity_alerts(
         distance_m=math.inf,
         time_to_hazard_s=math.inf,
         water_depth_m=0.0,
-        clearance_margin_m=vehicle.h_safe,
+        clearance_margin_m=clearance_m if clearance_m is not None else vehicle.h_safe,
         modalities=(),
         message_vi="Lộ trình an toàn, không có chướng ngại vật phía trước.",
         reroute_suggested=False,

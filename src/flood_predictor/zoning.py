@@ -1,5 +1,7 @@
 """Versioned road/cell overlay in metres, without modifying the M2 graph."""
 
+import gzip
+import json
 import math
 from pathlib import Path
 
@@ -17,6 +19,8 @@ from .road_input import validate_road_input
 MAPPING_VERSION = "grid-overlay-v1"
 PRECISION_M = 0.000001
 LENGTH_TOLERANCE_M = 0.0001
+DEFAULT_MAX_GRID_CELLS = 10000
+COMPACT_GZIP_EDGE_THRESHOLD = 50000
 
 
 def line_parts(geometry):
@@ -27,19 +31,81 @@ def line_parts(geometry):
             yield from line_parts(child)
 
 
-def build_area_mapping(area_config, road_input, cache_dir=None):
-    config = validate_area_config(area_config)
-    validate_road_input(road_input)
+def _mapping_version(config, road_input):
+    # Immutable checksum-addressed M2 graphs already carry a cryptographic SHA-256
+    # graph_version; hashing that avoids serializing ~10 MB of GeoJSON on cache hits.
+    graph_version = road_input.get("graph_version", "")
+    road_key = (
+        {"graph_version": graph_version, "edge_count": len(road_input["edges"]),
+         "area_id": road_input.get("area_id")}
+        if isinstance(graph_version, str) and graph_version.startswith("sha256:")
+        else road_input
+    )
     identity = {"algorithm": MAPPING_VERSION, "shapely": shapely.__version__,
-                "pyproj": pyproj.__version__, "roads": road_input,
+                "pyproj": pyproj.__version__, "roads": road_key,
                 "area": {k: config[k] for k in ("area_id", "polygon", "polygon_version",
                          "projected_crs", "grid_size_m", "grid_origin_m", "outside_area_policy")}}
-    version = fingerprint(identity)
+    return fingerprint(identity)
+
+
+def load_compact_area_mapping(area_config, road_input, cache_dir):
+    """Load lightweight geometry-free mapping index for fast forecaster preloading."""
+    if not cache_dir:
+        return None
+    version = _mapping_version(area_config, road_input)
+    base_dir = Path(cache_dir)
+    gz_path = base_dir / f"{version}.compact.json.gz"
+    if gz_path.exists():
+        cached = json.loads(gzip.decompress(gz_path.read_bytes()).decode("utf-8"))
+        if cached.get("mapping_version") == version:
+            return cached
+    compact_path = base_dir / f"{version}.compact.json"
+    if not compact_path.exists():
+        return None
+    cached = read_json(compact_path)
+    if cached.get("mapping_version") != version:
+        return None
+    return cached
+
+
+def _write_compact_mapping(cache_dir, version, result):
+    base_dir = Path(cache_dir)
+    base_dir.mkdir(parents=True, exist_ok=True)
+    compact = {
+        "mapping_version": version,
+        "graph_version": result["graph_version"],
+        "area_id": result["area_id"],
+        "zone_ids": [z["zone_id"] for z in result["zones"]],
+        "edge_lengths": result["edge_lengths"],
+        "pieces": [
+            [p["parent_edge_id"], p["edge_piece_id"], p["zone_id"], p["length_m"]]
+            for p in result["pieces"]
+        ],
+    }
+    if len(result.get("edge_lengths", {})) >= COMPACT_GZIP_EDGE_THRESHOLD:
+        gz_path = base_dir / f"{version}.compact.json.gz"
+        raw = json.dumps(compact, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode("utf-8")
+        gz_path.write_bytes(gzip.compress(raw, compresslevel=6))
+    else:
+        compact_path = base_dir / f"{version}.compact.json"
+        atomic_json(compact_path, compact, compact=True)
+
+
+def build_area_mapping(area_config, road_input, cache_dir=None, *, trusted_roads=False):
+    config = area_config if trusted_roads else validate_area_config(area_config)
+    validate_road_input(road_input, trusted=trusted_roads)
+    version = _mapping_version(config, road_input)
     path = Path(cache_dir) / f"{version}.json" if cache_dir else None
     if path and path.exists():
         cached = read_json(path)
         if cached.get("mapping_version") != version:
             raise ValueError("Mapping cache identity mismatch")
+        if "road_input" not in cached:
+            cached["road_input"] = road_input
+        compact_path = Path(cache_dir) / f"{version}.compact.json"
+        compact_gz_path = Path(cache_dir) / f"{version}.compact.json.gz"
+        if not compact_path.exists() and not compact_gz_path.exists():
+            _write_compact_mapping(cache_dir, version, cached)
         return {**cached, "cache_hit": True}
     forward = Transformer.from_crs("EPSG:4326", config["projected_crs"], always_xy=True).transform
     inverse = Transformer.from_crs(config["projected_crs"], "EPSG:4326", always_xy=True).transform
@@ -50,8 +116,11 @@ def build_area_mapping(area_config, road_input, cache_dir=None):
     size, (ox, oy) = config["grid_size_m"], config["grid_origin_m"]
     x0, x1 = math.floor((xmin - ox) / size), math.floor((xmax - ox) / size)
     y0, y1 = math.floor((ymin - oy) / size), math.floor((ymax - oy) / size)
-    if (x1 - x0 + 1) * (y1 - y0 + 1) > 10000:
-        raise ValueError("Grid exceeds 10,000 cells; increase grid_size_m or reduce the area")
+    max_cells = int(config.get("max_grid_cells") or DEFAULT_MAX_GRID_CELLS)
+    if (x1 - x0 + 1) * (y1 - y0 + 1) > max_cells:
+        raise ValueError(
+            f"Grid exceeds {max_cells:,} cells; increase grid_size_m, set max_grid_cells, or reduce the area"
+        )
     zones, cells = [], []
     for x in range(x0, x1 + 1):
         for y in range(y0, y1 + 1):
@@ -92,5 +161,8 @@ def build_area_mapping(area_config, road_input, cache_dir=None):
               "zones": [zone for zone in zones if zone["zone_id"] in active],
               "pieces": pieces, "edge_lengths": edge_lengths, "cache_hit": False}
     if path:
-        atomic_json(path, result)
+        # Omit redundant road_input copy on disk (re-attached on read) & write compact JSON.
+        to_cache = {k: v for k, v in result.items() if k != "road_input"}
+        atomic_json(path, to_cache, compact=True)
+        _write_compact_mapping(cache_dir, version, result)
     return result

@@ -1,0 +1,4 @@
+configuration,pairs,repeats_min_of,p50_ms,p95_ms,p99_ms,mean_nodes_expanded
+Dijkstra (on-the-fly signal),200,3,67.76,122.14,126.71,4940.0
+TD-A* (on-the-fly signal),200,3,64.13,138.23,150.87,4100.2
+TD-A* + D_base memo (plan_route),200,3,66.01,143.79,151.89,4100.9

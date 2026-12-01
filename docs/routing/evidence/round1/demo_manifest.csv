@@ -1,5 +1,0 @@
-simulation,case,status,eta_s,distance_m,max_depth_m,crosses_demo_edge,graph
-True,scooter,OK,211.2858890123302,812.6147984117666,0.0,False,committed real OSM
-True,suv,OK,95.48381628146186,389.70873360852704,0.32,True,committed real OSM
-True,snapshot_midtrip,NO_SAFE_ROUTE,,0.0,0.0,False,committed real OSM
-True,td_midtrip,OK,213.8346909614569,831.0228124887929,0.0,False,committed real OSM

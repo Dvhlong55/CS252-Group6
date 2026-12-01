@@ -28,6 +28,19 @@ from .osm_reverse import (
     reverse_geocode_coords,
     teammate_forward_geocode,
 )
+from .query_parser import (
+    UserQueryGuardrails,
+    UserQueryParser,
+    parse_user_query,
+)
+from .rss_ingestor import (
+    HISTORICAL_FALLBACK_ARTICLES,
+    RSS_FEEDS,
+    RSSHazardIngestor,
+    fetch_and_parse_news,
+    matches_hazard_keywords,
+    parse_unstructured_hazard,
+)
 from .spatial_matcher import (
     EdgeMatch,
     SpatialHazardMatcher,
@@ -61,4 +74,13 @@ __all__ = [
     "SpatialHazardMatcher",
     "haversine_distance",
     "point_to_segment_distance",
+    "UserQueryGuardrails",
+    "UserQueryParser",
+    "parse_user_query",
+    "HISTORICAL_FALLBACK_ARTICLES",
+    "RSS_FEEDS",
+    "RSSHazardIngestor",
+    "fetch_and_parse_news",
+    "matches_hazard_keywords",
+    "parse_unstructured_hazard",
 ]

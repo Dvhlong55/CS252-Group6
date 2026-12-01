@@ -3,7 +3,6 @@
 import json
 import platform
 import random
-import resource
 import socket
 import sys
 from time import perf_counter
@@ -42,7 +41,36 @@ for _ in range(200):
     assert result.status.value == "OK", result.to_dict()
     latencies.append((perf_counter() - start) * 1000)
     expanded.append(result.nodes_expanded)
-rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+try:
+    import resource
+    peak_rss_mb = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / (
+        1024**2 if sys.platform == "darwin" else 1024
+    )
+except ImportError:
+    import ctypes
+    from ctypes import wintypes
+
+    class _PMC(ctypes.Structure):
+        _fields_ = [
+            ("cb", wintypes.DWORD),
+            ("PageFaultCount", wintypes.DWORD),
+            ("PeakWorkingSetSize", ctypes.c_size_t),
+            ("WorkingSetSize", ctypes.c_size_t),
+            ("QuotaPeakPagedPoolUsage", ctypes.c_size_t),
+            ("QuotaPagedPoolUsage", ctypes.c_size_t),
+            ("QuotaPeakNonPagedPoolUsage", ctypes.c_size_t),
+            ("QuotaNonPagedPoolUsage", ctypes.c_size_t),
+            ("PagefileUsage", ctypes.c_size_t),
+            ("PeakPagefileUsage", ctypes.c_size_t),
+        ]
+
+    pmc = _PMC(cb=ctypes.sizeof(_PMC))
+    h = ctypes.windll.kernel32.GetCurrentProcess()
+    peak_rss_mb = (
+        pmc.PeakWorkingSetSize / (1024**2)
+        if ctypes.windll.psapi.GetProcessMemoryInfo(h, ctypes.byref(pmc), pmc.cb)
+        else 0.0
+    )
 print(
     json.dumps(
         dict(
@@ -55,7 +83,7 @@ print(
             load_s=load_s,
             p50_ms=float(np.percentile(latencies, 50)),
             p95_ms=float(np.percentile(latencies, 95)),
-            peak_rss_mb=rss / (1024**2 if sys.platform == "darwin" else 1024),
+            peak_rss_mb=peak_rss_mb,
             mean_expanded=float(np.mean(expanded)),
             platform=platform.platform(),
             python=platform.python_version(),

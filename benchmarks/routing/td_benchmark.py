@@ -51,7 +51,7 @@ def benchmark(graph, write, seed=42):
             elapsed = (time.perf_counter() - start) * 1000
             critical = sum(
                 (state := overlay.get(e, t)) is not None
-                and state.depth_m > vehicle.h_safe
+                and state.depth_m >= vehicle.h_safe  # QĐ2 / F-0001
                 for e, t in zip(route.edges, route.arrival_times)
             )
             assert critical == 0
@@ -60,7 +60,12 @@ def benchmark(graph, write, seed=42):
                     a, b, 0, vehicle, graph=graph, overlay=overlay, k_alternatives=0
                 )
                 identical = old.to_dict() == route.to_dict()
-                assert identical
+                # F-0004: V3 now reroutes when the arrival-time verifier rejects a
+                # mid-trip closure. Routes round 0 already returned are unchanged;
+                # only round-0 NO_SAFE_ROUTE outcomes may become verified OK routes.
+                assert identical or (
+                    old.status != RouteStatus.OK and route.status == RouteStatus.OK
+                )
                 replay.append(
                     dict(
                         simulation=True,

@@ -14,6 +14,7 @@ from .search import great_circle_m
 from .types import (
     CostBreakdown,
     CostFunction,
+    EdgeId,
     HazardOverlay,
     RouteResult,
     RouteStatus,
@@ -21,6 +22,42 @@ from .types import (
 )
 
 LOG = logging.getLogger(__name__)
+
+
+def live_hazard_limit(cost_fn: CostFunction, vehicle: Vehicle) -> float:
+    """Depth in metres at or above which the verifier forbids an edge (QĐ2)."""
+    clearance = getattr(cost_fn, "clearance_m", None) or vehicle.h_safe
+    return min(clearance, float(CONFIG["flood"]["universal_limit_m"]))
+
+
+def live_forbidden(state: object, limit: float) -> bool:
+    """True when a live hazard state blocks an edge: CLOSED, invalid or H >= limit."""
+    depth = getattr(state, "depth_m", 0.0)
+    return (
+        "CLOSED" in getattr(state, "flags", ())
+        or not math.isfinite(depth)
+        or depth < 0
+        or depth >= limit
+    )
+
+
+def first_live_hazard_edge(
+    route: RouteResult,
+    overlay: HazardOverlay | None,
+    limit: float,
+) -> EdgeId | None:
+    """First edge of a searched route that the live overlay blocks at its arrival time.
+
+    Uses the search's own arrival times (epoch s), which the verifier reproduces
+    with the same cost function, so this names the edge verify_route rejected.
+    """
+    if overlay is None or len(route.arrival_times) != len(route.edges) + 1:
+        return None
+    for edge, t in zip(route.edges, route.arrival_times):
+        state = overlay.get(edge, t)
+        if state is not None and live_forbidden(state, limit):
+            return edge
+    return None
 
 
 def verify_route(
@@ -44,8 +81,7 @@ def verify_route(
             raise ValueError("Malformed node/edge path")
         elapsed = distance = drive = signal = hazard = max_depth = 0.0
         seen_depth = False
-        clearance = getattr(cost_fn, "clearance_m", None) or vehicle.h_safe
-        limit = min(clearance, float(CONFIG["flood"]["universal_limit_m"]))
+        limit = live_hazard_limit(cost_fn, vehicle)
         arrival = [depart_at]
         first = graph.nodes[route.nodes[0]]
         coords = [(float(first["y"]), float(first["x"]))]
@@ -76,12 +112,7 @@ def verify_route(
             if overlay is not None:
                 state = overlay.get((u, v, key), t)
                 if state is not None:
-                    if (
-                        "CLOSED" in state.flags
-                        or not math.isfinite(state.depth_m)
-                        or state.depth_m < 0
-                        or state.depth_m > limit
-                    ):
+                    if live_forbidden(state, limit):
                         raise ValueError("Live arrival-time hazard forbids edge")
                     seen_depth = True
                     max_depth = max(max_depth, state.depth_m)
@@ -134,9 +165,13 @@ def verify_route(
             explanation.append(
                 "Hazard feed is stale; verified against available arrival-time reports."
             )
+        codes = [c for c in route.reason_codes if c != "HAZARD_FEED_STALE"]
+        if stale:
+            codes.append("HAZARD_FEED_STALE")
         return replace(
             route,
             status=RouteStatus.DEGRADED_DATA if stale else RouteStatus.OK,
+            reason_codes=codes,
             coords=coords,
             arrival_times=arrival,
             total_time_s=elapsed,
@@ -155,4 +190,5 @@ def verify_route(
             cost_model=route.cost_model,
             nodes_expanded=route.nodes_expanded,
             explanation=[f"Independent verification rejected route: {error}"],
+            reason_codes=["VERIFICATION_REJECTED"],
         )

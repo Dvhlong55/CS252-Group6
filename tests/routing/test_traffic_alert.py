@@ -55,12 +55,12 @@ class TestDeonticHazardEvaluation(unittest.TestCase):
         self.assertTrue(alert_sedan.reroute_suggested)
         self.assertAlmostEqual(alert_sedan.clearance_margin_m, -0.05, places=3)
 
-        # 3. Manual Motorbike (H_safe = 30cm) -> WARNING (exactly at threshold, passable with drag)
+        # 3. Manual Motorbike (H_safe = 30cm) -> CRITICAL: H >= H_safe is impassable (QĐ3C, QĐ15)
         alert_manual = evaluate_edge_hazard(edge, hazard_30cm, Vehicle.MOTORBIKE_MANUAL, distance_m=50.0)
-        self.assertEqual(alert_manual.level, AlertLevel.WARNING)
-        self.assertFalse(alert_manual.reroute_suggested)
+        self.assertEqual(alert_manual.level, AlertLevel.CRITICAL)
+        self.assertTrue(alert_manual.reroute_suggested)
         self.assertAlmostEqual(alert_manual.clearance_margin_m, 0.00, places=3)
-        self.assertNotIn(AlertModality.VIBRATION, alert_manual.modalities)
+        self.assertIn(AlertModality.VIBRATION, alert_manual.modalities)
 
         # 4. SUV (H_safe = 50cm) -> WARNING (20cm safety margin)
         alert_suv = evaluate_edge_hazard(edge, hazard_30cm, Vehicle.SUV, distance_m=50.0)
@@ -126,6 +126,7 @@ class TestRouteLookaheadProximityScanning(unittest.TestCase):
             current_time=200.0,
             edge_lengths_map=self.edge_lengths,
             lookahead_distance_m=100.0,
+            lookahead_time_s=10.0,  # 120 m at 8.33 m/s is ~14 s away: outside both horizons
         )
         self.assertFalse(alert.triggered)
 

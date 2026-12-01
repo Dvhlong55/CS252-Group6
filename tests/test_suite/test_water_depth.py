@@ -161,9 +161,80 @@ class FormulaTests(unittest.TestCase):
             {"enabled": True, "heavy_rain_threshold_mm_h": 90.0, "heavy_rain_saturation_mm_h": 70.0},
             {"enabled": True, "tide_choke_threshold_m": 1.70, "tide_full_block_m": 1.60},
             {"enabled": True, "high_tide_max_capacity_mm_h": 5.0, "high_tide_min_capacity_mm_h": 10.0},
+            {"enabled": True, "tide_choke_full_freeboard_m": 0.5},
+            {"enabled": True, "tide_choke_full_freeboard_m": 1.5, "tide_choke_max_freeboard_m": 0.5},
+            {"enabled": True, "tide_choke_max_freeboard_m": True},
+            {"enabled": True, "tide_choke_max_freeboard_m": float("nan")},
         ):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 validate_drainage_model(bad)
+
+    def test_elevation_freeboard_attenuates_tidal_choking(self):
+        model = {
+            "enabled": True,
+            "method": "tide_rain_regime",
+            "low_tide_capacity_mm_h": 27.5,
+            "heavy_rain_threshold_mm_h": 70.0,
+            "heavy_rain_saturation_mm_h": 80.0,
+            "heavy_rain_capacity_mm_h": 22.5,
+            "tide_choke_threshold_m": 1.32,
+            "tide_full_block_m": 1.60,
+            "high_tide_max_capacity_mm_h": 10.0,
+            "high_tide_min_capacity_mm_h": 0.0,
+            "tide_choke_full_freeboard_m": 0.5,
+            "tide_choke_max_freeboard_m": 1.5,
+        }
+        # Tide 1.65 m + 0.89 m offset = 2.54 m local water level (BĐ III full block).
+        # 1) Low-lying road (elev = 2.40 m -> freeboard = -0.14 m <= 0.5 m): 100% choked (0.0 mm/h)
+        r_low = calculate_h_water(
+            road_elevation_m=2.40, tide_level_m=1.65, tide_to_road_offset_m=0.89,
+            rainfall_mm=40.0, duration_hours=1.0, drainage_capacity_mm_h=27.5,
+            runoff_accumulation_ratio=2.0, drainage_model=model,
+        )
+        self.assertAlmostEqual(r_low.drainage_capacity_mm_h, 0.0)
+        self.assertAlmostEqual(r_low.tidal_depth_m, 0.14)
+        self.assertAlmostEqual(r_low.rain_ponding_m, 40.0 * 2.0 / 1000.0)
+
+        # 2) Mid-elevation road (elev = 3.54 m -> freeboard = 1.00 m, midpoint of 0.5..1.5 m):
+        #    50% choke weight -> 0.5 * 27.5 + 0.5 * 0.0 = 13.75 mm/h
+        r_mid = calculate_h_water(
+            road_elevation_m=3.54, tide_level_m=1.65, tide_to_road_offset_m=0.89,
+            rainfall_mm=40.0, duration_hours=1.0, drainage_capacity_mm_h=27.5,
+            runoff_accumulation_ratio=2.0, drainage_model=model,
+        )
+        self.assertAlmostEqual(r_mid.drainage_capacity_mm_h, 13.75)
+        self.assertAlmostEqual(r_mid.tidal_depth_m, 0.0)
+        self.assertAlmostEqual(r_mid.rain_ponding_m, (40.0 - 13.75) * 2.0 / 1000.0)
+
+        # 3) High road (elev = 5.00 m -> freeboard = 2.46 m >= 1.5 m):
+        #    unobstructed by river tide (27.5 mm/h under normal rain, 22.5 mm/h under 85 mm/h rain)
+        r_high = calculate_h_water(
+            road_elevation_m=5.00, tide_level_m=1.65, tide_to_road_offset_m=0.89,
+            rainfall_mm=40.0, duration_hours=1.0, drainage_capacity_mm_h=27.5,
+            runoff_accumulation_ratio=2.0, drainage_model=model,
+        )
+        self.assertAlmostEqual(r_high.drainage_capacity_mm_h, 27.5)
+        self.assertAlmostEqual(r_high.rain_ponding_m, (40.0 - 27.5) * 2.0 / 1000.0)
+
+        r_high_heavy = calculate_h_water(
+            road_elevation_m=5.00, tide_level_m=1.65, tide_to_road_offset_m=0.89,
+            rainfall_mm=85.0, duration_hours=1.0, drainage_capacity_mm_h=27.5,
+            runoff_accumulation_ratio=2.0, drainage_model=model,
+        )
+        self.assertAlmostEqual(r_high_heavy.drainage_capacity_mm_h, 22.5)
+
+        # 4) Step boundary when max_freeboard == full_freeboard
+        step_model = {**model, "tide_choke_full_freeboard_m": 1.0, "tide_choke_max_freeboard_m": 1.0}
+        c_step_choked = effective_drainage_capacity_mm_h(
+            base_drainage_mm_h=27.5, tide_level_m=1.65, tide_to_road_offset_m=0.89,
+            road_elevation_m=3.54, rainfall_mm=40.0, duration_hours=1.0, drainage_model=step_model,
+        )
+        c_step_free = effective_drainage_capacity_mm_h(
+            base_drainage_mm_h=27.5, tide_level_m=1.65, tide_to_road_offset_m=0.89,
+            road_elevation_m=3.55, rainfall_mm=40.0, duration_hours=1.0, drainage_model=step_model,
+        )
+        self.assertAlmostEqual(c_step_choked, 0.0)
+        self.assertAlmostEqual(c_step_free, 27.5)
 
     def test_invalid_numbers_rejected(self):
         base = dict(road_elevation_m=1, tide_level_m=1.5, rainfall_mm=10)

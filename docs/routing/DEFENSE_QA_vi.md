@@ -59,7 +59,7 @@ Bằng chứng: [so sánh thời gian](evidence/td_summary.csv), [mã TD](../../
 
 ### 11. Tại sao cần bộ kiểm chứng riêng?
 
-Tìm kiếm có thể trả về một ứng viên đúng theo snapshot nhưng không còn an toàn khi tới cạnh. Bộ kiểm chứng đi lại đúng các key, tính lại tổng và kiểm tra nguy cơ; ứng viên sai bị từ chối.
+Tìm kiếm có thể trả về một ứng viên đúng theo snapshot nhưng không còn an toàn khi tới cạnh. Bộ kiểm chứng đi lại đúng các key, tính lại tổng và kiểm tra nguy cơ; ứng viên sai bị từ chối, cạnh bị chặn được loại và tìm lại tối đa 3 lần trước khi báo NO_SAFE_ROUTE.
 Bằng chứng: [demo giữa chuyến](evidence/demo_midtrip.txt).
 
 ### 12. Dữ liệu cũ hoặc CLOSED được xử lý thế nào?
@@ -141,7 +141,7 @@ Script chặn truy cập mạng, nạp graph cache thật và dùng nước ng�
 
 - **0:00–0:20:** Nêu input/output và các ngưỡng xe; xác nhận đây không phải đo ngập ngoài đường.
 - **0:20–1:10:** Mở [demo hai xe](evidence/demo_vehicle_clearance.txt). Cùng cạnh 0,32 m: scooter đi vòng, SUV đi qua cạnh với chi phí tăng.
-- **1:10–2:10:** Mở [demo giữa chuyến](evidence/demo_midtrip.txt). Nước xuất hiện sau khi xuất phát, trước lúc tới cạnh: snapshot từ chối, TD tìm đường tránh.
+- **1:10–2:10:** Mở [demo giữa chuyến](evidence/demo_midtrip.txt). Nước xuất hiện sau khi xuất phát, trước lúc tới cạnh: bộ kiểm chứng từ chối đường của snapshot rồi V3 tìm lại đường tránh; TD tránh ngay từ đầu.
 - **2:10–2:40:** Mở [scorecard](evidence/kpi_scorecard.csv). Đọc đúng hai KPI NOT MET và giới hạn của zero vi phạm mô phỏng.
 - **2:40–3:00:** Nêu phần đường còn thiếu dù độ phủ vượt 95%, sai số footprint và nhu cầu, giới hạn FIFO; nhắc human review vẫn pending.
 

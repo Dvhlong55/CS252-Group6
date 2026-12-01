@@ -292,27 +292,17 @@ class LLMHazardParser:
 
         # 1. Detect Hazard Type strictly (no blind flood default)
         h_type = "NONE"
-        if any(w in norm for w in ("o ga", "o voi", "sut lun", "ho sau", "mat duong hu")):
+        if re.search(r"\b(?:o ga|o voi|sut lun|ho sau|mat duong hu)\b", norm):
             h_type = "POTHOLE"
-        elif any(
-            w in norm
-            for w in ("lo cot", "rao chan", "thi cong", "dao duong", "chan duong")
+        elif re.search(
+            r"\b(?:lo cot|rao chan|thi cong|dao duong|chan duong)\b", norm
         ):
             h_type = "CONSTRUCTION"
-        elif any(w in norm for w in ("tai nan", "va cham", "lat xe", "nga xe")):
+        elif re.search(r"\b(?:tai nan|va cham|lat xe|nga xe)\b", norm):
             h_type = "ACCIDENT"
-        elif re.search(r"\b(?:lụt|lũ)\b", text, re.IGNORECASE) or any(
-            w in norm
-            for w in (
-                "ngap",
-                "trieu cuong",
-                "nuoc dang",
-                "lut",
-                "lut bo",
-                "nuoc tran",
-                "chet may",
-                "nua banh",
-            )
+        elif re.search(r"\b(?:lụt|lũ)\b", text, re.IGNORECASE) or re.search(
+            r"\b(?:ngap|trieu cuong|nuoc dang|lut|lut bo|nuoc tran|chet may|nua banh)\b",
+            norm,
         ):
             h_type = "FLOOD"
 

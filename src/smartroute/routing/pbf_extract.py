@@ -9,10 +9,10 @@ Overpass-shaped ``{"elements": [...]}`` gzip JSON. ``build_graph`` replays that
 file through the unchanged OSMnx create → truncate → simplify → preprocess
 path (``--from-osm-response``).
 
-Selection mirrors ``way(poly:...); >;``: a way is kept when one of its nodes
-lies in the acquisition polygon, with all of its nodes inside a margin box
-(nodes beyond it are truncated by the polygon step anyway; a way leaving the
-margin is cut to its longest contiguous in-margin run that touches the polygon).
+The polygon includes its boundary. Ways leaving the node margin keep every
+portion needed by the downstream polygon truncation. When a way re-enters,
+its original outside nodes are recovered to avoid inventing a connection.
+Only raw or zlib-compressed blobs with dense nodes are supported.
 
 Run:  PYTHONPATH=src python -m smartroute.routing.pbf_extract \\
           --pbf vietnam-latest.osm.pbf --area hcmc --track G-B --output out.json.gz
@@ -29,6 +29,7 @@ import struct
 import zlib
 from collections.abc import Iterator
 from datetime import datetime, timezone
+from itertools import accumulate, groupby
 from pathlib import Path
 from typing import Any
 
@@ -97,6 +98,7 @@ def _fields(buf: bytes) -> Iterator[tuple[int, int, Any]]:
     while pos < end:
         key, pos = _varint(buf, pos)
         number, wire = key >> 3, key & 7
+        value: int | memoryview | bytes
         if wire == 0:
             value, pos = _varint(buf, pos)
         elif wire == 2:
@@ -128,8 +130,7 @@ def _packed(view: memoryview) -> np.ndarray:
 
 
 def _zigzag(values: np.ndarray) -> np.ndarray:
-    v = values.astype(np.int64)
-    return (v >> 1) ^ -(v & 1)
+    return (values >> 1).astype(np.int64) ^ -(values & 1).astype(np.int64)
 
 
 def _packed_py(view: memoryview) -> list[int]:
@@ -171,136 +172,204 @@ def _blocks(path: Path) -> Iterator[bytes]:
 # --- extraction -----------------------------------------------------------------
 
 
-def extract(pbf: Path, area: str, track: str) -> dict[str, Any]:
-    """Return Overpass-shaped elements for ``area`` and ``track`` from ``pbf``."""
-    _, polygon, meta = load_boundary(area=area)
-    shapely.prepare(polygon)
-    west, south, east, north = polygon.bounds
-    margin = 0.02  # degrees (~2.2 km) of nodes kept around the polygon
-    box = (west - margin, south - margin, east + margin, north + margin)
-
-    node_ids: list[np.ndarray] = []
-    node_lat: list[np.ndarray] = []
-    node_lon: list[np.ndarray] = []
-    node_tags: dict[int, dict[str, str]] = {}
-    ways: list[tuple[int, list[int], dict[str, str]]] = []
-    stats = {"blocks": 0, "dense_nodes_seen": 0, "ways_seen": 0}
-
-    for block in _blocks(pbf):
-        stats["blocks"] += 1
+def _groups(
+    path: Path, stats: dict[str, int] | None = None
+) -> Iterator[tuple[list[str], int, int, int, bytes]]:
+    """Read string tables and coordinate parameters once per primitive block."""
+    for block in _blocks(path):
+        if stats is not None:
+            stats["blocks"] += 1
         strings: list[str] = []
         groups = []
         granularity, lat_off, lon_off = 100, 0, 0
         for number, _, value in _fields(block):
             if number == 1:
-                strings = [bytes(s).decode("utf-8", "replace") for n, _, s in _fields(bytes(value)) if n == 1]
+                strings = [
+                    bytes(s).decode("utf-8")
+                    for n, _, s in _fields(bytes(value))
+                    if n == 1
+                ]
             elif number == 2:
                 groups.append(bytes(value))
             elif number == 17:
                 granularity = value
-            elif number == 19:
-                lat_off = value
-            elif number == 20:
-                lon_off = value
-        highway_idx = strings.index("highway") if "highway" in strings else -1
+            elif number in (19, 20):
+                # PrimitiveBlock offsets are int64 (two's complement), not sint64.
+                signed = value - (1 << 64) if value >= 1 << 63 else value
+                if number == 19:
+                    lat_off = signed
+                else:
+                    lon_off = signed
         for group in groups:
-            for number, _, value in _fields(group):
-                if number == 2:  # DenseNodes
-                    ids = lats = lons = kv = None
-                    for f, _, v in _fields(bytes(value)):
-                        if f == 1:
-                            ids = np.cumsum(_zigzag(_packed(v)))
-                        elif f == 8:
-                            lats = np.cumsum(_zigzag(_packed(v)))
-                        elif f == 9:
-                            lons = np.cumsum(_zigzag(_packed(v)))
-                        elif f == 10:
-                            kv = _packed(v).astype(np.int64)
-                    if ids is None:
-                        continue
-                    stats["dense_nodes_seen"] += ids.size
-                    lat = 1e-9 * (lat_off + granularity * lats)
-                    lon = 1e-9 * (lon_off + granularity * lons)
-                    keep = (lon >= box[0]) & (lat >= box[1]) & (lon <= box[2]) & (lat <= box[3])
-                    if not keep.any():
-                        continue
-                    node_ids.append(ids[keep])
-                    node_lat.append(lat[keep])
-                    node_lon.append(lon[keep])
-                    if kv is not None and kv.size:
-                        zeros = np.flatnonzero(kv == 0)
-                        starts = np.concatenate(([0], zeros[:-1] + 1))
-                        for i in np.flatnonzero(keep & (zeros > starts)):
-                            pairs = kv[starts[i] : zeros[i]]
-                            node_tags[int(ids[i])] = {
-                                strings[pairs[j]]: strings[pairs[j + 1]]
-                                for j in range(0, pairs.size - 1, 2)
-                            }
-                elif number == 1:
-                    raise ValueError("Non-dense PBF nodes are not supported")
-                elif number == 3:  # Way
-                    stats["ways_seen"] += 1
-                    if highway_idx < 0:
-                        continue
-                    way_id, keys, vals, refs = 0, None, None, None
-                    for f, _, v in _fields(bytes(value)):
-                        if f == 1:
-                            way_id = v
-                        elif f == 2:
-                            keys = _packed_py(v)
-                            if highway_idx not in keys:
-                                break
-                        elif f == 3:
-                            vals = _packed_py(v)
-                        elif f == 8:
-                            refs = v
-                    if keys is None or highway_idx not in keys or vals is None or refs is None:
-                        continue
-                    tags = {strings[k]: strings[x] for k, x in zip(keys, vals)}
-                    if not way_selected(tags, track):
-                        continue
-                    nodes, acc = [], 0
-                    for delta in _packed_py(refs):
-                        acc += (delta >> 1) ^ -(delta & 1)
-                        nodes.append(acc)
-                    ways.append((way_id, nodes, tags))
+            yield strings, granularity, lat_off, lon_off, group
 
-    ids = np.concatenate(node_ids)
-    lat = np.concatenate(node_lat)
-    lon = np.concatenate(node_lon)
-    inside = shapely.contains_xy(polygon, lon, lat)
-    index = {int(n): i for i, n in enumerate(ids)}
-    elements: list[dict[str, Any]] = []
+
+def _node_batches(
+    path: Path, stats: dict[str, int] | None = None
+) -> Iterator[tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray | None, list[str]]]:
+    for strings, granularity, lat_off, lon_off, group in _groups(path, stats):
+        for number, _, value in _fields(group):
+            if number == 1:
+                raise ValueError("Non-dense PBF nodes are not supported")
+            if number != 2:
+                continue
+            cols = {}
+            tags = None
+            for field, _, packed in _fields(bytes(value)):
+                if field in (1, 8, 9):
+                    cols[field] = np.cumsum(_zigzag(_packed(packed)))
+                elif field == 10:
+                    tags = _packed(packed).astype(np.int64)
+            if not cols:
+                continue
+            if not (
+                cols.keys() == {1, 8, 9}
+                and len(cols[1]) == len(cols[8]) == len(cols[9])
+            ):
+                raise ValueError("Mismatched DenseNodes ID/coordinate fields")
+            if stats is not None:
+                stats["dense_nodes_seen"] += len(cols[1])
+            lat = (lat_off + granularity * cols[8]) / 1e9
+            lon = (lon_off + granularity * cols[9]) / 1e9
+            yield cols[1], lat, lon, tags, strings
+
+
+def _keep_tags(
+    out: dict[int, dict[str, str]],
+    ids: np.ndarray,
+    keep: np.ndarray,
+    kv: np.ndarray | None,
+    strings: list[str],
+) -> None:
+    if kv is None or not kv.size:
+        return
+    ends = np.flatnonzero(kv == 0)
+    if len(ends) != len(ids):
+        raise ValueError("Mismatched DenseNodes tag delimiters")
+    starts = np.concatenate(([0], ends[:-1] + 1))
+    for idx in np.flatnonzero(keep & (ends > starts)):
+        pairs = kv[starts[idx] : ends[idx]]
+        out[int(ids[idx])] = {
+            strings[k]: strings[v] for k, v in zip(pairs[::2], pairs[1::2], strict=True)
+        }
+
+
+def _ways(
+    path: Path, track: str, stats: dict[str, int]
+) -> Iterator[tuple[int, list[int], dict[str, str]]]:
+    for strings, _, _, _, group in _groups(path):
+        highway = strings.index("highway") if "highway" in strings else -1
+        for number, _, value in _fields(group):
+            if number != 3:
+                continue
+            stats["ways_seen"] += 1
+            if highway < 0:
+                continue
+            way_id, keys, vals, refs = 0, [], [], None
+            for field, _, packed in _fields(bytes(value)):
+                if field == 1:
+                    way_id = packed
+                elif field == 2:
+                    keys = _packed_py(packed)
+                    if highway not in keys:
+                        break
+                elif field == 3:
+                    vals = _packed_py(packed)
+                elif field == 8:
+                    refs = packed
+            if highway not in keys or refs is None:
+                continue
+            tags = {strings[k]: strings[v] for k, v in zip(keys, vals, strict=True)}
+            if way_selected(tags, track):
+                deltas = ((d >> 1) ^ -(d & 1) for d in _packed_py(refs))
+                yield way_id, list(accumulate(deltas)), tags
+
+
+def extract(pbf: Path, area: str, track: str) -> dict[str, Any]:
+    """Clip complete road segments to the acquisition mask, keeping source way IDs."""
+    if track not in {"G-A", "G-B"}:
+        raise ValueError("Expected graph track G-A or G-B")
+    _, polygon, meta = load_boundary(area=area)
+    shapely.prepare(polygon)
+    west, south, east, north = polygon.bounds
+    margin = 0.02
+    stats = {"blocks": 0, "dense_nodes_seen": 0, "ways_seen": 0}
+    id_batches, lat_batches, lon_batches = [], [], []
+    node_tags: dict[int, dict[str, str]] = {}
+    for ids, lat, lon, kv, strings in _node_batches(pbf, stats):
+        keep = (
+            (lon >= west - margin)
+            & (lat >= south - margin)
+            & (lon <= east + margin)
+            & (lat <= north + margin)
+        )
+        if keep.any():
+            id_batches.append(ids[keep])
+            lat_batches.append(lat[keep])
+            lon_batches.append(lon[keep])
+            _keep_tags(node_tags, ids, keep, kv, strings)
+
+    local_ids = (
+        np.concatenate(id_batches) if id_batches else np.empty(0, dtype=np.int64)
+    )
+    local_lat = np.concatenate(lat_batches) if lat_batches else np.empty(0)
+    local_lon = np.concatenate(lon_batches) if lon_batches else np.empty(0)
+    inside = shapely.intersects_xy(polygon, local_lon, local_lat)
+    index = {int(n): i for i, n in enumerate(local_ids)}
+    del id_batches, lat_batches, lon_batches
+    ways = []
     used: set[int] = set()
     cut = 0
-    for way_id, refs, tags in ways:
-        present = [n in index for n in refs]
-        runs, run = [], []
-        for n, ok in zip(refs, present):
-            if ok:
-                run.append(n)
-            elif run:
-                runs.append(run)
-                run = []
-        if run:
-            runs.append(run)
+    # A second scan is independent of primitive-block ordering and retains only local ways.
+    for way_id, refs, tags in _ways(pbf, track, stats):
+        runs = [
+            list(group)
+            for present, group in groupby(refs, key=index.__contains__)
+            if present
+        ]
         runs = [r for r in runs if len(r) >= 2 and any(inside[index[n]] for n in r)]
         if not runs:
             continue
-        best = max(runs, key=len)
-        cut += len(best) != len(refs)
-        used.update(best)
-        elements.append({"type": "way", "id": way_id, "nodes": best, "tags": tags})
-    nodes = []
-    for n in sorted(used):
-        i = index[n]
-        node = {"type": "node", "id": n, "lat": round(float(lat[i]), 7), "lon": round(float(lon[i]), 7)}
-        if n in node_tags:
-            node["tags"] = node_tags[n]
+        # A way that exits the margin and returns must keep BOTH interior portions.
+        # Its real outside references separate them during OSMnx polygon truncation.
+        selected = refs if len(runs) > 1 else runs[0]
+        cut += len(selected) != len(refs)
+        used.update(selected)
+        ways.append({"type": "way", "id": way_id, "nodes": selected, "tags": tags})
+
+    missing = used.difference(index)
+    extra: dict[int, tuple[float, float]] = {}
+    if missing:
+        wanted = np.array(sorted(missing), dtype=np.int64)
+        for ids, lat, lon, kv, strings in _node_batches(pbf):
+            keep = np.isin(ids, wanted)
+            if keep.any():
+                extra.update(
+                    (int(n), (float(y), float(x)))
+                    for n, y, x in zip(ids[keep], lat[keep], lon[keep])
+                )
+                _keep_tags(node_tags, ids, keep, kv, strings)
+                if len(extra) == len(missing):
+                    break
+        if len(extra) != len(missing):
+            raise ValueError("PBF way references missing nodes")
+
+    nodes: list[dict[str, Any]] = []
+    for node_id in sorted(used):
+        if node_id in extra:
+            y, x = extra[node_id]
+        else:
+            pos = index[node_id]
+            y, x = float(local_lat[pos]), float(local_lon[pos])
+        node: dict[str, Any] = {"type": "node", "id": node_id, "lat": y, "lon": x}
+        if node_id in node_tags:
+            node["tags"] = node_tags[node_id]
         nodes.append(node)
-    stats.update(ways_selected=len(elements), ways_cut_at_margin=cut, nodes_output=len(nodes))
+    stats.update(
+        ways_selected=len(ways), ways_cut_at_margin=cut, nodes_output=len(nodes)
+    )
     return {
-        "elements": nodes + elements,
+        "elements": nodes + ways,
         "extract": {
             "area_id": area,
             "track": track,
@@ -312,7 +381,9 @@ def extract(pbf: Path, area: str, track: str) -> dict[str, Any]:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     parser.add_argument("--pbf", type=Path, required=True)
     parser.add_argument("--area", default="hcmc")
     parser.add_argument("--track", choices=["G-A", "G-B"], default="G-B")

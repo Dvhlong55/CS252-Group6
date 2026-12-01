@@ -423,7 +423,7 @@
 	Underlying these four pillars, the 18 decision groups systematically exercise all \textbf{6 reasoning modes}: \textit{Inductive} (generalizing field observations into patterns), \textit{Abductive} (inferring root causes from V1/V2 MAPE errors in D6 and convergent crowd clusters in D14), \textit{Deductive} (proving heuristic consistency, model invariant $\mathcal{I}_1$, and determinism), \textit{Probabilistic} (uniform red-light expectation in D8 and Noisy-OR fusion in D14), \textit{Deontic} (mandatory safety obligations in D3C, D11, D15, D16, D18), and \textit{Spatial \& Temporal} (dynamic graph evaluation at $t_{\text{arr}}$, tidal phase lags, and departure-window optimization).
 	
 	% ============================================================================
-	\section{Design Decisions Along the CT Pipeline (18 Groups / 21 Decisions)}
+	\section{Design Decisions Along the CT Pipeline (4 Groups / 21 Decisions)}
 	% ============================================================================
 	
 	% ----------------------------------------------------------------------------
@@ -443,6 +443,9 @@
 			\item \textit{Track R-A (Early-Stopping Dijkstra):} Expands isotropically ($5{,}084$ nodes, $32.3\text{ ms}$ $p_{50}$ on Binh Thanh; simulation, seed 42, not field data). Meets $<50\text{ ms}$ for one district but degrades when scaling citywide.
 			\item \textit{Track R-B (Contraction Hierarchies / ALT / RL):} CH requires costly re-preprocessing whenever flood weights change; RL cannot strictly guarantee hard safety invariants on unseen flood states; ALT remains a viable future speed-up.
 			\item \textit{Track R-C (Time-Dependent $A^*$ --- Selected):} Directs search via a geographic lower-bound heuristic while evaluating edge weights dynamically at arrival time. \textit{Trade-off:} pruning weakens when $V_{\max}$ is large or $\alpha$ is small, and optimality relies on the FIFO property of edge weights.
+			\item \textit{Thinking ladder (simple $\to$ complex):} \textbf{Think 1:} static shortest path (I1) ignores flood depth and signal delay;  \textbf{Think 2:} early-stopping Dijkstra with dynamic weights (I2: $5{,}084$ nodes, $p_{50}=32.3\text{ ms}$);  \textbf{Think 3:} Time-Dependent $A^*$ with a lower-bound heuristic (I3: $3{,}830$ nodes, $p_{50}=25.0\text{ ms}$);  \textbf{Think 4:} pre-compiled edge-cost snapshot (I4: $p_{50}=22.2\text{ ms}$, benchmark path).
+			\item \textit{Measured comparison (Dijkstra vs.\ TD-$A^*$, 50 OD pairs, Binh Thanh, simulation, seed 42):} $p_{50}$ $32.3$ vs.\ $25.0\text{ ms}$, $p_{95}$ $78.1$ vs.\ $53.7\text{ ms}$; both meet $p_{50}<50\text{ ms}$, so at pilot scale the options are close and the gap is expected to matter mostly when scaling citywide.
+			\item \textit{Technical limitation:} CH, ALT and RL were not benchmarked, so they cannot be compared numerically.
 		\end{itemize}
 		\item \textbf{Abstraction:} Time-dependent directed multigraph $G = (V, E, W_{\text{eff}}(e, t))$ with Haversine geodesic distance $d_{\text{haversine}}(u, B)$ over latitude/longitude coordinates.
 		\item \textbf{Algorithm:} Time-Dependent $A^*$ with $f(u) = g(u) + h(u)$, evaluating each edge $e=(u, v)$ at projected arrival time $t_{\text{arr}} = t_0 + g(u)$ with heuristic:
@@ -468,6 +471,7 @@
 		\begin{itemize}
 			\item \textit{Option 1 (On-the-fly Computation):} Fetch node attributes and compute $\frac{R_v^2}{2(R_v + G_v)}$ inside \texttt{weight()} on every edge relaxation ($p_{50} = 25.06\text{ ms}$, T1b, 200 OD pairs, min of 3 runs).
 			\item \textit{Option 2 (Pre-computed Hash Lookup / Memoization --- Selected):} Pre-compute base delays at graph load time into a \texttt{dict} keyed by \texttt{node\_id}. \textit{Trade-off:} minor RAM overhead and requires cache invalidation when signal cycle parameters $(R_v, G_v)$ are updated.
+			\item \textit{Measured comparison (T1b, 200 OD pairs, simulation, seed 42):} on-the-fly $p_{50}=25.06\text{ ms}$ vs.\ hash lookup $25.27\text{ ms}$ with the same nodes expanded; no measurable difference, so the choice rests on code clarity and cache-invalidation cost, not speed.
 		\end{itemize}
 		\item \textbf{Abstraction:} Static mapping $D_{\text{base}}: V_{\text{signal}} \to \mathbb{R}_{\ge 0}$, decoupled from the dynamic time-scaling factor in $W_{\text{eff}}(e, t)$ (dependent on D8).
 		\item \textbf{Algorithm:} Pre-compute $D_{\text{base}}[v] = \frac{R_v^2}{2(R_v + G_v)}$ for all $v \in V_{\text{signal}}$ at startup; inside $A^*$, signal delay reduces to an $O(1)$ lookup scaled by the queue factor:
@@ -493,6 +497,7 @@
 		\begin{itemize}
 			\item \textit{Option 1 (Coupled Edge Status):} Either blocks SUVs unnecessarily / endangers scooters, or requires maintaining $k$ duplicate graphs for $k$ vehicle classes ($O(k \cdot |E|)$ memory).
 			\item \textit{Option 2 (Decoupled Vehicle Parameter --- Selected):} Separate vehicle clearance $H_{\text{safe}}$ from environmental depth $H_{\text{water}}(e, t)$. \textit{Trade-off:} requires evaluating the clearance comparison dynamically at query time.
+			\item \textit{Thinking ladder (simple $\to$ complex):} \textbf{Think 1:} one coupled flood flag per road (blocks SUVs or endangers scooters);  \textbf{Think 2:} keep $k$ duplicate graphs, one per vehicle class ($O(k\cdot|E|)$ memory);  \textbf{Think 3:} store one physical depth $H_{\text{water}}(e,t)$ and apply each vehicle's $H_{\text{safe}}$ at query time.
 		\end{itemize}
 		\item \textbf{Abstraction:} Two orthogonal state spaces: vehicle-invariant environmental depth $H_{\text{water}}(e, t)$ ($O(|E|)$ storage) and per-query vehicle limit $H_{\text{safe}}$.
 		\item \textbf{Algorithm (Query Data Model):} Bind $H_{\text{safe}}$ to each user query context and pass it into $W_{\text{eff}}(e, t)$ when reading the shared $H_{\text{water}}(e, t)$ layer.
@@ -514,6 +519,7 @@
 		\begin{itemize}
 			\item \textit{Option 1 (Manual Measurement Input):} High user friction and high risk of dangerous input errors.
 			\item \textit{Option 2 (4-Class Conservative Lookup Table --- Selected):} Map vehicles to 4 conservative design-assumption constants (with optional advanced override). \textit{Trade-off:} does not capture minor model-year variations or specialized classes such as electric motorbikes (hub-mounted motors/batteries) and heavy buses/trucks.
+			\item \textit{Thinking ladder (simple $\to$ complex):} \textbf{Think 1:} ask each user to measure their own clearance (friction, input errors);  \textbf{Think 2:} 4-class conservative lookup table with an optional advanced override.
 		\end{itemize}
 		\item \textbf{Abstraction:} Abstract mechanical diversity into 4 conservative \textit{design-assumption} constants $H_{\text{safe}}$ (m).
 		\item \textbf{Algorithm (Deterministic Lookup):}
@@ -541,6 +547,7 @@
 		\begin{itemize}
 			\item \textit{V2 (V1 + Soft Penalty):} Finite penalties still routed $52\%$ of simulated S2 trips (simulation, seed 42, not field data) into lethal flood depths when detours were long.
 			\item \textit{V3 (Hard Gate + Decoupled $T_{\text{transit}} + T_{\text{signal}}$ --- Selected):} Completely prunes edges where $H_{\text{water}} \ge H_{\text{safe}}$. \textit{Trade-off:} under severe citywide flooding (S3) or flooded origin/destination, no feasible path may exist (requiring explicit \texttt{NO\_SAFE\_ROUTE} handling).
+			\item \textit{Thinking ladder (simple $\to$ complex):} \textbf{Think 1:} V1 smoothed speed, no flood handling ($64\%$ of S2 trips breach $H_{\text{safe}}$);  \textbf{Think 2:} V2 finite soft penalty ($52\%$ breach when detours are long);  \textbf{Think 3:} V3 Hard Gate $+\infty$ ($0\%$ breach in the model; simulation, seed 42).
 		\end{itemize}
 		\item \textbf{Abstraction:} Binary feasibility partition comparing edge peak water depth $H_{\text{water}}(e, t)$ against $H_{\text{safe}}$, separating infeasible edges ($+\infty$) from the travel-time optimization space.
 		\item \textbf{Algorithm:} During $A^*$ edge relaxation (implemented by skipping relaxation rather than pushing $+\infty$ onto the priority queue):
@@ -566,6 +573,7 @@
 		\begin{itemize}
 			\item \textit{Option 1 (Single Passive Route):} Misses habitual commuters and provides no trade-off transparency.
 			\item \textit{Option 2 (Proactive Incident Alerts + Bounded Penalty Alternatives --- Selected):} Combine (1) opt-in push alerts for saved commute corridors plus a live incident feed/map overlay, with (2) up to $k=2$ spatially distinct alternatives. \textit{Trade-off:} running up to $3$ $A^*$ searches increases total latency; RSS news has editorial lag; penalty scaling can perturb local FIFO if not verified on raw weights; saving commute corridors introduces location-privacy requirements.
+			\item \textit{Thinking ladder (simple $\to$ complex):} \textbf{Think 1:} one passive route;  \textbf{Think 2:} proactive alerts plus up to $k=2$ bounded-penalty alternatives (up to $3$ $A^*$ searches).
 		\end{itemize}
 		\item \textbf{Abstraction:} Two decision-support layers: (1) active hazard list $\mathcal{F} = \{(e_i, \text{type}_i, H_{\text{water}}, \text{source}_i, \text{TTL}_i)\}$ matched against saved corridors; (2) spatial overlap $\text{Overlap}(A, B) = \frac{\sum_{e \in A \cap B} L_e}{\min(L_A, L_B)}$ and trade-off tuple $(\Delta\text{Distance}, \Delta\text{ETA}, \text{Risk Profile})$.
 		\item \textbf{Algorithm:}
@@ -591,6 +599,7 @@
 		\begin{itemize}
 			\item \textit{Option 1 (Single Fixed Weight):} Pure time minimization forces cautious users into shallow water.
 			\item \textit{Option 2 (Bounded Parametric Trade-off \& 3 UX Presets --- Selected):} Parameterize trade-off via $\alpha \in [\alpha_{\min}, 1]$ ($\alpha_{\min} = 0.20$), analyze bifurcation deterministically via parametric sweep/bisection, and expose 3 fixed UX presets (\textit{Safe}, \textit{Balanced}, \textit{Urgent}). \textit{Trade-off:} smaller $\alpha$ weakens heuristic $h(u)$, increasing expanded nodes; \texttt{verify\_route()} is required to report pure ETA in seconds.
+			\item \textit{Thinking ladder (simple $\to$ complex):} \textbf{Think 1:} single fixed weight (pure time);  \textbf{Think 2:} parametric $\alpha\in[0.20,1]$ with deterministic bifurcation analysis;  \textbf{Think 3:} three fixed UX presets (Safe $0.30$, Balanced $0.60$, Urgent $0.85$).
 		\end{itemize}
 		\item \textbf{Abstraction:} Bounded scalar $\alpha \in [0.20, 1]$ (\textit{Time-Priority Factor}) paired with $\text{RiskPenalty}(e, t)$ (converted to equivalent seconds, $0$ on dry roads $H_{\text{water}} < 0.05\text{ m}$, representing non-time mechanical wear decoupled from $\Phi_{\text{water}}$ speed drag).
 		\item \textbf{Algorithm:} Within the feasible domain ($H_{\text{water}} < H_{\text{safe}}$):
@@ -620,6 +629,7 @@
 		\begin{itemize}
 			\item \textit{V1 (Smoothed Velocity) \& V2 (V1 + Soft Penalty):} Lumped $T = \text{Length}/V_{\text{avg}}$ blurred red-light delays, yielding $53.3\%$ (V1) and $45.9\%$ (V2) MAPE (simulation, seed 42, not field data) on urban peak scenario \textbf{S2}.
 			\item \textit{V3 (Hard Gate + Decoupled $T_{\text{transit}} + T_{\text{signal}}$ --- Selected):} Two additive components on distinct graph entities (edge with $C_{\text{edge}}(t)$, signal node with $C_{\text{queue}}(t)$). \textit{Trade-off:} does not yet distinguish turning movements (e.g., legal right-turn-on-red) and requires $V_{\text{base}}$ to be strictly free-flow speed.
+			\item \textit{Thinking ladder (simple $\to$ complex):} \textbf{Think 1:} V1 lumped $T=\text{Length}/V_{\text{avg}}$ (S2 MAPE $53.3\%$);  \textbf{Think 2:} V2 adds a soft flood penalty ($45.9\%$);  \textbf{Think 3:} V3 splits rolling and waiting time, $T_{\text{transit}}+T_{\text{signal}}$ ($11.75\%$; simulation, seed 42).
 		\end{itemize}
 		\item \textbf{Abstraction:} Assign red-light delay $T_{\text{signal}}$ to target node $v \in V_{\text{signal}}$ of edge $e=(u,v)$ (scaled by $C_{\text{queue}}$) and rolling transit $T_{\text{transit}}$ to edge $e \in E$ (using free-flow $V_{\text{base}}(e)$ scaled by $C_{\text{edge}}$).
 		\item \textbf{Algorithm:}
@@ -676,6 +686,7 @@
 		\begin{itemize}
 			\item \textit{Option 1 (Static $V_{\text{base}}$):} Severely underestimates peak-hour ETAs.
 			\item \textit{Option 2 (Time-Dependent Edge Factor $C_{\text{edge}}(t)$ --- Selected):} Scale rolling speed via $C_{\text{edge}}(t) \in [0.4, 1.0]$, decoupled from junction queue factor $C_{\text{queue}}(t)$ (D8). \textit{Trade-off:} a network-wide uniform factor mostly scales ETA without altering route ranking, and step-function profiles can locally violate FIFO at hour boundaries unless smoothed.
+			\item \textit{Technical limitation:} static $V_{\text{base}}$ vs.\ time-dependent $C_{\text{edge}}(t)$ was not benchmarked head-to-head, and a network-wide uniform factor mostly scales ETA without changing route ranking, so their effect on route choice cannot be compared from the current evidence.
 		\end{itemize}
 		\item \textbf{Abstraction:} Edge speed factor $C_{\text{edge}}(t) \in [0.4, 1.0]$ ($1.0$: free-flow; $0.4$: heavy congestion $\approx 12\text{ km/h}$ on $V_{\text{base}}=30\text{ km/h}$), extensible to road-class stratification $C_{\text{edge}}(\text{road\_class}, t)$.
 		\item \textbf{Algorithm:}
@@ -851,6 +862,7 @@
 		\begin{itemize}
 			\item \textit{Option 1 (Accept Every Single Report):} Vulnerable to hoaxes or GPS errors blocking major arterials.
 			\item \textit{Option 2 (Official Bypass + Spatio-Temporal Noisy-OR --- Selected):} Route verified official reports directly after address validation, while requiring community reports to pass consensus clustering and a Noisy-OR threshold. \textit{Trade-off:} Noisy-OR assumes conditional independence (weakened if users repost the same rumor), and a $50\text{ m}$ radius can be ambiguous at dense intersections.
+			\item \textit{Thinking ladder (simple $\to$ complex):} \textbf{Think 1:} accept every report;  \textbf{Think 2:} spatio-temporal consensus clustering ($K\ge2$, $50\text{ m}$, $300\text{ s}$);  \textbf{Think 3:} Noisy-OR fusion with a threshold, plus an official-source bypass.
 		\end{itemize}
 		\item \textbf{Abstraction:} Normalized \texttt{HazardReport} with $(\text{lat}, \text{lon})$, $t_{\text{report}}$, type, estimated depth, and base trust $p_i \in (0, 1)$ ($p_{\text{official}} = 0.99$; community accounts rate-limited against spam).
 		\item \textbf{Algorithm:}
@@ -882,6 +894,7 @@
 		\begin{itemize}
 			\item \textit{Option 1 (Single-Tier Static Map Icon):} Easily missed by active riders until past the last exit.
 			\item \textit{Option 2 (3-Tier Proximity \& Multi-Channel Alerting --- Selected):} Align alert tiers strictly with D3C's $H_{\text{safe}}$ boundary and trigger escalating hands-free channels based on distance and time-to-hazard. \textit{Trade-off:} mobile web browsers restrict background audio and vibration (iOS Safari lacks \texttt{navigator.vibrate}), and screen viewing while riding violates traffic safety so visual cues serve handlebar mounts or passengers only.
+			\item \textit{Thinking ladder (simple $\to$ complex):} \textbf{Think 1:} single static map icon;  \textbf{Think 2:} three tiers aligned with the $H_{\text{safe}}$ boundary;  \textbf{Think 3:} escalating hands-free channels driven by distance and time-to-hazard.
 		\end{itemize}
 		\item \textbf{Abstraction:} Approach state $(d_{\text{rem}}, \tau_{\text{arr}}, H_{\text{water}}, H_{\text{safe}})$ mapped to \texttt{AlertPayload} (\texttt{level}, \texttt{channels}, action message).
 		\item \textbf{Algorithm:} Triggered by time-to-hazard $\tau_{\text{arr}}$ before the last escape junction (or $d_{\text{rem}} \le 100\text{ m}$ at low speeds):
@@ -945,6 +958,8 @@
 		\begin{itemize}
 			\item \textit{Option 1 (Fixed-Departure Routing at $t_{\text{now}}$):} Forces commuters into peak flood/traffic without revealing the benefit of a brief delay.
 			\item \textit{Option 2 (Discrete Departure-Time Window Search --- Selected):} Promote $t_0$ to a decision variable over $[t_{\text{now}}, t_{\text{now}} + \Delta T]$. \textit{Trade-off:} multiplies $A^*$ calls by $9\times$ and relies on \texttt{UTide} tidal accuracy plus short-term rainfall assumptions (lacking minute-level radar nowcasting).
+			\item \textit{Thinking ladder (simple $\to$ complex):} \textbf{Think 1:} route once at $t_{\text{now}}$;  \textbf{Think 2:} promote $t_0$ to a decision variable over $9$ discrete slots ($15\text{ min}$ apart).
+			\item \textit{Measured comparison (T4b, $64$ demo queries, simulation, seed 42):} ``leave now'' gives the earliest arrival in $64/64$ queries; the window search lowers on-road time by $4.93\text{ min}$ on average with no arrival-time saving, at about $9\times$ the $A^*$ calls, so the two options are close on arrival time.
 		\end{itemize}
 		\item \textbf{Abstraction:} Joint search over $(P, t_0)$ with $t_0 \in [t_{\text{now}}, t_{\text{now}} + \Delta T]$, reporting separated metrics: arrival time $t_{\text{arrival}} = t_0 + \text{ETA}(P, t_0)$, on-road duration $\text{ETA}(P, t_0)$, wait time $(t_0 - t_{\text{now}})$, and flood risk profile.
 		\item \textbf{Algorithm:} Sweep $9$ discrete slots $t_0 = t_{\text{now}} + k \cdot \delta$ ($\delta = 15\text{ min}$, $\Delta T = 120\text{ min}$, $k = 0 \dots 8$), evaluating $H_{\text{tide}}(t)$ via \texttt{UTide} and $C_{\text{edge}}(t), C_{\text{queue}}(t)$ on $G(V, E, W_{\text{eff}}(t))$ to rank optimal departure slots.
@@ -966,6 +981,8 @@
 		\begin{itemize}
 			\item \textit{Option 1 (Single-Modal Dead-End \& Passive Mid-Segment Alert):} Leaves isolated riders stranded and warns too late to turn off.
 			\item \textit{Option 2 (Multi-Modal Hub Transfer + Predictive Point-of-No-Return Guard --- Selected):} Optimize two-leg transfer routes across all feasible hubs $V_{\text{hub}}$ when isolated, and monitor water rise rate at the final escape junction. \textit{Trade-off:} linear extrapolation of $\frac{dH}{dt}$ from sparse sensors is noisy, and transfer time $T_{\text{transfer}}$ varies in practice.
+			\item \textit{Thinking ladder (simple $\to$ complex):} \textbf{Think 1:} single-mode dead end with a passive mid-segment alert;  \textbf{Think 2:} two-leg transfer over all feasible hubs $V_{\text{hub}}$;  \textbf{Think 3:} predictive point-of-no-return guard on water rise rate.
+			\item \textit{Measured comparison (simulation, seed 42):} S3 completion $76\%\to78\%$ with $V_{\text{hub}}$ ($2/24$ rescued); S2 $85\%\to91\%$ ($6/15$ rescued); a modest gain, with $T_{\text{transfer}}$ an uncalibrated assumption.
 		\end{itemize}
 		\item \textbf{Abstraction:} Multi-modal graph augmented with hub vertices $V_{\text{hub}}$ and transfer cost $T_{\text{transfer}}(v_{\text{hub}})$, plus time-to-exceedance:
 		\[

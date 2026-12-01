@@ -122,60 +122,59 @@ def _snap(
     def eligible(n: int) -> bool:
         return any(road_access(d, vehicle) for _, _, d in incident(n, data=True))
 
-    # Only nodes within the snap limit can be returned, so the exact
-    # great-circle minimum over the indexed neighbourhood equals the global one.
-    distance, node = min(
-        ((d, n) for d, n in _nodes_near(graph, lat, lon) if eligible(n)),
-        default=(math.inf, -1),
-    )
-    if float(distance) > float(CONFIG["snap_limit_m"]):
-        raise ValueError("Nearest road node is more than 300 m away")
-    return int(node)
+    ids, tree = _node_index(graph)
+    if tree is not None:
+        point = np.radians([[lat, lon]])
+        distances, indices = tree.query(point, k=1)
+        nearest = ids[int(indices[0, 0])]
+        limit = float(CONFIG["snap_limit_m"])
+        if distances[0, 0] * CONFIG["earth_radius_m"] <= limit:
+            if eligible(nearest):
+                return nearest
+            # The pilot breaks ties by node ID when the global nearest is ineligible.
+            for _, candidate in _nodes_near(graph, lat, lon, limit):
+                if eligible(candidate):
+                    return candidate
+    raise ValueError("Nearest road node is more than 300 m away")
 
 
-_NODE_INDEX: weakref.WeakKeyDictionary[nx.MultiDiGraph, tuple[int, Any, Any, float]] = (
+_NODE_INDEX: weakref.WeakKeyDictionary[nx.MultiDiGraph, tuple[list[int], Any]] = (
     weakref.WeakKeyDictionary()
 )
+
+
+def _node_index(graph: nx.MultiDiGraph) -> tuple[list[int], Any]:
+    """Reuse the pilot's geographic BallTree, including its nearest-node tie order."""
+    from sklearn.neighbors import BallTree
+
+    cached = _NODE_INDEX.get(graph)
+    if cached is None or len(cached[0]) != len(graph):
+        ids = list(graph)
+        coords = np.array([(graph.nodes[n]["y"], graph.nodes[n]["x"]) for n in ids])
+        tree = BallTree(np.radians(coords), metric="haversine") if ids else None
+        cached = ids, tree
+        _NODE_INDEX[graph] = cached
+    return cached
 
 
 def _nodes_near(
     graph: nx.MultiDiGraph, lat: float, lon: float, radius_m: float | None = None
 ) -> list[tuple[float, int]]:
-    """(great-circle metres, node) for nodes within radius_m (default snap limit).
-
-    A KD-tree over a local equirectangular projection (cached per graph, rebuilt
-    if the node count changes) preselects candidates with a 5 % + 5 m margin; the
-    returned distances are exact, sorted by (distance, node id). City graphs
-    have ~25x the pilot's nodes, so a per-request scan or BallTree build no
-    longer fits the latency budget.
-    """
-    from scipy.spatial import cKDTree
-
-    radius = float(CONFIG["snap_limit_m"]) if radius_m is None else float(radius_m)
-    cached = _NODE_INDEX.get(graph)
-    if cached is None or cached[0] != len(graph):
-        ids = list(graph.nodes)
-        ys = np.fromiter((graph.nodes[n]["y"] for n in ids), dtype=float, count=len(ids))
-        xs = np.fromiter((graph.nodes[n]["x"] for n in ids), dtype=float, count=len(ids))
-        lat0 = float(ys.mean()) if len(ids) else 0.0
-        scale = math.cos(math.radians(lat0))
-        metres = np.column_stack((xs * scale, ys)) * (math.pi / 180 * 6371009.0)
-        cached = (len(graph), ids, cKDTree(metres) if len(ids) else None, scale)
-        _NODE_INDEX[graph] = cached
-    _, ids, tree, scale = cached
+    """Return candidates inside the spherical snap radius ordered by metres and ID."""
+    ids, tree = _node_index(graph)
     if tree is None:
         return []
-    point = np.array([lon * scale, lat]) * (math.pi / 180 * 6371009.0)
-    hits = tree.query_ball_point(point, radius * 1.05 + 5.0)
+    radius = float(CONFIG["snap_limit_m"]) if radius_m is None else radius_m
+    # Include metre-boundary roundoff in preselection, then enforce the exact limit.
+    hits = tree.query_radius(np.radians([[lat, lon]]), (radius + 1e-6) / CONFIG["earth_radius_m"])[0]
     found = []
-    for i in hits:
-        n = ids[i]
-        d = graph.nodes[n]
-        dist = great_circle_m(lat, lon, d["y"], d["x"])
-        if dist <= radius:
-            found.append((dist, n))
-    found.sort()
-    return found
+    for idx in hits:
+        node = ids[idx]
+        attrs = graph.nodes[node]
+        distance = great_circle_m(lat, lon, attrs["y"], attrs["x"])
+        if distance <= radius:
+            found.append((distance, node))
+    return sorted(found)
 
 
 _CORE_CACHE: weakref.WeakKeyDictionary[nx.MultiDiGraph, dict[bool, frozenset[int]]] = (

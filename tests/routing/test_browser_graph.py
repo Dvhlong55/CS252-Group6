@@ -14,12 +14,20 @@ from scipy.sparse.csgraph import dijkstra
 
 from flood_predictor.demo_hydrology import compute_hydrology_snapshot
 from smartroute.routing.adapters import load_integrations
-from smartroute.routing.api import SnapshotOverlay, default_graph
+from smartroute.routing.api import SnapshotOverlay
+from smartroute.routing.areas import AREAS
 from smartroute.routing.costs import ReferenceCost, signal_delay_table
 from smartroute.routing.fallback import demo_flood_edges, edges_in_zone
-from smartroute.routing.graph_builder import ROOT
+from smartroute.routing.graph_builder import ROOT, load_graph
 from smartroute.routing.search import great_circle_m
 from smartroute.routing.types import HazardState, Vehicle
+
+
+@lru_cache(maxsize=1)
+def pilot_graph():
+    """The browser snapshot (data/graph_compact.json) is the Binh Thanh pilot graph,
+    independent of the server's configured routing area."""
+    return load_graph(AREAS["binh_thanh"].motorbike_graph)
 
 
 def access_from_tags(d, vehicle):
@@ -34,7 +42,7 @@ def access_from_tags(d, vehicle):
 
 
 def test_every_browser_edge_matches_its_source():
-    graph = default_graph()
+    graph = pilot_graph()
     compact = json.loads((ROOT / "data/graph_compact.json").read_text())
     nodes, edges = compact["nodes"], compact["edges"]
     assert nodes == [[d["y"], d["x"]] for _, d in graph.nodes(data=True)]
@@ -64,7 +72,7 @@ def test_every_browser_edge_matches_its_source():
 
 
 def check_browser_queries(probe):
-    graph = default_graph()
+    graph = pilot_graph()
     osm = list(graph)
     index = dict(zip(osm, range(len(osm))))
     n = len(osm)

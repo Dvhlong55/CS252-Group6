@@ -12,6 +12,7 @@ import requests
 from shapely.geometry import LineString, mapping, shape
 from shapely.ops import polygonize, unary_union
 
+from smartroute.routing.areas import get_area
 from smartroute.routing.boundary import BOUNDARY, validate_boundary
 
 GADM = "https://geodata.ucdavis.edu/gadm/gadm4.1/json/gadm41_VNM_2.json.zip"
@@ -122,5 +123,66 @@ def acquire():
     print(meta, flush=True)
 
 
+def acquire_city(area_id: str = "hcmc", buffer_m: int = 400):
+    """Union of the area's GADM 4.1 level-2 units, plus an outward buffer.
+
+    Nominatim/Overpass relations changed after the 2025 ward merger, so the
+    pre-merger district outlines come from GADM only.
+    """
+    spec = get_area(area_id)
+    response = requests.get(GADM, timeout=120)
+    response.raise_for_status()
+    archive = zipfile.ZipFile(io.BytesIO(response.content))
+    records = json.loads(archive.read("gadm41_VNM_2.json"))["features"]
+    units = [
+        f
+        for f in records
+        if f["properties"]["NAME_1"].replace(" ", "") == "HồChíMinh"
+        and f["properties"]["NAME_2"].replace(" ", "") in spec.gadm_units
+    ]
+    if len(units) != len(spec.gadm_units):
+        raise ValueError(f"Expected {len(spec.gadm_units)} GADM units, got {len(units)}")
+    polygon = unary_union([shape(f["geometry"]) for f in units])
+    meta = validate_boundary(polygon, spec)
+    projected, crs = ox.projection.project_geometry(polygon)
+    buffered, _ = ox.projection.project_geometry(
+        projected.buffer(buffer_m), crs=crs, to_latlong=True
+    )
+    features = [
+        dict(
+            type="Feature",
+            properties=dict(
+                role="district",
+                area_id=spec.area_id,
+                area_method="gadm",
+                source=GADM,
+                units=sorted(f["properties"]["NAME_2"] for f in units),
+                buffer_m=buffer_m,
+                attempts=[],
+                **meta,
+            ),
+            geometry=mapping(polygon),
+        ),
+        dict(
+            type="Feature",
+            properties=dict(role="acquisition", note=f"{buffer_m} m outward buffer"),
+            geometry=mapping(buffered),
+        ),
+    ]
+    spec.boundary_path.write_text(
+        json.dumps(dict(type="FeatureCollection", features=features), ensure_ascii=False)
+        + "\n"
+    )
+    print(meta, flush=True)
+
+
 if __name__ == "__main__":
-    acquire()
+    import argparse
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--area", default="binh_thanh")
+    area = parser.parse_args().area
+    if area == "binh_thanh":
+        acquire()
+    else:
+        acquire_city(area)

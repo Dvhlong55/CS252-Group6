@@ -57,8 +57,21 @@ window.SmartRouteMap = (function () {
       throw new Error('Leaflet (window.L) not loaded');
     }
 
-    const map = L.map(mapElId, { zoomControl: false }).setView([10.8045, 106.7145], 14);
+    // City-wide routing area (HCMC urban core + Thu Duc); /api/v1/routing/area refines it.
+    const map = L.map(mapElId, { zoomControl: false }).setView([10.7900, 106.7000], 12);
     L.control.zoom({ position: 'bottomright' }).addTo(map);
+    if (window.fetch) {
+      fetch('/api/v1/routing/area')
+        .then((r) => (r.ok ? r.json() : null))
+        .then((area) => {
+          // Only recentre if the user has not moved the map yet.
+          if (area && Array.isArray(area.map_center) && !map._smartrouteMoved) {
+            map.setView(area.map_center, area.map_zoom || 12);
+          }
+        })
+        .catch(() => {});
+      map.once('movestart', () => { map._smartrouteMoved = true; });
+    }
 
     // Primary free OpenStreetMap DE tile layer (no API key) with fallback to standard OSM
     let switchedFallback = false;

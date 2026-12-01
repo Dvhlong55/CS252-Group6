@@ -28,6 +28,15 @@ from smartroute.crowd_consensus.filter import HazardReport
 from smartroute.ingestion import BackgroundIngestionScheduler
 from smartroute.routing.types import Vehicle
 
+
+def _routing_area_id() -> str | None:
+    try:
+        from smartroute.routing.areas import default_area_id
+
+        return default_area_id()
+    except Exception:
+        return None
+
 from .config import ROOT_DIR, WebSettings
 from .rate_limit import SlidingWindowRateLimiter
 from .services import (
@@ -552,6 +561,21 @@ def create_app(
         # The app has initialized SQLite. Keep probes independent of optional models and network services.
         return {"status": "OK", "server": "fastapi"}
 
+    @app.get("/api/v1/routing/area")
+    def routing_area():
+        """Which offline routing graph this server uses, for the map's initial view."""
+        from smartroute.routing.areas import get_area
+
+        spec = get_area()
+        return {
+            "area_id": spec.area_id,
+            "label": spec.label,
+            "map_center": list(spec.map_center),
+            "map_zoom": spec.map_zoom,
+            "elevation_available": spec.elevation_graph is not None,
+            "m5_flood_area": "binh_thanh",
+        }
+
     @app.get("/api/v1/health")
     def health_check():
         return {
@@ -563,6 +587,7 @@ def create_app(
             "db_ready": True,
             "db_path_name": cfg.db_path.name,
             "router_available": res.router_available,
+            "routing_area": _routing_area_id(),
             "m5_available": res.m5_available,
             "citywide_geocoder_available": CITYWIDE_GEOCODER_AVAILABLE,
             "hf_analyzer_available": res.hf_analyzer is not None,

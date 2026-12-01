@@ -20,9 +20,18 @@ DEFAULT_CACHE = ROOT / "data/cache/underpass_overpass.json"
 MIRRORS = (
     "https://overpass-api.de/api/interpreter",
     "https://overpass.kumi.systems/api/interpreter",
+    "https://overpass.private.coffee/api/interpreter",
 )
 # W, S, E, N degrees: the Binh Thanh graph bbox (data/graphs/binh_thanh.meta.json).
-DEFAULT_BBOX = (106.6802773, 10.7842773, 106.7501274, 10.8376348)
+BINH_THANH_BBOX = (106.6802773, 10.7842773, 106.7501274, 10.8376348)
+# Acquisition bounds of data/graphs/hcmc_boundary.geojson (urban core + Thu Duc).
+HCMC_BBOX = (106.5546, 10.6888, 106.8856, 10.9079)
+AREA_BBOX = {"binh_thanh": BINH_THANH_BBOX, "hcmc": HCMC_BBOX}
+AREA_CACHE = {
+    "binh_thanh": DEFAULT_CACHE,
+    "hcmc": ROOT / "data/cache/underpass_overpass_hcmc.json",
+}
+DEFAULT_BBOX = BINH_THANH_BBOX  # back-compat; the CLI picks AREA_BBOX[--area]
 TIMEOUT_S = 60
 RETRIES = 2
 USER_AGENT = "SmartRoute-CS252-Group06/1.0 (university project)"

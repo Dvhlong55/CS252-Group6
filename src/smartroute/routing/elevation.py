@@ -356,10 +356,18 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dem", type=Path, default=DEFAULT_DEM)
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT)
+    parser.add_argument(
+        "--area",
+        default="binh_thanh",
+        help="routing area; edges outside the DEM keep elevation_reason=outside_dem",
+    )
     args = parser.parse_args()
+    from .areas import get_area
+
+    spec = get_area(args.area)
     summaries = [
-        build_elevation_exports(ROOT / "data/graphs" / name, args.output_dir, args.dem)
-        for name in ["binh_thanh.graphml.gz", "binh_thanh_drive.graphml.gz"]
+        build_elevation_exports(path, args.output_dir, args.dem)
+        for path in (spec.motorbike_graph, spec.drive_graph)
     ]
     report = json.dumps(summaries, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
     (args.output_dir / "summary.json").write_text(report)

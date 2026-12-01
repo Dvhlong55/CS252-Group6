@@ -11,11 +11,12 @@ from time import perf_counter
 from typing import Any, cast
 
 import networkx as nx
-import osmnx as ox
+import numpy as np
 
 from .access import PUBLIC, road_access
 from .adapters import load_integrations
 from .alternatives import alternatives
+from .areas import get_area
 from .config import CONFIG
 from .costs import ALPHA_MODES, AlphaObjective, ReferenceCost, signal_delay_table
 from .graph_builder import load_graph
@@ -76,8 +77,12 @@ class SnapshotOverlay:
 
 @lru_cache(maxsize=1)
 def default_graph() -> nx.MultiDiGraph:
-    """Lazily load the checksum-validated offline graph; no download fallback."""
-    return load_graph()
+    """Lazily load the configured area's checksum-validated graph; no download.
+
+    The area is ``SMARTROUTE_ROUTING_AREA`` or, by default, the HCMC city graph
+    when present (see ``areas.default_area_id``).
+    """
+    return load_graph(get_area().motorbike_graph)
 
 
 def _snap(
@@ -105,23 +110,66 @@ def _snap(
         if great_circle_m(lat, lon, clipped_lat, clipped_lon) > float(
             CONFIG["bbox_tolerance_m"]
         ):
-            raise ValueError("Coordinates outside pilot area")
-    nearest_node, nearest_distance = ox.distance.nearest_nodes(graph, X=lon, Y=lat, return_dist=True)
-    node, distance = int(nearest_node), float(nearest_distance)
+            raise ValueError("Coordinates outside routing area")
     incident = graph.in_edges if destination else graph.out_edges
 
     def eligible(n: int) -> bool:
         return any(road_access(d, vehicle) for _, _, d in incident(n, data=True))
 
-    if not eligible(int(node)):
-        distance, node = min(
-            ((great_circle_m(lat, lon, d["y"], d["x"]), n)
-             for n, d in graph.nodes(data=True) if eligible(n)),
-            default=(math.inf, -1),
-        )
+    # Only nodes within the snap limit can be returned, so the exact
+    # great-circle minimum over the indexed neighbourhood equals the global one.
+    distance, node = min(
+        ((d, n) for d, n in _nodes_near(graph, lat, lon) if eligible(n)),
+        default=(math.inf, -1),
+    )
     if float(distance) > float(CONFIG["snap_limit_m"]):
         raise ValueError("Nearest road node is more than 300 m away")
     return int(node)
+
+
+_NODE_INDEX: weakref.WeakKeyDictionary[nx.MultiDiGraph, tuple[int, Any, Any, float]] = (
+    weakref.WeakKeyDictionary()
+)
+
+
+def _nodes_near(
+    graph: nx.MultiDiGraph, lat: float, lon: float, radius_m: float | None = None
+) -> list[tuple[float, int]]:
+    """(great-circle metres, node) for nodes within radius_m (default snap limit).
+
+    A KD-tree over a local equirectangular projection (cached per graph, rebuilt
+    if the node count changes) preselects candidates with a 5 % + 5 m margin; the
+    returned distances are exact, sorted by (distance, node id). City graphs
+    have ~25x the pilot's nodes, so a per-request scan or BallTree build no
+    longer fits the latency budget.
+    """
+    from scipy.spatial import cKDTree
+
+    radius = float(CONFIG["snap_limit_m"]) if radius_m is None else float(radius_m)
+    cached = _NODE_INDEX.get(graph)
+    if cached is None or cached[0] != len(graph):
+        ids = list(graph.nodes)
+        ys = np.fromiter((graph.nodes[n]["y"] for n in ids), dtype=float, count=len(ids))
+        xs = np.fromiter((graph.nodes[n]["x"] for n in ids), dtype=float, count=len(ids))
+        lat0 = float(ys.mean()) if len(ids) else 0.0
+        scale = math.cos(math.radians(lat0))
+        metres = np.column_stack((xs * scale, ys)) * (math.pi / 180 * 6371009.0)
+        cached = (len(graph), ids, cKDTree(metres) if len(ids) else None, scale)
+        _NODE_INDEX[graph] = cached
+    _, ids, tree, scale = cached
+    if tree is None:
+        return []
+    point = np.array([lon * scale, lat]) * (math.pi / 180 * 6371009.0)
+    hits = tree.query_ball_point(point, radius * 1.05 + 5.0)
+    found = []
+    for i in hits:
+        n = ids[i]
+        d = graph.nodes[n]
+        dist = great_circle_m(lat, lon, d["y"], d["x"])
+        if dist <= radius:
+            found.append((dist, n))
+    found.sort()
+    return found
 
 
 _CORE_CACHE: weakref.WeakKeyDictionary[nx.MultiDiGraph, dict[bool, frozenset[int]]] = (
@@ -176,12 +224,8 @@ def _snap_pairs(
 
     def near(point: tuple[float, float], destination_side: bool) -> list[tuple[float, int]]:
         lat, lon = float(point[0]), float(point[1])
-        found = sorted(
-            (great_circle_m(lat, lon, d["y"], d["x"]), n)
-            for n, d in graph.nodes(data=True)
-            if n in core
-        )
-        return [(dist, int(n)) for dist, n in found[:SNAP_CANDIDATES] if dist <= limit]
+        found = [(dist, n) for dist, n in _nodes_near(graph, lat, lon, limit) if n in core]
+        return found[:SNAP_CANDIDATES]
 
     pairs = sorted(
         (a + b, s, t, a, b)

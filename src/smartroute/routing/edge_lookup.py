@@ -26,10 +26,22 @@ from shapely.ops import transform
 from .config import CONFIG
 from .types import edge_from_string, edge_to_string
 
+# M5 RoadInput edges are versioned against this FABDEM-annotated pilot graph,
+# so the default stays Bình Thạnh; use area_graph(area) for other areas.
 DEFAULT_M5_GRAPH = (
     Path(__file__).resolve().parents[3]
     / "data/graphs/elevation/binh_thanh.graphml.gz"
 )
+
+
+def area_graph(area: str | None = None) -> Path:
+    """Elevation-annotated graph of an area if built, else its motorbike graph."""
+    from .areas import get_area
+
+    spec = get_area(area)
+    if spec.elevation_graph is not None and spec.elevation_graph.exists():
+        return spec.elevation_graph
+    return spec.motorbike_graph
 _TIE_TOLERANCE_M = 1e-6
 
 
@@ -253,9 +265,11 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--lat", type=float, required=True)
     parser.add_argument("--lon", type=float, required=True)
-    parser.add_argument("--graph", type=Path, default=DEFAULT_M5_GRAPH)
+    parser.add_argument("--graph", type=Path, help="default: the M5 pilot graph, or --area's graph")
+    parser.add_argument("--area", help="routing area id (binh_thanh, hcmc)")
     parser.add_argument("--max-distance-m", type=float, default=float(CONFIG["snap_limit_m"]))
     args = parser.parse_args()
+    args.graph = args.graph or (area_graph(args.area) if args.area else DEFAULT_M5_GRAPH)
     try:
         match = coordinate_to_edge(
             args.lat, args.lon, graph_path=args.graph, max_distance_m=args.max_distance_m

@@ -16,10 +16,28 @@ from typing import Any
 import networkx as nx
 
 ROOT = Path(__file__).resolve().parents[3]
+# Pilot files (kept for the L06 Binh Thanh evidence); graph_files(area) for others.
 GRAPH_FILES = {
     "motorbike": ROOT / "data/graphs/binh_thanh.graphml.gz",
     "drive": ROOT / "data/graphs/binh_thanh_drive.graphml.gz",
 }
+
+
+# Mirrors smartroute.routing.areas; this package must not import routing modules.
+AREA_GRAPH_FILES = {
+    "binh_thanh": GRAPH_FILES,
+    "hcmc": {
+        "motorbike": ROOT / "data/graphs/hcmc.graphml.gz",
+        "drive": ROOT / "data/graphs/hcmc_drive.graphml.gz",
+    },
+}
+
+
+def graph_files(area: str = "binh_thanh") -> dict[str, Path]:
+    """motorbike/drive GraphML paths of a routing area."""
+    if area not in AREA_GRAPH_FILES:
+        raise ValueError(f"area must be one of {sorted(AREA_GRAPH_FILES)}")
+    return AREA_GRAPH_FILES[area]
 PLACEHOLDER_NAME = "Unnamed OSM road"  # inserted by the project's graph builder
 _FALSY = {"", "no", "none", "false", "0", "nan"}
 
@@ -130,11 +148,14 @@ def read_graph(path: Path | str) -> nx.MultiDiGraph:
     return nx.relabel_nodes(graph, int)
 
 
-def load_underpass_edges(which: str = "motorbike") -> list[dict[str, Any]]:
-    """Underpass edges of the 'motorbike' or 'drive' project graph (offline)."""
-    if which not in GRAPH_FILES:
-        raise ValueError(f"graph must be one of {sorted(GRAPH_FILES)}")
-    return extract_from_graph(read_graph(GRAPH_FILES[which]))
+def load_underpass_edges(
+    which: str = "motorbike", area: str = "binh_thanh"
+) -> list[dict[str, Any]]:
+    """Underpass edges of an area's 'motorbike' or 'drive' graph (offline)."""
+    files = graph_files(area)
+    if which not in files:
+        raise ValueError(f"graph must be one of {sorted(files)}")
+    return extract_from_graph(read_graph(files[which]))
 
 
 def unique_underpasses(records: list[dict[str, Any]]) -> list[dict[str, Any]]:

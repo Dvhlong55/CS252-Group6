@@ -13,13 +13,18 @@ The routing default is ``SMARTROUTE_ROUTING_AREA`` when set, otherwise
 
 from __future__ import annotations
 
+import logging
 import os
+import sys
 from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 GRAPHS = ROOT / "data/graphs"
 ENV_VAR = "SMARTROUTE_ROUTING_AREA"
+CITY_MIN_MEMORY_MIB = 5 * 1024
+PILOT_MIN_MEMORY_MIB = 1024
 
 
 @dataclass(frozen=True)
@@ -54,9 +59,25 @@ class AreaSpec:
 
 
 HCMC_GADM_UNITS = (
-    "Quận1", "Quận2", "Quận3", "Quận4", "Quận5", "Quận6", "Quận7", "Quận8",
-    "Quận9", "Quận10", "Quận11", "Quận12", "BìnhThạnh", "GòVấp", "PhúNhuận",
-    "TânBình", "TânPhú", "BìnhTân", "ThủĐức",
+    "Quận1",
+    "Quận2",
+    "Quận3",
+    "Quận4",
+    "Quận5",
+    "Quận6",
+    "Quận7",
+    "Quận8",
+    "Quận9",
+    "Quận10",
+    "Quận11",
+    "Quận12",
+    "BìnhThạnh",
+    "GòVấp",
+    "PhúNhuận",
+    "TânBình",
+    "TânPhú",
+    "BìnhTân",
+    "ThủĐức",
 )
 
 AREAS: dict[str, AreaSpec] = {
@@ -105,11 +126,93 @@ def get_area(area_id: str | None = None) -> AreaSpec:
         ) from None
 
 
+def _cgroup_memory_limit(root: Path, membership: Path) -> int | None:
+    """Smallest finite Linux v1/v2 memory limit on the process's cgroup ancestry."""
+    paths = {(root, "memory.max"), (root / "memory", "memory.limit_in_bytes")}
+    try:
+        groups = membership.read_text().splitlines()
+    except OSError:
+        groups = []
+    for line in groups:
+        fields = line.split(":", 2)
+        if len(fields) != 3:
+            continue
+        _, controllers, name = fields
+        if controllers and "memory" not in controllers.split(","):
+            continue
+        base, filename = (
+            (root / "memory", "memory.limit_in_bytes")
+            if controllers
+            else (root, "memory.max")
+        )
+        relative = Path(os.path.normpath("/" + name.lstrip("/"))).relative_to("/")
+        for parent in (relative, *relative.parents):
+            paths.add((base / parent, filename))
+    limits = []
+    for directory, filename in paths:
+        try:
+            limit = int((directory / filename).read_text().strip())
+        except (OSError, ValueError):
+            continue
+        if 0 < limit < 2**60:  # cgroup v1 commonly represents unlimited with LONG_MAX.
+            limits.append(limit)
+    return min(limits, default=None)
+
+
+@lru_cache(maxsize=1)
+def _system_memory_limit() -> int | None:
+    limits = []
+    if sys.platform.startswith("linux"):
+        limit = _cgroup_memory_limit(Path("/sys/fs/cgroup"), Path("/proc/self/cgroup"))
+        if limit is not None:
+            limits.append(limit)
+    try:
+        physical = os.sysconf("SC_PHYS_PAGES") * os.sysconf("SC_PAGE_SIZE")
+        if physical > 0:
+            limits.append(physical)
+    except (AttributeError, OSError, ValueError):
+        pass
+    return min(limits, default=None)
+
+
+@lru_cache(maxsize=8)
+def _log_memory_fallback(requested: str, budget_mib: int) -> None:
+    logging.getLogger(__name__).warning(
+        "Switching %s routing to binh_thanh: %d MiB available to the process, city requires %d MiB",
+        requested or "default",
+        budget_mib,
+        CITY_MIN_MEMORY_MIB,
+    )
+
+
 def default_area_id() -> str:
-    """Environment override, else the city graph when built, else the pilot."""
-    configured = os.environ.get(ENV_VAR, "").strip().lower()
-    if configured:
-        if configured not in AREAS:
-            raise ValueError(f"{ENV_VAR}={configured!r} is not a known routing area")
-        return configured
-    return "hcmc" if AREAS["hcmc"].available else "binh_thanh"
+    """Resolve the serving area before allocating its graph; explicit builds use get_area(id)."""
+    requested = os.environ.get(ENV_VAR, "").strip().lower()
+    if requested and requested not in AREAS:
+        raise ValueError(f"{ENV_VAR}={requested!r} is not a known routing area")
+    selected = requested or ("hcmc" if AREAS["hcmc"].available else "binh_thanh")
+    limit = _system_memory_limit()
+    override = os.environ.get("SMARTROUTE_MEMORY_LIMIT_MIB", "").strip()
+    if override:
+        if not override.isascii() or not override.isdecimal() or int(override) <= 0:
+            raise ValueError(
+                "SMARTROUTE_MEMORY_LIMIT_MIB must be a positive integer in MiB"
+            )
+        declared = int(override) * 2**20
+        limit = min(limit, declared) if limit is not None else declared
+    if limit is None:
+        return selected
+    budget_mib = limit // 2**20
+    if budget_mib < PILOT_MIN_MEMORY_MIB:
+        raise RuntimeError(
+            f"Routing budget is {budget_mib} MiB; binh_thanh requires at least "
+            f"{PILOT_MIN_MEMORY_MIB} MiB and hcmc requires {CITY_MIN_MEMORY_MIB} MiB"
+        )
+    if selected == "hcmc" and budget_mib < CITY_MIN_MEMORY_MIB:
+        if not AREAS["binh_thanh"].available:
+            raise RuntimeError(
+                "City graph exceeds memory budget and binh_thanh graph is missing"
+            )
+        _log_memory_fallback(requested, budget_mib)
+        return "binh_thanh"
+    return selected

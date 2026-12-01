@@ -216,3 +216,101 @@ function browserRoutes(origin, destination, tier, hSafeCm, hour, presetDepthCm, 
   }
   return best;
 }
+
+function findBrowserEscapeJunction(edgeIds, fromEdgeIdx, tier, hSafeCm, threatLat, threatLon, surgeDepthCm, dhDtCmPerMin = 6.0, speedMps = 8.33) {
+  if (!Array.isArray(edgeIds) || !edgeIds.length) return null;
+  const {nodes, edges} = BINH_THANH_GRAPH;
+  const {outgoing} = ensureGraphBuilt();
+  const car = tier === 'SEDAN' || tier === 'SUV';
+  const startIdx = Math.max(0, Math.min(edgeIds.length - 1, fromEdgeIdx | 0));
+
+  // Locate downstream threatened edge closest to hazard or exceeding clearance within lookahead
+  let threatIdx = -1;
+  let distAcc = 0;
+  let threatDistM = 0;
+  let entryTimeS = 0;
+  let crossTimeS = 0;
+  for (let i = startIdx; i < edgeIds.length; i++) {
+    const e = edges[edgeIds[i]];
+    const lenM = e[3] || 35;
+    const crossS = lenM / Math.max(speedMps, 1);
+    const n1 = nodes[e[0]], n2 = nodes[e[1]];
+    const midLat = (n1[0] + n2[0]) / 2, midLon = (n1[1] + n2[1]) / 2;
+    const dHazard = calculateDistanceM(midLat, midLon, threatLat, threatLon);
+    const rateCmPerS = dhDtCmPerMin / 60.0;
+    const projExitCm = surgeDepthCm + rateCmPerS * (entryTimeS + crossS);
+    if (dHazard <= 120 || projExitCm > hSafeCm) {
+      threatIdx = i;
+      threatDistM = distAcc;
+      crossTimeS = crossS;
+      break;
+    }
+    distAcc += lenM;
+    entryTimeS += crossS;
+  }
+  if (threatIdx < 0) {
+    threatIdx = Math.min(edgeIds.length - 1, startIdx + 2);
+    crossTimeS = (edges[edgeIds[threatIdx]][3] || 35) / Math.max(speedMps, 1);
+  }
+
+  const rateCmPerS = Math.max(0.01, dhDtCmPerMin / 60.0);
+  const ttuS = Math.max(0, (hSafeCm - Math.min(hSafeCm, surgeDepthCm * 0.65)) / rateCmPerS);
+  const safetyBufferS = ttuS - crossTimeS;
+
+  // Walk backwards from threatIdx to startIdx looking for last upstream safe turnoff node
+  let decisionNodeId = edges[threatIdx][0];
+  let escapeEdgeId = null;
+  let distToJunctionM = threatDistM;
+  let runningDist = threatDistM;
+
+  for (let j = threatIdx; j >= startIdx; j--) {
+    const u = edges[edgeIds[j]][0];
+    const prevU = j > 0 ? edges[edgeIds[j - 1]][0] : -1;
+    let fallbackUTurn = null;
+    for (const candId of outgoing[u] || []) {
+      if (candId === edgeIds[j]) continue;
+      const ce = edges[candId];
+      const allowed = car ? (ce[4] >> 2) : (ce[4] & 3);
+      if (!allowed) continue;
+      if (prevU >= 0 && ce[1] === prevU) {
+        if (fallbackUTurn === null) fallbackUTurn = candId;
+        continue;
+      }
+      decisionNodeId = u;
+      escapeEdgeId = candId;
+      distToJunctionM = runningDist;
+      j = -1;
+      break;
+    }
+    if (escapeEdgeId === null && fallbackUTurn !== null) {
+      decisionNodeId = u;
+      escapeEdgeId = fallbackUTurn;
+      distToJunctionM = runningDist;
+      break;
+    }
+    if (j > startIdx) {
+      runningDist = Math.max(0, runningDist - (edges[edgeIds[j - 1]][3] || 35));
+    }
+  }
+
+  const decCoord = nodes[decisionNodeId];
+  let escapeCoords = [];
+  if (escapeEdgeId !== null) {
+    const ce = edges[escapeEdgeId];
+    escapeCoords = [nodes[ce[0]], ...(ce[6] || []), nodes[ce[1]]];
+  }
+  return {
+    triggered: true,
+    point_of_no_return: true,
+    threat_status: surgeDepthCm > hSafeCm ? 'UNSAFE_NOW' : 'CRITICAL',
+    dh_dt_cm_per_min: Number(dhDtCmPerMin.toFixed(1)),
+    safety_buffer_s: Number(safetyBufferS.toFixed(1)),
+    distance_to_threat_m: Math.round(threatDistM),
+    decision_node_id: decisionNodeId,
+    decision_coord: decCoord,
+    distance_to_decision_node_m: Math.round(distToJunctionM),
+    decision_window_s: Number((distToJunctionM / Math.max(speedMps, 1)).toFixed(1)),
+    escape_edge_id: escapeEdgeId,
+    escape_coords: escapeCoords
+  };
+}

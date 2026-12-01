@@ -1373,6 +1373,31 @@ svg.leaflet-image-layer.leaflet-interactive path {
       fill: #007AFF;
     }
 
+    /* Cross-platform iOS Safari visual flash fallback */
+    .ios-visual-flash-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2450;
+      opacity: 0;
+      border: 8px solid transparent;
+      box-sizing: border-box;
+    }
+    .ios-visual-flash-overlay.flash-critical {
+      animation: iosFlashCritical 0.45s ease-in-out 4;
+    }
+    .ios-visual-flash-overlay.flash-warning {
+      animation: iosFlashWarning 0.5s ease-in-out 3;
+    }
+    @keyframes iosFlashCritical {
+      0%, 100% { opacity: 0; border-color: rgba(220, 38, 38, 0); box-shadow: inset 0 0 0 rgba(220, 38, 38, 0); }
+      50% { opacity: 1; border-color: rgba(220, 38, 38, 0.95); box-shadow: inset 0 0 48px rgba(220, 38, 38, 0.55); }
+    }
+    @keyframes iosFlashWarning {
+      0%, 100% { opacity: 0; border-color: rgba(245, 158, 11, 0); box-shadow: inset 0 0 0 rgba(245, 158, 11, 0); }
+      50% { opacity: 1; border-color: rgba(245, 158, 11, 0.92); box-shadow: inset 0 0 36px rgba(245, 158, 11, 0.45); }
+    }
+
     /* Floating Haptic & Danger Alert Banner */
     .haptic-alert-banner {
       position: fixed;
@@ -1745,7 +1770,11 @@ svg.leaflet-image-layer.leaflet-interactive path {
     #map.picking-point .leaflet-marker-pane * {pointer-events:none !important;}
     #pickHint {font-size:11.5px; color:#1649ad;}
     #pickHint:not(:empty) {margin-bottom:6px;}
-    #routeDetails, #hydroReading, #routeProvenanceBadge, #degradedNotice {display:none !important;}
+    #hydroReading, #routeProvenanceBadge {display:none !important;}
+    #routeDetails:not([hidden]) {font-size:0.78rem; color:#334155;}
+    #routeDetails summary {cursor:pointer; font-weight:600;}
+    #routeMetrics {display:grid; grid-template-columns:auto 1fr; gap:4px 12px; margin:8px 0;}
+    #routeMetrics dd {margin:0;}
     .bottom-card {display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:4px 12px; width:min(360px,calc(100vw - 80px)); min-width:0;}
     .bottom-card .eta-header {grid-row:1; grid-column:1; min-width:0;}
     .bottom-card .bottom-card-body {grid-row:1; grid-column:2;}
@@ -2087,14 +2116,17 @@ svg.leaflet-image-layer.leaflet-interactive path {
     </div>
   </div>
 
+  <!-- Cross-platform Visual Flash Overlay (iOS Safari Vibration Replacement) -->
+  <div id="iosVisualFlashOverlay" class="ios-visual-flash-overlay" aria-hidden="true"></div>
+
   <!-- Floating Haptic & Danger Alert Banner -->
   <div id="hapticAlertBanner" class="haptic-alert-banner" style="display:none;">
     <div class="alert-pulse-icon">
       <svg style="width:20px; height:20px;" viewBox="0 0 24 24" fill="currentColor"><path d="M10.3 3.7a2 2 0 0 1 3.4 0l7.7 13.3A2 2 0 0 1 19.7 20H4.3a2 2 0 0 1-1.7-3l7.7-13.3ZM12 9a1 1 0 0 0-1 1v4a1 1 0 1 0 2 0v-4a1 1 0 0 0-1-1Zm0 8.5a1.2 1.2 0 1 0 0-2.4 1.2 1.2 0 0 0 0 2.4Z"/></svg>
     </div>
     <div class="alert-banner-text">
-      <div class="alert-banner-title">CẢNH BÁO NGẬP PHÍA TRƯỚC</div>
-      <div class="alert-banner-sub" id="hapticAlertSub">Phía trước 50m có điểm ngập sâu!</div>
+      <div class="alert-banner-title" id="hapticAlertTitle">CẢNH BÁO NGẬP PHÍA TRƯỚC</div>
+      <div class="alert-banner-sub" id="hapticAlertSub">Phía trước có điểm ngập sâu!</div>
     </div>
     <button class="btn-close-alert" onclick="dismissHapticAlert()" aria-label="Đóng">
       <svg style="width:14px; height:14px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
@@ -2687,6 +2719,13 @@ svg.leaflet-image-layer.leaflet-interactive path {
       if (key === 'map') return mapPoints[role];
       return key && LANDMARKS[key] ? LANDMARKS[key] : mapPoints[role];
     }
+    function requestApi(path, options) {
+      if (location.protocol === 'file:') {
+        return Promise.reject(new Error('Bản ngoại tuyến không có máy chủ API.'));
+      }
+      return fetch(path, options);
+    }
+
     function pickMapPoint(role) {
       pickingRole = pickingRole === role ? null : role;
       document.getElementById('map').classList.toggle('picking-point', !!pickingRole);
@@ -2711,7 +2750,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
       selectPlaceOption(role, 'map', false);
       if (!knownName) {
         try {
-          const resp = await fetch(`/api/reverse_geocode?lat=${lat}&lon=${lon}`);
+          const resp = await requestApi(`/api/reverse_geocode?lat=${lat}&lon=${lon}`);
           if (resp.ok) {
             const rev = await resp.json();
             if (rev && rev.ok && rev.name) {
@@ -2803,7 +2842,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
       // Auto-geocode typed text (like Google Maps Enter)
       try {
         const c = map ? map.getCenter() : {lat: 10.7769, lng: 106.7009};
-        const resp = await fetch(`/api/geocode?q=${encodeURIComponent(text)}&lat=${c.lat}&lon=${c.lng}&limit=1`);
+        const resp = await requestApi(`/api/geocode?q=${encodeURIComponent(text)}&lat=${c.lat}&lon=${c.lng}&limit=1`);
         if (resp.ok) {
           const geo = await resp.json();
           if (geo.results && geo.results.length > 0) {
@@ -3023,7 +3062,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
           if (_placeAbortCtrls[role]) _placeAbortCtrls[role].abort();
           _placeAbortCtrls[role] = new AbortController();
           const c = map ? map.getCenter() : {lat: 10.7769, lng: 106.7009};
-          const resp = await fetch(`/api/geocode?q=${encodeURIComponent(q)}&lat=${c.lat}&lon=${c.lng}&limit=8`, {
+          const resp = await requestApi(`/api/geocode?q=${encodeURIComponent(q)}&lat=${c.lat}&lon=${c.lng}&limit=8`, {
             signal: _placeAbortCtrls[role].signal,
           });
           if (!resp.ok) throw new Error('HTTP ' + resp.status);
@@ -3180,6 +3219,9 @@ svg.leaflet-image-layer.leaflet-interactive path {
     let simCarMarker = null;
     let simCurrentStep = 0;
     let alertedHazards = new Set();
+    let sharedAudioCtx = null;
+    let audioUnlocked = false;
+    let prewarmedVoices = [];
 
     // Voice & GPS State
     let speechRecognition = null;
@@ -3244,15 +3286,44 @@ svg.leaflet-image-layer.leaflet-interactive path {
     function initMap() {
       map = L.map('map', {
         zoomControl: false
-      }).setView([10.8080, 106.7160], 14);
+      }).setView([10.8118, 106.7160], 14);
+
+      // The standalone graph is the pilot. A hosted demo uses the server's selected area.
+      if (location.protocol === 'http:' || location.protocol === 'https:') {
+        let moved = false;
+        map.once('movestart', () => { moved = true; });
+        fetch('/api/v1/routing/area').then(r => r.ok ? r.json() : null).then(area => {
+          if (!moved && area && Array.isArray(area.map_center)) {
+            map.setView(area.map_center, area.map_zoom, {animate: false});
+          }
+        }).catch(() => {});
+      }
 
       L.control.zoom({ position: 'bottomright' }).addTo(map);
 
       addRoadBackground();
-      L.tileLayer('https://tile.openstreetmap.de/{z}/{x}/{y}.png', {
+      const tileOptions = {
         maxZoom: 19,
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-      }).addTo(map);
+      };
+      const primaryTiles = L.tileLayer('https://tile.openstreetmap.de/{z}/{x}/{y}.png', tileOptions);
+      if (location.protocol !== 'file:') {
+        let errors = 0;
+        let switched = false;
+        function useBackupTiles() {
+          if (switched) return;
+          switched = true;
+          clearTimeout(fallbackTimer);
+          map.removeLayer(primaryTiles);
+          L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', tileOptions).addTo(map);
+        }
+        const fallbackTimer = setTimeout(useBackupTiles, 4000);
+        primaryTiles.once('tileload', () => clearTimeout(fallbackTimer));
+        primaryTiles.on('tileerror', () => {
+          if (++errors >= 3) useBackupTiles();
+        });
+      }
+      primaryTiles.addTo(map);
 
       m5FloodCanvasRenderer = L.canvas({ padding: 0.5 });
       m5FloodMapLayerGroup = L.layerGroup().addTo(map);
@@ -3343,7 +3414,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
 
       // Resolve clearance automatically from backend VehicleDatabase (no manual spec input)
       try {
-        const resp = await fetch(`/api/vehicles?q=${encodeURIComponent(cleanName)}&chosen_tier=${chosenTier}&tier=${chosenTier}`);
+        const resp = await requestApi(`/api/vehicles?q=${encodeURIComponent(cleanName)}&chosen_tier=${chosenTier}&tier=${chosenTier}`);
         if (resp.ok) {
           const data = await resp.json();
           if (data && typeof data.h_safe_m === 'number' && data.h_safe_m > 0) {
@@ -3748,7 +3819,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
       let resp, data, errorMessage;
       const timeout = setTimeout(() => controller.abort(), 20000);
       try {
-        resp = await fetch('/api/m5_flood_map?' + key, { cache: 'no-store', signal: controller.signal });
+        resp = await requestApi('/api/m5_flood_map?' + key, { cache: 'no-store', signal: controller.signal });
         if (!resp.ok) {
           errorMessage = `Máy chủ trả về HTTP ${resp.status}.`;
         } else {
@@ -3975,14 +4046,19 @@ svg.leaflet-image-layer.leaflet-interactive path {
       panel.hidden = !d;
       if (!d) return;
       const fmt = new Intl.NumberFormat('vi-VN', {maximumFractionDigits:1});
+      const coverage = route.flood_coverage?.message_vi;
+      const depth = route.hasFlood ? route.dynamicDepthCm : d.max_depth_cm;
+      const depthText = coverage
+        ? (depth > 0 ? `${fmt.format(depth)} cm trên các đoạn có dữ liệu` : 'Chưa xác định')
+        : fmt.format(depth) + ' cm · thêm ' + fmt.format(d.water_delay_s) + ' giây';
       const entries = [
         ['Đèn tín hiệu', d.signal_count + ' nút · ' + fmt.format(d.signal_s) + ' giây chờ'],
-        ['Ngập trên tuyến', fmt.format(route.hasFlood ? route.dynamicDepthCm : d.max_depth_cm) + ' cm'
-          + (route.hasFlood ? ' · vượt ngưỡng' : ' · thêm ' + fmt.format(d.water_delay_s) + ' giây')],
+        ['Ngập trên tuyến', route.hasFlood ? fmt.format(depth) + ' cm · vượt ngưỡng' : depthText],
         ['Hầm / đường ngầm', d.underpasses.length ? d.underpasses.join(' · ') : '0 đoạn có nhãn OSM'],
         ['Cao độ FABDEM', d.terrain_edges
           ? fmt.format(d.terrain_min_m) + '–' + fmt.format(d.terrain_max_m) + ' m EGM2008 · ' + d.terrain_edges + '/' + d.edge_count + ' cạnh'
-          : 'Chưa có mẫu trên tuyến'],
+            + (d.terrain_edges < d.edge_count ? '. Chưa có dữ liệu cao độ cho đoạn này.' : '')
+          : 'Chưa có dữ liệu cao độ cho đoạn này.'],
         ['Đoạn đường', d.edge_count + ' cạnh có hướng'],
         ['Khoảng cách đến nút đường', 'A · ' + route.snapA + ' m, B · ' + route.snapB + ' m']
       ];
@@ -3997,7 +4073,9 @@ svg.leaflet-image-layer.leaflet-interactive path {
         const levelMap = { NONE: 'An toàn', WARNING: 'Cảnh báo', CRITICAL: 'Point of No Return' };
         entries.splice(2, 0, [
           'M5 Safety Buffer',
-          `${levelMap[s.alert_level] || s.alert_level} · ${rateTxt} · ${bufTxt}`
+          coverage && !['WARNING', 'CRITICAL'].includes(s.alert_level)
+            ? 'Chưa xác định'
+            : `${levelMap[s.alert_level] || s.alert_level} · ${rateTxt} · ${bufTxt}`
         ]);
       }
       const body = document.getElementById('routeMetrics');
@@ -4085,7 +4163,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
     async function syncAccountPreferences(prefs) {
       if (!currentAuthUser) return;
       try {
-        const resp = await fetch('/api/v1/me/preferences', {
+        const resp = await requestApi('/api/v1/me/preferences', {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           credentials: 'same-origin',
@@ -4151,7 +4229,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
         return;
       }
       try {
-        const resp = await fetch('/api/v1/me/places', {
+        const resp = await requestApi('/api/v1/me/places', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           credentials: 'same-origin',
@@ -4190,7 +4268,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
       if (!currentAuthUser) return;
       const isEn = currentLang === 'en';
       try {
-        const resp = await fetch(`/api/v1/me/places/${encodeURIComponent(placeId)}`, {
+        const resp = await requestApi(`/api/v1/me/places/${encodeURIComponent(placeId)}`, {
           method: 'DELETE',
           credentials: 'same-origin',
         });
@@ -4366,7 +4444,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
 
     async function loadAuthSession(applyUserPrefs = true) {
       try {
-        const resp = await fetch('/api/v1/me', { credentials: 'same-origin' });
+        const resp = await requestApi('/api/v1/me', { credentials: 'same-origin' });
         if (!resp.ok) {
           currentAuthUser = null;
           currentAuthCanDev = false;
@@ -4438,7 +4516,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
 
       if (submitBtn) submitBtn.disabled = true;
       try {
-        const resp = await fetch(endpoint, {
+        const resp = await requestApi(endpoint, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           credentials: 'same-origin',
@@ -4470,7 +4548,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
     async function handleAuthLogout() {
       const isEn = currentLang === 'en';
       try {
-        await fetch('/api/v1/auth/logout', { method: 'POST', credentials: 'same-origin' });
+        await requestApi('/api/v1/auth/logout', { method: 'POST', credentials: 'same-origin' });
       } catch (e) {}
       currentAuthUser = null;
       currentAuthCanDev = false;
@@ -4607,9 +4685,17 @@ svg.leaflet-image-layer.leaflet-interactive path {
 
       const degNotice = document.getElementById('degradedNotice');
       if (degNotice) {
-        degNotice.textContent = '';
-        degNotice.dataset.viText = '';
-        degNotice.hidden = true;
+        if (r.degraded || r.flood_coverage?.message_vi) {
+          const degTextVi = r.flood_coverage?.message_vi || 'Cảnh báo DEGRADED_DATA: Dữ liệu ngập hiện có đã cũ hoặc thiếu — cần kiểm tra thực tế.';
+          degNotice.dataset.viText = degTextVi;
+          degNotice.textContent = degTextVi;
+          if (currentLang === 'en') translateDynamicNode(degNotice, degTextVi);
+          degNotice.hidden = false;
+        } else {
+          degNotice.textContent = '';
+          degNotice.dataset.viText = '';
+          degNotice.hidden = true;
+        }
       }
 
       const notice = document.getElementById('routingNotice');
@@ -4674,7 +4760,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
         const drySuffix = r.hasFlood ? (currentLang === 'en' ? ' (dry)' : ' khi khô') : '';
         etaTimeEl.style.display = '';
         etaTimeEl.innerText = `${r.etaMinutes} ${minUnit}${drySuffix}`;
-        etaTimeEl.style.color = r.hasFlood ? '#dc2626' : '#059669';
+        etaTimeEl.style.color = r.hasFlood ? '#dc2626' : r.flood_coverage?.message_vi ? '#92400e' : '#059669';
       }
       if (etaDistEl) {
         etaDistEl.innerText = `• ${r.distKm} km`;
@@ -4904,6 +4990,104 @@ function browserRoutes(origin, destination, tier, hSafeCm, hour, presetDepthCm, 
   return best;
 }
 
+function findBrowserEscapeJunction(edgeIds, fromEdgeIdx, tier, hSafeCm, threatLat, threatLon, surgeDepthCm, dhDtCmPerMin = 6.0, speedMps = 8.33) {
+  if (!Array.isArray(edgeIds) || !edgeIds.length) return null;
+  const {nodes, edges} = BINH_THANH_GRAPH;
+  const {outgoing} = ensureGraphBuilt();
+  const car = tier === 'SEDAN' || tier === 'SUV';
+  const startIdx = Math.max(0, Math.min(edgeIds.length - 1, fromEdgeIdx | 0));
+
+  // Locate downstream threatened edge closest to hazard or exceeding clearance within lookahead
+  let threatIdx = -1;
+  let distAcc = 0;
+  let threatDistM = 0;
+  let entryTimeS = 0;
+  let crossTimeS = 0;
+  for (let i = startIdx; i < edgeIds.length; i++) {
+    const e = edges[edgeIds[i]];
+    const lenM = e[3] || 35;
+    const crossS = lenM / Math.max(speedMps, 1);
+    const n1 = nodes[e[0]], n2 = nodes[e[1]];
+    const midLat = (n1[0] + n2[0]) / 2, midLon = (n1[1] + n2[1]) / 2;
+    const dHazard = calculateDistanceM(midLat, midLon, threatLat, threatLon);
+    const rateCmPerS = dhDtCmPerMin / 60.0;
+    const projExitCm = surgeDepthCm + rateCmPerS * (entryTimeS + crossS);
+    if (dHazard <= 120 || projExitCm > hSafeCm) {
+      threatIdx = i;
+      threatDistM = distAcc;
+      crossTimeS = crossS;
+      break;
+    }
+    distAcc += lenM;
+    entryTimeS += crossS;
+  }
+  if (threatIdx < 0) {
+    threatIdx = Math.min(edgeIds.length - 1, startIdx + 2);
+    crossTimeS = (edges[edgeIds[threatIdx]][3] || 35) / Math.max(speedMps, 1);
+  }
+
+  const rateCmPerS = Math.max(0.01, dhDtCmPerMin / 60.0);
+  const ttuS = Math.max(0, (hSafeCm - Math.min(hSafeCm, surgeDepthCm * 0.65)) / rateCmPerS);
+  const safetyBufferS = ttuS - crossTimeS;
+
+  // Walk backwards from threatIdx to startIdx looking for last upstream safe turnoff node
+  let decisionNodeId = edges[threatIdx][0];
+  let escapeEdgeId = null;
+  let distToJunctionM = threatDistM;
+  let runningDist = threatDistM;
+
+  for (let j = threatIdx; j >= startIdx; j--) {
+    const u = edges[edgeIds[j]][0];
+    const prevU = j > 0 ? edges[edgeIds[j - 1]][0] : -1;
+    let fallbackUTurn = null;
+    for (const candId of outgoing[u] || []) {
+      if (candId === edgeIds[j]) continue;
+      const ce = edges[candId];
+      const allowed = car ? (ce[4] >> 2) : (ce[4] & 3);
+      if (!allowed) continue;
+      if (prevU >= 0 && ce[1] === prevU) {
+        if (fallbackUTurn === null) fallbackUTurn = candId;
+        continue;
+      }
+      decisionNodeId = u;
+      escapeEdgeId = candId;
+      distToJunctionM = runningDist;
+      j = -1;
+      break;
+    }
+    if (escapeEdgeId === null && fallbackUTurn !== null) {
+      decisionNodeId = u;
+      escapeEdgeId = fallbackUTurn;
+      distToJunctionM = runningDist;
+      break;
+    }
+    if (j > startIdx) {
+      runningDist = Math.max(0, runningDist - (edges[edgeIds[j - 1]][3] || 35));
+    }
+  }
+
+  const decCoord = nodes[decisionNodeId];
+  let escapeCoords = [];
+  if (escapeEdgeId !== null) {
+    const ce = edges[escapeEdgeId];
+    escapeCoords = [nodes[ce[0]], ...(ce[6] || []), nodes[ce[1]]];
+  }
+  return {
+    triggered: true,
+    point_of_no_return: true,
+    threat_status: surgeDepthCm > hSafeCm ? 'UNSAFE_NOW' : 'CRITICAL',
+    dh_dt_cm_per_min: Number(dhDtCmPerMin.toFixed(1)),
+    safety_buffer_s: Number(safetyBufferS.toFixed(1)),
+    distance_to_threat_m: Math.round(threatDistM),
+    decision_node_id: decisionNodeId,
+    decision_coord: decCoord,
+    distance_to_decision_node_m: Math.round(distToJunctionM),
+    decision_window_s: Number((distToJunctionM / Math.max(speedMps, 1)).toFixed(1)),
+    escape_edge_id: escapeEdgeId,
+    escape_coords: escapeCoords
+  };
+}
+
 
     async function executeRouting(opts = {}) {
       const skipFloodMap = Boolean(opts && opts.skipFloodMap);
@@ -5003,7 +5187,7 @@ function browserRoutes(origin, destination, tier, hSafeCm, hour, presetDepthCm, 
           query.set('rain_surge_mm_h', String(surgeForThisRoute.intensity));
           query.set('surge_pre_min', String(surgeForThisRoute.preMin || 30));
         }
-        const resp = await fetch('/api/route?' + query, {cache: 'no-store'});
+        const resp = await requestApi('/api/route?' + query, {cache: 'no-store'});
         if (resp.ok) {
           data = await resp.json();
         }
@@ -5012,6 +5196,11 @@ function browserRoutes(origin, destination, tier, hSafeCm, hour, presetDepthCm, 
       }
 
       if (request !== routingRequest) return;
+      if (!data && !inLocalGraph) {
+        showNoRoute('Bản đồ ngoại tuyến chỉ có mạng đường Bình Thạnh. Hãy kết nối máy chủ để tìm tuyến ngoài phạm vi này.');
+        map.setView([10.8118, 106.7160], 14, {animate: false});
+        return;
+      }
       const now = Date.now();
       const {overlay} = BINH_THANH_GRAPH;
       const localFloods = reportedHazardLayers.filter(h => h.verified && h.type === 'FLOOD'
@@ -5083,7 +5272,8 @@ function browserRoutes(origin, destination, tier, hSafeCm, hour, presetDepthCm, 
         hydro.drainageModel = data.hydrology.drainage_model || hydro.drainageModel;
       }
       function displayRoute(route, title, m5Safety = null) {
-        return {engine, degraded:isDegraded, title, coords:route.coords, edges:route.edges || [], arrival_times:route.arrival_times || [],
+        return {engine, degraded:(route.status || data?.status) === 'DEGRADED_DATA', flood_coverage:route.flood_coverage,
+                title, coords:route.coords, edges:route.edges || [], arrival_times:route.arrival_times || [],
                 total_time_s:route.total_time_s, distance_m:route.distance_m,
                 etaMinutes:route.eta_minutes, distKm:(route.distance_m / 1000).toFixed(1),
                 details:route.details, m5Safety:m5Safety || route.m5_safety || null,
@@ -5167,7 +5357,7 @@ function browserRoutes(origin, destination, tier, hSafeCm, hour, presetDepthCm, 
           
           const tagText = r.hasFlood
             ? (currentLang === 'en' ? `Dry · Flood ${r.dynamicDepthCm} cm` : `Khi khô · Ngập ${r.dynamicDepthCm} cm`)
-            : (currentLang === 'en' ? (r.title === 'Tuyến thay thế' ? 'Alternative' : (r.title === 'So sánh khi khô' ? 'Dry baseline' : 'Safe route')) : r.title);
+            : (currentLang === 'en' ? (r.title === 'Tuyến thay thế' ? 'Alternative' : (r.title === 'So sánh khi khô' ? 'Dry baseline' : 'Fastest route')) : r.title);
           const minUnit = currentLang === 'en' ? 'min' : 'phút';
           const calloutIcon = L.divIcon({
             className: 'apple-callout-wrapper',
@@ -5242,61 +5432,172 @@ function browserRoutes(origin, destination, tier, hSafeCm, hour, presetDepthCm, 
       return R * c;
     }
 
-    function playBeepSound() {
+    function detectMobilePlatform() {
+      const ua = navigator.userAgent || '';
+      const plat = navigator.platform || '';
+      const touch = navigator.maxTouchPoints || 0;
+      if (/iphone|ipad|ipod/i.test(ua) || (plat === 'MacIntel' && touch > 1)) return 'ios';
+      if (/android/i.test(ua)) return 'android';
+      return 'desktop';
+    }
+
+    function prewarmSpeechVoices() {
+      if (!('speechSynthesis' in window)) return;
       try {
-        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(880, audioCtx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(440, audioCtx.currentTime + 0.3);
-        gain.gain.setValueAtTime(0.25, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.35);
-        osc.start();
-        osc.stop(audioCtx.currentTime + 0.35);
+        prewarmedVoices = window.speechSynthesis.getVoices() || [];
+        if (window.speechSynthesis.onvoiceschanged !== undefined) {
+          window.speechSynthesis.onvoiceschanged = () => {
+            prewarmedVoices = window.speechSynthesis.getVoices() || [];
+          };
+        }
+      } catch (e) {
+        console.log('Voice prewarm error:', e);
+      }
+    }
+
+    function selectVietnameseVoice() {
+      if (!('speechSynthesis' in window)) return null;
+      const voices = prewarmedVoices.length ? prewarmedVoices : (window.speechSynthesis.getVoices() || []);
+      const viVoices = voices.filter(v => (v.lang || '').toLowerCase().startsWith('vi'));
+      if (!viVoices.length) return null;
+      const priority = ['linh', 'hoaimy', 'namminh', 'an', 'google', 'siri', 'apple', 'vi-vn'];
+      for (const kw of priority) {
+        const hit = viVoices.find(v => (v.name + ' ' + v.lang).toLowerCase().includes(kw));
+        if (hit) return hit;
+      }
+      return viVoices[0];
+    }
+
+    // Must run synchronously inside click/tap handler before any await so Safari iOS unlocks audio/TTS
+    function unlockMobileAudioAndSpeech() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) {
+          if (!sharedAudioCtx) sharedAudioCtx = new AudioCtx();
+          if (sharedAudioCtx.state === 'suspended') sharedAudioCtx.resume();
+          const osc = sharedAudioCtx.createOscillator();
+          const gain = sharedAudioCtx.createGain();
+          gain.gain.setValueAtTime(0.0001, sharedAudioCtx.currentTime);
+          osc.connect(gain);
+          gain.connect(sharedAudioCtx.destination);
+          osc.start();
+          osc.stop(sharedAudioCtx.currentTime + 0.02);
+        }
+      } catch (e) {
+        console.log('Web Audio unlock skipped:', e);
+      }
+      if ('speechSynthesis' in window && !audioUnlocked) {
+        try {
+          prewarmSpeechVoices();
+          const primer = new SpeechSynthesisUtterance('');
+          primer.volume = 0;
+          primer.lang = currentLang === 'en' ? 'en-US' : 'vi-VN';
+          window.speechSynthesis.speak(primer);
+        } catch (e) {
+          console.log('SpeechSynthesis unlock skipped:', e);
+        }
+      }
+      audioUnlocked = true;
+    }
+
+    function playBeepSound(isCritical = false) {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        if (!sharedAudioCtx) sharedAudioCtx = new AudioCtx();
+        if (sharedAudioCtx.state === 'suspended') sharedAudioCtx.resume();
+        const now = sharedAudioCtx.currentTime;
+        const pulses = isCritical ? 2 : 1;
+        for (let p = 0; p < pulses; p++) {
+          const t0 = now + p * 0.24;
+          const osc = sharedAudioCtx.createOscillator();
+          const gain = sharedAudioCtx.createGain();
+          osc.connect(gain);
+          gain.connect(sharedAudioCtx.destination);
+          osc.type = isCritical ? 'triangle' : 'sine';
+          osc.frequency.setValueAtTime(isCritical ? 960 : 880, t0);
+          osc.frequency.exponentialRampToValueAtTime(isCritical ? 520 : 440, t0 + 0.18);
+          gain.gain.setValueAtTime(0.26, t0);
+          gain.gain.exponentialRampToValueAtTime(0.01, t0 + 0.21);
+          osc.start(t0);
+          osc.stop(t0 + 0.21);
+        }
       } catch (e) {
         console.log('Web Audio Context not allowed yet:', e);
       }
     }
 
-    function triggerHapticAndVoiceAlert(distM, depthCm, hazardName) {
-      // 1. Phone Vibration via HTML5 Vibration API
-      if ('vibrate' in navigator) {
+    function triggerVisualFlash(isCritical = false) {
+      const overlay = document.getElementById('iosVisualFlashOverlay');
+      if (!overlay) return;
+      overlay.classList.remove('flash-critical', 'flash-warning');
+      void overlay.offsetWidth;
+      overlay.classList.add(isCritical ? 'flash-critical' : 'flash-warning');
+    }
+
+    function triggerPlatformFeedback(isCritical = false) {
+      const platform = detectMobilePlatform();
+      if (platform !== 'ios' && 'vibrate' in navigator) {
         try {
-          navigator.vibrate([400, 150, 400, 150, 600]);
+          navigator.vibrate(isCritical ? [500, 120, 500, 120, 700] : [400, 150, 400, 150, 600]);
         } catch (e) {
           console.log('Vibration error:', e);
         }
       }
-
-      // 2. Acoustic beep sound
-      playBeepSound();
-
-      // 3. Voice Speech synthesizer (VI / EN)
-      if ('speechSynthesis' in window) {
-        try {
-          window.speechSynthesis.cancel();
-          const text = currentLang === 'en'
-            ? `Warning! ${Math.round(distM)} meters ahead, ${hazardName}, depth ${depthCm} centimeters. Please slow down or reroute!`
-            : `Cảnh báo! Phía trước 50 mét có đoạn ${hazardName} sâu ${depthCm} xăng-ti-mét. Vui lòng giảm tốc độ hoặc chuyển hướng!`;
-          const utterance = new SpeechSynthesisUtterance(text);
-          utterance.lang = currentLang === 'en' ? 'en-US' : 'vi-VN';
-          utterance.rate = 1.05;
-          window.speechSynthesis.speak(utterance);
-        } catch (e) {
-          console.log('Speech synthesis error:', e);
-        }
+      playBeepSound(isCritical);
+      if (platform === 'ios' || isCritical) {
+        triggerVisualFlash(isCritical);
       }
+    }
 
-      // 4. Visual Flashing Alert Banner
+    function speakNavigationAlert(text) {
+      if (!('speechSynthesis' in window) || !text) return;
+      try {
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(text);
+        if (currentLang === 'en') {
+          utterance.lang = 'en-US';
+        } else {
+          utterance.lang = 'vi-VN';
+          const viVoice = selectVietnameseVoice();
+          if (viVoice) utterance.voice = viVoice;
+        }
+        utterance.rate = 1.04;
+        window.speechSynthesis.speak(utterance);
+      } catch (e) {
+        console.log('Speech synthesis error:', e);
+      }
+    }
+
+    function triggerHapticAndVoiceAlert(distM, depthCm, hazardName, opts = {}) {
+      const roundedM = Math.max(1, Math.round(Number(distM) || 0));
+      const isCritical = !!opts.isCritical;
+      const platform = detectMobilePlatform();
+
+      // 1-2. Cross-platform Vibration (Android) or Visual Flash + Web Audio Beep (iOS/Critical)
+      triggerPlatformFeedback(isCritical);
+
+      // 3. Voice Speech synthesizer with natural Vietnamese voice selection
+      const defaultVoiceText = currentLang === 'en'
+        ? `Warning! ${roundedM} meters ahead, ${hazardName}, depth ${depthCm} centimeters. Please slow down or reroute!`
+        : `Cảnh báo! Phía trước ${roundedM} mét có điểm ${hazardName} sâu ${depthCm} xăng-ti-mét. Vui lòng giảm tốc độ hoặc chuyển hướng!`;
+      speakNavigationAlert(opts.customVoice || defaultVoiceText);
+
+      // 4. Visual Alert Banner matching exact distance
       const banner = document.getElementById('hapticAlertBanner');
+      const titleEl = document.getElementById('hapticAlertTitle');
       const sub = document.getElementById('hapticAlertSub');
+      const feedbackVi = platform === 'ios' ? 'Nháy màn hình & phát âm thanh iOS' : 'Thiết bị đang rung & phát giọng nói';
+      const feedbackEn = platform === 'ios' ? 'Visual flash & iOS audio alert' : 'Vibrating & playing voice alert';
+      if (titleEl) {
+        titleEl.textContent = opts.customTitle || (
+          currentLang === 'en' ? `HAZARD ALERT · ${roundedM}M AHEAD` : `CẢNH BÁO NGUY HIỂM · ${roundedM}M`
+        );
+      }
       if (banner && sub) {
-        sub.innerHTML = currentLang === 'en'
-          ? `Ahead <b>${Math.round(distM)} m</b>: <b>${hazardName} (${depthCm} cm)</b>! Vibrating & playing voice alert.`
-          : `Phía trước <b>${Math.round(distM)} mét</b> có điểm <b>${hazardName} (${depthCm} cm)</b>! Thiết bị đang rung & phát giọng nói cảnh báo.`;
+        sub.innerHTML = opts.customSub || (currentLang === 'en'
+          ? `Ahead <b>${roundedM} m</b>: <b>${hazardName} (${depthCm} cm)</b>! ${feedbackEn}.`
+          : `Phía trước <b>${roundedM} mét</b> có điểm <b>${hazardName} (${depthCm} cm)</b>! ${feedbackVi}.`);
         banner.style.display = 'flex';
       }
     }
@@ -5304,9 +5605,12 @@ function browserRoutes(origin, destination, tier, hSafeCm, hour, presetDepthCm, 
     function dismissHapticAlert() {
       const banner = document.getElementById('hapticAlertBanner');
       if (banner) banner.style.display = 'none';
+      const overlay = document.getElementById('iosVisualFlashOverlay');
+      if (overlay) overlay.classList.remove('flash-critical', 'flash-warning');
     }
 
     async function toggleDriveSimulation() {
+      unlockMobileAudioAndSpeech();
       if (isSimulating) {
         stopDriveSimulation();
         return;
@@ -5485,14 +5789,14 @@ function browserRoutes(origin, destination, tier, hSafeCm, hour, presetDepthCm, 
           const pB = selectedPlace('dest', dest);
           body.dest_lat = pB.lat; body.dest_lon = pB.lon;
         }
-        const resp = await fetch('/api/safety_buffer', {
+        const resp = await requestApi('/api/safety_buffer', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(body)
         });
         if (resp.ok) {
           const parsed = await resp.json();
-          if (parsed && parsed.status === 'OK') m5Result = parsed;
+          if (parsed && ['OK', 'DEGRADED_DATA'].includes(parsed.status)) m5Result = parsed;
         }
       } catch (e) {
         console.warn('Backend /api/safety_buffer offline, falling back to local sudden-rain demo:', e);
@@ -5500,6 +5804,13 @@ function browserRoutes(origin, destination, tier, hSafeCm, hour, presetDepthCm, 
 
       clearM5PonrLayers();
 
+      if (m5Result?.flood_coverage?.message_vi && !['WARNING', 'CRITICAL'].includes(m5Result.alert_level)) {
+        const notice = document.getElementById('routingNotice');
+        notice.textContent = notice.dataset.viText = m5Result.flood_coverage.message_vi;
+        notice.hidden = false;
+        showFabToast(notice.textContent, 5000);
+        return;
+      }
       if (m5Result) {
         const threatPt = m5Result.threat_point || activeR.coords[Math.min(activeR.coords.length - 1, simCurrentStep + 3)];
         const depthCm = m5Result.first_threat && m5Result.first_threat.peak_depth_m != null
@@ -5554,17 +5865,11 @@ function browserRoutes(origin, destination, tier, hSafeCm, hour, presetDepthCm, 
           noticeEl.textContent = msgVi;
           noticeEl.hidden = false;
         }
-        if ('speechSynthesis' in window) {
-          window.speechSynthesis.cancel();
-          const ut = new SpeechSynthesisUtterance(msgVi);
-          ut.lang = 'vi-VN';
-          ut.rate = 1.05;
-          window.speechSynthesis.speak(ut);
-        }
         triggerHapticAndVoiceAlert(
           Math.round(m5Result.distance_to_threat_m || 250),
           Math.max(depthCm, Math.round(hSafeM * 100)),
-          'Mưa lớn phía trước'
+          `M5 Safety Buffer (${rateCmMin} cm/phút · ${bufTxt})`,
+          { isCritical: !!m5Result.point_of_no_return, customVoice: msgVi }
         );
         showFabToast('Mưa lớn đột ngột phía trước — đang đổi tuyến tránh ngập.', 4000);
         stopDriveSimulation();
@@ -5574,8 +5879,10 @@ function browserRoutes(origin, destination, tier, hSafeCm, hour, presetDepthCm, 
       }
 
       // Offline standalone fallback when server.py is not running
+      const currPt = activeR.coords[Math.min(simCurrentStep, activeR.coords.length - 1)];
       const aheadIdx = Math.min(activeR.coords.length - 1, simCurrentStep + 3);
       const aheadPt = activeR.coords[aheadIdx];
+      const distM = Math.max(25, Math.round(calculateDistanceM(currPt[0], currPt[1], aheadPt[0], aheadPt[1])));
 
       const suddenFlood = {
         id: 'sudden_rain_' + Date.now(),
@@ -5591,16 +5898,38 @@ function browserRoutes(origin, destination, tier, hSafeCm, hour, presetDepthCm, 
       reportedHazardLayers.push(suddenFlood);
       renderReportedHazardMarkers();
 
-      const warningVi = 'Cảnh báo: Đoạn đường phía trước ngập sâu 38 centimet! Đang tự động đổi tuyến tránh ngập.';
-      const warningEn = 'Warning: Road ahead flooded 38 cm! Rerouting to avoid flood.';
-      if ('speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-        const ut = new SpeechSynthesisUtterance(currentLang === 'en' ? warningEn : warningVi);
-        ut.lang = currentLang === 'en' ? 'en-US' : 'vi-VN';
-        ut.rate = 1.05;
-        window.speechSynthesis.speak(ut);
+      let offlinePnr = null;
+      if (Array.isArray(activeR.edgeIds) && activeR.edgeIds.length && typeof findBrowserEscapeJunction === 'function') {
+        const frac = simCurrentStep / Math.max(1, activeR.coords.length - 1);
+        const fromEdgeIdx = Math.min(activeR.edgeIds.length - 1, Math.floor(frac * activeR.edgeIds.length));
+        offlinePnr = findBrowserEscapeJunction(
+          activeR.edgeIds, fromEdgeIdx, vehTier, Math.round(hSafeM * 100),
+          aheadPt[0], aheadPt[1], 38, 6.0, 8.33
+        );
       }
-      showFabToast('Mưa lớn phía trước — đang đổi tuyến tránh ngập.', 3500);
+      if (offlinePnr && offlinePnr.decision_coord) {
+        const escBadge = L.divIcon({
+          className: 'hazard-badge',
+          iconAnchor: [52, 12],
+          html: '<span style="display:inline-block;background:#0f766e;color:#fff;padding:3px 8px;border-radius:10px;font-size:11px;font-weight:700;white-space:nowrap">↪ Ngã tư thoát hiểm (PONR)</span>'
+        });
+        m5PonrLayers.push(L.marker(offlinePnr.decision_coord, { icon: escBadge, interactive: false }).addTo(map));
+        if (Array.isArray(offlinePnr.escape_coords) && offlinePnr.escape_coords.length >= 2) {
+          m5PonrLayers.push(L.polyline(offlinePnr.escape_coords, {
+            color: '#10b981', weight: 7, opacity: 0.9, dashArray: '8, 6'
+          }).addTo(map));
+        }
+      }
+
+      const hasDecision = !!offlinePnr?.decision_coord;
+      const jDist = hasDecision ? Math.max(10, Math.round(offlinePnr.distance_to_decision_node_m ?? distM)) : null;
+      const warningVi = `Cảnh báo khẩn: Phía trước ${distM} mét ngập 38 xăng-ti-mét! ${hasDecision ? `Rẽ tại ngã tư thoát hiểm cách ${jDist} mét!` : 'Đang đổi tuyến tránh ngập.'}`;
+      const warningEn = `Danger warning: ${distM} meters ahead flooded 38 cm! ${hasDecision ? `Take the escape junction in ${jDist} meters!` : 'Rerouting to avoid flooding.'}`;
+      triggerHapticAndVoiceAlert(distM, 38, suddenFlood.name, {
+        isCritical: true,
+        customVoice: currentLang === 'en' ? warningEn : warningVi
+      });
+      showFabToast(hasDecision ? 'Mưa lớn phía trước — đang rẽ thoát hiểm.' : 'Mưa lớn phía trước — đang đổi tuyến tránh ngập.', 4000);
       stopDriveSimulation();
       executeRouting();
     }
@@ -5619,7 +5948,7 @@ function browserRoutes(origin, destination, tier, hSafeCm, hour, presetDepthCm, 
       try {
         let data = null;
         try {
-          const resp = await fetch(`/api/parse_query?text=${encodeURIComponent(query)}`);
+          const resp = await requestApi(`/api/parse_query?text=${encodeURIComponent(query)}`);
           if (resp.ok) data = await resp.json();
         } catch (e) {
           console.warn('Backend /api/parse_query offline, using client regex fallback');
@@ -5820,7 +6149,7 @@ function browserRoutes(origin, destination, tier, hSafeCm, hour, presetDepthCm, 
           const pB = selectedPlace('dest', dest);
           q.set('dest_lat', pB.lat); q.set('dest_lon', pB.lon);
         }
-        const resp = await fetch(`/api/departure_advisor?${q.toString()}`);
+        const resp = await requestApi(`/api/departure_advisor?${q.toString()}`);
         if (resp.ok) data = await resp.json();
       } catch (e) {
         console.warn('Backend /api/departure_advisor offline, using local advisor calculation');
@@ -5903,8 +6232,12 @@ function browserRoutes(origin, destination, tier, hSafeCm, hour, presetDepthCm, 
       selectedGoldenTime = data.optimal_time;
       const isEnAdv = currentLang === 'en';
       const bestSlotObj = (data.slots || []).find(x => x.is_golden) || (data.slots || [])[0];
-      let recText = '';
-      if (bestSlotObj) {
+      let recText = data.recommendation || '';
+      if (bestSlotObj?.flood_coverage?.message_vi) {
+        recText = isEnAdv
+          ? 'Flood data does not cover the whole route.'
+          : bestSlotObj.flood_coverage.message_vi;
+      } else if (bestSlotObj) {
         const etaStr = bestSlotObj.eta_minutes != null ? `${bestSlotObj.eta_minutes} ${isEnAdv ? 'min' : 'phút'}` : '';
         const arrStr = bestSlotObj.arrival_time ? (isEnAdv ? `arrive ${bestSlotObj.arrival_time}` : `đến ${bestSlotObj.arrival_time}`) : '';
         const floodStr = bestSlotObj.max_flood_cm >= 1 ? (isEnAdv ? `flood ${bestSlotObj.max_flood_cm} cm` : `ngập ${bestSlotObj.max_flood_cm} cm`) : (isEnAdv ? 'dry' : 'không ngập');
@@ -5918,15 +6251,14 @@ function browserRoutes(origin, destination, tier, hSafeCm, hour, presetDepthCm, 
             ? `Best time: ${bestSlotObj.time} (${meta}).`
             : `Đi lúc ${bestSlotObj.time} là tốt nhất (${meta}).`;
         }
-      } else {
-        recText = data.recommendation || '';
       }
       sumEl.innerHTML = `<span style="color:#15803d; font-weight:700;">${escapeHtmlText(recText)}</span>`;
 
       const maxEta = Math.max(15, ...data.slots.map(s => Number(s.eta_minutes) || 0));
       let html = '';
       data.slots.forEach(s => {
-        const isGolden = s.is_golden;
+        const warning = s.flood_coverage?.message_vi;
+        const isGolden = s.is_golden && !warning;
         const barColor = isGolden ? '#34c759' : ((s.status === 'DANGER_FLOOD' || s.status === 'NO_SAFE_ROUTE') ? '#ff3b30' : '#007aff');
         const bgBox = isGolden ? '#f0fdf4' : '#f8fafc';
         const borderBox = isGolden ? '#86efac' : '#e2e8f0';
@@ -5934,7 +6266,9 @@ function browserRoutes(origin, destination, tier, hSafeCm, hour, presetDepthCm, 
         const goldenBadge = isEnAdv ? 'BEST' : 'GIỜ VÀNG';
         const minLbl = isEnAdv ? 'min' : 'phút';
         const isDry = (Number(s.max_flood_cm) || 0) < 1;
-        const floodStatus = isDry
+        const floodStatus = warning
+          ? escapeHtmlText(isEnAdv ? 'Flood data does not cover the whole route.' : warning)
+          : isDry
           ? `<strong style="color:#15803d;">${isEnAdv ? 'Dry' : 'Khô'}</strong>`
           : `<strong style="color:${s.max_flood_cm >= hSafeCm ? '#dc2626' : '#d97706'};">${isEnAdv ? 'Flood' : 'Ngập'} ${s.max_flood_cm} cm</strong>`;
         const subParts = [];
@@ -5950,7 +6284,7 @@ function browserRoutes(origin, destination, tier, hSafeCm, hour, presetDepthCm, 
                 ${isGolden ? `<span style="background:#34c759; color:#fff; font-size:0.64rem; padding:1px 6px; border-radius:5px;">${goldenBadge}</span>` : ''}
               </div>
               <div style="font-size:0.76rem; color:#475569;">
-                <strong>${s.eta_minutes != null ? `${s.eta_minutes} ${minLbl}` : (isEnAdv ? 'Blocked' : 'Bị ngập')}</strong> · ${floodStatus}
+                <strong>${s.eta_minutes != null ? `${s.eta_minutes} ${minLbl}` : (isEnAdv ? 'No route' : 'Không có tuyến')}</strong> · ${floodStatus}
               </div>
             </div>
             ${subLine ? `<div style="font-size:0.7rem; color:#64748b; margin-bottom:5px;">${subLine}</div>` : ''}
@@ -6032,7 +6366,7 @@ function browserRoutes(origin, destination, tier, hSafeCm, hour, presetDepthCm, 
 
       let data = null;
       try {
-        const resp = await fetch('/api/rss_flood_news');
+        const resp = await requestApi('/api/rss_flood_news');
         if (resp.ok) data = await resp.json();
       } catch (e) {
         console.warn('Backend /api/rss_flood_news offline');
@@ -6046,6 +6380,12 @@ function browserRoutes(origin, destination, tier, hSafeCm, hour, presetDepthCm, 
 
       cachedRssArticles = data.articles;
       if (data.articles.length === 0) {
+        if (!data.feeds_checked) {
+          listEl.textContent = currentLang === 'en'
+            ? 'Live RSS feeds have not been checked. Current flood news is unavailable.'
+            : 'Chưa quét nguồn RSS trực tiếp. Chưa có dữ liệu tin ngập hiện tại.';
+          return;
+        }
         listEl.innerHTML = `
           <div style="font-size:0.82rem; font-weight:600; color:#15803d; background:#f0fdf4; border:1px solid #bbf7d0; border-radius:10px; padding:14px 12px; display:flex; align-items:center; justify-content:center; gap:7px;">
             ${IOS_ICONS.check}
@@ -6079,7 +6419,7 @@ function browserRoutes(origin, destination, tier, hSafeCm, hour, presetDepthCm, 
       }
       try {
         const hasFallback = cachedRssArticles.some(a => a.is_fallback);
-        await fetch(`/api/rss_flood_news?inject=1${hasFallback ? '&fallback=1' : ''}`);
+        await requestApi(`/api/rss_flood_news?inject=1${hasFallback ? '&fallback=1' : ''}`);
       } catch (e) {
         console.warn('RSS backend inject skipped:', e);
       }
@@ -6418,7 +6758,7 @@ function browserRoutes(origin, destination, tier, hSafeCm, hour, presetDepthCm, 
         reportBody.set('lon', userGPS.lon);
       }
       try {
-        const resp = await fetch('/api/parse_hazard', {
+        const resp = await requestApi('/api/parse_hazard', {
           method: 'POST', body: reportBody,
         });
         if (resp.ok) {
@@ -6705,7 +7045,7 @@ function browserRoutes(origin, destination, tier, hSafeCm, hour, presetDepthCm, 
         p7Detail.textContent = '';
       }
       try {
-        const resp = await fetch('/api/hf_analyze', {
+        const resp = await requestApi('/api/hf_analyze', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ text })
@@ -6803,7 +7143,7 @@ function browserRoutes(origin, destination, tier, hSafeCm, hour, presetDepthCm, 
       if (googleTranslateCache.has(cacheKey)) return googleTranslateCache.get(cacheKey);
 
       try {
-        const res = await fetch('/api/translate', {
+        const res = await requestApi('/api/translate', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ text: clean, source: sourceLang, target: targetLang })
@@ -6983,7 +7323,7 @@ function browserRoutes(origin, destination, tier, hSafeCm, hour, presetDepthCm, 
             if (tagEl) {
               tagEl.textContent = rt.hasFlood
                 ? (currentLang === 'en' ? `Dry · Flood ${rt.dynamicDepthCm} cm` : `Khi khô · Ngập ${rt.dynamicDepthCm} cm`)
-                : (currentLang === 'en' ? (rt.title === 'Tuyến thay thế' ? 'Alternative' : (rt.title === 'So sánh khi khô' ? 'Dry baseline' : 'Safe route')) : rt.title);
+                : (currentLang === 'en' ? (rt.title === 'Tuyến thay thế' ? 'Alternative' : (rt.title === 'So sánh khi khô' ? 'Dry baseline' : 'Fastest route')) : rt.title);
             }
           }
         });
@@ -7022,6 +7362,7 @@ function browserRoutes(origin, destination, tier, hSafeCm, hour, presetDepthCm, 
     document.addEventListener('DOMContentLoaded', function() {
       initMap();
       initVehicleCatalog();
+      if (typeof prewarmSpeechVoices === 'function') prewarmSpeechVoices();
       setCurrentTime(true);
       startLiveClockSync();
       applyLanguage(currentLang, false);

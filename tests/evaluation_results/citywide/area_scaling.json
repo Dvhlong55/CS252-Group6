@@ -1,0 +1,86 @@
+[
+  {
+    "area_id": "binh_thanh",
+    "graph_file": "data/graphs/binh_thanh.graphml.gz",
+    "file_mib": 1.45,
+    "nodes": 9654,
+    "edges": 21928,
+    "load_s": 0.83,
+    "rss_before_load_mib": 223.8,
+    "peak_rss_after_load_mib": 400.8,
+    "peak_rss_end_mib": 418.2,
+    "pairs": 50,
+    "repeats_min_of": 3,
+    "seed": 42,
+    "od_crow_km_p50": 2.69,
+    "od_crow_km_max": 7.01,
+    "search": [
+      {
+        "configuration": "Dijkstra (on-the-fly signal)",
+        "p50_ms": 32.1,
+        "p95_ms": 55.83,
+        "max_ms": 60.88,
+        "mean_nodes_expanded": 4739.0,
+        "routes_ok": 50
+      },
+      {
+        "configuration": "TD-A* + D_base memo (plan_route)",
+        "p50_ms": 29.96,
+        "p95_ms": 62.59,
+        "max_ms": 74.19,
+        "mean_nodes_expanded": 3956.6,
+        "routes_ok": 50
+      },
+      {
+        "configuration": "plan_route end-to-end (coords, k=0)",
+        "p50_ms": 33.74,
+        "p95_ms": 66.48,
+        "max_ms": 75.98,
+        "mean_nodes_expanded": null,
+        "routes_ok": 50
+      }
+    ]
+  },
+  {
+    "area_id": "hcmc",
+    "graph_file": "data/graphs/hcmc.graphml.gz",
+    "file_mib": 22.13,
+    "nodes": 146954,
+    "edges": 330998,
+    "load_s": 14.22,
+    "rss_before_load_mib": 223.9,
+    "peak_rss_after_load_mib": 3111.6,
+    "peak_rss_end_mib": 3302.3,
+    "pairs": 50,
+    "repeats_min_of": 3,
+    "seed": 42,
+    "od_crow_km_p50": 10.44,
+    "od_crow_km_max": 22.17,
+    "search": [
+      {
+        "configuration": "Dijkstra (on-the-fly signal)",
+        "p50_ms": 604.6,
+        "p95_ms": 1100.53,
+        "max_ms": 1204.65,
+        "mean_nodes_expanded": 76031.0,
+        "routes_ok": 50
+      },
+      {
+        "configuration": "TD-A* + D_base memo (plan_route)",
+        "p50_ms": 487.94,
+        "p95_ms": 1143.53,
+        "max_ms": 1207.59,
+        "mean_nodes_expanded": 60105.7,
+        "routes_ok": 50
+      },
+      {
+        "configuration": "plan_route end-to-end (coords, k=0)",
+        "p50_ms": 572.88,
+        "p95_ms": 1280.06,
+        "max_ms": 1489.84,
+        "mean_nodes_expanded": null,
+        "routes_ok": 50
+      }
+    ]
+  }
+]

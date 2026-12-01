@@ -10,11 +10,14 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
+from functools import lru_cache
 from typing import Any
 
 import networkx as nx
+from shapely import intersects_xy
 
 from .api import plan_route
+from .boundary import load_boundary
 from .types import HazardOverlay, RouteResult, RouteStatus, Vehicle
 
 _USABLE = (RouteStatus.OK, RouteStatus.DEGRADED_DATA)
@@ -39,6 +42,11 @@ HUBS: tuple[Hub, ...] = (
     Hub("landmark81", "Khu Landmark 81 / Metro Tân Cảng", 10.7950, 106.7218, 600.0),
     Hub("binh_trieu", "Trạm xe buýt Bình Triệu", 10.8183, 106.7134, 600.0),
 )
+
+
+@lru_cache(maxsize=1)
+def _pilot_district() -> Any:
+    return load_boundary(area="binh_thanh")[0]
 
 
 def _leg(route: RouteResult) -> dict[str, Any]:
@@ -80,6 +88,17 @@ def plan_multimodal(
         raise ValueError(" ".join(direct.explanation) or "Invalid request")
     if direct.status in _USABLE:
         return {"status": direct.status.value, "mode": "direct", "direct": _leg(direct), "hub": None}
+    # The bundled transfer timetable only describes the pilot. A custom hub set
+    # can have its own extent. Use snapped graph nodes when callers pass IDs.
+    if hubs is HUBS and graph is not None and graph.graph.get("area_id") == "hcmc":
+        for point in (origin, destination):
+            if isinstance(point, int):
+                lat, lon = graph.nodes[point]["y"], graph.nodes[point]["x"]
+            else:
+                lat, lon = point
+            if not intersects_xy(_pilot_district(), lon, lat):
+                return {"status": "NO_DATA", "mode": "none", "hub": None,
+                        "message_vi": "Chưa có dữ liệu điểm trung chuyển ngoài Bình Thạnh."}
     best: dict[str, Any] | None = None
     for hub in hubs:
         first = run(origin, (hub.lat, hub.lon), depart_at, vehicle, clearance_m)

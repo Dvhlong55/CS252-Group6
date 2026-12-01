@@ -57,8 +57,21 @@ window.SmartRouteMap = (function () {
       throw new Error('Leaflet (window.L) not loaded');
     }
 
-    const map = L.map(mapElId, { zoomControl: false }).setView([10.8045, 106.7145], 14);
+    // City-wide routing area (HCMC urban core + Thu Duc); /api/v1/routing/area refines it.
+    const map = L.map(mapElId, { zoomControl: false }).setView([10.7900, 106.7000], 12);
     L.control.zoom({ position: 'bottomright' }).addTo(map);
+    if (window.fetch) {
+      fetch('/api/v1/routing/area')
+        .then((r) => (r.ok ? r.json() : null))
+        .then((area) => {
+          // Only recentre if the user has not moved the map yet.
+          if (area && Array.isArray(area.map_center) && !map._smartrouteMoved) {
+            map.setView(area.map_center, area.map_zoom || 12);
+          }
+        })
+        .catch(() => {});
+      map.once('movestart', () => { map._smartrouteMoved = true; });
+    }
 
     // Primary free OpenStreetMap DE tile layer (no API key) with fallback to standard OSM
     let switchedFallback = false;
@@ -76,10 +89,29 @@ window.SmartRouteMap = (function () {
       if (!switchedFallback && tileErrCount >= 3) {
         switchedFallback = true;
         map.removeLayer(primaryTiles);
-        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        const backup = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
           maxZoom: 19,
           attribution: '&copy; OpenStreetMap contributors',
         }).addTo(map);
+        backup.once('tileerror', async () => {
+          try {
+            const response = await fetch('/api/v1/offline-graph');
+            if (!response.ok) return;
+            const graph = await response.json();
+            // Render the existing pilot cartography beneath any raster tiles that do load.
+            const pane = map.createPane('pilotRoadBase');
+            pane.style.zIndex = '195';
+            pane.style.pointerEvents = 'none';
+            const roads = graph.edges.map(([u, v, , , , , mids]) => [
+              graph.nodes[u], ...(mids || []), graph.nodes[v],
+            ]);
+            L.polyline(roads, {pane:'pilotRoadBase', renderer:L.canvas({pane:'pilotRoadBase'}),
+              interactive:false, color:'#839088', weight:1, opacity:0.75}).addTo(map);
+            map.attributionControl.addAttribution('Mạng đường ngoại tuyến: Bình Thạnh');
+          } catch {
+            showToast('Không tải được bản đồ nền ngoại tuyến Bình Thạnh.');
+          }
+        });
       }
     });
 
@@ -250,6 +282,10 @@ window.SmartRouteMap = (function () {
         return;
       }
       const d = routeData.details;
+      const warning = routeData.flood_coverage?.message_vi;
+      const depth = warning
+        ? (d.max_depth_cm > 0 ? `${d.max_depth_cm} cm trên các đoạn có dữ liệu` : 'Chưa xác định')
+        : `${d.max_depth_cm ?? 0} cm`;
       const total = Math.max(1, (d.base_drive_s || 0) + (d.signal_s || 0) + (d.water_delay_s || 0));
       const pBase = Math.round(((d.base_drive_s || 0) / total) * 100);
       const pSig = Math.round(((d.signal_s || 0) / total) * 100);
@@ -267,12 +303,13 @@ window.SmartRouteMap = (function () {
       const m5 = routeData.m5_safety;
       const m5Html = m5
         ? `<div class="metric-cell"><label>M5 Safety Buffer</label><strong>${escapeHtml(m5.alert_level)} · ${
-            m5.min_safety_buffer_s != null ? Math.round(m5.min_safety_buffer_s / 60) + ' phút' : '> 2 giờ'
+            m5.min_safety_buffer_s != null ? Math.round(m5.min_safety_buffer_s / 60) + ' phút' : warning ? 'Chưa xác định' : '> 2 giờ'
           }</strong></div>`
         : '';
 
       containerEl.style.display = 'flex';
       containerEl.innerHTML = `
+        ${warning ? `<strong role="status" style="color:#92400e">${escapeHtml(warning)}</strong>` : ''}
         <div style="display:flex;justify-content:space-between;align-items:center">
           <strong>Phân rã chi phí tuyến đường</strong>
           <span style="color:#64748b;font-size:0.7rem">${d.edge_count} đoạn · ${routeData.latency_ms ?? '—'} ms</span>
@@ -288,9 +325,9 @@ window.SmartRouteMap = (function () {
           <span><i class="dot-swatch" style="background:#ef4444"></i>Cản nước ${Math.round(d.water_delay_s || 0)}s</span>
         </div>
         <div class="metric-grid">
-          <div class="metric-cell"><label>Ngập lớn nhất trên tuyến</label><strong>${d.max_depth_cm ?? 0} cm</strong></div>
+          <div class="metric-cell"><label>Ngập lớn nhất trên tuyến</label><strong>${depth}</strong></div>
           <div class="metric-cell"><label>Cao độ FABDEM</label><strong>${
-            d.terrain_min_m != null ? `${d.terrain_min_m} – ${d.terrain_max_m} m` : 'N/A'
+            d.terrain_min_m != null ? `${d.terrain_min_m} – ${d.terrain_max_m} m · ${d.terrain_edges}/${d.edge_count} cạnh${d.terrain_edges < d.edge_count ? '. Chưa có dữ liệu cao độ cho đoạn này.' : ''}` : 'Chưa có dữ liệu cao độ cho đoạn này.'
           }</strong></div>
           <div class="metric-cell"><label>Hầm chui / đường ngầm</label><strong>${
             d.underpasses && d.underpasses.length ? escapeHtml(d.underpasses.join(', ')) : 'Không đi qua'

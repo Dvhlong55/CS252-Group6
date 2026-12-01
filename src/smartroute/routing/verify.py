@@ -10,6 +10,7 @@ import networkx as nx
 
 from .access import advance_access, road_access
 from .config import CONFIG
+from .fallback import MAX_GAP_M
 from .search import great_circle_m
 from .types import (
     CostBreakdown,
@@ -87,6 +88,7 @@ def verify_route(
         coords = [(float(first["y"]), float(first["x"]))]
         signal_count = 0
         access_phase = 0
+        city_geometry = graph.graph.get("area_id") == "hcmc"
         for index, (u, v, key) in enumerate(route.edges):
             if [u, v] != route.nodes[index : index + 2]:
                 raise ValueError("Disconnected or reordered path")
@@ -140,10 +142,31 @@ def verify_route(
                     a["y"], a["x"], segment[-1][1], segment[-1][0]
                 ) < great_circle_m(a["y"], a["x"], segment[0][1], segment[0][0]):
                     segment.reverse()
-            for lon, lat in segment:
+            # Long straight OSM segments (e.g. bridges) can have sparse source
+            # vertices. Interpolate only along this edge, never across an edge join.
+            for j, (lon, lat) in enumerate(segment):
                 point = (float(lat), float(lon))
-                if point != coords[-1]:
-                    coords.append(point)
+                prev_lat, prev_lon = coords[-1]
+                if point == (prev_lat, prev_lon):
+                    continue
+                if (
+                    city_geometry
+                    and j
+                    and (abs(lat - prev_lat) + abs(lon - prev_lon)) * 112_000
+                    > MAX_GAP_M
+                ):
+                    steps = math.ceil(
+                        great_circle_m(prev_lat, prev_lon, lat, lon) / MAX_GAP_M
+                    )
+                    for k in range(1, steps):
+                        fraction = k / steps
+                        coords.append(
+                            (
+                                prev_lat + (lat - prev_lat) * fraction,
+                                prev_lon + (lon - prev_lon) * fraction,
+                            )
+                        )
+                coords.append(point)
         if len(arrival) != len(route.arrival_times) or any(
             abs(a - b) > 1e-6 for a, b in zip(arrival, route.arrival_times)
         ):

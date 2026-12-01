@@ -20,9 +20,18 @@ DEFAULT_CACHE = ROOT / "data/cache/underpass_overpass.json"
 MIRRORS = (
     "https://overpass-api.de/api/interpreter",
     "https://overpass.kumi.systems/api/interpreter",
+    "https://overpass.private.coffee/api/interpreter",
 )
 # W, S, E, N degrees: the Binh Thanh graph bbox (data/graphs/binh_thanh.meta.json).
-DEFAULT_BBOX = (106.6802773, 10.7842773, 106.7501274, 10.8376348)
+BINH_THANH_BBOX = (106.6802773, 10.7842773, 106.7501274, 10.8376348)
+# Acquisition bounds of data/graphs/hcmc_boundary.geojson (urban core + Thu Duc).
+HCMC_BBOX = (106.5546, 10.6888, 106.8856, 10.9079)
+AREA_BBOX = {"binh_thanh": BINH_THANH_BBOX, "hcmc": HCMC_BBOX}
+AREA_CACHE = {
+    "binh_thanh": DEFAULT_CACHE,
+    "hcmc": ROOT / "data/cache/underpass_overpass_hcmc.json",
+}
+DEFAULT_BBOX = BINH_THANH_BBOX  # back-compat; the CLI picks AREA_BBOX[--area]
 TIMEOUT_S = 60
 RETRIES = 2
 USER_AGENT = "SmartRoute-CS252-Group06/1.0 (university project)"
@@ -107,19 +116,32 @@ def write_cache(
     return path
 
 
-def read_cache(path: Path | str = DEFAULT_CACHE) -> list[dict[str, Any]] | None:
-    """Return cached ways, or None if the file is absent. Corrupt cache -> OverpassError."""
+def read_cache(
+    path: Path | str = DEFAULT_CACHE, *, expected_bbox: tuple[float, float, float, float] | None = None,
+) -> list[dict[str, Any]] | None:
+    """Read cached ways, verifying the recorded footprint when one is requested."""
     path = Path(path)
     if not path.exists():
         return None
     try:
         document = json.loads(path.read_text(encoding="utf-8"))
+        bbox = document.get("bbox_wsen")
+        if expected_bbox is not None and bbox is not None:
+            west, south, east, north = map(float, bbox)
+            w, s, e, n = expected_bbox
+            if not (west <= w and south <= s and east >= e and north >= n):
+                raise ValueError("cache bbox does not cover the requested area")
         ways = document["ways"]
-    except (ValueError, KeyError, TypeError) as error:
-        raise OverpassError(f"Corrupt underpass cache {path}: {error}") from error
-    for way in ways:
-        way["geometry"] = [tuple(p) for p in way.get("geometry", [])]
-    return list(ways)
+        if not isinstance(ways, list):
+            raise ValueError("ways must be a list")
+        for way in ways:
+            if not isinstance(way, dict) or not isinstance(way.get("tags"), dict):
+                raise ValueError("each way must have an OSM id and tags")
+            way["osm_id"] = int(way["osm_id"])
+            way["geometry"] = [(float(lat), float(lon)) for lat, lon in way.get("geometry", [])]
+    except (ValueError, AttributeError, KeyError, TypeError, OSError, OverflowError) as error:
+        raise OverpassError(f"Corrupt or incompatible underpass cache {path}: {error}") from error
+    return ways
 
 
 def fetch_underpasses(

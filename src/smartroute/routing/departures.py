@@ -8,7 +8,7 @@ import networkx as nx
 
 from .api import plan_route, snap_endpoints
 from .temporal import ForecastOverlay
-from .types import RouteResult, RouteStatus, Vehicle
+from .types import RouteResult, RouteStatus, Vehicle, edge_to_string
 
 # QĐ17: k = 0..8 departures, delta = 15 min, window Delta T = 120 min.
 WINDOW_MINUTES = 120
@@ -63,6 +63,7 @@ def plan_departures(
             "arrive_at": start + route.total_time_s if usable else None,
             "flood_segments": sum(1 for is_wet, _ in groupby(wet) if is_wet) if usable else None,
             "coords": route.coords if usable else [],
+            "edges": [edge_to_string(edge) for edge in route.edges] if usable else [],
             "max_depth_m": route.max_depth_m if usable else None,
             "reason_codes": list(route.reason_codes),
         })

@@ -1,3 +1,5 @@
 # Live Overpass response cache written by `python -m smartroute.underpass refresh`
 underpass_overpass.json
 underpass_overpass.json.tmp
+underpass_overpass_hcmc.json
+underpass_overpass_hcmc.json.tmp

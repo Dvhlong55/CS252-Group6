@@ -14,10 +14,14 @@ import hashlib
 import json
 import logging
 import math
+import os
 import re
 import xml.etree.ElementTree as ET
+from collections.abc import Iterable, Iterator
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
+from threading import RLock
 from typing import Any
 
 import networkx as nx
@@ -25,9 +29,10 @@ import osmnx as ox
 from shapely import from_wkt
 from shapely.geometry import LineString
 
+from .areas import get_area
 from .costs import speed_mps
 from .search import great_circle_m
-from .types import Vehicle, edge_to_string
+from .types import Vehicle, edge_from_string, edge_to_string
 
 ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_CACHE = ROOT / "data/graphs/binh_thanh.graphml.gz"
@@ -36,12 +41,60 @@ MOTORBIKE_FILTER = '["highway"~"^(trunk|primary|secondary|tertiary|unclassified|
 LOG = logging.getLogger(__name__)
 
 
-def acquire_area() -> tuple[Any, dict[str, Any]]:
-    """Load the authoritative, committed polygon and river-side acquisition mask."""
+def acquire_area(area: str = "binh_thanh") -> tuple[Any, dict[str, Any]]:
+    """Load the authoritative, committed polygon and acquisition mask of an area."""
     from .boundary import load_boundary
 
-    _, buffered, metadata = load_boundary()
+    _, buffered, metadata = load_boundary(area=area)
     return buffered, metadata
+
+
+def default_output(area: str = "binh_thanh", track: str = "G-B") -> Path:
+    """Committed cache path of an area's motorbike (G-B) or drive (G-A) graph."""
+    return get_area(area).graph_path("motorbike" if track == "G-B" else "drive")
+
+
+_SETTINGS_LOCK = RLock()
+
+
+@contextmanager
+def _build_settings(area: str, *, live: bool) -> Iterator[None]:
+    """Scope OSMnx's process-wide switches to this build, including failures."""
+    with _SETTINGS_LOCK:
+        updates: dict[str, Any] = {
+            "useful_tags_way": sorted(
+                set(ox.settings.useful_tags_way)
+                | {
+                    "motorcar",
+                    "motorcycle",
+                    "motor_vehicle",
+                    "width",
+                    "access",
+                    "layer",
+                }
+            ),
+        }
+        if live:
+            updates.update(
+                requests_timeout=45, use_cache=True, cache_folder=ROOT / ".cache/osmnx"
+            )
+            url = os.environ.get("SMARTROUTE_OVERPASS_URL")
+            if url:
+                updates["overpass_url"] = url.rstrip("/")
+            if area != "binh_thanh":
+                updates.update(
+                    requests_timeout=300,
+                    overpass_rate_limit=False,
+                    max_query_area_size=50_000_000,
+                )
+        original = {k: getattr(ox.settings, k) for k in updates}
+        try:
+            for key, value in updates.items():
+                setattr(ox.settings, key, value)
+            yield
+        finally:
+            for key, value in original.items():
+                setattr(ox.settings, key, value)
 
 
 def preprocess(graph: nx.MultiDiGraph) -> nx.MultiDiGraph:
@@ -194,11 +247,23 @@ def load_graph(path: Path | str = DEFAULT_CACHE) -> nx.MultiDiGraph:
     meta = json.loads(_meta_path(path).read_text())
     raw_bytes = path.read_bytes()
     if hashlib.sha256(raw_bytes).hexdigest() != meta["sha256"]:
-        if path.suffix == ".gz" or hashlib.sha256(raw_bytes.replace(b"\r\n", b"\n")).hexdigest() != meta["sha256"]:
+        if (
+            path.suffix == ".gz"
+            or hashlib.sha256(raw_bytes.replace(b"\r\n", b"\n")).hexdigest()
+            != meta["sha256"]
+        ):
             raise ValueError("Graph checksum mismatch")
     graph = _read_graphml_stream(path)
     if not isinstance(graph, nx.MultiDiGraph):
         raise ValueError("Expected directed multigraph")
+    from smartroute.underpass.layers import CONFIG_NAME, layer_overrides
+
+    layers = layer_overrides(path, meta["sha256"])
+    if layers:
+        for edge_id, layer in layers.items():
+            u, v, k = edge_from_string(edge_id)
+            graph.edges[u, v, k].setdefault("layer", layer)
+        graph.graph["underpass_layer_source"] = CONFIG_NAME
     geometry_attrs = []
     for attrs in [
         graph.graph,
@@ -241,39 +306,106 @@ def load_graph(path: Path | str = DEFAULT_CACHE) -> nx.MultiDiGraph:
             )
         ):
             raise ValueError("Invalid graph edge attributes")
+    if "area_id" in meta:
+        graph.graph["area_id"] = meta["area_id"]
     return graph
 
 
+def _complete_response(payload: dict[str, Any]) -> dict[str, Any]:
+    # Overpass can return HTTP 200 with partial elements AND a runtime error.
+    remark = str(payload.get("remark", "")).lower()
+    if any(message in remark for message in ("error", "timed out", "out of memory")):
+        raise ValueError("Incomplete Overpass response: " + str(payload["remark"]))
+    return payload
+
+
+_CAPTURE_FIELDS = (
+    "network_source",
+    "eligibility_filter",
+    "osm_timestamp_base",
+    "overpass_subqueries",
+    "download_started_at_utc",
+    "download_finished_at_utc",
+)
+
+
+def _read_response(
+    path: Path, area: str, track: str, meta: dict[str, Any]
+) -> dict[str, Any]:
+    raw = path.read_bytes()
+    payload: dict[str, Any] = _complete_response(
+        json.loads(gzip.decompress(raw) if path.suffix == ".gz" else raw)
+    )
+    meta.update(
+        network_source="cached raw OSM response",
+        network_source_sha256=hashlib.sha256(raw).hexdigest(),
+    )
+    for key in ("extract", "acquisition"):
+        if key in payload:
+            identity = payload[key]
+            if identity.get("area_id") != area or identity.get("track") != track:
+                raise ValueError(
+                    f"Saved {key} area/track does not match {area}/{track}"
+                )
+    if "extract" in payload:
+        meta["network_source"] = "OSM PBF extract cut by smartroute.routing.pbf_extract"
+        meta["pbf_extract"] = payload["extract"]
+    elif "acquisition" in payload:
+        saved = payload["acquisition"]
+        meta.update({k: saved[k] for k in _CAPTURE_FIELDS if k in saved})
+    else:
+        # Legacy Overpass or map-API capture without a declared area or filter.
+        meta["coverage_limitation"] = (
+            "Source response has no area or track declaration; footprint and filter are unverified."
+        )
+        if "osm_base" in payload:
+            meta["osm_timestamp_base"] = payload["osm_base"]
+    return payload
+
+
 def build_graph(
-    path: Path = DEFAULT_CACHE, *, track: str = "G-B", response_path: Path | None = None
+    path: Path | None = None,
+    *,
+    track: str = "G-B",
+    response_path: Path | None = None,
+    area: str = "binh_thanh",
+    save_response: Path | None = None,
 ) -> nx.MultiDiGraph:
-    """Download only the explicit pilot polygon, preprocess, cache and log counts."""
+    """Build one area and track from its polygon or an explicitly supplied capture."""
     if track not in {"G-A", "G-B"}:
         raise ValueError("Expected graph track G-A or G-B")
-    ox.settings.requests_timeout = 45
-    ox.settings.use_cache = True
-    ox.settings.cache_folder = ROOT / ".cache/osmnx"
-    ox.settings.useful_tags_way = sorted(
-        set(
-            ox.settings.useful_tags_way
-            + ["motorcar", "motorcycle", "motor_vehicle", "width", "access"]
-        )
+    area = get_area(area).area_id
+    path = path or default_output(area, track)
+    polygon, meta = acquire_area() if area == "binh_thanh" else acquire_area(area)
+    meta.update(
+        area_id=area,
+        track=track,
+        eligibility_filter=(
+            MOTORBIKE_FILTER
+            if track == "G-B"
+            else ox._overpass._get_network_filter("drive")
+        ),
     )
-    polygon, meta = acquire_area()
-    if response_path is None:
-        responses = ox._overpass._download_overpass_network(
-            polygon, "drive", MOTORBIKE_FILTER if track == "G-B" else None
-        )
-    else:
-        responses = iter([json.loads(response_path.read_text())])
-        meta["network_source"] = "cached raw OSM response"
-        meta["network_source_sha256"] = hashlib.sha256(
-            response_path.read_bytes()
-        ).hexdigest()
-        meta["coverage_limitation"] = (
-            "Cached response footprint may omit far-east Thanh Da; full refresh blocked by Overpass services."
-        )
-    graph = ox.graph._create_graph(responses, bidirectional=False)
+    with _build_settings(area, live=response_path is None):
+        responses: Iterable[dict[str, Any]]
+        if response_path is None:
+            meta["download_started_at_utc"] = datetime.now(timezone.utc).isoformat()
+            meta["network_source"] = f"Overpass API {ox.settings.overpass_url}"
+            downloaded = ox._overpass._download_overpass_network(
+                polygon, "drive", MOTORBIKE_FILTER if track == "G-B" else None
+            )
+            responses = map(_complete_response, downloaded)
+            if save_response is not None:
+                pages = list(responses)
+                meta["download_finished_at_utc"] = datetime.now(
+                    timezone.utc
+                ).isoformat()
+                responses = [_record_responses(pages, save_response, meta)]
+        else:
+            responses = [_read_response(response_path, area, track, meta)]
+        graph = ox.graph._create_graph(responses, bidirectional=False)
+        if response_path is None and save_response is None:
+            meta["download_finished_at_utc"] = datetime.now(timezone.utc).isoformat()
     graph = ox.truncate.truncate_graph_polygon(graph, polygon, truncate_by_edge=False)
     graph = ox.simplification.simplify_graph(graph, node_attrs_include=["highway"])
     graph = preprocess(graph)
@@ -282,7 +414,6 @@ def build_graph(
         path,
         {
             **meta,
-            "track": track,
             "maxspeed_missing_edges": sum(
                 "maxspeed" not in d for *_, d in graph.edges(keys=True, data=True)
             ),
@@ -294,7 +425,34 @@ def build_graph(
     return graph
 
 
-def extract_fixture(graph: nx.MultiDiGraph, path: Path) -> nx.MultiDiGraph:
+def _record_responses(
+    responses: list[dict[str, Any]], path: Path, meta: dict[str, Any]
+) -> dict[str, Any]:
+    """Preserve scope and acquisition times both in the capture and its graph."""
+    seen: set[tuple[str, int]] = set()
+    elements = []
+    for response in responses:
+        for element in response["elements"]:
+            key = (element["type"], element["id"])
+            if key not in seen:
+                seen.add(key)
+                elements.append(element)
+    bases = sorted(
+        {r.get("osm3s", {}).get("timestamp_osm_base", "") for r in responses} - {""}
+    )
+    meta.update(osm_timestamp_base=bases, overpass_subqueries=len(responses))
+    acquisition = {k: meta[k] for k in ("area_id", "track", *_CAPTURE_FIELDS)}
+    merged = {"elements": elements, "osm_base": bases, "acquisition": acquisition}
+    path.parent.mkdir(parents=True, exist_ok=True)
+    payload = gzip.compress(json.dumps(merged).encode(), mtime=0)
+    path.write_bytes(payload)
+    meta["network_source_sha256"] = hashlib.sha256(payload).hexdigest()
+    return merged
+
+
+def extract_fixture(
+    graph: nx.MultiDiGraph, path: Path, *, source_path: Path = DEFAULT_CACHE
+) -> nx.MultiDiGraph:
     """Extract 150–400 connected real OSM nodes near Hàng Xanh, no synthesis."""
     signals = [n for n, d in graph.nodes(data=True) if d["signal"]]
     center = min(
@@ -324,7 +482,7 @@ def extract_fixture(graph: nx.MultiDiGraph, path: Path) -> nx.MultiDiGraph:
                 {
                     "area_method": "real OSM subset near Hang Xanh",
                     "source_sha256": hashlib.sha256(
-                        DEFAULT_CACHE.read_bytes()
+                        source_path.read_bytes()
                     ).hexdigest(),
                 },
             )
@@ -337,16 +495,25 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--build", action="store_true")
     parser.add_argument("--track", choices=["G-A", "G-B"], default="G-B")
-    parser.add_argument("--output", type=Path, default=DEFAULT_CACHE)
+    parser.add_argument("--area", default="binh_thanh")
+    parser.add_argument("--output", type=Path)
+    parser.add_argument("--save-osm-response", type=Path)
     parser.add_argument("--fixture", action="store_true")
     parser.add_argument("--refresh-boundary", action="store_true")
     parser.add_argument("--refresh-origins", action="store_true")
     parser.add_argument("--from-osm-response", type=Path)
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO)
+    if args.fixture and (args.area != "binh_thanh" or args.track != "G-B"):
+        parser.error("--fixture requires the binh_thanh G-B graph")
+    if args.refresh_origins and args.area != "binh_thanh":
+        parser.error("--refresh-origins is available only for binh_thanh")
+    args.output = args.output or default_output(args.area, args.track)
     if args.refresh_boundary:
         import runpy
+        import sys
 
+        sys.argv = ["acquire_boundary.py", "--area", args.area]
         runpy.run_path(
             str(ROOT / "benchmarks/routing/acquire_boundary.py"), run_name="__main__"
         )
@@ -358,11 +525,17 @@ def main() -> None:
         )
     if args.build:
         graph = build_graph(
-            args.output, track=args.track, response_path=args.from_osm_response
+            args.output,
+            track=args.track,
+            response_path=args.from_osm_response,
+            area=args.area,
+            save_response=args.save_osm_response,
         )
         if args.fixture:
             extract_fixture(
-                graph, ROOT / "tests/routing/fixtures/binh_thanh_small.graphml"
+                graph,
+                ROOT / "tests/routing/fixtures/binh_thanh_small.graphml",
+                source_path=args.output,
             )
     else:
         graph = load_graph(args.output)

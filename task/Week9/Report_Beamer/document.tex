@@ -63,11 +63,11 @@
 	\begin{itemize}[leftmargin=*]
 		\item \textbf{Sample Input (Natural Language):} \textit{``Around 17:00 riding a Honda Vision scooter from Hang Xanh Roundabout to Saigon Bridge, prioritize vehicle safety.''} \\
 		\textit{Environmental Context at Query Time:} Peak high tide combined with heavy rain inundates a low-lying segment of Nguyen Huu Canh Street to $28\text{ cm}$ ($> H_{\text{safe}} = 20\text{ cm}$ for a scooter); a secondary side street has shallow $12\text{ cm}$ pooling; intersections along Dien Bien Phu are under evening peak traffic.
-		\item \textbf{Sample Output:}
+		\item \textbf{Sample Output} \textit{(illustrative figures for explanation only, not measured results):}
 		\begin{enumerate}[label=\textbf{(\alph*)}]
 			\item \textit{Primary Safe Route (\texttt{status = OK}):} Elevated detour completely bypassing the $28\text{ cm}$ flooded Nguyen Huu Canh segment ($0\%$ segments exceeding $H_{\text{safe}}$), total ETA $= 26\text{ min}$ (decomposed into $18\text{ min}$ rolling transit + $8\text{ min}$ signal delay, $0\text{ m}$ wading).
 			\item \textit{Contrasting Alternative (Alternative 1):} Shorter by $0.9\text{ km}$ via the $12\text{ cm}$ shallow-water side street, ETA $= 23\text{ min}$ ($\Delta\text{ETA} = -3\text{ min}$, flagged with \texttt{WARNING} wading risk).
-			\item \textit{Departure-Time Recommendation:} Delaying departure to $17{:}30$ as the tide recedes and congestion eases yields a dry direct route taking $16\text{ min}$ (arriving at $17{:}46$, $10\text{ min}$ earlier than departing at $17{:}00$).
+			\item \textit{Departure-Time Recommendation:} Delaying departure to $17{:}30$ as the tide recedes and congestion eases yields a dry direct route taking $16\text{ min}$ (arriving at $17{:}46$, $10\text{ min}$ earlier than departing at $17{:}00$). \textit{(Illustrative numbers. Measured on 64 demo queries (T4b, simulation, seed 42, not field data): leaving now was the earliest arrival in 64/64 queries; the measured benefit is $4.93\text{ min}$ shorter time on the road on average if the slot with the lowest ETA is chosen.)}
 			\item \textit{Proactive Alert:} If sudden rain causes water ahead to rise rapidly toward $20\text{ cm}$, a Vietnamese hands-free voice alert triggers at the last escape intersection before the low-lying segment.
 		\end{enumerate}
 	\end{itemize}
@@ -87,7 +87,7 @@
 	
 	\textbf{Given:}
 	\begin{itemize}[leftmargin=*]
-		\item \textbf{Urban Road Network Graph:} A time-dependent directed multigraph $G = (V, E, W_{\text{eff}}(t))$ representing the Binh Thanh District pilot road network, where:
+		\item \textbf{Urban Road Network Graph:} A time-dependent directed multigraph $G = (V, E, W_{\text{eff}}(t))$ representing the road network of Ho Chi Minh City (all measurements in this report were taken on the Binh Thanh District pilot graph), where:
 		\begin{itemize}
 			\item Each vertex $v \in V$ is a road junction optionally tagged as a signalized intersection ($\mathbb{I}_{\text{signal}}(v) \in \{0, 1\}$) with nominal signal cycle $(R_v, G_v)$, or as a multi-modal transfer hub $v \in V_{\text{hub}} \subset V$ with transfer cost $T_{\text{transfer}}(v)$.
 			\item Each directed edge $e = (u, v) \in E$ is a road segment characterized by physical length $L_e > 0$, free-flow base speed $V_{\text{base}}(e)$, terrain elevation $z(e)$, tidal basin indicator $I_{\text{basin}}(e) \in \{0, 1\}$, and structural OSM tags $\mathcal{T}(e)$.
@@ -141,7 +141,7 @@
 			\textbf{1. User Query} \newline \textit{(M1)} &
 			Natural-language text or structured JSON: \texttt{\{origin, \allowbreak destination, \allowbreak departure\_time, \allowbreak vehicle\_class, \allowbreak alpha\}} &
 			\texttt{str} $\rightarrow$ \texttt{dict} of \texttt{Tuple[float, float]}, \texttt{datetime}, \texttt{Enum}, \texttt{float} &
-			Coordinates $(\text{lat}, \text{lon})$ in Binh Thanh; $t_0$ (ISO-8601); \texttt{vehicle\_class} $\in \{\texttt{scooter}, \allowbreak \texttt{sedan}, \allowbreak \texttt{manual\_moto}, \allowbreak \texttt{suv}\}$ deterministically mapped to $H_{\text{safe}} \in \{0.20, 0.25, 0.30, 0.50\}\text{ m}$; $\alpha \in [0.20, 1.0]$. \\
+			Coordinates $(\text{lat}, \text{lon})$ in Ho Chi Minh City; $t_0$ (ISO-8601); \texttt{vehicle\_class} $\in \{\texttt{scooter}, \allowbreak \texttt{sedan}, \allowbreak \texttt{manual\_moto}, \allowbreak \texttt{suv}\}$ deterministically mapped to $H_{\text{safe}} \in \{0.20, 0.25, 0.30, 0.50\}\text{ m}$; $\alpha \in [0.20, 1.0]$. \\
 			\addlinespace[3pt]
 			
 			\textbf{2. Static Infrastructure Graph} \newline \textit{(M2)} &
@@ -207,7 +207,7 @@
 	
 	\subsection{System Boundaries \& Non-Goals}
 	
-	\textbf{In-Scope:} The system is designed and piloted on the urban road network of Binh Thanh District, Ho Chi Minh City ($9{,}654$ nodes, $21{,}928$ directed edges), serving commuters across 4 personal motorized vehicle classes (scooter, sedan, manual motorbike, SUV) with a fallback multi-modal transfer mechanism via $5\text{--}10$ fixed transfer hubs $V_{\text{hub}}$ when all personal-vehicle corridors are isolated by severe flooding.
+	\textbf{In-Scope:} The system is designed for the urban road network of Ho Chi Minh City and piloted on Binh Thanh District; all benchmark figures were measured on the Binh Thanh pilot graph ($9{,}654$ nodes, $21{,}928$ directed edges), not on the full city graph. It serves commuters across 4 personal motorized vehicle classes (scooter, sedan, manual motorbike, SUV) with a fallback multi-modal transfer mechanism via $5\text{--}10$ fixed transfer hubs $V_{\text{hub}}$ when all personal-vehicle corridors are isolated by severe flooding.
 	
 	\medskip
 	\noindent\textbf{Non-Goals:} To maintain computational depth and clear architectural scope, SmartRoute explicitly excludes:
@@ -229,31 +229,31 @@
 			\midrule
 			\textbf{1. Query Latency} &
 			$p_{50}, p_{95} < 50\text{ ms}$ (real-time responsiveness) &
-			$p_{50} = 12.76\text{ ms}$, \newline $p_{95} = 28.45\text{ ms}$ &
-			Measured on Binh Thanh graph ($9{,}654$ nodes) using Time-Dependent $A^*$ + Memoization (down from $19.69\text{ ms}$ $p_{50}$ Dijkstra baseline). \\
+			TD-A*: $p_{50} = 25.0\text{ ms}$, $p_{95} = 53.7\text{ ms}$; \newline $A^*$ on compiled snapshot (I4): $p_{50} = 22.2\text{ ms}$, $p_{95} = 46.9\text{ ms}$ &
+			Measured on Binh Thanh graph ($9{,}654$ nodes), $50$ OD pairs (T1; simulation, seed 42, not field data), versus early-stopping Dijkstra: $p_{50} = 32.3\text{ ms}$, $p_{95} = 78.1\text{ ms}$. $p_{50} < 50\text{ ms}$ is met by all three; $p_{95} < 50\text{ ms}$ is met only on the compiled-snapshot benchmark path (I4, $46.9\text{ ms}$), not on the real \texttt{plan\_route} path ($53.7\text{ ms}$); if the overlay changes on every query, $p_{95} > 50\text{ ms}$ for every method. \\
 			\addlinespace[3pt]
 			
 			\textbf{2. Flood Safety} \newline \textit{(Invariant $\mathcal{I}_1$)} &
 			$0\%$ routes traversing predicted $H_{\text{water}} \ge H_{\text{safe}}$ &
 			$0\%$ violations on V3 model &
-			Reduced from $67\%$ (V1) and $56\%$ (V2) via $+\infty$ Hard Gate and \textit{Fail-Closed} policy. Field risk remains subject to $H_{\text{water}}$ estimation error. \\
+			Reduced from $64\%$ (V1) and $52\%$ (V2) of simulated S2 trips (simulation, seed 42, not field data) via $+\infty$ Hard Gate and \textit{Fail-Closed} policy. Field risk remains subject to $H_{\text{water}}$ estimation error. \\
 			\addlinespace[3pt]
 			
 			\textbf{3. ETA Accuracy} \newline \textit{(MAPE)} &
 			Post-calibration target: $\text{MAPE} \le 8\%$ &
-			$11.59\%$ on Scenario S2 (urban peak) &
-			Reduced from $52.88\%$ (V1) and $46\%\text{--}53\%$ (V2) via $T_{\text{transit}} + T_{\text{signal}}$ decomposition; undergoing validation against 3-slot Google Maps ground truth. \\
+			$11.75\%$ ($\approx 11.8\%$) on Scenario S2 (urban peak); \textbf{target not met} &
+			Reduced from $53.3\%$ (V1) and $45.9\%$ (V2; $45.9\%\text{--}53.2\%$ over 3 truth regimes) via $T_{\text{transit}} + T_{\text{signal}}$ decomposition. MAPE is measured on \textit{simulated} travel times (simulation, seed 42, not field data), not field data; under the T-adversarial truth regime V3 reaches $25.7\%$. Against Google Maps (60 trips, 30/11/2026): MAPE $21.60\%$ on the submitted code ($23.07\%$ on the build used that evening), target not met (see Section 5.2A). \\
 			\addlinespace[3pt]
 			
 			\textbf{4. Flood Isolation Resilience} &
 			Provide feasible plans for isolated queries &
-			Unlocks $\sim 9\%$ \texttt{NO\_SAFE\_ROUTE} cases &
-			Evaluated under severe citywide flood scenario (S3) via multi-modal hub transfer $V_{\text{hub}}$ (D18) and departure-time search (D17). \\
+			S3: V3 completes $76/100$ trips ($24\%$ \texttt{NO\_SAFE\_ROUTE}); $V_{\text{hub}}$ raises this to $78\%$ ($2/24$ rescued). S2: $85\% \rightarrow 91\%$ ($6/15$) &
+			Evaluated under severe citywide flood scenario (S3) via multi-modal hub transfer $V_{\text{hub}}$ (D18) and departure-time search (D17) (simulation, seed 42, not field data). S3 rescues fewer trips because its \texttt{CLOSED} edges block every vehicle, including leg 2. \\
 			\addlinespace[3pt]
 			
 			\textbf{5. Update \& Fallback Speed} &
 			Hazard update $< 1\text{ ms}$; offline fallback $< 0.5\text{ s}$ &
-			Overlay $< 1\text{ ms}$; Regex Fallback $0.2\text{ s}$ &
+			Overlay update (copy-on-write, $\sim 600$ edges): $p_{50} = 0.006\text{ ms}$, $p_{95} = 0.008\text{ ms}$; Regex Fallback: $p_{50} = 0.14\text{ ms}$, max $0.95\text{ ms}$ ($100$ sentences) &
 			Copy-on-write $\Delta_{\text{overlay}}$ snapshot updates avoid $15\text{--}30\text{ s}$ graph rebuilds; \textit{Regex Fallback} maintains core parsing during LLM outages. \\
 			\bottomrule
 		\end{tabularx}
@@ -283,7 +283,7 @@
 			\textbf{Module} & \textbf{Core Responsibility} & \textbf{Interface (Input $\rightarrow$ Output)} & \textbf{Linked Decisions} \\
 			\midrule
 			\textbf{M1.} Request Parsing \& Guardrails &
-			Parses natural-language queries via LLM Semantic Parser + \textit{Regex Fallback} ($0.2\text{ s}$); enforces \textit{Guardrails}; deterministically maps \texttt{vehicle\_class} to $H_{\text{safe}}$. &
+			Parses natural-language queries via LLM Semantic Parser + \textit{Regex Fallback} ($p_{50}=0.14\text{ ms}$); enforces \textit{Guardrails}; deterministically maps \texttt{vehicle\_class} to $H_{\text{safe}}$. &
 			Free text / form $\rightarrow$ Validated JSON $\{\texttt{origin}, \allowbreak \texttt{destination}, \allowbreak t_0, \allowbreak \texttt{vehicle\_class}, \allowbreak \alpha\}$ + $H_{\text{safe}}$ &
 			D3A, D3B, D16 \\
 			\addlinespace[3pt]
@@ -413,7 +413,7 @@
 			\addlinespace[2pt]
 			Spatial sparsity \& crowd consensus & \textit{Feature Extraction} / \textit{Grouping} & \textit{Data-Driven \& Temporal} ($G_{\text{base}} + \Delta_{\text{overlay}}$) & \textit{Copy-on-write} snapshot, Noisy-OR clustering, 3-tier alerts & D13, D14, D15 \\
 			\addlinespace[2pt]
-			Fixed entity frame in natural text & \textit{Feature Extraction} / \textit{Template Matching} & \textit{Functional} (LLM parser vs. deterministic core) & LLM Semantic Parser + Regex Fallback ($0.2\text{ s}$) + Guardrails & D16 \\
+			Fixed entity frame in natural text & \textit{Feature Extraction} / \textit{Template Matching} & \textit{Functional} (LLM parser vs. deterministic core) & LLM Semantic Parser + Regex Fallback ($p_{50}=0.14\text{ ms}$) + Guardrails & D16 \\
 			\addlinespace[2pt]
 			Risk appetite \& transit resilience & \textit{Grouping} / \textit{Trend \& Sequence} & Multi-modal layer ($V_{\text{hub}}$) & Multi-$\alpha$ presets, bounded alternatives, $V_{\text{hub}}$ \& \textit{Point of No Return} & D4, D5, D18 \\
 			\bottomrule
@@ -423,7 +423,7 @@
 	Underlying these four pillars, the 18 decision groups systematically exercise all \textbf{6 reasoning modes}: \textit{Inductive} (generalizing field observations into patterns), \textit{Abductive} (inferring root causes from V1/V2 MAPE errors in D6 and convergent crowd clusters in D14), \textit{Deductive} (proving heuristic consistency, model invariant $\mathcal{I}_1$, and determinism), \textit{Probabilistic} (uniform red-light expectation in D8 and Noisy-OR fusion in D14), \textit{Deontic} (mandatory safety obligations in D3C, D11, D15, D16, D18), and \textit{Spatial \& Temporal} (dynamic graph evaluation at $t_{\text{arr}}$, tidal phase lags, and departure-window optimization).
 	
 	% ============================================================================
-	\section{Design Decisions Along the CT Pipeline (18 Groups / 21 Decisions)}
+	\section{Design Decisions Along the CT Pipeline (4 Groups / 21 Decisions)}
 	% ============================================================================
 	
 	% ----------------------------------------------------------------------------
@@ -440,45 +440,50 @@
 		\end{itemize}
 		\item \textbf{Plan Solution (Decision Plan):}
 		\begin{itemize}
-			\item \textit{Track R-A (Early-Stopping Dijkstra):} Expands isotropically ($5{,}011$ nodes, $19.69\text{ ms}$ $p_{50}$ on Binh Thanh). Meets $<50\text{ ms}$ for one district but degrades when scaling citywide.
+			\item \textit{Track R-A (Early-Stopping Dijkstra):} Expands isotropically ($5{,}084$ nodes, $32.3\text{ ms}$ $p_{50}$ on Binh Thanh; simulation, seed 42, not field data). Meets $<50\text{ ms}$ for one district but degrades when scaling citywide.
 			\item \textit{Track R-B (Contraction Hierarchies / ALT / RL):} CH requires costly re-preprocessing whenever flood weights change; RL cannot strictly guarantee hard safety invariants on unseen flood states; ALT remains a viable future speed-up.
 			\item \textit{Track R-C (Time-Dependent $A^*$ --- Selected):} Directs search via a geographic lower-bound heuristic while evaluating edge weights dynamically at arrival time. \textit{Trade-off:} pruning weakens when $V_{\max}$ is large or $\alpha$ is small, and optimality relies on the FIFO property of edge weights.
+			\item \textit{Thinking ladder (simple $\to$ complex):} \textbf{Think 1:} static shortest path (I1) ignores flood depth and signal delay;  \textbf{Think 2:} early-stopping Dijkstra with dynamic weights (I2: $5{,}084$ nodes, $p_{50}=32.3\text{ ms}$);  \textbf{Think 3:} Time-Dependent $A^*$ with a lower-bound heuristic (I3: $3{,}830$ nodes, $p_{50}=25.0\text{ ms}$);  \textbf{Think 4:} pre-compiled edge-cost snapshot (I4: $p_{50}=22.2\text{ ms}$, benchmark path).
+			\item \textit{Measured comparison (Dijkstra vs.\ TD-$A^*$, 50 OD pairs, Binh Thanh, simulation, seed 42):} $p_{50}$ $32.3$ vs.\ $25.0\text{ ms}$, $p_{95}$ $78.1$ vs.\ $53.7\text{ ms}$; both meet $p_{50}<50\text{ ms}$, so at pilot scale the options are close and the gap is expected to matter mostly when scaling citywide.
+			\item \textit{Technical limitation:} CH, ALT and RL were not benchmarked, so they cannot be compared numerically.
 		\end{itemize}
 		\item \textbf{Abstraction:} Time-dependent directed multigraph $G = (V, E, W_{\text{eff}}(e, t))$ with Haversine geodesic distance $d_{\text{haversine}}(u, B)$ over latitude/longitude coordinates.
 		\item \textbf{Algorithm:} Time-Dependent $A^*$ with $f(u) = g(u) + h(u)$, evaluating each edge $e=(u, v)$ at projected arrival time $t_{\text{arr}} = t_0 + g(u)$ with heuristic:
 		\[
 		h(u) = \alpha \cdot \frac{d_{\text{haversine}}(u, B)}{V_{\max}},
 		\]
-		where $\alpha \in [0.20, 1]$ is the time-priority factor (D5) and $V_{\max} \ge V_{\text{real}}(e, t)$ globally. On the Binh Thanh benchmark, this prunes $25\%$ of expanded nodes ($3{,}760$ vs. $5{,}011$), lowering $p_{50}$ from $19.69\text{ ms}$ to $16.01\text{ ms}$.
+		where $\alpha \in [0.20, 1]$ is the time-priority factor (D5) and $V_{\max} \ge V_{\text{real}}(e, t)$ globally. On the Binh Thanh benchmark, this prunes $24.7\%$ of expanded nodes ($3{,}830$ vs. $5{,}084$), lowering $p_{50}$ from $32.3\text{ ms}$ to $25.0\text{ ms}$ (T1, 50 OD pairs, simulation, seed 42, not field data).
 		\item \textbf{Reasoning:}
 		\begin{itemize}
 			\item \textit{Spatial \& Temporal Reasoning:} The geodesic lower bound combined with $V_{\max}$ biases expansion toward $B$ (while still permitting detours around floods or bridges). Evaluating weights at $t_{\text{arr}} = t_0 + g(u)$ rather than static $t_0$ captures localized tidal inundation shifts along the trip.
 			\item \textit{Deductive Reasoning:} Because $d_{\text{haversine}}$ obeys the triangle inequality, $L_e \ge d_{\text{haversine}}(u, v)$, and $V_{\max} \ge V_{\text{real}}(e, t)$ (since $\Phi_{\text{water}} \ge 1, C_{\text{edge}} \le 1$), $h(u)$ is \textit{consistent (monotone)}: $h(u) \le W_{\text{eff}}(e, t) + h(v)$ (and strictly positive via $\alpha \ge 0.20$). Under no-waiting and FIFO ($t_1 < t_2 \Rightarrow t_1 + W(t_1) \le t_2 + W(t_2)$), Time-Dependent $A^*$ finds the optimal path without node re-expansion. \textit{Caveat:} step transitions in $C_{\text{edge}}(t)$ or reopening of $+\infty$ edges can locally violate FIFO (see D7B), making this an engineering approximation requiring automated FIFO grid tests.
+			\item \textit{Inductive Reasoning:} Recurring diurnal tide and rush-hour cycles are generalized into a time-dependent edge cost $W_{\text{eff}}(e,t_{\text{arr}})$, which is why a static shortest path is replaced.
 		\end{itemize}
 	\end{enumerate}
 	
 	\subsubsection{D2: Pre-Computed $O(1)$ Hash Lookup for Base Signal Delay (Memoization)}
 	\begin{enumerate}[leftmargin=*, label=\textbf{\arabic*.}]
-		\item \textbf{Observation:} Each $A^*$ query expands thousands of nodes and invokes \texttt{weight()} tens of thousands of times; repeatedly querying graph node attributes, parsing road classes, and recomputing base red-light delays inflates $p_{50}$ latency to $16.01\text{ ms}$.
+		\item \textbf{Observation:} Each $A^*$ query expands thousands of nodes and invokes \texttt{weight()} tens of thousands of times; repeatedly querying graph node attributes, parsing road classes, and recomputing base red-light delays adds constant-factor overhead to the hot loop (TD-A* $p_{50} = 25.0\text{ ms}$, T1; simulation, seed 42, not field data).
 		\item \textbf{Pattern:}
 		\begin{itemize}
 			\item \textit{Feature Extraction (Query Invariance):} Nominal signal cycles $(R_v, G_v)$ at signalized intersections (\texttt{highway=traffic\_signals}) depend on road hierarchy and remain invariant across independent user queries.
 		\end{itemize}
 		\item \textbf{Plan Solution (Decision Plan \& Decomposition):} Apply \textit{Temporal / Data-Driven Decomposition} to separate static graph-load pre-computation from the per-query hot loop:
 		\begin{itemize}
-			\item \textit{Option 1 (On-the-fly Computation):} Fetch node attributes and compute $\frac{R_v^2}{2(R_v + G_v)}$ inside \texttt{weight()} on every edge relaxation ($16.01\text{ ms}$ $p_{50}$).
+			\item \textit{Option 1 (On-the-fly Computation):} Fetch node attributes and compute $\frac{R_v^2}{2(R_v + G_v)}$ inside \texttt{weight()} on every edge relaxation ($p_{50} = 25.06\text{ ms}$, T1b, 200 OD pairs, min of 3 runs).
 			\item \textit{Option 2 (Pre-computed Hash Lookup / Memoization --- Selected):} Pre-compute base delays at graph load time into a \texttt{dict} keyed by \texttt{node\_id}. \textit{Trade-off:} minor RAM overhead and requires cache invalidation when signal cycle parameters $(R_v, G_v)$ are updated.
+			\item \textit{Measured comparison (T1b, 200 OD pairs, simulation, seed 42):} on-the-fly $p_{50}=25.06\text{ ms}$ vs.\ hash lookup $25.27\text{ ms}$ with the same nodes expanded; no measurable difference, so the choice rests on code clarity and cache-invalidation cost, not speed.
 		\end{itemize}
 		\item \textbf{Abstraction:} Static mapping $D_{\text{base}}: V_{\text{signal}} \to \mathbb{R}_{\ge 0}$, decoupled from the dynamic time-scaling factor in $W_{\text{eff}}(e, t)$ (dependent on D8).
 		\item \textbf{Algorithm:} Pre-compute $D_{\text{base}}[v] = \frac{R_v^2}{2(R_v + G_v)}$ for all $v \in V_{\text{signal}}$ at startup; inside $A^*$, signal delay reduces to an $O(1)$ lookup scaled by the queue factor:
 		\[
 		T_{\text{signal}}(v, t_{\text{arr}}) = D_{\text{base}}[v] \cdot \frac{1}{C_{\text{queue}}(t_{\text{arr}})},
 		\]
-		reducing observed $p_{50}$ from $16.01\text{ ms}$ to $12.76\text{ ms}$ ($p_{95} = 28.45\text{ ms}$). While asymptotic complexity $O((|V|+|E|)\log|V|)$ is unchanged, eliminating repeated attribute lookups and tag checks cuts constant-factor hot-loop overhead (to be quantitatively broken down via \texttt{cProfile} in Section 5).
+		removing the node-attribute reads and the recomputation of $\frac{R_v^2}{2(R_v + G_v)}$ from the loop. Asymptotic complexity $O((|V|+|E|)\log|V|)$ is unchanged, and on Binh Thanh this part of the cost is \textit{not measurable} (T1b, simulation, seed 42, not field data: TD-A* $p_{50} = 25.06\text{ ms}$, with the $D_{\text{base}}$ table $25.27\text{ ms}$; same nodes expanded). The reduction $25.0 \rightarrow 22.2\text{ ms}$ $p_{50}$ ($p_{95}$ $53.7 \rightarrow 46.9\text{ ms}$) in T1 comes from pre-compiling all edge costs for one snapshot (I4, \texttt{compile\_snapshot}), not from the $D_{\text{base}}$ table.
 		\item \textbf{Reasoning:}
 		\begin{itemize}
 			\item \textit{Inductive Reasoning:} Repeating signal cycles across road tiers indicate that base delay is independent of individual trip queries.
-			\item \textit{Deductive Reasoning:} Because $D_{\text{base}}[v]$ is constant across queries for a fixed signal configuration, memoization is mathematically equivalent to on-the-fly calculation while eliminating redundant inner-loop overhead.
+			\item \textit{Deductive Reasoning:} Because $D_{\text{base}}[v]$ is constant across queries for a fixed signal configuration, memoization is mathematically equivalent to on-the-fly calculation (and, as measured in T1b, brings no measurable latency gain).
 		\end{itemize}
 	\end{enumerate}
 	
@@ -493,6 +498,7 @@
 		\begin{itemize}
 			\item \textit{Option 1 (Coupled Edge Status):} Either blocks SUVs unnecessarily / endangers scooters, or requires maintaining $k$ duplicate graphs for $k$ vehicle classes ($O(k \cdot |E|)$ memory).
 			\item \textit{Option 2 (Decoupled Vehicle Parameter --- Selected):} Separate vehicle clearance $H_{\text{safe}}$ from environmental depth $H_{\text{water}}(e, t)$. \textit{Trade-off:} requires evaluating the clearance comparison dynamically at query time.
+			\item \textit{Thinking ladder (simple $\to$ complex):} \textbf{Think 1:} one coupled flood flag per road (blocks SUVs or endangers scooters);  \textbf{Think 2:} keep $k$ duplicate graphs, one per vehicle class ($O(k\cdot|E|)$ memory);  \textbf{Think 3:} store one physical depth $H_{\text{water}}(e,t)$ and apply each vehicle's $H_{\text{safe}}$ at query time.
 		\end{itemize}
 		\item \textbf{Abstraction:} Two orthogonal state spaces: vehicle-invariant environmental depth $H_{\text{water}}(e, t)$ ($O(|E|)$ storage) and per-query vehicle limit $H_{\text{safe}}$.
 		\item \textbf{Algorithm (Query Data Model):} Bind $H_{\text{safe}}$ to each user query context and pass it into $W_{\text{eff}}(e, t)$ when reading the shared $H_{\text{water}}(e, t)$ layer.
@@ -514,6 +520,7 @@
 		\begin{itemize}
 			\item \textit{Option 1 (Manual Measurement Input):} High user friction and high risk of dangerous input errors.
 			\item \textit{Option 2 (4-Class Conservative Lookup Table --- Selected):} Map vehicles to 4 conservative design-assumption constants (with optional advanced override). \textit{Trade-off:} does not capture minor model-year variations or specialized classes such as electric motorbikes (hub-mounted motors/batteries) and heavy buses/trucks.
+			\item \textit{Thinking ladder (simple $\to$ complex):} \textbf{Think 1:} ask each user to measure their own clearance (friction, input errors);  \textbf{Think 2:} 4-class conservative lookup table with an optional advanced override.
 		\end{itemize}
 		\item \textbf{Abstraction:} Abstract mechanical diversity into 4 conservative \textit{design-assumption} constants $H_{\text{safe}}$ (m).
 		\item \textbf{Algorithm (Deterministic Lookup):}
@@ -527,6 +534,7 @@
 		\begin{itemize}
 			\item \textit{Inductive Reasoning:} Distinct structural layouts across common local vehicle classes support grouping into 4 intuitive categories.
 			\item \textit{Deductive Reasoning:} Deterministic lookup eliminates manual input friction and ensures consistent enforcement of the Hard Safety Gate (D3C).
+			\item \textit{Deontic Reasoning:} Each $H_{\text{safe}}$ constant is a conservative upper limit: a vehicle must not enter water at or above its class value.
 		\end{itemize}
 	\end{enumerate}
 	
@@ -539,8 +547,9 @@
 		\end{itemize}
 		\item \textbf{Plan Solution (Decision Plan):}
 		\begin{itemize}
-			\item \textit{V2 (V1 + Soft Penalty):} Finite penalties still routed $56\%$ of simulated trips into lethal flood depths when detours were long.
+			\item \textit{V2 (V1 + Soft Penalty):} Finite penalties still routed $52\%$ of simulated S2 trips (simulation, seed 42, not field data) into lethal flood depths when detours were long.
 			\item \textit{V3 (Hard Gate + Decoupled $T_{\text{transit}} + T_{\text{signal}}$ --- Selected):} Completely prunes edges where $H_{\text{water}} \ge H_{\text{safe}}$. \textit{Trade-off:} under severe citywide flooding (S3) or flooded origin/destination, no feasible path may exist (requiring explicit \texttt{NO\_SAFE\_ROUTE} handling).
+			\item \textit{Thinking ladder (simple $\to$ complex):} \textbf{Think 1:} V1 smoothed speed, no flood handling ($64\%$ of S2 trips breach $H_{\text{safe}}$);  \textbf{Think 2:} V2 finite soft penalty ($52\%$ breach when detours are long);  \textbf{Think 3:} V3 Hard Gate $+\infty$ ($0\%$ breach in the model; simulation, seed 42).
 		\end{itemize}
 		\item \textbf{Abstraction:} Binary feasibility partition comparing edge peak water depth $H_{\text{water}}(e, t)$ against $H_{\text{safe}}$, separating infeasible edges ($+\infty$) from the travel-time optimization space.
 		\item \textbf{Algorithm:} During $A^*$ edge relaxation (implemented by skipping relaxation rather than pushing $+\infty$ onto the priority queue):
@@ -552,6 +561,7 @@
 		\begin{itemize}
 			\item \textit{Deontic Reasoning:} Because hydrolock causes severe financial damage and personal danger, $H_{\text{water}} \ge H_{\text{safe}} \implies W_{\text{eff}} = +\infty$ is enforced as a mandatory top-priority safety obligation.
 			\item \textit{Deductive Reasoning:} Since any finite penalty can be outweighed by a long enough detour, only $+\infty$ guarantees model invariant $\mathcal{I}_1$ ($0\%$ simulated violations; real-world safety remains subject to flood-depth estimation accuracy).
+			\item \textit{Abductive Reasoning:} V2 still sent $52\%$ of simulated S2 trips through floodwater; the most likely cause is that any finite penalty can be outweighed by a long enough detour, which points to a hard gate rather than a larger penalty.
 		\end{itemize}
 	\end{enumerate}
 	
@@ -566,6 +576,7 @@
 		\begin{itemize}
 			\item \textit{Option 1 (Single Passive Route):} Misses habitual commuters and provides no trade-off transparency.
 			\item \textit{Option 2 (Proactive Incident Alerts + Bounded Penalty Alternatives --- Selected):} Combine (1) opt-in push alerts for saved commute corridors plus a live incident feed/map overlay, with (2) up to $k=2$ spatially distinct alternatives. \textit{Trade-off:} running up to $3$ $A^*$ searches increases total latency; RSS news has editorial lag; penalty scaling can perturb local FIFO if not verified on raw weights; saving commute corridors introduces location-privacy requirements.
+			\item \textit{Thinking ladder (simple $\to$ complex):} \textbf{Think 1:} one passive route;  \textbf{Think 2:} proactive alerts plus up to $k=2$ bounded-penalty alternatives (up to $3$ $A^*$ searches).
 		\end{itemize}
 		\item \textbf{Abstraction:} Two decision-support layers: (1) active hazard list $\mathcal{F} = \{(e_i, \text{type}_i, H_{\text{water}}, \text{source}_i, \text{TTL}_i)\}$ matched against saved corridors; (2) spatial overlap $\text{Overlap}(A, B) = \frac{\sum_{e \in A \cap B} L_e}{\min(L_A, L_B)}$ and trade-off tuple $(\Delta\text{Distance}, \Delta\text{ETA}, \text{Risk Profile})$.
 		\item \textbf{Algorithm:}
@@ -577,6 +588,7 @@
 		\begin{itemize}
 			\item \textit{Inductive Reasoning:} Addressing habitual corridor behavior via privacy-preserving push alerts and comparative alternatives bridges both passive and active commuter needs.
 			\item \textit{Deductive Reasoning:} Sharing $\Delta_{\text{overlay}}$ and the Hard Gate ensures all alternatives preserve $\mathcal{I}_1$, while \texttt{verify\_route()} prevents temporary penalty factors from distorting displayed ETAs.
+			\item \textit{Spatial \& Temporal Reasoning:} Alternatives are judged on route geometry ($\text{Overlap}<70\%$) and on time ($\text{ETA}\le1.5\times$ the primary route), so both space and time constrain the choice.
 		\end{itemize}
 	\end{enumerate}
 	
@@ -591,6 +603,7 @@
 		\begin{itemize}
 			\item \textit{Option 1 (Single Fixed Weight):} Pure time minimization forces cautious users into shallow water.
 			\item \textit{Option 2 (Bounded Parametric Trade-off \& 3 UX Presets --- Selected):} Parameterize trade-off via $\alpha \in [\alpha_{\min}, 1]$ ($\alpha_{\min} = 0.20$), analyze bifurcation deterministically via parametric sweep/bisection, and expose 3 fixed UX presets (\textit{Safe}, \textit{Balanced}, \textit{Urgent}). \textit{Trade-off:} smaller $\alpha$ weakens heuristic $h(u)$, increasing expanded nodes; \texttt{verify\_route()} is required to report pure ETA in seconds.
+			\item \textit{Thinking ladder (simple $\to$ complex):} \textbf{Think 1:} single fixed weight (pure time);  \textbf{Think 2:} parametric $\alpha\in[0.20,1]$ with deterministic bifurcation analysis;  \textbf{Think 3:} three fixed UX presets (Safe $0.30$, Balanced $0.60$, Urgent $0.85$).
 		\end{itemize}
 		\item \textbf{Abstraction:} Bounded scalar $\alpha \in [0.20, 1]$ (\textit{Time-Priority Factor}) paired with $\text{RiskPenalty}(e, t)$ (converted to equivalent seconds, $0$ on dry roads $H_{\text{water}} < 0.05\text{ m}$, representing non-time mechanical wear decoupled from $\Phi_{\text{water}}$ speed drag).
 		\item \textbf{Algorithm:} Within the feasible domain ($H_{\text{water}} < H_{\text{safe}}$):
@@ -600,7 +613,7 @@
 		For two competing routes $(T_1, R_1)$ and $(T_2, R_2)$, the exact deterministic bifurcation threshold is $\alpha^* = \frac{R_1 - R_2}{(R_1 - R_2) + (T_2 - T_1)}$ (in an illustrative bottleneck scenario, a $1{,}000$-point sweep yields $\alpha^* \approx 0.55$). Because $\alpha^*$ varies by OD pair, the UI exposes 3 distinct presets well away from $\alpha = 0$: \textit{Safe} ($\alpha = 0.30$), \textit{Balanced} ($\alpha = 0.60$), and \textit{Urgent} ($\alpha = 0.85$). Placing \textit{Balanced} at $0.60$ is intentional: it avoids instability right on the illustrative $0.55$ boundary while permitting mild wading when detours are excessive.
 		\item \textbf{Reasoning:}
 		\begin{itemize}
-			\item \textit{Inductive \& Design Reasoning:} Three intuitive UX presets match real-world commuter urgency without exposing raw numerical tuning.
+			\item \textit{Inductive Reasoning:} Three intuitive UX presets match real-world commuter urgency without exposing raw numerical tuning.
 			\item \textit{Deductive Reasoning (Non-Degeneracy):} Allowing $\alpha = 0$ would collapse dry-edge costs to $0$, causing $A^*$ to pick arbitrarily long dry paths (and $h(u) = 0$ to degenerate to Dijkstra). Enforcing $\alpha \ge 0.20$ guarantees positive dry-edge costs and deterministic phase transitions across $\alpha^*$ while preserving the $+\infty$ Hard Gate.
 		\end{itemize}
 	\end{enumerate}
@@ -618,20 +631,22 @@
 		\end{itemize}
 		\item \textbf{Plan Solution (Decision Plan \& Decomposition):} Apply \textit{Structural / Physical Decomposition} to separate edge rolling duration from discrete node wait duration:
 		\begin{itemize}
-			\item \textit{V1 (Smoothed Velocity) \& V2 (V1 + Soft Penalty):} Lumped $T = \text{Length}/V_{\text{avg}}$ blurred red-light delays, yielding $52.88\%$ (V1) and $46\%\text{--}53\%$ (V2) MAPE on urban peak scenario \textbf{S2}.
+			\item \textit{V1 (Smoothed Velocity) \& V2 (V1 + Soft Penalty):} Lumped $T = \text{Length}/V_{\text{avg}}$ blurred red-light delays, yielding $53.3\%$ (V1) and $45.9\%$ (V2) MAPE (simulation, seed 42, not field data) on urban peak scenario \textbf{S2}.
 			\item \textit{V3 (Hard Gate + Decoupled $T_{\text{transit}} + T_{\text{signal}}$ --- Selected):} Two additive components on distinct graph entities (edge with $C_{\text{edge}}(t)$, signal node with $C_{\text{queue}}(t)$). \textit{Trade-off:} does not yet distinguish turning movements (e.g., legal right-turn-on-red) and requires $V_{\text{base}}$ to be strictly free-flow speed.
+			\item \textit{Thinking ladder (simple $\to$ complex):} \textbf{Think 1:} V1 lumped $T=\text{Length}/V_{\text{avg}}$ (S2 MAPE $53.3\%$);  \textbf{Think 2:} V2 adds a soft flood penalty ($45.9\%$);  \textbf{Think 3:} V3 splits rolling and waiting time, $T_{\text{transit}}+T_{\text{signal}}$ ($11.75\%$; simulation, seed 42).
 		\end{itemize}
 		\item \textbf{Abstraction:} Assign red-light delay $T_{\text{signal}}$ to target node $v \in V_{\text{signal}}$ of edge $e=(u,v)$ (scaled by $C_{\text{queue}}$) and rolling transit $T_{\text{transit}}$ to edge $e \in E$ (using free-flow $V_{\text{base}}(e)$ scaled by $C_{\text{edge}}$).
 		\item \textbf{Algorithm:}
 		\[
 		T_{\text{travel}}(e, t) = T_{\text{transit}}(e, t) + T_{\text{signal}}\big(v,\, t + T_{\text{transit}}(e, t)\big),
 		\]
-		contributing to reducing Scenario S2 MAPE from $52.88\%$ (V1) and $46\%\text{--}53\%$ (V2) down to $11.59\%$ in V3.
+		contributing to reducing Scenario S2 MAPE from $53.3\%$ (V1) and $45.9\%$ (V2) down to $11.75\%$ in V3 (simulated travel times, seed 42; $25.7\%$ under the T-adversarial truth regime).
 		\item \textbf{Reasoning:}
 		\begin{itemize}
-			\item \textit{Abductive Reasoning:} Diagnosing the severe $46\%\text{--}53\%$ MAPE of V1/V2 on Scenario S2 traced the root cause to smoothed-speed models erasing discrete $V=0$ red-light stops.
+			\item \textit{Abductive Reasoning:} Diagnosing the severe $45.9\%\text{--}53.3\%$ MAPE of V1/V2 on Scenario S2 traced the root cause to smoothed-speed models erasing discrete $V=0$ red-light stops.
 			\item \textit{Inductive Reasoning:} Repeated junction stops confirm two distinct physical mechanisms in urban travel time.
 			\item \textit{Deductive Reasoning:} Separating $T_{\text{transit}}$ (with $C_{\text{edge}}$) and $T_{\text{signal}}$ (with $C_{\text{queue}}$) structurally avoids conflating mid-block rolling slowdowns with intersection queuing, enabling independent calibration.
+			\item \textit{Spatial \& Temporal Reasoning:} Signal delay is evaluated at the arrival time $t+T_{\text{transit}}(e,t)$, so the order of events along the route (roll first, then wait) is part of the formula.
 		\end{itemize}
 	\end{enumerate}
 	
@@ -676,6 +691,7 @@
 		\begin{itemize}
 			\item \textit{Option 1 (Static $V_{\text{base}}$):} Severely underestimates peak-hour ETAs.
 			\item \textit{Option 2 (Time-Dependent Edge Factor $C_{\text{edge}}(t)$ --- Selected):} Scale rolling speed via $C_{\text{edge}}(t) \in [0.4, 1.0]$, decoupled from junction queue factor $C_{\text{queue}}(t)$ (D8). \textit{Trade-off:} a network-wide uniform factor mostly scales ETA without altering route ranking, and step-function profiles can locally violate FIFO at hour boundaries unless smoothed.
+			\item \textit{Technical limitation:} static $V_{\text{base}}$ vs.\ time-dependent $C_{\text{edge}}(t)$ was not benchmarked head-to-head, and a network-wide uniform factor mostly scales ETA without changing route ranking, so their effect on route choice cannot be compared from the current evidence.
 		\end{itemize}
 		\item \textbf{Abstraction:} Edge speed factor $C_{\text{edge}}(t) \in [0.4, 1.0]$ ($1.0$: free-flow; $0.4$: heavy congestion $\approx 12\text{ km/h}$ on $V_{\text{base}}=30\text{ km/h}$), extensible to road-class stratification $C_{\text{edge}}(\text{road\_class}, t)$.
 		\item \textbf{Algorithm:}
@@ -687,6 +703,7 @@
 		\begin{itemize}
 			\item \textit{Inductive Reasoning:} Recurring rush-hour slowdowns justify modeling rolling speed as a function of time of day $t$.
 			\item \textit{Deductive Reasoning:} Lower-bounding $C_{\text{edge}}(t) \ge 0.4$ guarantees $V_{\text{real}} > 0$ and prevents division by zero, while decoupling from $C_{\text{queue}}(t)$ avoids double-counting intersection queues. \textit{FIFO Note:} the lower bound $0.4$ does not by itself guarantee FIFO; full FIFO preservation requires piecewise-linear smoothing with bounded slope across peak transitions (currently treated as an engineering approximation).
+			\item \textit{Spatial \& Temporal Reasoning:} $C_{\text{edge}}(t)$ depends on the time of day, and step-function profiles are checked against the FIFO property at hour boundaries.
 		\end{itemize}
 	\end{enumerate}
 	
@@ -712,6 +729,7 @@
 		\begin{itemize}
 			\item \textit{Probabilistic Reasoning:} Under uniform arrival on $C = R_v + G_v$, $P(\text{Red}) = \frac{R_v}{R_v + G_v}$ and $\mathbb{E}[\text{wait} \mid \text{Red}] = \frac{R_v}{2}$, yielding $\mathbb{E}[\text{wait}] = \frac{R_v^2}{2(R_v + G_v)}$. Expected-value modeling degrades gracefully rather than breaking under manual overrides.
 			\item \textit{Deductive Reasoning:} Scaling by $1/C_{\text{queue}}(t_{\text{arr}})$ provides a linear approximation of peak queue growth while remaining independently calibratable from $C_{\text{edge}}(t)$.
+			\item \textit{Inductive Reasoning:} Signal cycles $(R_v,G_v)$ repeat by road tier across independent trips, which supports using one expected wait per junction.
 		\end{itemize}
 	\end{enumerate}
 	
@@ -760,6 +778,7 @@
 		\begin{itemize}
 			\item \textit{Inductive Reasoning:} Local compound flood events motivate combining both tidal and pluvial sources rather than modeling either in isolation.
 			\item \textit{Spatial \& Temporal Reasoning:} $I_{\text{basin}}(e)$ prevents false tidal flood alerts on high inland roads, while the pluvial term activates only when rainfall exceeds $C_{\text{drain}}(e) \cdot \Delta t$ (converted from mm to m via $/1000$).
+			\item \textit{Deductive Reasoning:} Given the additive rule, depth is tide overflow (only where the basin mask applies) plus excess rainfall over $z(e)$; the sum follows from the two premises.
 		\end{itemize}
 	\end{enumerate}
 	
@@ -780,6 +799,7 @@
 		\item \textbf{Reasoning:}
 		\begin{itemize}
 			\item \textit{Deontic Reasoning:} Error costs are severely asymmetric: a cautious warning merely slows a commuter, whereas a fail-open ``dry'' assumption during an outage can cause vehicle hydrolock.
+			\item \textit{Deductive Reasoning:} Rule: if an input is missing, keep the latest overlay and do not clear to \texttt{OK}; the conclusion (never $H_{\text{water}}=0$) follows from the rule for every outage.
 		\end{itemize}
 	\end{enumerate}
 	
@@ -804,6 +824,7 @@
 		\item \textbf{Reasoning:}
 		\begin{itemize}
 			\item \textit{Spatial \& Deductive Reasoning:} By gravity, sub-grade road geometry ($L(e) < 0$ or tunnels) concentrates runoff; static preprocessing adds zero query-time latency while compensating for coarse DEM blind spots.
+			\item \textit{Deontic Reasoning:} An underpass tag raises a rain warning but is not an unverified $+\infty$ ban, so the tag only advises and never forbids a route by itself.
 		\end{itemize}
 	\end{enumerate}
 	
@@ -823,19 +844,25 @@
 			\item \textit{Track G-A (Full Graph Rebuild):} Re-serializing the full graph every $60\text{ s}$ causes $15\text{--}30\text{ s}$ CPU stalls and blocks concurrent reads.
 			\item \textit{Track G-B (In-Memory Sparse Delta Overlay --- Selected):} Keep $G_{\text{base}}$ immutable in RAM and store affected edges in a sparse hash table updated via \textit{copy-on-write} snapshots. \textit{Trade-off:} TTL expiration must synchronize with the Fail-Closed policy (D11).
 		\end{itemize}
-		\item \textbf{Abstraction:} Generalize (\textit{Generalization}) the problem into dynamic shortest-path routing with sparse local weight updates, splitting state into immutable $G_{\text{base}} = (V, E)$ and sparse overlay $\Delta_{\text{overlay}}$:
+		\item \textbf{Abstraction:} Generalize (\textit{Generalization}) the problem into dynamic shortest-path routing with sparse local weight updates, splitting state into immutable $G_{\text{base}} = (V, E)$ and a \textit{source-agnostic} sparse overlay $\Delta_{\text{overlay}}$:
 		\[
-		\text{EdgeID} \longrightarrow \{H_{\text{peak}},\, t_{\text{report}},\, \text{TTL},\, \text{flags}\}.
+		\text{EdgeID }(u, v, k) \longrightarrow \texttt{HazardState}(H_{\text{peak}},\, t_{\text{report}},\, \lambda,\, \text{TTL},\, \text{flags}).
 		\]
+		Once verified and snapped, M6 strips away \texttt{source\_type} so downstream $A^*$ queries one $O(1)$ interface \texttt{overlay.get(edge, t)} regardless of whether the hazard came from press RSS, corroborated commuters, or Firebase---making future sensors (VOV Traffic, IoT gauges) plug-and-play with zero router changes.
 		\item \textbf{Algorithm:}
 		\begin{itemize}
-			\item \textit{Async Update ($<1\text{ ms}$):} Apply verified updates to a new \textit{copy-on-write} snapshot of $\Delta_{\text{overlay}}$ and atomically swap the pointer so active $A^*$ queries read a consistent view. Auto-evict entries ($H < 0.05\text{ m}$ or expired TTL) only when data status is \texttt{OK} (deferring to D11 under \texttt{DEGRADED\_DATA}).
-			\item \textit{Query-Time Fusion ($O(1)$):} Look up $\Delta_{\text{overlay}}[e]$ in $O(1)$ and merge conservatively via $H_{\text{water}}(e, t) = \max\big(H_{\text{model}}(e, t),\, H_{\text{overlay}}(e, t)\big)$.
+			\item \textit{Name-Guided Spatial Disambiguation (\texttt{M4} $\to$ \texttt{M6}):} Because urban GPS drift ($\pm 5\text{--}15\text{ m}$) exceeds alley spacing in dense HCMC districts, pure nearest-edge Euclidean snapping can misassign a main-road flood (e.g., Ung Van Khiem) to an adjacent perpendicular dry alley (\textit{hem}) $5\text{ m}$ closer. \texttt{SpatialHazardMatcher} combines point-to-segment projection with diacritic-normalized Vietnamese street-name matching, prioritizing edges whose OSM \texttt{name} matches the report before falling back to nearest-edge projection.
+			\item \textit{Async Copy-on-Write Update ($p_{50}=0.006\text{ ms}$, $p_{95}=0.008\text{ ms}$):} Commit each verified \texttt{HazardState} onto a new \textit{copy-on-write} snapshot of $\Delta_{\text{overlay}}$ and atomically swap the pointer so concurrent $A^*$ queries always read a consistent view.
+			\item \textit{Projection-Safe Decay, Safety Hold \& Unified Expiry:} Reading \texttt{.get(edge, t)} evaluates physical water recession $H(t) = H_{\text{peak}} e^{-\lambda \Delta t}$ functionally without mutating RAM; during active rain or high tide, the \textit{Safety Hold Rule} sets $\lambda = 0$ so verified floods cannot ``evaporate'' mid-storm. A single unified expiry/closure predicate governs both reads and garbage collection, auto-evicting entries ($H < 0.05\text{ m}$ or expired TTL) only when data status is \texttt{OK} (deferring to D11 under \texttt{DEGRADED\_DATA}).
+			\item \textit{Query-Time Conservative Fusion ($O(1)$):} Look up $\Delta_{\text{overlay}}[e]$ in $O(1)$ and merge conservatively across layers via $H_{\text{water}}(e, t) = \max\big(H_{\text{model}}(e, t),\, H_{\text{overlay}}(e, t)\big)$.
 		\end{itemize}
 		\item \textbf{Reasoning:}
 		\begin{itemize}
+			\item \textit{Abductive \& Spatial Reasoning:} Diagnosing alley mis-snapping under GPS drift motivates Name-Guided Disambiguation rather than raw Euclidean projection.
 			\item \textit{Inductive Reasoning:} Localized flood footprints render full-graph reconstruction wasteful.
-			\item \textit{Deductive Reasoning:} Storing only vehicle-invariant $H_{\text{peak}}$ on affected edges ($<500\text{ KB}$ RAM) with atomic snapshot swaps ensures consistent concurrent reads and sub-millisecond updates.
+			\item \textit{Deductive Reasoning:} Storing only vehicle- and source-invariant physical state ($<500\text{ KB}$ RAM) with atomic snapshot swaps ensures thread-safe $O(1)$ reads.
+			\item \textit{Deontic Reasoning:} Safety Hold ($\lambda=0$) and unified read/purge rules prevent premature mid-storm eviction.
+			\item \textit{Spatial \& Temporal Reasoning:} The overlay is keyed by edge (space) and expires by TTL, and copy-on-write snapshots keep readers consistent over time; projection-safe decay of the stored depth is applied over time.
 		\end{itemize}
 	\end{enumerate}
 	
@@ -844,15 +871,16 @@
 		\item \textbf{Observation:} Crowdsourced reports often contain GPS drift, recycled photos, or spam, whereas official channels (traffic police, VOV Traffic, press) have high source reliability but slower update latency.
 		\item \textbf{Pattern:}
 		\begin{itemize}
-			\item \textit{Grouping \& Classification (Crowd Consensus):} Genuine incidents trigger spatially and temporally convergent report clusters from independent commuters, distinct from isolated false reports.
-			\item \textit{Grouping \& Classification (Source Trust Stratification):} Incoming feeds partition cleanly into vetted official streams (high base trust) and spontaneous community streams (fast but noisy).
+			\item \textit{Feature Extraction (Cross-Source Structural Invariance):} Official press RSS (VnExpress, Tuoi Tre, Thanh Nien, Nguoi Lao Dong) and citizen crowd posts differ in transport format and trust, yet share three invariants: the same Vietnamese semantic event frame, the same lack of directed OSM edge IDs, and the same post-event water recession physics.
+			\item \textit{Grouping \& Classification (Crowd Consensus \& Source Trust Stratification):} Genuine incidents trigger spatially and temporally convergent report clusters from independent commuters (distinct from isolated false reports), while incoming streams partition cleanly into vetted official feeds vs.\ spontaneous community streams.
 		\end{itemize}
-		\item \textbf{Plan Solution (Decision Plan):}
+		\item \textbf{Plan Solution (Decision Plan \& Decomposition):} Rather than duplicating two separate end-to-end pipelines for RSS and crowd reports, apply \textit{Functional \& Data-Driven Decomposition} to isolate format differences into thin input adapters and trust differences into one validation gate, unifying parsing (D16), spatial snapping, and overlay storage (D13) into one shared trunk:
 		\begin{itemize}
-			\item \textit{Option 1 (Accept Every Single Report):} Vulnerable to hoaxes or GPS errors blocking major arterials.
-			\item \textit{Option 2 (Official Bypass + Spatio-Temporal Noisy-OR --- Selected):} Route verified official reports directly after address validation, while requiring community reports to pass consensus clustering and a Noisy-OR threshold. \textit{Trade-off:} Noisy-OR assumes conditional independence (weakened if users repost the same rumor), and a $50\text{ m}$ radius can be ambiguous at dense intersections.
+			\item \textit{Option 1 (Accept Every Single Report / Duplicate Pipelines):} Vulnerable to hoaxes or GPS errors blocking major arterials, and duplicates NLP/snapping/overlay logic across feeds.
+			\item \textit{Option 2 (Unified Trunk + Official Bypass vs.\ Spatio-Temporal Noisy-OR --- Selected):} Route verified official reports directly after D16 validation, while requiring community reports to pass consensus clustering and a Noisy-OR threshold. \textit{Trade-off:} Noisy-OR assumes conditional independence (weakened if users repost the same rumor), and a $50\text{ m}$ radius can be ambiguous at dense intersections.
+			\item \textit{Thinking ladder (simple $\to$ complex):} \textbf{Think 1:} accept every report;  \textbf{Think 2:} spatio-temporal consensus clustering ($K\ge2$, $50\text{ m}$, $300\text{ s}$);  \textbf{Think 3:} Noisy-OR fusion with a threshold, plus an official-source bypass.
 		\end{itemize}
-		\item \textbf{Abstraction:} Normalized \texttt{HazardReport} with $(\text{lat}, \text{lon})$, $t_{\text{report}}$, type, estimated depth, and base trust $p_i \in (0, 1)$ ($p_{\text{official}} = 0.99$; community accounts rate-limited against spam).
+		\item \textbf{Abstraction:} Unified \texttt{ParsedHazardReport} stripping HTML, URLs, and chat noise into one typed contract with $(\text{lat}, \text{lon})$, $t_{\text{report}}$, type, estimated depth, base trust $p_i \in (0, 1)$ ($p_{\text{official}} = 0.99$), and independent \texttt{source\_id} provenance (preventing reposted RSS articles from spoofing independent crowd quorum; community accounts rate-limited against spam).
 		\item \textbf{Algorithm:}
 		\begin{itemize}
 			\item \textit{Official Bypass:} Official reports ($p_i = 0.99$) passing D16 address validation map directly into $\Delta_{\text{overlay}}$.
@@ -867,6 +895,7 @@
 			\item \textit{Abductive Reasoning:} When $\ge 2$ independent reports converge tightly within $50\text{ m}$ and $300\text{ s}$, the best explanation is a genuine field incident rather than random GPS noise.
 			\item \textit{Inductive Reasoning:} Natural crowd convergence supports the $(K \ge 2, 50\text{ m}, 300\text{ s})$ filter rule.
 			\item \textit{Probabilistic Reasoning:} Under conditional independence, two $p_i = 0.6$ reports yield $P_{\text{event}} = 1 - (0.4)^2 = 0.84 \ge 0.80$, while single hoaxes ($K=1$) are blocked.
+			\item \textit{Spatial \& Temporal Reasoning:} A report counts toward consensus only if it falls within $50\text{ m}$ and $300\text{ s}$ of others ($K\ge2$), a joint space and time test.
 		\end{itemize}
 	\end{enumerate}
 	
@@ -882,6 +911,7 @@
 		\begin{itemize}
 			\item \textit{Option 1 (Single-Tier Static Map Icon):} Easily missed by active riders until past the last exit.
 			\item \textit{Option 2 (3-Tier Proximity \& Multi-Channel Alerting --- Selected):} Align alert tiers strictly with D3C's $H_{\text{safe}}$ boundary and trigger escalating hands-free channels based on distance and time-to-hazard. \textit{Trade-off:} mobile web browsers restrict background audio and vibration (iOS Safari lacks \texttt{navigator.vibrate}), and screen viewing while riding violates traffic safety so visual cues serve handlebar mounts or passengers only.
+			\item \textit{Thinking ladder (simple $\to$ complex):} \textbf{Think 1:} single static map icon;  \textbf{Think 2:} three tiers aligned with the $H_{\text{safe}}$ boundary;  \textbf{Think 3:} escalating hands-free channels driven by distance and time-to-hazard.
 		\end{itemize}
 		\item \textbf{Abstraction:} Approach state $(d_{\text{rem}}, \tau_{\text{arr}}, H_{\text{water}}, H_{\text{safe}})$ mapped to \texttt{AlertPayload} (\texttt{level}, \texttt{channels}, action message).
 		\item \textbf{Algorithm:} Triggered by time-to-hazard $\tau_{\text{arr}}$ before the last escape junction (or $d_{\text{rem}} \le 100\text{ m}$ at low speeds):
@@ -894,6 +924,7 @@
 		\begin{itemize}
 			\item \textit{Deontic Reasoning:} Reaching $H_{\text{safe}}$ mandates escalating to \texttt{CRITICAL} via hands-free audio to protect both vehicle mechanics and rider road-safety compliance.
 			\item \textit{Spatial \& Temporal Reasoning:} Fixed $100\text{ m}$ yields only $\approx 9\text{ s}$ at $40\text{ km/h}$; combining \texttt{distance\_m} and \texttt{time\_to\_hazard\_s} adapts warning lead-time to speed while avoiding spam in stationary queues.
+			\item \textit{Deductive Reasoning:} Tier rules are applied as written: $H_{\text{water}}<0.05\text{ m}\Rightarrow$ \texttt{INFO}, $0.05\le H_{\text{water}}<H_{\text{safe}}\Rightarrow$ \texttt{WARNING}, $H_{\text{water}}\ge H_{\text{safe}}$ or \texttt{CLOSED} $\Rightarrow$ \texttt{CRITICAL}.
 		\end{itemize}
 	\end{enumerate}
 	
@@ -902,13 +933,14 @@
 		\item \textbf{Observation:} Commuter queries and flood reports use varied colloquial Vietnamese (e.g., ``half-wheel deep'', ``5pm riding Vision''), yet delegating pathfinding directly to an LLM risks hallucinated streets and violated safety constraints.
 		\item \textbf{Pattern:}
 		\begin{itemize}
-			\item \textit{Feature Extraction:} Diverse conversational phrasing consistently maps onto a fixed set of structured routing/hazard entities.
-			\item \textit{Direct Template Matching:} Common local terms for vehicles, times, and flood levels follow recurring lexical patterns parsable offline via Regular Expressions (\textit{Regex}).
+			\item \textit{Feature Extraction:} Diverse conversational phrasing consistently maps onto a fixed 5-slot routing frame and hazard schema, including colloquial Vietnamese depth idioms (\textit{``xam xap''} $\to 0.10\text{ m}$, \textit{``nua banh xe''} $\to 0.30\text{ m}$, \textit{``lut bo''} $\to 0.35\text{ m}$, \textit{``dau goi''} $\to 0.45\text{--}0.50\text{ m}$).
+			\item \textit{Direct Template Matching:} Common local terms for vehicles, times, and flood levels follow recurring lexical patterns parsable offline via declarative Regular Expressions (\textit{Regex}), while weather-only complaints lacking a road entity (e.g., \textit{``Troi mua to qua''}) are filtered as \texttt{NONE}.
+			\item \textit{Generalization (Unbounded Place Aliases):} Urban commuters mix exact Vietnamese house numbers (e.g., \textit{227 Nguyen Van Cu}) with local English acronyms (e.g., \textit{FTU}, \textit{HCMUT}, \textit{TDTU}, \textit{HCMUS}) that cannot be exhaustively hardcoded.
 		\end{itemize}
-		\item \textbf{Plan Solution (Decision Plan \& Decomposition):} Apply \textit{Functional Decomposition} to isolate non-deterministic language parsing from $100\%$ deterministic safety-threshold lookup and graph routing:
+		\item \textbf{Plan Solution (Decision Plan \& Decomposition):} Apply \textit{Functional \& Layered Decomposition} to isolate probabilistic, inductive language parsing from $100\%$ deterministic safety-threshold lookup, entity grounding, and graph routing:
 		\begin{itemize}
-			\item \textit{Option 1 (End-to-End LLM Routing):} High token latency/cost, route hallucinations, and unverifiable safety.
-			\item \textit{Option 2 (LLM Semantic Parser + Regex Fallback + Guardrails --- Selected):} Restrict the LLM to structured JSON extraction, backed by a $0.2\text{ s}$ local \textit{Regex Fallback} and \textit{Guardrails}, keeping $H_{\text{safe}}$ lookup and $A^*$ strictly deterministic. \textit{Trade-off:} Regex covers common templates only, and RSS street-name extraction still carries geocoding error risk.
+			\item \textit{Option 1 (End-to-End LLM Routing / Hardcoded Place Dictionary):} High token latency/cost, route hallucinations, unverifiable safety, and brittle place lookup that fails on unlisted local aliases.
+			\item \textit{Option 2 (LLM Semantic Parser + Regex Fallback + Guardrails + Multi-Tier Grounding --- Selected):} Restrict the LLM to structured JSON extraction, backed by a local \textit{Regex Fallback} ($p_{50}=0.14\text{ ms}$), deterministic \textit{Guardrails}, and a generalized multi-tier geocoder, keeping $H_{\text{safe}}$ lookup and $A^*$ strictly deterministic. \textit{Trade-off:} Regex covers common templates only, and RSS street-name extraction still carries geocoding error risk.
 		\end{itemize}
 		\item \textbf{Abstraction:} Strict JSON schemas:
 		\begin{itemize}
@@ -920,13 +952,16 @@
 		\end{itemize}
 		\item \textbf{Algorithm:}
 		\begin{itemize}
-			\item \textit{Step 1 (Semantic Extraction):} Call LLM (\allowbreak\texttt{response\_mime\_type="application/json"}); on timeout or offline state, fall back to local \textit{Regex} ($0.2\text{ s}$).
-			\item \textit{Step 2 (Guardrails \& Deterministic Binding):} Validate types and bounds ($\alpha \in [0.20, 1]$), deterministically map \texttt{vehicle\_class} $\to H_{\text{safe}}$ (D3B), and verify street names against the OSM index before feeding $A^*$ or $\Delta_{\text{overlay}}$.
+			\item \textit{Step 1 (Semantic Extraction):} Call LLM (\allowbreak\texttt{response\_mime\_type="application/json"}); on timeout or offline state, fall back to local \textit{Regex} ($p_{50}=0.14\text{ ms}$, max $0.95\text{ ms}$), mapping Vietnamese depth idioms and rejecting weather-only noise (\texttt{NONE}).
+			\item \textit{Step 2 (Deterministic Guardrails):} Validate types and bounds ($\alpha \in [0.20, 1]$), deterministically map \texttt{vehicle\_class} $\to H_{\text{safe}}$ (D3B: $0.20 / 0.25 / 0.30 / 0.50\text{ m}$), and verify road entities before touching $A^*$ or $\Delta_{\text{overlay}}$.
+			\item \textit{Step 3 (Generalized Multi-Tier Entity Grounding, \texttt{citywide\_geocoder.py}):} Expand only generic Vietnamese address grammar (\texttt{DH}, \texttt{CS1/CS2}, \texttt{BV}, \texttt{KTX}, \texttt{Q.}, \texttt{P.}) with zero hardcoded landmarks; route structured street numbers to VietMap v3 while triggering a quality-gated VietMap + OSM merge on short POI/acronym queries ($\le 2$ tokens); when local geocoders miss an English acronym, resolve it dynamically via Wikidata's cross-lingual entity graph ($\text{en acronym} \to \text{vi canonical label} \to (\text{lat}, \text{lon})$).
 		\end{itemize}
 		\item \textbf{Reasoning:}
 		\begin{itemize}
-			\item \textit{Deontic Reasoning (Strict AI Boundary):} Enforces the core principle: \textit{``AI is one computational component, not the entire architecture''}---confining AI to linguistic ambiguity while eliminating routing hallucinations and prompt-injection risks on $H_{\text{safe}}$.
-			\item \textit{Deductive Reasoning:} Guardrails block out-of-domain values, while the $0.2\text{ s}$ Regex Fallback guarantees core availability during cellular/API outages.
+			\item \textit{Inductive Reasoning:} An LLM relies on inductive statistical patterns, so its output is probable and never $100\%$ guaranteed.
+			\item \textit{Deontic Reasoning:} A hard prohibition applies (\textit{``AI is one computational component, not the entire architecture''}): the LLM must never emit $H_{\text{safe}}$ or paths.
+			\item \textit{Deductive Reasoning:} Guardrails enforce verifiable bounds, and the Regex fallback guarantees availability during outages.
+			\item \textit{Inductive Reasoning:} Grammar-only normalization plus dynamic Wikidata bridging resolves unbounded urban aliases without brittle hardcoded landmark lists.
 		\end{itemize}
 	\end{enumerate}
 	
@@ -945,18 +980,21 @@
 		\begin{itemize}
 			\item \textit{Option 1 (Fixed-Departure Routing at $t_{\text{now}}$):} Forces commuters into peak flood/traffic without revealing the benefit of a brief delay.
 			\item \textit{Option 2 (Discrete Departure-Time Window Search --- Selected):} Promote $t_0$ to a decision variable over $[t_{\text{now}}, t_{\text{now}} + \Delta T]$. \textit{Trade-off:} multiplies $A^*$ calls by $9\times$ and relies on \texttt{UTide} tidal accuracy plus short-term rainfall assumptions (lacking minute-level radar nowcasting).
+			\item \textit{Thinking ladder (simple $\to$ complex):} \textbf{Think 1:} route once at $t_{\text{now}}$;  \textbf{Think 2:} promote $t_0$ to a decision variable over $9$ discrete slots ($15\text{ min}$ apart).
+			\item \textit{Measured comparison (T4b, $64$ demo queries, simulation, seed 42):} ``leave now'' gives the earliest arrival in $64/64$ queries; the window search lowers on-road time by $4.93\text{ min}$ on average with no arrival-time saving, at about $9\times$ the $A^*$ calls, so the two options are close on arrival time.
 		\end{itemize}
 		\item \textbf{Abstraction:} Joint search over $(P, t_0)$ with $t_0 \in [t_{\text{now}}, t_{\text{now}} + \Delta T]$, reporting separated metrics: arrival time $t_{\text{arrival}} = t_0 + \text{ETA}(P, t_0)$, on-road duration $\text{ETA}(P, t_0)$, wait time $(t_0 - t_{\text{now}})$, and flood risk profile.
 		\item \textbf{Algorithm:} Sweep $9$ discrete slots $t_0 = t_{\text{now}} + k \cdot \delta$ ($\delta = 15\text{ min}$, $\Delta T = 120\text{ min}$, $k = 0 \dots 8$), evaluating $H_{\text{tide}}(t)$ via \texttt{UTide} and $C_{\text{edge}}(t), C_{\text{queue}}(t)$ on $G(V, E, W_{\text{eff}}(t))$ to rank optimal departure slots.
 		\item \textbf{Reasoning:}
 		\begin{itemize}
 			\item \textit{Spatial \& Temporal Reasoning:} Exploiting phase offsets between receding tides and easing rush hour turns $9$ independent $A^*$ runs into an actionable departure-planning chart at modest compute cost.
+			\item \textit{Inductive Reasoning:} Tide and traffic repeat on daily cycles, so a later slot can be better; this is why $t_0$ is searched instead of fixed.
 		\end{itemize}
 	\end{enumerate}
 	
 	\subsubsection{D18: Multi-Modal Hub Transfer ($V_{\text{hub}}$) \& Point of No Return}
 	\begin{enumerate}[leftmargin=*, label=\textbf{\arabic*.}]
-		\item \textbf{Observation:} Under severe citywide flooding (\textbf{S3}), roughly $9\%$ of personal motorbike queries become isolated (\texttt{NO\_SAFE\_ROUTE}); additionally, sudden heavy rain can raise water rapidly mid-segment, trapping riders with no turn-back option.
+		\item \textbf{Observation:} Under severe citywide flooding (\textbf{S3}), $24\%$ of simulated trips become isolated (\texttt{NO\_SAFE\_ROUTE}; V3 completes $76/100$ in S3, simulation, seed 42, not field data); additionally, sudden heavy rain can raise water rapidly mid-segment, trapping riders with no turn-back option.
 		\item \textbf{Pattern:}
 		\begin{itemize}
 			\item \textit{Grouping \& Classification:} Public transit or elevated corridors (Metro, buses, high-clearance vehicles) traverse flooded corridors that block low-clearance personal bikes.
@@ -966,6 +1004,8 @@
 		\begin{itemize}
 			\item \textit{Option 1 (Single-Modal Dead-End \& Passive Mid-Segment Alert):} Leaves isolated riders stranded and warns too late to turn off.
 			\item \textit{Option 2 (Multi-Modal Hub Transfer + Predictive Point-of-No-Return Guard --- Selected):} Optimize two-leg transfer routes across all feasible hubs $V_{\text{hub}}$ when isolated, and monitor water rise rate at the final escape junction. \textit{Trade-off:} linear extrapolation of $\frac{dH}{dt}$ from sparse sensors is noisy, and transfer time $T_{\text{transfer}}$ varies in practice.
+			\item \textit{Thinking ladder (simple $\to$ complex):} \textbf{Think 1:} single-mode dead end with a passive mid-segment alert;  \textbf{Think 2:} two-leg transfer over all feasible hubs $V_{\text{hub}}$;  \textbf{Think 3:} predictive point-of-no-return guard on water rise rate.
+			\item \textit{Measured comparison (simulation, seed 42):} S3 completion $76\%\to78\%$ with $V_{\text{hub}}$ ($2/24$ rescued); S2 $85\%\to91\%$ ($6/15$ rescued); a modest gain, with $T_{\text{transfer}}$ an uncalibrated assumption.
 		\end{itemize}
 		\item \textbf{Abstraction:} Multi-modal graph augmented with hub vertices $V_{\text{hub}}$ and transfer cost $T_{\text{transfer}}(v_{\text{hub}})$, plus time-to-exceedance:
 		\[
@@ -979,8 +1019,9 @@
 		\end{itemize}
 		\item \textbf{Reasoning:}
 		\begin{itemize}
-			\item \textit{Spatial \& Temporal Reasoning:} Optimizing over $V_{\text{hub}}$ bridges personal-bike dry coverage with transit flood resilience (addressing the $\sim 9\%$ isolated S3 cases), while $t_{\text{buffer}}$ absorbs linear extrapolation noise in $\frac{dH}{dt}$.
+			\item \textit{Spatial \& Temporal Reasoning:} Optimizing over $V_{\text{hub}}$ bridges personal-bike dry coverage with transit flood resilience (addressing the $24\%$ isolated S3 cases; $V_{\text{hub}}$ rescued $2/24$ in simulation), while $t_{\text{buffer}}$ absorbs linear extrapolation noise in $\frac{dH}{dt}$.
 			\item \textit{Deontic Reasoning:} Placing the guard at the last escape junction preserves the rider's ability to exit safely before becoming trapped.
+			\item \textit{Deductive Reasoning:} Trying every hub and keeping the minimum of (ride to hub $+\,T_{\text{transfer}}+$ transit to $B$) gives the best plan over the hub set by construction.
 		\end{itemize}
 	\end{enumerate}
 	
@@ -999,48 +1040,49 @@
 			\toprule
 			\textbf{Configuration / Model Version} & \textbf{Nodes Expanded} & \textbf{$p_{50}$ / $p_{95}$ (ms)} & \textbf{$H_{\text{safe}}$ Violations} & \textbf{MAPE (S2)} \\
 			\midrule
-			Early-Stopping Dijkstra (Baseline) & $5{,}011$ & $19.69$ / --- & --- & --- \\
-			Time-Dependent $A^*$ (unmemoized) & $3{,}760$ & $16.01$ / --- & --- & --- \\
-			Time-Dependent $A^*$ + Memoization & $3{,}760$ & $12.76$ / $28.45$ & --- & --- \\
+			Early-Stopping Dijkstra (Baseline, I2) & $5{,}084$ & $32.3$ / $78.1$ & --- & --- \\
+			Time-Dependent $A^*$ (\texttt{plan\_route}, I3) & $3{,}830$ & $25.0$ / $53.7$ & --- & --- \\
+			$A^*$ on compiled snapshot (I4, benchmark path) & $3{,}830$ & $22.2$ / $46.9$ & --- & --- \\
 			\midrule
-			V1: Smoothed Velocity (no flood handling) & --- & --- & $67\%$ & $52.88\%$ \\
-			V2: V1 + Soft Penalty & --- & --- & $56\%$ & $46\%\text{--}53\%$ \\
-			V3: Hard Gate + Decoupled $T_{\text{transit}} + T_{\text{signal}}$ & --- & --- & $0\%$ (model) & $11.59\%$ \\
+			V1: Smoothed Velocity (no flood handling) & --- & --- & $64\%$ & $53.3\%$ \\
+			V2: V1 + Soft Penalty & --- & --- & $52\%$ & $45.9\%$ \\
+			V3: Hard Gate + Decoupled $T_{\text{transit}} + T_{\text{signal}}$ & --- & --- & $0\%$ (model) & $11.75\%$ \\
 			\bottomrule
 		\end{tabularx}
 	\end{center}
 	
+	\noindent\textit{All figures in this table are simulation results (seed 42), not field data. Latency: T1, $50$ OD pairs, one timing per pair; $p_{95} < 50\text{ ms}$ is met only on the compiled-snapshot benchmark path (I4, $46.9\text{ ms}$); the real \texttt{plan\_route} TD-A* path has $p_{95} = 53.7\text{ ms}$. Model rows: scenario S2, truth regime T-base, $100$ trips per model; \texttt{NO\_SAFE\_ROUTE} is $6\%$ (V1), $6\%$ (V2), $15\%$ (V3). MAPE is computed on a paired subset of $30$ trips.}
+
 	\noindent\textbf{Benchmark Protocol \& Profiling Metadata (from \texttt{tests/evaluation\_results/}):}
 	\begin{itemize}[leftmargin=*]
-		\item \textit{Environment \& Test Suite:} Hardware specs \texttt{[Insert CPU/RAM]}, OD pair count \texttt{[Insert OD count]}, repetition runs \texttt{[Insert runs]}, tail latency $p_{99} = \texttt{[Insert ms]}$.
-		\item \textit{D2 Profiling Breakdown (\texttt{cProfile}):} Attribute lookup vs. arithmetic overhead before/after $D_{\text{base}}[v]$ memoization \texttt{[Insert cProfile summary explaining 3.25 ms gain]}.
+		\item \textit{Environment \& Test Suite:} Hardware (T1b machine): arm, $36\text{ GiB}$ RAM, Python $3.11.17$ (the T1 machine is not recorded); OD pairs: $50$ for the latency table above (T1), $200$ for T1b, and $50$ OD pairs $\times$ $2$ vehicles $= 100$ trips per scenario S1--S3; repetition: T1 one timing per pair, T1b minimum of $3$ runs per pair; tail latency (T1b, TD-A* + $D_{\text{base}}$) $p_{99} = 58.5\text{ ms}$ (Dijkstra $50.3\text{ ms}$).
+		\item \textit{D2 Profiling Breakdown (\texttt{cProfile}):} Measured separately (T1b, simulation, seed 42, not field data), the $D_{\text{base}}[v]$ table gives no measurable gain: TD-A* $p_{50}$ $25.06 \rightarrow 25.27\text{ ms}$, $p_{95}$ $53.33 \rightarrow 53.86\text{ ms}$, same nodes expanded; the $25.0 \rightarrow 22.2\text{ ms}$ reduction in T1 is due to \texttt{compile\_snapshot} (I4).
 	\end{itemize}
 	
 	\subsection{Google Maps Ground-Truth Validation \& Extended Feature Benchmarks}
 	
-	\subsubsection*{A. ETA Error Comparison Against Google Maps (7 Binh Thanh Corridors)}
+	\subsubsection*{A. ETA Agreement With Google Maps (Binh Thanh, 60 Trips)}
 	
-	Field ground-truth records (with screenshots archived in \texttt{data/gmaps\_ground\_truth/}) collected by all 7 members across 7 major Binh Thanh corridors over 3 time slots (Morning -- Noon -- Evening):
+	\textbf{Data.} 60 trips read on 30/11/2026, 17:21--17:33 (ICT): Google Maps ``leave now'' (driving) versus SmartRoute (sedan, no flood overlay). The trips mix random network points, main axes, UI demo pairs and scenario pairs. The first measurement used build \texttt{demo\_fix} 7dd1a47: SmartRoute returned no route (\texttt{NO\_SAFE\_ROUTE}) on 4 trips (A1R, R1\_2, R2\_1, S1\_OD1), so MAPE was computed on 56 trips ($23.07\%$). We then re-ran the SmartRoute side on the submitted code (\texttt{demo\_fix} dcc1a22) against the same Google readings: all 60 trips return a route and MAPE is $21.60\%$. We have not identified which commit removed the 4 failures. Raw data: \texttt{data/gmaps\_ground\_truth/w10\_eta\_60\_trips.csv}; tables: \texttt{tests/evaluation\_results/w10/T3\_gmaps\_eta.md} and \texttt{T3b\_gmaps\_eta\_current\_code.md}.
 	
 	\begin{center}
 		\footnotesize
 		\setlength{\tabcolsep}{4pt}
-		\begin{tabularx}{\textwidth}{@{}L{5.0cm} c c c c@{}}
+		\begin{tabularx}{\textwidth}{@{}L{3.6cm} c c c@{}}
 			\toprule
-			\textbf{Pilot Corridor (Binh Thanh District)} & \textbf{Samples} & \textbf{Morning MAPE} & \textbf{Noon MAPE} & \textbf{Evening MAPE} \\
+			\textbf{Straight-line distance} & \textbf{Trips} & \textbf{MAPE (\%), 30/11 build} & \textbf{MAPE (\%), submitted code} \\
 			\midrule
-			1. Dien Bien Phu -- Hang Xanh -- Saigon Bridge & \texttt{[...]} & \texttt{[...]} & \texttt{[...]} & \texttt{[...]} \\
-			2. Xo Viet Nghe Tinh -- Ung Van Khiem & \texttt{[...]} & \texttt{[...]} & \texttt{[...]} & \texttt{[...]} \\
-			3. Nguyen Gia Tri (D2) -- D5 -- HUTECH/FTU & \texttt{[...]} & \texttt{[...]} & \texttt{[...]} & \texttt{[...]} \\
-			4. Dinh Bo Linh -- Bach Dang -- Phan Chu Trinh & \texttt{[...]} & \texttt{[...]} & \texttt{[...]} & \texttt{[...]} \\
-			5. National Route 13 -- Old Mien Dong -- Binh Trieu & \texttt{[...]} & \texttt{[...]} & \texttt{[...]} & \texttt{[...]} \\
-			6. Thanh Da Peninsula -- Binh Quoi & \texttt{[...]} & \texttt{[...]} & \texttt{[...]} & \texttt{[...]} \\
-			7. Phan Dang Luu -- No Trang Long -- Ba Chieu & \texttt{[...]} & \texttt{[...]} & \texttt{[...]} & \texttt{[...]} \\
+			$< 0.5$ km & 6 & 29.22 & 23.67 \\
+			$0.5$--$1.5$ km & 20 & 24.24 (19 trips) & 25.90 \\
+			$1.5$--$3$ km & 18 & 19.76 (17 trips) & 15.39 \\
+			$3$--$6$ km & 16 & 22.87 (14 trips) & 22.44 \\
 			\midrule
-			\textbf{Binh Thanh District Aggregate} & \texttt{[...]} & \texttt{[...]} & \texttt{[...]} & \texttt{[...]} \\
+			\textbf{All} & \textbf{60} & \textbf{23.07} (56 trips) & \textbf{21.60} \\
 			\bottomrule
 		\end{tabularx}
 	\end{center}
+	
+	\textbf{Reading.} On the submitted code the median error is $14.18\%$ and SmartRoute is $0.86$ min faster than Google on average (lower on 33 of 60 trips). Limits: a single evening window on one day; Google ETA is a whole number of minutes under live traffic, and only the SmartRoute side was recomputed for the second column, so this measures agreement with Google Maps, not error against measured travel times. Both values are higher than the simulated-truth MAPE of Table 2 ($11.75\%$) and far above the $8\%$ target, so the target is not met against Google Maps. Flood avoidance against Google Maps is not measured: a 10-case sedan flood simulation (hand-set depths, not Google data) found no detour for the 4 trips whose original route exceeded $25$ cm (all 4 returned \texttt{NO\_SAFE\_ROUTE}).
 	
 	\subsubsection*{B. Quantitative Benchmarks for Dynamic Scheduling, Multi-Modal \& NLP Modules}
 	
@@ -1053,15 +1095,15 @@
 			\midrule
 			\textbf{D17:} Departure-Time Optimization &
 			On-road ETA reduction; avoided flood points; 9-slot latency &
-			Avg ETA reduction \texttt{[Insert \% / min]}; avoided \texttt{[Insert count]} floods; 9-slot sweep latency $= \texttt{[Insert ms]}$. \\
+			9-slot sweep (T4b, $64$ demo queries via FastAPI, simulation, seed 42, not field data): $p_{50} \approx 0.25\text{ s}$, $p_{95} \approx 1.9\text{ s}$ per query (including hydrology); the earliest-arrival slot is ``leave now'' in $64/64$ queries; on-road time falls by $4.93\text{ min}$ on average if the lowest-ETA slot is chosen (no arrival-time saving); flood points on the chosen route $= 0$ in all queries. \\
 			\addlinespace[3pt]
 			\textbf{D18:} Multi-Modal Hub Transfer ($V_{\text{hub}}$) &
 			Safe trip completion rate under severe flood scenario (S3) &
-			From $\sim 91\%$ single-modal ($\sim 9\%$ \texttt{NO\_SAFE\_ROUTE}) $\rightarrow$ \texttt{[Insert \% with $V_{\text{hub}}$ enabled]}. \\
+			Simulation (seed 42): S3: $76\% \rightarrow 78\%$ with $V_{\text{hub}}$ ($2/24$ rescued; \texttt{CLOSED} edges block every vehicle); S2: $85\% \rightarrow 91\%$ ($6/15$ rescued). \\
 			\addlinespace[3pt]
 			\textbf{D16:} Semantic Parser + Regex Fallback &
 			JSON schema accuracy; offline fallback latency &
-			Guardrails schema pass rate $= \texttt{[Insert \%]}$; offline \textit{Regex Fallback} latency $\approx 0.2\text{ s}$. \\
+			Guardrails schema pass rate: not yet evaluated (no labelled sentence set); offline \textit{Regex Fallback} latency $p_{50} = 0.14\text{ ms}$, max $0.95\text{ ms}$ over $100$ sentences (benchmark script, not field data). \\
 			\bottomrule
 		\end{tabularx}
 	\end{center}
@@ -1086,7 +1128,7 @@
 			\midrule
 			\textbf{Do Viet Hoang Long} \newline (25125024) &
 			Team Leader; \newline \texttt{M9}, \texttt{src/main.py}, UI &
-			Formulated the well-defined problem and micro-scale Google Maps blind spots; built the interactive web application (Streamlit + Folium) and end-to-end pipeline integration (AI parser UI + Guardrails, departure-time chart, RSS trigger, \textit{Point of No Return} simulation); coordinated 7-corridor Google Maps data collection and report/slide integration. \\
+			Formulated the well-defined problem and micro-scale Google Maps blind spots; built the web application served by \texttt{server.py} (HTML5/JavaScript PWA with Add-to-Home-Screen and Render deployment configuration) and its Week 9 features (AI natural-language assistant, departure-advisor endpoint, RSS scanner, voice and floating-action UI); set up the Google Maps ground-truth repository and data-collection protocol; report/slide integration. \\
 			\addlinespace[3pt]
 			
 			\textbf{Nguyen Thai Bao} \newline (25125051) &
@@ -1101,7 +1143,7 @@
 			
 			\textbf{Le Quang Nguyen Phuc} \newline (25125070) &
 			AI Parser \& Ingestion; \newline \texttt{M1}, \texttt{M4} &
-			Evaluated data-ingestion architectures (CCTV vs. Telemetry Fusion); implemented the LLM Semantic Parser with $0.2\text{ s}$ \textit{Regex Fallback} and deterministic \textit{Guardrails} (D16); built the official RSS news ingestion pipeline (\texttt{feedparser}) and offline demo fallback articles. \\
+			Evaluated data-ingestion architectures (CCTV vs. Telemetry Fusion); implemented the LLM Semantic Parser with a \textit{Regex Fallback} ($p_{50}=0.14\text{ ms}$) and deterministic \textit{Guardrails} (D16); built the official RSS news ingestion pipeline (\texttt{feedparser}) and offline demo fallback articles. \\
 			\addlinespace[3pt]
 			
 			\textbf{Pham Trung Duy} \newline (25125010) &
@@ -1116,9 +1158,9 @@
 			
 			\textbf{Dang Thanh Toan} \newline (25125090) &
 			CT Formulation \& Benchmark; \newline \texttt{M10} &
-			Systematized the 12-module decomposition, 4 data tiers, and Pattern Recognition linkage; designed S2/S3 evaluation harnesses, wrote Google Maps 3-slot MAPE comparison scripts, and executed quantitative benchmarks for departure-time and multi-modal modules. \\
+			Systematized the 12-module decomposition, 4 data tiers, and Pattern Recognition linkage; wrote the Google Maps ETA-comparison (MAPE) script and the departure-time and $V_{\text{hub}}$ benchmark scripts; produced the Week 10 evidence tables (latency, model evolution, departure advisor, Google Maps comparison) and independently re-ran the $T_{1b}$/$T_{4b}$/$T_5$ benchmarks. \\
 			\bottomrule
 		\end{tabularx}
 	\end{center}
 	
-\end{document}
+\end{document}

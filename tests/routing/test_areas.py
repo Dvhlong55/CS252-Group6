@@ -114,7 +114,15 @@ def _blob(kind: str, data: bytes) -> bytes:
 
 
 def _write_pbf(path: Path, nodes, ways) -> None:
-    strings = ["", "highway", "residential", "footway", "traffic_signals", "name", "Đường A"]
+    strings = [
+        "",
+        "highway",
+        "residential",
+        "footway",
+        "traffic_signals",
+        "name",
+        "Đường A",
+    ]
     sid = {s: i for i, s in enumerate(strings)}
     table = b"".join(_field(1, s.encode()) for s in strings)
     kv = []
@@ -194,7 +202,9 @@ def test_city_graph_cover_and_connectivity(city_graph):
     _, buffered, _ = load_boundary(area="hcmc")
     assert 100_000 <= len(city_graph) <= 600_000
     assert nx.is_strongly_connected(city_graph)
-    assert all(buffered.covers(Point(d["x"], d["y"])) for _, d in city_graph.nodes(data=True))
+    assert all(
+        buffered.covers(Point(d["x"], d["y"])) for _, d in city_graph.nodes(data=True)
+    )
     meta = json.loads(HCMC.motorbike_graph.with_name("hcmc.meta.json").read_text())
     assert meta["area_id"] == "hcmc" and meta["track"] == "G-B"
 
@@ -211,13 +221,23 @@ def test_city_routes_cross_districts(city_graph):
     ]
     for origin, destination in trips:
         result = plan_route(
-            origin, destination, 1795257000.0, Vehicle.SCOOTER_AUTO,
-            graph=city_graph, k_alternatives=0,
+            origin,
+            destination,
+            1795257000.0,
+            Vehicle.SCOOTER_AUTO,
+            graph=city_graph,
+            k_alternatives=0,
         )
-        assert result.status in (RouteStatus.OK, RouteStatus.DEGRADED_DATA), result.explanation
+        assert result.status in (RouteStatus.OK, RouteStatus.DEGRADED_DATA), (
+            result.explanation
+        )
         assert result.distance_m > 3000
     outside = plan_route(
-        (10.9730, 106.4930), (10.7769, 106.7009), 1795257000.0, Vehicle.SCOOTER_AUTO,
-        graph=city_graph, k_alternatives=0,
+        (10.9730, 106.4930),
+        (10.7769, 106.7009),
+        1795257000.0,
+        Vehicle.SCOOTER_AUTO,
+        graph=city_graph,
+        k_alternatives=0,
     )
     assert outside.status == RouteStatus.INVALID_INPUT  # Củ Chi is outside the extent

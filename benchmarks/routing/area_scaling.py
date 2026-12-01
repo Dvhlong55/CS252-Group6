@@ -79,19 +79,24 @@ def measure(area_id: str, pairs_n: int, repeats: int, seed: int) -> dict:
             times.append(best)
             expanded.append(result.nodes_expanded)
             ok += result.status == RouteStatus.OK
-        rows.append({
-            "configuration": name,
-            "p50_ms": round(statistics.median(times), 2),
-            "p95_ms": round(percentile(times, 0.95), 2),
-            "max_ms": round(max(times), 2),
-            "mean_nodes_expanded": round(statistics.mean(expanded), 1),
-            "routes_ok": ok,
-        })
+        rows.append(
+            {
+                "configuration": name,
+                "p50_ms": round(statistics.median(times), 2),
+                "p95_ms": round(percentile(times, 0.95), 2),
+                "max_ms": round(max(times), 2),
+                "mean_nodes_expanded": round(statistics.mean(expanded), 1),
+                "routes_ok": ok,
+            }
+        )
     # End-to-end facade: coordinate snapping (KD-tree), search, verification; no alternatives.
     from smartroute.routing.api import plan_route
 
     coords = [
-        ((graph.nodes[s]["y"], graph.nodes[s]["x"]), (graph.nodes[t]["y"], graph.nodes[t]["x"]))
+        (
+            (graph.nodes[s]["y"], graph.nodes[s]["x"]),
+            (graph.nodes[t]["y"], graph.nodes[t]["x"]),
+        )
         for s, t in pairs
     ]
     plan_route(*coords[0], DEPART, vehicle, graph=graph, k_alternatives=0)
@@ -100,20 +105,29 @@ def measure(area_id: str, pairs_n: int, repeats: int, seed: int) -> dict:
         best = float("inf")
         for _ in range(repeats):
             t0 = perf_counter()
-            result = plan_route(origin, destination, DEPART, vehicle, graph=graph, k_alternatives=0)
+            result = plan_route(
+                origin, destination, DEPART, vehicle, graph=graph, k_alternatives=0
+            )
             best = min(best, (perf_counter() - t0) * 1000)
         times.append(best)
         ok += result.status in (RouteStatus.OK, RouteStatus.DEGRADED_DATA)
-    rows.append({
-        "configuration": "plan_route end-to-end (coords, k=0)",
-        "p50_ms": round(statistics.median(times), 2),
-        "p95_ms": round(percentile(times, 0.95), 2),
-        "max_ms": round(max(times), 2),
-        "mean_nodes_expanded": None,
-        "routes_ok": ok,
-    })
+    rows.append(
+        {
+            "configuration": "plan_route end-to-end (coords, k=0)",
+            "p50_ms": round(statistics.median(times), 2),
+            "p95_ms": round(percentile(times, 0.95), 2),
+            "max_ms": round(max(times), 2),
+            "mean_nodes_expanded": None,
+            "routes_ok": ok,
+        }
+    )
     crow = [
-        great_circle_m(graph.nodes[s]["y"], graph.nodes[s]["x"], graph.nodes[t]["y"], graph.nodes[t]["x"])
+        great_circle_m(
+            graph.nodes[s]["y"],
+            graph.nodes[s]["x"],
+            graph.nodes[t]["y"],
+            graph.nodes[t]["x"],
+        )
         for s, t in pairs
     ]
     return {
@@ -149,8 +163,18 @@ def main() -> None:
     results = []
     for area in args.areas:
         out = subprocess.check_output(
-            [sys.executable, __file__, "--child", area, "--pairs", str(args.pairs),
-             "--repeats", str(args.repeats), "--seed", str(args.seed)],
+            [
+                sys.executable,
+                __file__,
+                "--child",
+                area,
+                "--pairs",
+                str(args.pairs),
+                "--repeats",
+                str(args.repeats),
+                "--seed",
+                str(args.seed),
+            ],
             text=True,
         )
         results.append(json.loads(out.strip().splitlines()[-1]))

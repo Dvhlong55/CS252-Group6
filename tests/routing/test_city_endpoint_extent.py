@@ -1,4 +1,5 @@
 """Acquisition-buffer nodes permit road continuity; coordinate endpoints use the GADM union."""
+
 import networkx as nx
 import pytest
 
@@ -24,6 +25,7 @@ def test_reloaded_city_graph_rejects_a_binh_chanh_road_in_the_buffer(tmp_path, s
     route = plan_route(o, d, 1795230000.0, Vehicle.SEDAN, graph=graph, k_alternatives=0)
     assert route.status == RouteStatus.INVALID_INPUT
     assert "outside routing area" in " ".join(route.explanation)
-    boundary = plan_route(border, border, 1795230000.0, Vehicle.SEDAN, graph=graph, k_alternatives=0)
+    boundary = plan_route(
+        border, border, 1795230000.0, Vehicle.SEDAN, graph=graph, k_alternatives=0
+    )
     assert boundary.status == RouteStatus.OK
-

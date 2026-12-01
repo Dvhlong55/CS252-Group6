@@ -15,7 +15,9 @@ from .search import great_circle_m
 BOUNDARY = AREAS["binh_thanh"].boundary_path
 
 
-def validate_boundary(polygon: Any, area: AreaSpec | str = "binh_thanh") -> dict[str, Any]:
+def validate_boundary(
+    polygon: Any, area: AreaSpec | str = "binh_thanh"
+) -> dict[str, Any]:
     """Reject invalid administrative areas; hectares are not square kilometres.
 
     Bounds are per area (pilot 18–23 km², city 450–540 km²).
@@ -27,15 +29,15 @@ def validate_boundary(polygon: Any, area: AreaSpec | str = "binh_thanh") -> dict
     distance = great_circle_m(centroid.y, centroid.x, *spec.centroid)
     low, high = spec.area_km2_range
     if not polygon.is_valid or not low <= area_km2 <= high:
-        raise ValueError(
-            f"{spec.area_id} area must be valid and {low:g}–{high:g} km²"
-        )
+        raise ValueError(f"{spec.area_id} area must be valid and {low:g}–{high:g} km²")
     if distance > spec.centroid_tolerance_m:
         raise ValueError(
             f"{spec.area_id} centroid exceeds {spec.centroid_tolerance_m:g} m tolerance"
         )
     return dict(
-        area_km2=area_km2, centroid=[centroid.y, centroid.x], centroid_distance_m=distance
+        area_km2=area_km2,
+        centroid=[centroid.y, centroid.x],
+        centroid_distance_m=distance,
     )
 
 

@@ -1,4 +1,5 @@
 """The graph, its geometric flood zone and area metadata must refer to the same area."""
+
 import networkx as nx
 import pytest
 
@@ -8,7 +9,9 @@ from smartroute.web import services
 
 
 @pytest.mark.parametrize("use_web", [False, True])
-def test_sequential_area_switch_uses_the_requested_graph_and_flood_edges(monkeypatch, use_web):
+def test_sequential_area_switch_uses_the_requested_graph_and_flood_edges(
+    monkeypatch, use_web
+):
     calls = []
 
     def load(path):
@@ -28,7 +31,8 @@ def test_sequential_area_switch_uses_the_requested_graph_and_flood_edges(monkeyp
             assert graph.name == get_area(area).motorbike_graph.stem
             if use_web:
                 assert services.get_shared_graph()[1] == ((len(graph.name), 1, 0),)
-            assert graph is (services.get_shared_graph()[0] if use_web else api.default_graph())
+            assert graph is (
+                services.get_shared_graph()[0] if use_web else api.default_graph()
+            )
     finally:
         api.default_graph.cache_clear()
-

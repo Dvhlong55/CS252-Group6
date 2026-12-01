@@ -141,7 +141,9 @@ def acquire_city(area_id: str = "hcmc", buffer_m: int = 400):
         and f["properties"]["NAME_2"].replace(" ", "") in spec.gadm_units
     ]
     if len(units) != len(spec.gadm_units):
-        raise ValueError(f"Expected {len(spec.gadm_units)} GADM units, got {len(units)}")
+        raise ValueError(
+            f"Expected {len(spec.gadm_units)} GADM units, got {len(units)}"
+        )
     polygon = unary_union([shape(f["geometry"]) for f in units])
     meta = validate_boundary(polygon, spec)
     projected, crs = ox.projection.project_geometry(polygon)
@@ -170,7 +172,9 @@ def acquire_city(area_id: str = "hcmc", buffer_m: int = 400):
         ),
     ]
     spec.boundary_path.write_text(
-        json.dumps(dict(type="FeatureCollection", features=features), ensure_ascii=False)
+        json.dumps(
+            dict(type="FeatureCollection", features=features), ensure_ascii=False
+        )
         + "\n"
     )
     print(meta, flush=True)

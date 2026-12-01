@@ -1,4 +1,5 @@
 """Unknown named city junctions have no pilot Webster timing."""
+
 from smartroute.signals.webster import format_eta_breakdown
 
 

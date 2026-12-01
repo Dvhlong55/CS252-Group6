@@ -44,7 +44,7 @@ from .services import (
     LANDMARKS,
     VN_TZ,
     RuntimeResources,
-    now_vn_date_time,
+    parse_local_datetime,
     resolve_endpoint,
 )
 
@@ -1598,8 +1598,11 @@ def create_app(
         date: str = Query(default=""),
         time_str: str = Query(default="", alias="time"),
     ):
-        now_date, now_clock = now_vn_date_time()
-        return compute_hydrology_snapshot(date or now_date, time_str or now_clock)
+        try:
+            _, day, clock = parse_local_datetime(date, time_str)
+        except ValueError as exc:
+            return JSONResponse(status_code=400, content={"status": "INVALID_INPUT", "error": str(exc)})
+        return compute_hydrology_snapshot(day, clock)
 
     @app.api_route("/api/translate", methods=["GET", "POST"])
     def integrated_translate(params: dict[str, Any] = Depends(_extract_request_params)):
@@ -1625,28 +1628,34 @@ def create_app(
 
     @app.api_route("/api/departure_advisor", methods=["GET", "POST"])
     def integrated_departure_advisor(params: dict[str, Any] = Depends(_extract_request_params)):
+        orig = _param_str(params, "orig", "hang_xanh") or "hang_xanh"
+        dest = _param_str(params, "dest", "ftu2") or "ftu2"
         try:
             orig_lat = _param_opt_float(params, "orig_lat")
             orig_lon = _param_opt_float(params, "orig_lon")
             dest_lat = _param_opt_float(params, "dest_lat")
             dest_lon = _param_opt_float(params, "dest_lon")
-            raw_h = _param_str(params, "custom_h", _param_str(params, "h_safe", ""))
-            custom_h = float(raw_h) if raw_h else None
+            resolve_endpoint(orig, orig_lat, orig_lon)
+            resolve_endpoint(dest, dest_lat, dest_lon)
+            _, day, clock = parse_local_datetime(
+                _param_str(params, "date"), _param_str(params, "time"), default_clock="17:30"
+            )
+            raw_h = _param_opt_float(params, "custom_h" if "custom_h" in params else "h_safe")
+            custom_h = _normalize_custom_h(raw_h)
             horizon_min = int(float(_param_str(params, "horizon_min", "120") or 120))
             step_min = int(float(_param_str(params, "step_min", "15") or 15))
-        except ValueError:
-            orig_lat = orig_lon = dest_lat = dest_lon = custom_h = None
-            horizon_min, step_min = 120, 15
+        except (ValueError, OverflowError) as exc:
+            return JSONResponse(status_code=400, content={"status": "INVALID_INPUT", "error": str(exc)})
 
         return res.compute_integrated_departure_advisor(
-            orig_key=_param_str(params, "orig", "hang_xanh") or "hang_xanh",
-            dest_key=_param_str(params, "dest", "ftu2") or "ftu2",
+            orig_key=orig,
+            dest_key=dest,
             orig_lat=orig_lat,
             orig_lon=orig_lon,
             dest_lat=dest_lat,
             dest_lon=dest_lon,
-            date_str=_param_str(params, "date", ""),
-            time_str=_param_str(params, "time", ""),
+            date_str=day,
+            time_str=clock,
             veh_str=_param_str(params, "veh", _param_str(params, "vehicle", "Honda Vision")) or "Honda Vision",
             tier_str=_param_str(params, "tier", "") or None,
             custom_h=custom_h,

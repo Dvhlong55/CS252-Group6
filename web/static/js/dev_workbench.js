@@ -68,7 +68,7 @@
     el.innerHTML = `
       <div style="font-weight:800;margin-bottom:5px;color:#9a3412">🔬 Algorithm Inspector (Dynamic A* Safety Gate)</div>
       <div class="metric-grid">
-        <div class="metric-cell"><label>Đồ thị Bình Thạnh</label><strong>${info.graph_nodes.toLocaleString()} nút · ${info.graph_edges.toLocaleString()} cạnh</strong></div>
+        <div class="metric-cell"><label>Đồ thị định tuyến</label><strong>${info.graph_nodes.toLocaleString()} nút · ${info.graph_edges.toLocaleString()} cạnh</strong></div>
         <div class="metric-cell"><label>Cạnh cắt tỉa (W = +∞)</label><strong style="color:#dc2626">${info.pruned_edges_safety_gate} / ${info.active_wet_edges} cạnh ướt</strong></div>
         <div class="metric-cell"><label>Độ trễ tìm đường</label><strong>${data.latency_ms} ms</strong></div>
         <div class="metric-cell"><label>Đổi tuyến né ngập</label><strong>${info.rerouted_vs_dry_baseline ? 'CÓ (Rerouted)' : 'KHÔNG'}</strong></div>

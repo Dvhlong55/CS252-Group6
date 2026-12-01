@@ -86,6 +86,10 @@ async function test() {
   ctx.SmartRouteMap.createController('map').renderBreakdownCard(card,data);
   const text=card.innerHTML.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');
   check('legacy and dev cards qualify partial coverage',text.includes(warning) && text.includes(terrain) && text.includes('24 cm'),text);
+  const dev = await load('/static/js/dev_workbench.js','web/static/js/dev_workbench.js');
+  const inspector = dev.match(/<label>([^<]+)<\/label><strong>\$\{info\.graph_nodes/);
+  check('Dev inspector labels both routing graphs accurately',
+        inspector?.[1] === 'Đồ thị định tuyến', inspector?.[1]);
   process.exitCode = failures.length ? 1 : 0;
 }
 test().catch(error=>{console.error(error);process.exitCode=2;});

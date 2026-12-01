@@ -41,8 +41,11 @@ def percentile(values: list[float], q: float) -> float:
 
 
 def measure(area_id: str, pairs_n: int, repeats: int, seed: int) -> dict:
+    from shapely import intersects_xy
+
     from smartroute.routing.api import _public_core
     from smartroute.routing.areas import get_area
+    from smartroute.routing.boundary import load_boundary
     from smartroute.routing.costs import ReferenceCost, signal_delay_table
     from smartroute.routing.graph_builder import load_graph
     from smartroute.routing.search import astar, dijkstra, great_circle_m
@@ -58,13 +61,20 @@ def measure(area_id: str, pairs_n: int, repeats: int, seed: int) -> dict:
     rss_loaded = _rss_mib()
     vehicle = Vehicle.SCOOTER_AUTO
     core = sorted(_public_core(graph, vehicle))
+    district = load_boundary(area=area_id)[0]
+    within = intersects_xy(
+        district,
+        [graph.nodes[n]["x"] for n in core],
+        [graph.nodes[n]["y"] for n in core],
+    )
+    core = [node for node, inside in zip(core, within) if inside]
     rng = random.Random(seed)
     pairs = [tuple(rng.sample(core, 2)) for _ in range(pairs_n)]
     table = signal_delay_table(graph)
     rows = []
     for name, search, signal_table in (
         ("Dijkstra (on-the-fly signal)", dijkstra, None),
-        ("TD-A* + D_base memo (plan_route)", astar, table),
+        ("A* (departure snapshot, cached signal delays)", astar, table),
     ):
         cost = ReferenceCost("V3", snapshot_at=DEPART, signal_table=signal_table)
         for s, t in pairs[:3]:
@@ -89,7 +99,7 @@ def measure(area_id: str, pairs_n: int, repeats: int, seed: int) -> dict:
                 "routes_ok": ok,
             }
         )
-    # End-to-end facade: coordinate snapping (KD-tree), search, verification; no alternatives.
+    # End-to-end facade: coordinate snapping (cached geographic index), search, verification; no alternatives.
     from smartroute.routing.api import plan_route
 
     coords = [
@@ -193,7 +203,7 @@ def main() -> None:
             )
     lines.append(
         f"\nMachine: {platform.machine()} {platform.platform()}, Python {platform.python_version()}. "
-        f"{args.pairs} seeded OD pairs (seed {args.seed}) per area from the scooter public core, "
+        f"{args.pairs} seeded OD pairs (seed {args.seed}) per area from the in-district scooter public core, "
         "depart 2026-11-21 17:30 ICT, no overlay, search only, min of "
         f"{args.repeats} runs. Peak RSS is ru_maxrss of a fresh process after load_graph.\n"
     )

@@ -72,6 +72,12 @@ def _normalize_scores(raw_result: Any) -> list[tuple[str, float]]:
     """Flatten nested Hugging Face classification outputs and sort descending."""
     if not raw_result:
         return []
+    if isinstance(raw_result, dict) and "labels" in raw_result and "scores" in raw_result:
+        parsed = [
+            (str(label), float(score))
+            for label, score in zip(raw_result["labels"], raw_result["scores"])
+        ]
+        return sorted(parsed, key=lambda pair: pair[1], reverse=True)
     items = raw_result[0] if isinstance(raw_result, list) and raw_result and isinstance(raw_result[0], list) else raw_result
     parsed = [_extract_label_score(item) for item in items]
     return sorted(parsed, key=lambda pair: pair[1], reverse=True)

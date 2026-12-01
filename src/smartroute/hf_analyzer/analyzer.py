@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import unicodedata
 
 from .client import HFClientError, HFInferenceClient
@@ -57,16 +58,20 @@ def _offline_sentiment(text: str) -> list[SentimentScore]:
 
 def _offline_intent(text: str) -> list[IntentScore]:
     norm = _strip_accents(text)
-    flood_kw = ("ngap", "lut", "lu", "trieu cuong", "nuoc dang", "lut bo", "lut yen", "nua banh", "flood")
+    flood_kw = ("ngap", "lut", "trieu cuong", "nuoc dang", "lut bo", "lut yen", "nua banh", "flood")
     traffic_kw = ("ket xe", "ket cung", "un tac", "un u", "nhich tung chut", "tac duong", "tai nan", "va cham", "o ga", "lo cot", "cong trinh", "accident", "traffic")
     clear_kw = ("thong thoang", "rut nuoc", "het ngap", "di binh thuong", "an toan", "clear", "safe")
 
-    if any(k in norm for k in flood_kw):
-        scores = [0.78, 0.14, 0.03, 0.05]
-    elif any(k in norm for k in traffic_kw):
-        scores = [0.16, 0.72, 0.04, 0.08]
-    elif any(k in norm for k in clear_kw):
+    has_clear = any(k in norm for k in clear_kw)
+    has_flood = any(k in norm for k in flood_kw) or bool(re.search(r"\blu\b", norm))
+    has_traffic = any(k in norm for k in traffic_kw)
+
+    if has_clear:
         scores = [0.05, 0.07, 0.80, 0.08]
+    elif has_flood:
+        scores = [0.78, 0.14, 0.03, 0.05]
+    elif has_traffic:
+        scores = [0.16, 0.72, 0.04, 0.08]
     else:
         scores = [0.08, 0.09, 0.11, 0.72]
 

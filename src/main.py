@@ -128,10 +128,17 @@ def run_pipeline(
 
     # Stage 2: P7 Spatiotemporal Crowd Consensus (Duy - M1)
     print("\n[Stage 2: P7 Crowd Consensus Filter (Duy)]")
-    history = history_reports if history_reports is not None else [parsed]
+    if history_reports is not None:
+        history = history_reports
+    else:
+        corroborator = dict(parsed)
+        corroborator["reporter_id"] = "demo_corroborator_2"
+        parsed = dict(parsed)
+        parsed.setdefault("reporter_id", "demo_reporter_1")
+        history = [corroborator]
     is_verified, consensus_prob = verify_crowd_consensus(parsed, history)
     print(f" -> Verified: {is_verified} | Consensus Probability: {consensus_prob:.2%}")
-    print(f" -> Spatiotemporal Rules: Radius <= 50m, Window <= 300s, Quorum >= 2")
+    print(" -> Spatiotemporal Rules: Radius <= 50m, Window <= 300s, Quorum >= 2")
 
     # Stage 3: Vehicle Clearance Profiling (Duy - M4)
     print(f"\n[Stage 3: Vehicle Clearance Profiler (Duy)] Query: \"{vehicle_query}\"")
@@ -144,9 +151,10 @@ def run_pipeline(
     # Stage 4: In-Memory Delta Overlay & Hydrological Check (Phuc - M6 / Dung - M5)
     print("\n[Stage 4: Ephemeral Delta Overlay (Phuc & Dung)]")
     overlay = InMemoryDeltaOverlay()
-    flood_depth_cm = float(parsed.get("depth_cm", 32.0))
+    flood_depth_cm = float(parsed.get("depth_cm") or 0.0) if not parsed.get("ignored") else 0.0
+    street_label = str(parsed.get("street_name") or "Nguyễn Gia Trí")
     hazard_rep = ParsedHazardReport(
-        street_name=str(parsed.get("street_name", "Nguyễn Gia Trí")),
+        street_name=street_label,
         hazard_type=HazardType.from_string(str(parsed.get("hazard_type", "FLOOD"))),
         depth_m=flood_depth_cm / 100.0,
         latitude=parsed.get("lat"),
@@ -154,16 +162,21 @@ def run_pipeline(
         confidence=consensus_prob,
         verified=is_verified,
     )
-    overlay.register_hazard(hazard_rep)
-    print(f" -> In-Memory Overlay Hash Register: {flood_depth_cm:.1f} cm on {hazard_rep.street_name}")
+    if is_verified and not parsed.get("ignored") and flood_depth_cm > 0.0:
+        overlay.register_hazard(hazard_rep)
+        print(f" -> In-Memory Overlay Hash Register: {flood_depth_cm:.1f} cm on {hazard_rep.street_name}")
+    else:
+        print(f" -> Hazard not committed to overlay (verified={is_verified}, ignored={parsed.get('ignored', False)})")
 
-    is_impassable = (flood_depth_cm >= h_safe_cm)
-    print(f" -> Clearance Check: H_water ({flood_depth_cm:.1f} cm) vs H_safe ({h_safe_cm:.1f} cm)")
+    active_state = overlay.get_by_street(hazard_rep.street_name)
+    effective_depth_cm = (active_state.depth_m * 100.0) if active_state is not None else 0.0
+    is_impassable = (effective_depth_cm >= h_safe_cm)
+    print(f" -> Clearance Check: H_water ({effective_depth_cm:.1f} cm) vs H_safe ({h_safe_cm:.1f} cm)")
     if is_impassable:
         print(f" [!] CẢNH BÁO: Mức nước ngập VƯỢT QUÁ khả năng chịu ngập của {veh_name}!")
-        print(f"     => Hệ thống kích hoạt reroute tự động né vùng ngập.")
+        print("     => Hệ thống kích hoạt reroute tự động né vùng ngập.")
     else:
-        print(f" [*] Phương tiện đủ điều kiện lội nước an toàn (H_water <= H_safe).")
+        print(" [*] Phương tiện đủ điều kiện lội nước an toàn (H_water < H_safe).")
 
     # Stage 5: Signal Delay Model (Toan - M3)
     is_peak = departure_time >= "16:30" and departure_time <= "19:15"
@@ -209,11 +222,19 @@ def run_pipeline(
     print(f" -> Distance: {distance_m:.0f} m | Total ETA: {eta_text} (bao gồm {webster_delay}s chờ đèn)")
     print(f" -> Crosses Flood Zone: {crosses_flood} | Flood Avoided: {flood_avoided}")
 
-    explanation = (
-        f"Đã né ngập thành công: Đoạn {hazard_rep.street_name} ngập {flood_depth_cm:.0f}cm "
-        f"vượt ngưỡng {veh_name} ({h_safe_cm:.0f}cm). Tuyến đường đã chuyển hướng "
-        f"sang đường an toàn thông thoáng."
-    ) if is_impassable else "Tuyến đường tối ưu nhất qua trục Ung Văn Khiêm."
+    if is_impassable and flood_avoided:
+        explanation = (
+            f"Đã né ngập thành công: Đoạn {hazard_rep.street_name} ngập {effective_depth_cm:.0f}cm "
+            f"vượt ngưỡng {veh_name} ({h_safe_cm:.0f}cm). Tuyến đường đã chuyển hướng "
+            f"sang đường an toàn thông thoáng."
+        )
+    elif is_impassable:
+        explanation = (
+            f"CẢNH BÁO: Đoạn {hazard_rep.street_name} ngập {effective_depth_cm:.0f}cm vượt ngưỡng "
+            f"{veh_name} ({h_safe_cm:.0f}cm) nhưng tuyến dự phòng vẫn đi qua vùng ngập."
+        )
+    else:
+        explanation = "Tuyến đường tối ưu nhất theo điều kiện lưu thông hiện tại."
 
     print(f"\n[Stage 7: Consumer UX Delivery (Long - M9)]")
     print(f" -> Bubble Callout: \"{eta_min} phút / {'Né ngập' if is_impassable else 'Nhanh nhất'}\"")

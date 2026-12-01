@@ -33,6 +33,7 @@ def haversine_distance_m(
         math.sin(delta_phi / 2.0) ** 2
         + math.cos(phi1) * math.cos(phi2) * math.sin(delta_lambda / 2.0) ** 2
     )
+    a = max(0.0, min(1.0, a))
     c = 2.0 * math.atan2(math.sqrt(a), math.sqrt(1.0 - a))
     return r * c
 
@@ -84,11 +85,14 @@ class HazardReport:
             # Coordinates can be [lat, lon] list/tuple
             coords = obj.get("coordinates")
             lat, lon = None, None
-            if coords and len(coords) >= 2:
+            if coords and len(coords) >= 2 and coords[0] is not None and coords[1] is not None:
                 lat, lon = float(coords[0]), float(coords[1])
             elif "latitude" in obj and "longitude" in obj:
                 lat = float(obj["latitude"]) if obj["latitude"] is not None else None
                 lon = float(obj["longitude"]) if obj["longitude"] is not None else None
+            elif "lat" in obj and "lon" in obj:
+                lat = float(obj["lat"]) if obj["lat"] is not None else None
+                lon = float(obj["lon"]) if obj["lon"] is not None else None
 
             # Explicit unit contract: depth_cm (cm -> m) or depth_m / depth (m). No magic cutoff.
             if obj.get("depth_cm") is not None:
@@ -237,9 +241,12 @@ class CrowdConsensusFilter:
             if prior.source_id and prior.source_id in seen_sources:
                 continue
 
-            # Anti-spam / Sybil guard: ignore duplicate corroborations from the same reporter
-            if require_distinct_reporters and prior.reporter_id and prior.reporter_id in seen_reporters:
+            # Anti-spam / Sybil guard: ignore duplicate corroborations from the same reporter or object
+            if item is candidate_obj or prior is candidate:
                 continue
+            if require_distinct_reporters:
+                if prior.reporter_id and prior.reporter_id in seen_reporters:
+                    continue
 
             # Check temporal window (Report QĐ14: <= 300s / 5 minutes)
             if abs(candidate.timestamp - prior.timestamp) > self.max_time_window_s:
@@ -278,9 +285,11 @@ class CrowdConsensusFilter:
             depth_sum = 0.0
             weight_sum = 0.0
             for m in matches:
-                unreliable_prod *= (1.0 - min(0.95, m.confidence))
-                depth_sum += m.depth_m * m.confidence
-                weight_sum += m.confidence
+                c = float(m.confidence) if math.isfinite(m.confidence) else 0.0
+                c = max(0.0, min(0.95, c))
+                unreliable_prod *= (1.0 - c)
+                depth_sum += m.depth_m * c
+                weight_sum += c
             consensus_prob = min(0.99, 1.0 - unreliable_prod)
             # Weighted average depth with conservative floor to maximum depth reported
             agg_depth = depth_sum / weight_sum if weight_sum > 0 else candidate.depth_m
@@ -290,7 +299,9 @@ class CrowdConsensusFilter:
             return False, consensus_prob, candidate.depth_m
 
         # Uncorroborated single citizen report (attenuated confidence)
-        return False, candidate.confidence * 0.5, candidate.depth_m
+        cand_conf = float(candidate.confidence) if math.isfinite(candidate.confidence) else 0.0
+        cand_conf = max(0.0, min(0.95, cand_conf))
+        return False, cand_conf * 0.5, candidate.depth_m
 
     def ingest_report(
         self,

@@ -128,11 +128,53 @@ def fetch_rss_feed(
     return parse_rss_xml(raw, source_name)
 
 
+_NEGATION_KEYWORDS = (
+    "hết ngập",
+    "đã rút",
+    "nước đã rút",
+    "nước rút hết",
+    "khô ráo",
+    "không còn ngập",
+    "hết ùn tắc",
+)
+
+_OTHER_PROVINCE_KEYWORDS = (
+    "hà nội",
+    "đà nẵng",
+    "huế",
+    "cần thơ",
+    "hải phòng",
+    "nghệ an",
+    "hà tĩnh",
+    "quảng bình",
+    "quảng trị",
+    "quảng nam",
+    "quảng ngãi",
+    "bình định",
+    "phú yên",
+    "khánh hòa",
+    "nha trang",
+    "đà lạt",
+    "lâm đồng",
+    "bình dương",
+    "đồng nai",
+    "biên hòa",
+)
+
+
 def is_binh_thanh_flood_candidate(title: str, description: str) -> bool:
     combined = f"{title} {description}".lower()
+    if any(k in combined for k in _NEGATION_KEYWORDS):
+        return False
     has_flood = any(k in combined for k in FLOOD_KEYWORDS)
     has_area = any(k in combined for k in BINH_THANH_KEYWORDS)
-    return has_flood and has_area
+    if not (has_flood and has_area):
+        return False
+    if any(k in combined for k in _OTHER_PROVINCE_KEYWORDS) and not any(
+        h in combined for h in ("tp.hcm", "tphcm", "hồ chí minh", "bình thạnh", "hàng xanh", "nguyễn hữu cảnh")
+    ):
+        return False
+    return True
 
 
 def crawl_and_ingest(
@@ -193,6 +235,16 @@ def crawl_and_ingest(
             status = "published" if should_publish else "matched"
             matched_total += 1
 
+            already_published = False
+            try:
+                existing_articles = resources.rss_repo.list_articles(limit=500)
+                already_published = any(
+                    a.get("guid") == art["guid"] and a.get("status") == "published"
+                    for a in existing_articles
+                )
+            except Exception:
+                already_published = False
+
             resources.rss_repo.upsert_article(
                 {
                     "source_name": source_name,
@@ -207,11 +259,11 @@ def crawl_and_ingest(
                     "latitude": parsed["latitude"],
                     "longitude": parsed["longitude"],
                     "confidence": conf,
-                    "status": status,
+                    "status": "published" if (should_publish or already_published) else status,
                 }
             )
 
-            if should_publish:
+            if should_publish and not already_published:
                 rep = HazardReport(
                     street=parsed["street"],
                     depth_m=parsed["depth_m"],

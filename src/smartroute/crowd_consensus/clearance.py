@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import difflib
 import json
+import math
 import os
 import re
 import tempfile
@@ -116,10 +117,15 @@ class VehicleDatabase:
         if key in self._lookup:
             return self._lookup[key], []
 
-        # 2. Substring match
-        for name, prof in self._lookup.items():
-            if key == name or key in name.split():
-                return prof, []
+        # 2. Substring/token match (avoid single generic brand/displacement tokens matching arbitrarily)
+        token_hits = [
+            prof for name, prof in self._lookup.items()
+            if key == name or key in name.split()
+        ]
+        if len(token_hits) == 1:
+            return token_hits[0], []
+        if len(token_hits) > 1 and " " in key:
+            return token_hits[0], [p.display_name for p in token_hits[:5]]
 
         # 3. Fuzzy match suggestions
         all_keys = list(self._lookup.keys())
@@ -151,13 +157,17 @@ def get_vehicle_clearance(
     and logs the unknown query into the unlisted vehicles queue for system learning.
     """
     if custom_h_safe_m is not None:
+        val = float(custom_h_safe_m)
+        if not math.isfinite(val) or val < 0.0:
+            raise ValueError(f"Invalid custom_h_safe_m: {custom_h_safe_m!r}")
+        clamped = min(1.50, max(0.05, val))
         return VehicleProfile(
             brand="Custom",
             model=query or "Custom Vehicle",
             tier=fallback_tier,
-            h_safe_m=max(0.05, float(custom_h_safe_m)),
-            ground_clearance_mm=int(custom_h_safe_m * 1000 * 0.7),
-            air_intake_mm=int(custom_h_safe_m * 1000),
+            h_safe_m=clamped,
+            ground_clearance_mm=int(clamped * 1000 * 0.7),
+            air_intake_mm=int(clamped * 1000),
             is_custom=True,
         )
 

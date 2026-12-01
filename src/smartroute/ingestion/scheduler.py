@@ -60,39 +60,43 @@ class BackgroundIngestionScheduler:
 
     def run_once(self, *, include_rss: bool = True, include_weather: bool = True) -> dict[str, Any]:
         """Run one synchronous ingestion pass (also callable on demand from Dev/Admin API)."""
-        now = time.time()
-        purged = 0
-        try:
-            purged = self.resources.hazards.purge_expired(now)
-            self.last_cleanup_run = now
-        except Exception as exc:
-            logger.warning("Cleanup failed: %s", exc)
-
-        weather_status = "skipped"
-        if include_weather and self.resources.settings.allow_live_network:
+        with self._lock:
+            now = time.time()
+            purged = 0
             try:
-                now_vn = datetime.now(timezone.utc)
-                _, _, meta = self.resources.resolve_production_hydrology(now_vn, force_refresh=True)
-                weather_status = str(meta.get("freshness", "UNKNOWN"))
+                purged = self.resources.hazards.purge_expired(now)
+                self.last_cleanup_run = now
+            except Exception as exc:
+                self.last_cleanup_run = now
+                logger.warning("Cleanup failed: %s", exc)
+
+            weather_status = "skipped"
+            if include_weather:
+                if self.resources.settings.allow_live_network:
+                    try:
+                        now_vn = datetime.now(timezone.utc)
+                        _, _, meta = self.resources.resolve_production_hydrology(now_vn, force_refresh=True)
+                        weather_status = str(meta.get("freshness", "UNKNOWN"))
+                    except Exception as exc:
+                        weather_status = f"error: {exc}"
                 self.last_weather_run = now
-            except Exception as exc:
-                weather_status = f"error: {exc}"
 
-        rss_summary: dict[str, Any] | None = None
-        if include_rss and self.resources.settings.allow_live_network:
-            try:
-                rss_summary = crawl_and_ingest(self.resources, now_epoch=now)
+            rss_summary: dict[str, Any] | None = None
+            if include_rss:
+                if self.resources.settings.allow_live_network:
+                    try:
+                        rss_summary = crawl_and_ingest(self.resources, now_epoch=now)
+                        self.last_rss_summary = rss_summary
+                    except Exception as exc:
+                        rss_summary = {"error": str(exc)}
                 self.last_rss_run = now
-                self.last_rss_summary = rss_summary
-            except Exception as exc:
-                rss_summary = {"error": str(exc)}
 
-        return {
-            "purged_expired": purged,
-            "weather_status": weather_status,
-            "rss_summary": rss_summary,
-            "ran_at_epoch": now,
-        }
+            return {
+                "purged_expired": purged,
+                "weather_status": weather_status,
+                "rss_summary": rss_summary,
+                "ran_at_epoch": now,
+            }
 
     def status_dict(self) -> dict[str, Any]:
         return {

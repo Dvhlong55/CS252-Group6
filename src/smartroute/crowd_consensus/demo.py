@@ -75,7 +75,7 @@ def demo_consensus() -> None:
     print("[*] Scenario: Citizen flood report arrives on Ung Văn Khiêm...")
     rep1 = {
         "street": "Ung Văn Khiêm",
-        "depth": 25.0,  # 25cm
+        "depth_cm": 25.0,  # 25cm
         "coordinates": [10.80620, 106.71650],
         "timestamp": 1000.0,
         "confidence": 0.80,
@@ -86,7 +86,7 @@ def demo_consensus() -> None:
     print("\n[*] Report 2 arrives 60s later, ~25m away (corroborating)...")
     rep2 = {
         "street": "Ung Văn Khiêm",
-        "depth": 30.0,  # 30cm
+        "depth_cm": 30.0,  # 30cm
         "coordinates": [10.80630, 106.71660],
         "timestamp": 1060.0,
         "confidence": 0.85,
@@ -97,7 +97,7 @@ def demo_consensus() -> None:
     print("\n[*] Report 3 arrives on same street name, but > 1 km away (separate incident)...")
     rep3 = {
         "street": "Ung Văn Khiêm",
-        "depth": 20.0,
+        "depth_cm": 20.0,
         "coordinates": [10.79500, 106.70500],
         "timestamp": 1100.0,
         "confidence": 0.75,
@@ -108,7 +108,7 @@ def demo_consensus() -> None:
     print("\n[*] Official broadcast bulletin arrives from Traffic Police / CSGT...")
     rep_official = {
         "street": "Nguyễn Hữu Cảnh",
-        "depth": 45.0,
+        "depth_cm": 45.0,
         "is_official_bulletin": True,
         "timestamp": 1120.0,
     }

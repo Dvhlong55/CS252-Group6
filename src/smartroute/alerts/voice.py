@@ -50,14 +50,14 @@ def get_point_of_no_return_voice_text(
             f"Cảnh báo khẩn cấp! Đoạn trũng {dist_str} sắp vượt gầm xe{rate_str}. "
             f"Hãy rẽ thoát hiểm{street_str} để tránh kẹt ngập!"
         )
-    buf_min = (
-        f" khoảng {max(1, int(round(safety_buffer_s / 60.0)))} phút"
+    buf_clause = (
+        f", thời gian an toàn còn khoảng {max(1, int(round(safety_buffer_s / 60.0)))} phút"
         if safety_buffer_s is not None and safety_buffer_s > 0
-        else ""
+        else ", thời gian an toàn rất ngắn"
     )
     return (
-        f"Lưu ý an toàn: Phía trước {dist_str} nước đang lên{rate_str}, "
-        f"thời gian an toàn còn{buf_min}. Cân nhắc rẽ sớm{street_str}."
+        f"Lưu ý an toàn: Phía trước {dist_str} nước đang lên{rate_str}"
+        f"{buf_clause}. Cân nhắc rẽ sớm{street_str}."
     )
 
 
@@ -69,10 +69,11 @@ def generate_web_speech_script(
 function selectVietnameseVoice() {{
   if (!('speechSynthesis' in window)) return null;
   const voices = window.speechSynthesis.getVoices() || [];
-  return voices.find(v =>
-    v.lang === 'vi-VN' || v.lang === 'vi_VN' || (v.lang && v.lang.startsWith('vi')) ||
-    (v.name && /vietnamese|tiếng việt|an|nam|linh/i.test(v.name))
-  ) || null;
+  return (
+    voices.find(v => v.lang && /^vi([_-]|$)/i.test(v.lang)) ||
+    voices.find(v => v.name && /(vietnamese|tiếng việt|\b(an|nam|linh)\b)/i.test(v.name)) ||
+    null
+  );
 }}
 
 function playPotholeVoiceAlert() {{
@@ -151,6 +152,23 @@ function triggerCrossPlatformAlertFeedback(isCritical) {
     setTimeout(() => {
       document.body.classList.remove('ios-flash-critical', 'ios-flash-warning');
     }, 1800);
+    // Web Audio API beep fallback when vibration is unavailable (iOS Safari / Desktop)
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) {
+        if (!_smartrouteAudioCtx) _smartrouteAudioCtx = new AudioCtx();
+        if (_smartrouteAudioCtx.state === 'suspended') _smartrouteAudioCtx.resume();
+        const osc = _smartrouteAudioCtx.createOscillator();
+        const gain = _smartrouteAudioCtx.createGain();
+        osc.type = isCritical ? 'square' : 'sine';
+        osc.frequency.value = isCritical ? 880 : 620;
+        gain.gain.value = 0.08;
+        osc.connect(gain);
+        gain.connect(_smartrouteAudioCtx.destination);
+        osc.start();
+        osc.stop(_smartrouteAudioCtx.currentTime + (isCritical ? 0.35 : 0.18));
+      }
+    } catch (_) {}
   }
 }
 """

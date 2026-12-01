@@ -226,12 +226,14 @@ def get_major_intersection_delay(name: str) -> float:
     """Retrieve Webster expected delay in seconds for major Binh Thanh intersections."""
     raw = name.strip().lower()
     clean = raw.replace(" ", "_").replace("-", "_").replace("–", "_")
+    if len(clean) < 2:
+        raise KeyError(f"Unknown intersection in lookup table: {name}")
     for k, data in MAJOR_INTERSECTIONS_WEBSTER_LOOKUP.items():
-        if k == clean or k in clean or clean in k:
+        if k == clean or k in clean:
             return float(data["delay_s"])
         for alias in data.get("aliases", []):
             alias_clean = alias.lower().replace(" ", "_").replace("-", "_").replace("–", "_")
-            if alias_clean in clean or clean in alias_clean or alias in raw:
+            if alias_clean == clean or alias_clean in clean or alias in raw:
                 return float(data["delay_s"])
     raise KeyError(f"Unknown intersection in lookup table: {name}")
 

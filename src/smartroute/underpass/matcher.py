@@ -8,7 +8,7 @@ from typing import Any
 
 import networkx as nx
 
-from .graph_source import clean_name, edge_coords, osm_ids, tunnel_kind
+from .graph_source import clean_name, decode, edge_coords, osm_ids, tunnel_kind
 
 BASIS = "OSM tag (tunnel/layer), not a measured water depth"
 SAFETY_TAIL = "nên kiểm tra tình trạng trước khi đi"
@@ -40,16 +40,29 @@ def match_overpass_to_graph(
         hits = [i for i in osm_ids(data.get("osmid")) if i in by_id]
         if not hits:
             continue
-        way = by_id[hits[0]]
+        # Prefer a genuine underpass/tunnel way over excluded building_passage/culvert ways
+        chosen_way = None
+        chosen_kind = None
+        for hit_id in hits:
+            w = by_id[hit_id]
+            k_kind = tunnel_kind(w.get("tags", {})) or "tunnel"
+            if k_kind not in EXCLUDED_KINDS:
+                chosen_way = w
+                chosen_kind = k_kind
+                break
+        if chosen_way is None:
+            continue
+        way = chosen_way
         tags = way.get("tags", {})
-        kind = tunnel_kind(tags) or "tunnel"
+        kind = chosen_kind or "tunnel"
+        hw = decode(data.get("highway"))
         out.append({
             "edge": (int(u), int(v), int(key)),
             "edge_id": f"{int(u)}:{int(v)}:{int(key)}",
             "osm_ids": osm_ids(data.get("osmid")),
             "name": clean_name(way.get("name")) or clean_name(data.get("name")),
             "kind": kind,
-            "highway": str(data.get("highway")),
+            "highway": str(hw),
             "length_m": float(data.get("length", 0.0)),
             "tags": {k: tags.get(k) for k in ("tunnel", "layer", "bridge")},
             "geometry": edge_coords(graph, u, v, data),

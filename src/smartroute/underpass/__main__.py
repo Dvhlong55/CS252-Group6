@@ -136,7 +136,7 @@ def cmd_route(args: argparse.Namespace) -> int:
     if args.source != "cache" and graph.graph.get("underpass_layer_source"):
         source += f" + checksum-matched OSM layer tags ({graph.graph['underpass_layer_source']})"
     print(f"Underpass source: {source}; {len(underpasses)} underpass edges in graph")
-    warnings = warnings_for_route(result.edges, underpasses, source=source)
+    warnings = warnings_for_route(result.edges, underpasses, source=source, rain_mm_h=args.rain_mm_h)
     if not warnings:
         print("No underpass identified in the selected OSM data for this route.")
     for w in warnings:
@@ -182,6 +182,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--area", choices=areas, default="binh_thanh")
     p.add_argument("--cache", type=Path, help="default: data/cache/underpass_overpass[_<area>].json")
     p.add_argument("--depart", default="2026-11-12T17:30:00+07:00")
+    p.add_argument("--rain-mm-h", type=float, default=None,
+                   help="Optional current/forecast rainfall rate (mm/h) for QĐ12 rain-conditional escalation")
     p.add_argument("--map", type=Path, help="write a Leaflet HTML map here")
     p.set_defaults(func=cmd_route)
     return parser

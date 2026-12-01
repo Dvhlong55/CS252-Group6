@@ -250,7 +250,12 @@ def alert_from_safety_assessment(
     node_coords_map: Mapping[int, tuple[float, float]] | None = None,
 ) -> PointOfNoReturnAlert:
     """Convert an M5 ``RouteSafetyAssessment`` + live car GPS into a ``PointOfNoReturnAlert``."""
-    alert_level_raw = str(getattr(assessment, "alert_level", "NONE"))
+    alert_level_obj = getattr(assessment, "alert_level", "NONE")
+    alert_level_raw = (
+        alert_level_obj.value
+        if hasattr(alert_level_obj, "value")
+        else str(alert_level_obj)
+    )
     point_of_no_return = bool(getattr(assessment, "point_of_no_return", False))
     reroute = bool(getattr(assessment, "reroute_suggested", False))
     threat_status_obj = getattr(assessment, "threat_status", "SAFE")
@@ -279,11 +284,10 @@ def alert_from_safety_assessment(
     decision_coord = _get_node_coord(decision_node_id, graph, node_coords_map)
     dist_decision = getattr(assessment, "distance_to_decision_node_m", None)
     window_s = getattr(assessment, "decision_window_s", None)
-    if current_coord is not None and decision_coord is not None:
+    if dist_decision is None and current_coord is not None and decision_coord is not None:
         live_dist = haversine_distance_m(current_coord, decision_coord)
-        if dist_decision is None or live_dist < dist_decision + 50.0:
-            dist_decision = live_dist
-            window_s = live_dist / max(speed_mps, 1.0)
+        dist_decision = live_dist
+        window_s = live_dist / max(speed_mps, 1.0)
 
     escape_ids = tuple(str(e) for e in (getattr(assessment, "escape_edge_ids", ()) or ()))
     escape_coords, escape_street = _resolve_escape_details(escape_ids, graph, node_coords_map)
@@ -509,7 +513,7 @@ def evaluate_point_of_no_return(
         h_entry = max(0.0, h0 + rate_mps * cum_time)
         h_exit = max(0.0, h0 + rate_mps * (cum_time + cross_s))
 
-        if h_entry > clearance:
+        if h_entry >= clearance:
             status = "UNSAFE_NOW"
             sev = 3
             ttu_s: float | None = 0.0
@@ -613,18 +617,30 @@ def evaluate_point_of_no_return(
         turnoffs: list[str] = []
         uturns: list[str] = []
         t_enter_j = entries[j]["time_s"]
+        from ..routing.access import road_access
+        from ..routing.types import Vehicle as _Vehicle
+
+        veh_for_access = (
+            vehicle_or_h_safe
+            if isinstance(vehicle_or_h_safe, _Vehicle)
+            else (_Vehicle(vehicle_or_h_safe) if isinstance(vehicle_or_h_safe, str) and vehicle_or_h_safe in _Vehicle._value2member_map_ else None)
+        )
+
         for u, v, k in graph.out_edges(node_u, keys=True):
             cand_id = f"{u}:{v}:{k}"
             if cand_id == entries[j]["edge_id"]:
                 continue
-            cand_len = float(graph.edges[u, v, k].get("length", 35.0))
+            cand_data = graph.edges[u, v, k]
+            if veh_for_access is not None and not road_access(cand_data, veh_for_access):
+                continue
+            cand_len = float(cand_data.get("length", 35.0))
             cand_cross = cand_len / speed
             c_h0 = norm_depths.get(cand_id, 0.0)
             c_rate = norm_rates.get(cand_id, default_rate) if norm_rates is not None else default_rate
             c_h_entry = c_h0 + c_rate * t_enter_j
             c_h_exit = c_h0 + c_rate * (t_enter_j + cand_cross)
-            # An escape edge is safe if water stays <= clearance with margin > warning_buffer_s (or steady <= clearance)
-            if c_h_entry > clearance or c_h_exit > clearance:
+            # An escape edge is safe if water stays strictly below clearance (QĐ3C) with margin > warning_buffer_s
+            if c_h_entry >= clearance or c_h_exit >= clearance:
                 continue
             if c_rate > STEADY_RATE_TOL_MPS:
                 c_ttu = max(0.0, (clearance - c_h_entry) / c_rate)

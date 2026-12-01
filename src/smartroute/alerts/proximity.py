@@ -150,11 +150,30 @@ def evaluate_edge_hazard(
     clearance_m overrides the vehicle class H_safe (custom vehicle). Boundaries
     match QĐ3C/QĐ7A: H >= H_safe is CRITICAL, 0.05 <= H < H_safe WARNING.
     """
-    h_safe = clearance_m if clearance_m is not None else vehicle.h_safe
+    h_safe = min(float(clearance_m), 0.50) if clearance_m is not None else min(float(vehicle.h_safe), 0.50)
     speed = max(speed_mps, 1.0)
     time_to_hazard = distance_m / speed
-    depth = hazard_state.depth_m if math.isfinite(hazard_state.depth_m) else 0.0
+    raw_depth = hazard_state.depth_m
     flags = hazard_state.flags
+
+    # Fail closed on malformed/non-finite/negative water depths (matches router hard gate)
+    if not math.isfinite(raw_depth) or raw_depth < 0.0:
+        return AlertPayload(
+            triggered=True,
+            level=AlertLevel.CRITICAL,
+            hazard_type="FLOOD_CRITICAL",
+            distance_m=distance_m,
+            time_to_hazard_s=time_to_hazard,
+            water_depth_m=None,
+            clearance_margin_m=None,
+            modalities=(AlertModality.POPUP, AlertModality.SOUND, AlertModality.VIBRATION),
+            message_vi=f"NGUY HIỂM: Phía trước {distance_m:.0f}m dữ liệu mực nước bất thường! Vui lòng chuyển hướng!",
+            reroute_suggested=True,
+            edge_id=edge,
+            hazard_coord=hazard_coord,
+        )
+
+    depth = float(raw_depth)
 
     # Case 1: Road explicitly closed / blocked
     if "CLOSED" in flags:
@@ -262,27 +281,32 @@ def check_route_proximity_alerts(
     best_alert: AlertPayload | None = None
     accumulated_distance = 0.0
 
-    for edge in upcoming_edges:
+    for idx, edge in enumerate(upcoming_edges):
         edge_len = 30.0
         if edge_lengths_map and edge in edge_lengths_map:
             edge_len = edge_lengths_map[edge]
 
         edge_coord = edge_coords_map.get(edge) if edge_coords_map else None
 
-        # Distance estimation: direct geodetic if coord known, else accumulated segment lengths
+        # Distance to the start of the segment (0 for first edge) and midpoint
+        start_dist = accumulated_distance
         if edge_coord is not None:
             dist = haversine_distance_m(current_coord, edge_coord)
         else:
-            dist = accumulated_distance + (edge_len / 2.0)
+            dist = start_dist + (edge_len / 2.0)
 
         accumulated_distance += edge_len
 
-        # Stop once beyond both the distance and the time-to-hazard horizon
-        if dist > lookahead_distance_m and dist / speed > lookahead_time_s:
-            break
+        # Check horizon against segment entry distance so long first edges (>200m) are never skipped.
+        # On coordinate-mapped routes that may curve closer later, continue instead of breaking early.
+        entry_dist = dist if edge_coord is not None else start_dist
+        if entry_dist > lookahead_distance_m and entry_dist / speed > lookahead_time_s:
+            if edge_coord is None:
+                break
+            continue
 
-        # Check hazard state
-        if isinstance(overlay, dict):
+        # Check hazard state (support any Mapping, not only plain dict)
+        if isinstance(overlay, Mapping):
             state = overlay.get(edge)
         elif hasattr(overlay, "get"):
             try:
@@ -295,8 +319,8 @@ def check_route_proximity_alerts(
         if state is None:
             continue
 
-        # Ignore clean roads with zero water and no flags
-        if state.depth_m < 0.05 and not state.flags:
+        # Ignore clean roads with non-negative finite water < 5cm and no flags
+        if math.isfinite(state.depth_m) and 0.0 <= state.depth_m < 0.05 and not state.flags:
             continue
 
         alert = evaluate_edge_hazard(

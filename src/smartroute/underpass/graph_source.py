@@ -84,19 +84,26 @@ def tunnel_kind(data: dict[str, Any]) -> str | None:
     """'tunnel' / 'building_passage' / 'culvert' / 'layer<0', else None."""
     tunnel = decode(data.get("tunnel"))
     values = tunnel if isinstance(tunnel, (list, tuple)) else [tunnel]
+    excluded_seen: str | None = None
     for item in values:
         text = str(item).strip().lower() if item is not None else ""
         if text in ("building_passage", "culvert"):
-            return text
+            if excluded_seen is None:
+                excluded_seen = text
+            continue
         if text not in _FALSY:
             return "tunnel"
     layer = decode(data.get("layer"))
     layers = layer if isinstance(layer, (list, tuple)) else [layer]
-    if any(isinstance(x, str) and x.strip().startswith("-") for x in layers):
-        return "layer<0"
-    if any(isinstance(x, (int, float)) and not isinstance(x, bool) and x < 0 for x in layers):
-        return "layer<0"
-    return None
+    for x in layers:
+        if isinstance(x, bool) or x is None:
+            continue
+        try:
+            if float(str(x).strip()) < 0.0:
+                return "layer<0"
+        except (ValueError, TypeError):
+            continue
+    return excluded_seen
 
 
 def wkt_coords(wkt: Any) -> list[tuple[float, float]]:
@@ -168,7 +175,7 @@ def _read_underpass_graph(path: Path) -> nx.MultiDiGraph:
                 node = {keys[d.attrib["key"]]: d.text for d in element}
                 positions[int(element.attrib["id"])] = (float(node["x"]), float(node["y"]))
             elif element.tag == namespace + "edge":
-                attrs = {keys[d.attrib["key"]]: d.text for d in element}
+                attrs = {keys[d.attrib["key"]]: d.text for d in element if d.text is not None and d.text != ""}
                 u, v = int(element.attrib["source"]), int(element.attrib["target"])
                 key = int(element.attrib.get("id", "0"))
                 if layers and (layer := layers.get(f"{u}:{v}:{key}")) is not None:

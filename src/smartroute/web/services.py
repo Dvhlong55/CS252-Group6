@@ -8,6 +8,7 @@ import os
 import re
 import threading
 import time
+from collections.abc import Sequence
 from datetime import datetime, timedelta, timezone
 from functools import lru_cache
 from typing import Any
@@ -162,6 +163,45 @@ def data_reason_codes(meta: dict[str, Any] | None) -> list[str]:
     if meta.get("rainfall_1h_mm") is None:
         codes.append("RAIN_MISSING")
     return list(dict.fromkeys(codes))
+
+
+M5_COVERAGE_CODE = "M5_COVERAGE_INCOMPLETE"
+M5_COVERAGE_MESSAGE = "Chưa đủ dữ liệu ngập trên toàn tuyến để xác nhận an toàn."
+
+
+def _path_coverage(
+    fc: Any, edges: Sequence[Any] | None, status: str, reasons: Sequence[str] = (),
+) -> dict[str, Any]:
+    """Measure M5 membership along this path; external polylines have no edge IDs."""
+    total = len(edges) if edges is not None else None
+    mapped = sum(1 for edge in (edges or ()) if fc is not None and fc.has_edge(edge))
+    level = "NONE"
+    if total == 0:
+        level = "NOT_APPLICABLE"
+    elif total is not None and mapped == total:
+        level = "FULL"
+    elif mapped:
+        level = "PARTIAL"
+    incomplete = level in {"PARTIAL", "NONE"}
+    codes = list(dict.fromkeys([*reasons, *([M5_COVERAGE_CODE] if incomplete else [])]))
+    return {
+        "status": "DEGRADED_DATA" if status == "OK" and codes else status,
+        "reason_codes": codes,
+        "flood_coverage": {
+            "status": level, "mapped_edges": mapped, "total_edges": total,
+            "message_vi": M5_COVERAGE_MESSAGE if incomplete else None,
+        },
+    }
+
+
+def _qualify_safety(safety: dict[str, Any] | None, coverage: dict[str, Any]) -> None:
+    """A limited look-ahead can detect a threat, but cannot clear unknown edges."""
+    if safety is None or not coverage["message_vi"]:
+        return
+    if safety.get("alert_level") in ("WARNING", "CRITICAL"):
+        safety["message_vi"] = f"{safety['message_vi']} {M5_COVERAGE_MESSAGE}"
+    else:
+        safety.update(threat_status="NO_DATA", min_safety_buffer_s=None, message_vi=M5_COVERAGE_MESSAGE)
 
 
 def multimodal_payload(
@@ -648,6 +688,8 @@ def _route_osrm_citywide(
                     m5_poly = None
             eff_depth = max(rep_d, m5_max_d)
             return {
+                **_path_coverage(None, None, "NO_SAFE_ROUTE" if eff_depth >= clearance else "OK",
+                                 snapshot.get("reason_codes", [])),
                 "coords": coords,
                 "distance_m": dist_m,
                 "total_time_s": dur_s,
@@ -691,7 +733,9 @@ def _route_osrm_citywide(
             "arrival_times": [],
             "details": chosen["details"],
             "engine": "osrm_citywide",
-            "status": "NO_SAFE_ROUTE" if chosen["blocked"] else "OK",
+            "status": chosen["status"],
+            "reason_codes": chosen["reason_codes"],
+            "flood_coverage": chosen["flood_coverage"],
             "latency_ms": round((time.perf_counter() - started) * 1000, 1),
             "reported_depth_on_route_cm": round(chosen["reported_depth_m"] * 100.0, 1),
             "max_depth_m": chosen["effective_depth_m"],
@@ -1610,6 +1654,7 @@ class RuntimeResources:
                 float(route.total_time_s) - float(route.breakdown.signal_s) - float(route.breakdown.hazard_s),
             )
             return {
+                **_path_coverage(m5_fc, route.edges, route.status.value, [*route.reason_codes, *reason_codes]),
                 "coords": route.coords,
                 "distance_m": round(route.distance_m, 1),
                 "total_time_s": round(route.total_time_s, 1),
@@ -1697,11 +1742,12 @@ class RuntimeResources:
         if comparison is None and res.alternatives:
             comparison = {**route_fields(res.alternatives[0]), "blocked": False}
 
+        primary = route_fields(res)
+        _qualify_safety(m5_safety, primary["flood_coverage"])
         out: dict[str, Any] = {
             **snapshot,
-            **route_fields(res),
+            **primary,
             "engine": "astar_offline",
-            "status": res.status.value,
             "latency_ms": round((time.perf_counter() - started) * 1000.0, 1),
             "max_depth_m": res.max_depth_m,
             "margin_m": res.min_clearance_margin_m,
@@ -2115,7 +2161,7 @@ class RuntimeResources:
 
         summary = self._rank_departure_slots(
             orig_coord, dest_coord, slot_dts, slots, slot_depths, vehicle_enum,
-            veh_prof.h_safe_m, clearance_m, dry_edges, reason_codes,
+            veh_prof.h_safe_m, clearance_m, dry_edges, reason_codes, m5_fc,
         )
         return {
             "mode": mode,
@@ -2138,6 +2184,7 @@ class RuntimeResources:
         clearance_m: float,
         dry_edges: list[tuple[int, int, int]],
         reason_codes: list[str],
+        m5_fc: Any,
     ) -> dict[str, Any]:
         """QĐ17: route every slot with routing.departures.plan_departures on one forecast.
 
@@ -2180,7 +2227,17 @@ class RuntimeResources:
                 status = "REROUTED" if rerouted else "SAFE"
             else:
                 status = "DANGER_FLOOD" if slot["max_flood_cm"] >= clearance_cm else "SAFE"
+            checked = _path_coverage(
+                m5_fc, routed["edges"] if usable else None,
+                routed["status"] if routed else "ROUTING_UNAVAILABLE",
+                [*reason_codes, *(routed["reason_codes"] if routed else [])],
+            )
+            unknown = bool(checked["flood_coverage"]["message_vi"])
+            if unknown and (usable or routed is None):
+                status = "DEGRADED_DATA" if usable else "ROUTING_UNAVAILABLE"
             slot.update({
+                "flood_coverage": checked["flood_coverage"],
+                "reason_codes": checked["reason_codes"],
                 "depart_at": routed["depart_at"] if routed else None,
                 "eta_minutes": round(routed["total_time_s"] / 60.0, 1) if usable else None,
                 "arrive_at": routed["arrive_at"] if usable else None,
@@ -2194,7 +2251,7 @@ class RuntimeResources:
                 "distance_m": None,
                 "is_rerouted": rerouted,
                 "status": status,
-                "route_status": routed["status"] if routed else None,
+                "route_status": checked["status"],
                 "is_golden": False,
                 "is_fastest": False,
             })
@@ -2221,6 +2278,9 @@ class RuntimeResources:
         )
         if best is None:
             rec = "Không có mốc khởi hành nào trong 2 giờ tới có tuyến an toàn; xem phương án trung chuyển."
+        elif best["flood_coverage"]["message_vi"]:
+            rec = (f"Khởi hành lúc {best['time']}, dự kiến đến lúc {best['arrival_time']} "
+                   f"({best['eta_minutes']} phút). {M5_COVERAGE_MESSAGE}")
         elif best["offset_min"] == 0:
             rec = (
                 f"Khởi hành ngay lúc {best['time']} đến sớm nhất ({best['arrival_time']}, "
@@ -2242,9 +2302,9 @@ class RuntimeResources:
             "eta_saved_min": eta_saved,
             "time_saved_min": max(0.0, arrival_saved or 0.0),
             "h_safe_cm": clearance_cm,
-            "status": plan["status"] if plan is not None else "ROUTING_UNAVAILABLE",
+            "status": best["route_status"] if best else (plan["status"] if plan else "ROUTING_UNAVAILABLE"),
             "recommendation_degraded": bool(best is not None and best.get("route_status") != "OK"),
-            "reason_codes": reason_codes,
+            "reason_codes": list(dict.fromkeys(code for slot in slots for code in slot["reason_codes"])),
             "engine": "routing.departures.plan_departures (V3-TD)",
             "slots": slots,
             "recommendation": rec,
@@ -2873,6 +2933,7 @@ class RuntimeResources:
                 def route_fields(route: Any) -> dict[str, Any]:
                     terrain = [v for e in route.edges if (v := terrain_elevations().get(e)) is not None]
                     return {
+                        **_path_coverage(m5_fc, route.edges, route.status.value, [*route.reason_codes, *reason_codes]),
                         "coords": route.coords,
                         "distance_m": round(route.distance_m, 1),
                         "total_time_s": round(route.total_time_s, 1),
@@ -2950,11 +3011,12 @@ class RuntimeResources:
                 if comparison is None and res.alternatives:
                     comparison = {**route_fields(res.alternatives[0]), "blocked": False}
 
+                primary = route_fields(res)
+                _qualify_safety(m5_safety, primary["flood_coverage"])
                 return {
                     **snapshot,
-                    **route_fields(res),
+                    **primary,
                     "engine": "astar_offline",
-                    "status": res.status.value,
                     "latency_ms": round((time.perf_counter() - started) * 1000.0, 1),
                     "reported_depth_on_route_cm": round(reported_depth * 100.0, 1),
                     "max_depth_m": res.max_depth_m,
@@ -3316,7 +3378,7 @@ class RuntimeResources:
 
         summary = self._rank_departure_slots(
             orig_coord, dest_coord, slot_dts, slots, slot_depths, vehicle_enum,
-            veh_prof.h_safe_m, clearance_m, dry_edges, [],
+            veh_prof.h_safe_m, clearance_m, dry_edges, [], m5_fc,
         )
         return {
             "base_time": eff_time,
@@ -3489,8 +3551,10 @@ class RuntimeResources:
                 2,
             )
 
+        coverage = _path_coverage(fc, edge_list[current_edge_idx:], "OK")
+        _qualify_safety(payload, coverage["flood_coverage"])
         payload.update({
-            "status": "OK",
+            **coverage,
             "date": eff_date,
             "time": eff_time,
             "current_edge_index": current_edge_idx,

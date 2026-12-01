@@ -14,6 +14,7 @@ from functools import lru_cache
 from typing import Any
 from urllib.parse import quote
 from urllib.request import Request, urlopen
+from weakref import WeakKeyDictionary
 
 from flood_predictor.demo_hydrology import (
     HYDROLOGY_BASINS,
@@ -364,7 +365,7 @@ _SHARED_FLOOD_EDGES: tuple[tuple[int, int, int], ...] = ()
 _SHARED_M5_BASE: Any = None
 _SHARED_M5_TRIED = False
 _SHARED_M5_ERROR: str | None = None
-_SHARED_SPATIAL_CACHE: dict[int, dict[str, Any]] = {}
+_SHARED_SPATIAL_CACHE: WeakKeyDictionary[Any, tuple[Any, dict[str, Any]]] = WeakKeyDictionary()
 _SHARED_PARSER: Any = None
 _SHARED_HF_ANALYZER: Any = None
 _SHARED_HF_TRIED = False
@@ -838,14 +839,10 @@ def _flood_severity_band(depth_cm: float) -> str:
 
 
 def _get_spatial_index(fc: Any, graph: Any) -> dict[str, Any]:
-    cache_key = id(graph)
-    cached = _SHARED_SPATIAL_CACHE.get(cache_key)
-    if cached is not None:
-        return cached
     with _HEAVY_LOCK:
-        cached = _SHARED_SPATIAL_CACHE.get(cache_key)
-        if cached is not None:
-            return cached
+        cached = _SHARED_SPATIAL_CACHE.get(graph)
+        if cached is not None and cached[0] is fc._store:
+            return cached[1]
         import numpy as np
 
         fc._store.ensure_full_area_compiled()
@@ -907,7 +904,7 @@ def _get_spatial_index(fc: Any, graph: Any) -> dict[str, Any]:
             "names": names,
             "coords": coords_list,
         }
-        _SHARED_SPATIAL_CACHE[cache_key] = built
+        _SHARED_SPATIAL_CACHE[graph] = (fc._store, built)
         return built
 
 

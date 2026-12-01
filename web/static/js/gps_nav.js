@@ -1,13 +1,103 @@
 /* Real-world GPS Turn-by-Turn Navigation (watchPosition + Off-Route Reroute + Post-Trip Feedback) */
 window.SmartRouteGpsNav = (function () {
   const { distanceM, bearingDeg, showToast } = window.SmartRouteMap;
+  let sharedAudioCtx = null;
+  let audioUnlocked = false;
+  let prewarmedVoices = [];
+
+  function detectPlatform() {
+    const ua = navigator.userAgent || '';
+    const plat = navigator.platform || '';
+    const touch = navigator.maxTouchPoints || 0;
+    if (/iphone|ipad|ipod/i.test(ua) || (plat === 'MacIntel' && touch > 1)) return 'ios';
+    if (/android/i.test(ua)) return 'android';
+    return 'desktop';
+  }
+
+  function selectVietnameseVoice() {
+    if (!('speechSynthesis' in window)) return null;
+    const voices = prewarmedVoices.length ? prewarmedVoices : (window.speechSynthesis.getVoices() || []);
+    const viVoices = voices.filter(v => (v.lang || '').toLowerCase().startsWith('vi'));
+    if (!viVoices.length) return null;
+    const priority = ['linh', 'hoaimy', 'namminh', 'an', 'google', 'siri', 'apple', 'vi-vn'];
+    for (const kw of priority) {
+      const hit = viVoices.find(v => (v.name + ' ' + v.lang).toLowerCase().includes(kw));
+      if (hit) return hit;
+    }
+    return viVoices[0];
+  }
+
+  function unlockAudioAndSpeech() {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) {
+        if (!sharedAudioCtx) sharedAudioCtx = new AudioCtx();
+        if (sharedAudioCtx.state === 'suspended') sharedAudioCtx.resume();
+        const osc = sharedAudioCtx.createOscillator();
+        const gain = sharedAudioCtx.createGain();
+        gain.gain.setValueAtTime(0.0001, sharedAudioCtx.currentTime);
+        osc.connect(gain);
+        gain.connect(sharedAudioCtx.destination);
+        osc.start();
+        osc.stop(sharedAudioCtx.currentTime + 0.02);
+      }
+    } catch (_) {}
+    if ('speechSynthesis' in window && !audioUnlocked) {
+      try {
+        prewarmedVoices = window.speechSynthesis.getVoices() || [];
+        if (window.speechSynthesis.onvoiceschanged !== undefined) {
+          window.speechSynthesis.onvoiceschanged = () => {
+            prewarmedVoices = window.speechSynthesis.getVoices() || [];
+          };
+        }
+      } catch (_) {}
+    }
+    audioUnlocked = true;
+  }
+
+  function playAlertBeep() {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      if (!sharedAudioCtx) sharedAudioCtx = new AudioCtx();
+      if (sharedAudioCtx.state === 'suspended') sharedAudioCtx.resume();
+      const t0 = sharedAudioCtx.currentTime;
+      const osc = sharedAudioCtx.createOscillator();
+      const gain = sharedAudioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(sharedAudioCtx.destination);
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(920, t0);
+      osc.frequency.exponentialRampToValueAtTime(480, t0 + 0.22);
+      gain.gain.setValueAtTime(0.25, t0);
+      gain.gain.exponentialRampToValueAtTime(0.01, t0 + 0.24);
+      osc.start(t0);
+      osc.stop(t0 + 0.24);
+    } catch (_) {}
+  }
+
+  function triggerIosVisualFlash() {
+    let flashEl = document.getElementById('srIosFlashOverlay');
+    if (!flashEl) {
+      flashEl = document.createElement('div');
+      flashEl.id = 'srIosFlashOverlay';
+      flashEl.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:3000;border:8px solid rgba(220,38,38,0.92);box-shadow:inset 0 0 42px rgba(220,38,38,0.45);opacity:0;transition:opacity 0.2s ease;';
+      document.body.appendChild(flashEl);
+    }
+    flashEl.style.opacity = '1';
+    setTimeout(() => { flashEl.style.opacity = '0'; }, 350);
+    setTimeout(() => { flashEl.style.opacity = '1'; }, 500);
+    setTimeout(() => { flashEl.style.opacity = '0'; }, 850);
+  }
 
   function speakVi(text) {
-    if (!('speechSynthesis' in window)) return;
+    if (!('speechSynthesis' in window) || !text) return;
     try {
       window.speechSynthesis.cancel();
       const ut = new SpeechSynthesisUtterance(text);
       ut.lang = 'vi-VN';
+      const viVoice = selectVietnameseVoice();
+      if (viVoice) ut.voice = viVoice;
       ut.rate = 1.05;
       window.speechSynthesis.speak(ut);
     } catch (_) {}
@@ -76,6 +166,7 @@ window.SmartRouteGpsNav = (function () {
         return;
       }
       stop(false);
+      unlockAudioAndSpeech();
       activeRoute = routeObj;
       hazards = activeHazards || [];
       alertedKeys.clear();
@@ -151,7 +242,10 @@ window.SmartRouteGpsNav = (function () {
             if (d <= 85) {
               alertedKeys.add(key);
               const depthCm = Math.round(h.depthCm ?? h.depth_cm ?? 20);
-              if (navigator.vibrate) navigator.vibrate([350, 120, 350]);
+              const platform = detectPlatform();
+              if (platform !== 'ios' && navigator.vibrate) navigator.vibrate([350, 120, 350]);
+              else triggerIosVisualFlash();
+              playAlertBeep();
               speakVi(`Cảnh báo! Phía trước ${Math.round(d)} mét có điểm ngập ${depthCm} xăng-ti-mét.`);
               showToast(`⚠️ Phía trước ${Math.round(d)} m có điểm ngập ${depthCm} cm!`, 4500);
             }

@@ -1,0 +1,944 @@
+# Dy demo merge command journal. Times are UTC. Each PID pairs a command with its exit status.
+# Bootstrap reads were performed from the enclosing CS252 workspace.
+2026-12-01T01:32:05+00:00 [bootstrap] $ cat '/Users/bao/.codex/attachments/dab80f60-6567-4bba-8ac3-ef44734dd571/Pasted text.txt'
+2026-12-01T01:32:05+00:00 [bootstrap] exit=0
+2026-12-01T01:32:05+00:00 [bootstrap] $ pwd && rg --files --hidden -g AGENTS.md -g '!**/.git/**' -g '!**/node_modules/**' -g '!**/.venv/**'
+2026-12-01T01:32:05+00:00 [bootstrap] exit=1
+2026-12-01T01:32:05+00:00 [bootstrap] $ git status --short --branch && git rev-parse --show-toplevel
+2026-12-01T01:32:05+00:00 [bootstrap] exit=0
+2026-12-01T01:32:05+00:00 [bootstrap] $ git -C CS252-Group6 status --short --branch && git -C CS252-Group6 worktree list --porcelain && git -C CS252-Group6 remote -v
+2026-12-01T01:32:05+00:00 [bootstrap] exit=0
+2026-12-01T01:32:05+00:00 [bootstrap] $ ls -ld CS252-Group6 CS252-Group6-demo CS252-Group6-llm-parser && ls -ld CS252-Group6/docs/merge_logs CS252-Group6-demo/docs/merge_logs 2>/dev/null; rg --files --hidden CS252-Group6 -g 'AGENTS.md' -g '!**/.git/**' -g '!**/node_modules/**' -g '!**/.venv/**'
+2026-12-01T01:32:05+00:00 [bootstrap] exit=1
+2026-12-01T01:32:05+00:00 [bootstrap] $ git -C CS252-Group6 status --short --branch && git -C CS252-Group6 worktree list --porcelain && git -C CS252-Group6 remote -v
+2026-12-01T01:32:05+00:00 [bootstrap] exit=0
+2026-12-01T01:32:05+00:00 [bootstrap] $ ls -ld CS252-Group6 CS252-Group6-demo CS252-Group6-llm-parser && ls -ld CS252-Group6/docs/merge_logs CS252-Group6-demo/docs/merge_logs 2>/dev/null; rg --files --hidden CS252-Group6 -g 'AGENTS.md' -g '!**/.git/**' -g '!**/node_modules/**' -g '!**/.venv/**'
+2026-12-01T01:32:05+00:00 [bootstrap] exit=1
+2026-12-01T01:32:05+00:00 [bootstrap] $ python3 - (initialize state table, copy exact pasted prompt, initialize command journal and temporary journal runner)
+2026-12-01T01:32:05+00:00 [bootstrap] exit=0
+2026-12-01T01:32:37+00:00 [6542] cwd=/Users/bao/Documents/ChatGPT/CS252/CS252-Group6 $ git fetch origin --prune
+2026-12-01T01:32:39+00:00 [6542] exit=0
+2026-12-01T01:32:50+00:00 [6595] cwd=/Users/bao/Documents/ChatGPT/CS252/CS252-Group6 $ git rev-parse --verify refs/heads/demo_fix
+2026-12-01T01:32:50+00:00 [6598] cwd=/Users/bao/Documents/ChatGPT/CS252/CS252-Group6 $ git diff --name-status refs/heads/demo_fix origin/demo_fix
+2026-12-01T01:32:50+00:00 [6596] cwd=/Users/bao/Documents/ChatGPT/CS252/CS252-Group6 $ git rev-list --left-right --count refs/heads/demo_fix...origin/demo_fix
+2026-12-01T01:32:50+00:00 [6607] cwd=/Users/bao/Documents/ChatGPT/CS252/CS252-Group6 $ git status --porcelain=v1 --untracked-files=no
+2026-12-01T01:32:50+00:00 [6600] cwd=/Users/bao/Documents/ChatGPT/CS252/CS252-Group6 $ git merge-base origin/demo_fix origin/demo
+2026-12-01T01:32:50+00:00 [6612] cwd=/Users/bao/Documents/ChatGPT/CS252/CS252-Group6 $ git log --oneline --left-right --max-count=20 refs/heads/demo_fix...origin/demo_fix
+2026-12-01T01:32:50+00:00 [6605] cwd=/Users/bao/Documents/ChatGPT/CS252/CS252-Group6 $ git rev-parse --verify refs/remotes/origin/demo
+2026-12-01T01:32:50+00:00 [6594] cwd=/Users/bao/Documents/ChatGPT/CS252/CS252-Group6 $ git rev-parse --verify refs/remotes/origin/demo_fix
+2026-12-01T01:32:50+00:00 [6595] exit=0
+2026-12-01T01:32:50+00:00 [6598] exit=0
+2026-12-01T01:32:50+00:00 [6596] exit=0
+2026-12-01T01:32:50+00:00 [6612] exit=0
+2026-12-01T01:32:50+00:00 [6605] exit=0
+2026-12-01T01:32:50+00:00 [6600] exit=0
+2026-12-01T01:32:50+00:00 [6607] exit=0
+2026-12-01T01:32:50+00:00 [6594] exit=0
+2026-12-01T01:33:21+00:00 [6774] cwd=/Users/bao/Documents/ChatGPT/CS252/CS252-Group6 $ git switch demo_fix
+2026-12-01T01:33:21+00:00 [6774] exit=0
+2026-12-01T01:33:21+00:00 [6786] cwd=/Users/bao/Documents/ChatGPT/CS252/CS252-Group6 $ git merge --ff-only origin/demo_fix
+2026-12-01T01:33:21+00:00 [6786] exit=0
+2026-12-01T01:33:37+00:00 [6928] cwd=/Users/bao/Documents/ChatGPT/CS252/CS252-Group6 $ git init -b demo_fix '/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6'
+2026-12-01T01:33:37+00:00 [6928] exit=0
+2026-12-01T01:33:49+00:00 [6993] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git remote add origin https://github.com/Dvhlong55/CS252-Group6.git
+2026-12-01T01:33:49+00:00 [6993] exit=0
+2026-12-01T01:33:49+00:00 [7002] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git fetch --no-tags '/Users/bao/Documents/ChatGPT/CS252/CS252-Group6' refs/remotes/origin/demo_fix:refs/remotes/origin/demo_fix refs/remotes/origin/demo:refs/remotes/origin/demo
+2026-12-01T01:33:50+00:00 [7002] exit=0
+2026-12-01T01:33:56+00:00 [7033] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git fetch origin --prune
+2026-12-01T01:34:14+00:00 [7168] cwd=/Users/bao/Documents/ChatGPT/CS252/CS252-Group6 $ ls -ld .venv .venv/bin/python requirements.txt
+2026-12-01T01:34:14+00:00 [7171] cwd=/Users/bao/Documents/ChatGPT/CS252/CS252-Group6 $ git log --oneline origin/demo_fix..origin/demo
+2026-12-01T01:34:14+00:00 [7170] cwd=/Users/bao/Documents/ChatGPT/CS252/CS252-Group6 $ git ls-tree --name-only origin/demo_fix
+2026-12-01T01:34:14+00:00 [7167] cwd=/Users/bao/Documents/ChatGPT/CS252/CS252-Group6 $ git config --get user.email
+2026-12-01T01:34:14+00:00 [7169] cwd=/Users/bao/Documents/ChatGPT/CS252/CS252-Group6 $ git config --get user.name
+2026-12-01T01:34:14+00:00 [7166] cwd=/Users/bao/Documents/ChatGPT/CS252/CS252-Group6 $ cat requirements.txt
+2026-12-01T01:34:14+00:00 [7168] exit=0
+2026-12-01T01:34:14+00:00 [7166] exit=0
+2026-12-01T01:34:14+00:00 [7167] exit=0
+2026-12-01T01:34:14+00:00 [7170] exit=0
+2026-12-01T01:34:14+00:00 [7169] exit=0
+2026-12-01T01:34:14+00:00 [7171] exit=0
+2026-12-01T01:34:26+00:00 [7306] cwd=/Users/bao/Documents/ChatGPT/CS252/CS252-Group6 $ .venv/bin/python -m pip check
+2026-12-01T01:34:26+00:00 [7308] cwd=/Users/bao/Documents/ChatGPT/CS252/CS252-Group6 $ .venv/bin/python -V
+2026-12-01T01:34:26+00:00 [7309] cwd=/Users/bao/Documents/ChatGPT/CS252/CS252-Group6 $ git show --stat --oneline 441d856
+2026-12-01T01:34:26+00:00 [7310] cwd=/Users/bao/Documents/ChatGPT/CS252/CS252-Group6 $ .venv/bin/python -c 'import pytest, pydantic, matplotlib; print(pytest.__version__, pydantic.__version__, matplotlib.__version__)'
+2026-12-01T01:34:26+00:00 [7307] cwd=/Users/bao/Documents/ChatGPT/CS252/CS252-Group6 $ cat pyproject.toml
+2026-12-01T01:34:26+00:00 [7307] exit=0
+2026-12-01T01:34:26+00:00 [7309] exit=0
+2026-12-01T01:34:26+00:00 [7308] exit=0
+2026-12-01T01:34:26+00:00 [7310] exit=0
+2026-12-01T01:34:26+00:00 [7306] exit=0
+2026-12-01T01:34:41+00:00 [7428] cwd=/Users/bao/Documents/ChatGPT/CS252/CS252-Group6 $ .venv/bin/python -m pip list --editable
+2026-12-01T01:34:41+00:00 [7430] cwd=/Users/bao/Documents/ChatGPT/CS252/CS252-Group6 $ git ls-tree -r --name-only origin/demo_fix data
+2026-12-01T01:34:41+00:00 [7431] cwd=/Users/bao/Documents/ChatGPT/CS252/CS252-Group6 $ git show origin/demo:tests/benchmark/mape_gmaps.py | head -90
+2026-12-01T01:34:41+00:00 [7429] cwd=/Users/bao/Documents/ChatGPT/CS252/CS252-Group6 $ git show origin/demo_fix:tests/conftest.py
+2026-12-01T01:34:41+00:00 [7429] exit=128
+2026-12-01T01:34:41+00:00 [7430] exit=0
+2026-12-01T01:34:41+00:00 [7431] exit=0
+2026-12-01T01:34:41+00:00 [7428] exit=0
+2026-12-01T01:34:54+00:00 [7574] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ ls -lh .git/objects/pack
+2026-12-01T01:34:54+00:00 [7573] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git count-objects -vH
+2026-12-01T01:34:54+00:00 [7575] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git config --get-all remote.origin.fetch
+2026-12-01T01:34:54+00:00 [7574] exit=0
+2026-12-01T01:34:54+00:00 [7575] exit=0
+2026-12-01T01:34:54+00:00 [7573] exit=0
+2026-12-01T01:35:12+00:00 [7880] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git show origin/demo:tests/benchmark/make_charts_w9.py
+2026-12-01T01:35:12+00:00 [7878] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git show origin/demo_fix:src/smartroute/routing/multimodal.py
+2026-12-01T01:35:12+00:00 [7879] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git show origin/demo:tests/test_suite/test_benchmark_w9.py
+2026-12-01T01:35:12+00:00 [7877] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git show origin/demo:src/smartroute/hazard_parser/consensus_adapter.py
+2026-12-01T01:35:12+00:00 [7876] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git show origin/demo:tests/benchmark/hub_benchmark.py
+2026-12-01T01:35:12+00:00 [7875] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git show origin/demo:tests/benchmark/departure_time_benchmark.py
+2026-12-01T01:35:12+00:00 [7879] exit=0
+2026-12-01T01:35:12+00:00 [7877] exit=0
+2026-12-01T01:35:12+00:00 [7878] exit=0
+2026-12-01T01:35:12+00:00 [7880] exit=0
+2026-12-01T01:35:12+00:00 [7876] exit=0
+2026-12-01T01:35:12+00:00 [7875] exit=0
+2026-12-01T01:35:14+00:00 [7033] exit=0
+2026-12-01T01:35:31+00:00 [8007] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git switch --track origin/demo_fix
+2026-12-01T01:35:32+00:00 [8007] exit=0
+2026-12-01T01:35:32+00:00 [8092] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git merge --ff-only origin/demo_fix
+2026-12-01T01:35:32+00:00 [8092] exit=0
+2026-12-01T01:35:32+00:00 [8101] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git rev-parse HEAD origin/demo_fix origin/demo
+2026-12-01T01:35:32+00:00 [8101] exit=0
+2026-12-01T01:35:32+00:00 [8110] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ mkdir -p docs/merge_logs
+2026-12-01T01:35:32+00:00 [8110] exit=0
+2026-12-01T01:35:32+00:00 [8119] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ ln '/Users/bao/Documents/ChatGPT/CS252/CS252-Group6/docs/merge_logs/MERGE_DY_DEMO_STATE.md' 'docs/merge_logs/MERGE_DY_DEMO_STATE.md'
+2026-12-01T01:35:32+00:00 [8119] exit=0
+2026-12-01T01:35:32+00:00 [8131] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ ln '/Users/bao/Documents/ChatGPT/CS252/CS252-Group6/docs/merge_logs/CODEX_PROMPT_merge-dy-demo.md' 'docs/merge_logs/CODEX_PROMPT_merge-dy-demo.md'
+2026-12-01T01:35:32+00:00 [8131] exit=0
+2026-12-01T01:35:32+00:00 [8145] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ ln '/Users/bao/Documents/ChatGPT/CS252/CS252-Group6/docs/merge_logs/merge_dy_demo_commands.log' 'docs/merge_logs/merge_dy_demo_commands.log'
+2026-12-01T01:35:32+00:00 [8145] exit=0
+2026-12-01T01:35:48+00:00 [8355] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ python3 -c 'from pathlib import Path
+import json, re, sys
+p=Path('\''docs/merge_logs/MERGE_DY_DEMO_STATE.md'\'')
+d=json.loads(sys.argv[1])
+s=p.read_text()
+for step, status, sha, detail in d['\''rows'\'']:
+    pattern=r'\''(?m)^(\| '\''+str(step)+r'\''\.[^|]+\|)[^\n]+$'\''
+    s,n=re.subn(pattern,lambda m: m[1]+'\'' '\''+status+'\'' | '\''+sha+'\'' | '\''+detail+'\'' |'\'',s)
+    assert n==1, step
+s=re.sub(r'\''(?m)^Next action .*$'\'',lambda _: '\''Next action — '\''+d['\''next'\''],s)
+if d['\''extra'\'']: s+='\''\n'\''+d['\''extra'\'']+'\''\n'\''
+p.write_text(s)' '{"rows":[[1,"DONE","31fa20db57690b8fa54b64f0100085f5692bfe0a","Fast-forward check passed. origin/demo = ffaeefe, merge base = 91cc956, four incoming commits."],[2,"IN PROGRESS","31fa20d","Preparing dependencies and baseline suite."]],"next":"Run the baseline suite in the isolated demo_fix checkout.","extra":"PRE = `31fa20db57690b8fa54b64f0100085f5692bfe0a`.\n\nActive checkout: `/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6`. The original demo_fix passed its ff-only check but already contained unpublished commit 09d3a2a and local edits. The isolated demo_fix starts at the fetched remote tip."}'
+2026-12-01T01:35:48+00:00 [8355] exit=0
+2026-12-01T01:35:48+00:00 [8364] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ '/Users/bao/Documents/ChatGPT/CS252/CS252-Group6/.venv/bin/python' -m venv .venv
+2026-12-01T01:35:50+00:00 [8364] exit=0
+2026-12-01T01:35:50+00:00 [8384] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ .venv/bin/python -c 'from pathlib import Path
+import sysconfig, sys
+p = Path(sysconfig.get_path('\''purelib'\'')) / '\''dy_merge_paths.pth'\''
+p.write_text(str(Path('\''src'\'').resolve())+'\''\n'\''+sys.argv[1]+'\''\n'\'')' '/Users/bao/Documents/ChatGPT/CS252/CS252-Group6/.venv/lib/python3.11/site-packages'
+2026-12-01T01:35:50+00:00 [8384] exit=0
+2026-12-01T01:36:03+00:00 [8467] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ PIP_NO_INDEX=1 .venv/bin/python -m pip install -r requirements.txt
+2026-12-01T01:36:03+00:00 [8467] exit=0
+2026-12-01T01:36:03+00:00 [8476] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ .venv/bin/python -c 'import sys, pydantic, pytest, smartroute.routing.api as api; from pathlib import Path; print(sys.executable, pydantic.__version__, pytest.__version__, api.__file__); assert Path(api.__file__).resolve().is_relative_to(Path.cwd() / "src")'
+2026-12-01T01:36:03+00:00 [8478] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git status --short --branch
+2026-12-01T01:36:03+00:00 [8477] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ rg -n 'pydantic|^def test_' requirements.txt tests/test_suite/test_report_conformance_modules.py
+2026-12-01T01:36:03+00:00 [8477] exit=0
+2026-12-01T01:36:03+00:00 [8478] exit=0
+2026-12-01T01:36:05+00:00 [8476] exit=0
+2026-12-01T01:36:05+00:00 [8507] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ PATH="$PWD/.venv/bin:$PATH" python -m pytest -q 2>&1 | tee docs/merge_logs/pytest_pre.txt
+2026-12-01T01:36:12+00:00 [8563] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ sed -n '1,230p' tests/benchmark/run_benchmark.py
+2026-12-01T01:36:12+00:00 [8559] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ rg -n 'ConsensusBridge|MockDuyConsensusFilter|source_type|source_id|reporter_id' src/smartroute/hazard_parser tests/hazard_parser tests/crowd_consensus
+2026-12-01T01:36:12+00:00 [8562] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ cat data/gmaps_ground_truth/gmaps_trips.csv | head -5
+2026-12-01T01:36:12+00:00 [8568] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git show origin/demo:tests/benchmark/mape_gmaps.py | tail -108
+2026-12-01T01:36:12+00:00 [8561] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ cat src/smartroute/hazard_parser/consensus_adapter.py
+2026-12-01T01:36:12+00:00 [8558] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git show origin/demo:tests/crowd_consensus/test_rss_consensus.py
+2026-12-01T01:36:12+00:00 [8563] exit=0
+2026-12-01T01:36:12+00:00 [8561] exit=0
+2026-12-01T01:36:12+00:00 [8562] exit=0
+2026-12-01T01:36:12+00:00 [8560] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ cat src/smartroute/crowd_consensus/filter.py
+2026-12-01T01:36:12+00:00 [8559] exit=0
+2026-12-01T01:36:12+00:00 [8568] exit=0
+2026-12-01T01:36:12+00:00 [8558] exit=0
+2026-12-01T01:36:12+00:00 [8560] exit=0
+2026-12-01T01:36:24+00:00 [8694] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ rg -n 'class .*Report|reporter_id|source_id|source_type' src/smartroute/hazard_parser tests/test_suite/test_report_conformance_modules.py
+2026-12-01T01:36:24+00:00 [8691] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git diff 91cc956 origin/demo -- src/smartroute/crowd_consensus/filter.py
+2026-12-01T01:36:24+00:00 [8692] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git show origin/demo:docs/crowd_probability/SCHEMA_SPEC.md
+2026-12-01T01:36:24+00:00 [8693] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ sed -n '92,213p' src/smartroute/hazard_parser/models.py
+2026-12-01T01:36:24+00:00 [8695] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ rg -n 'def test_.*(golden|official|bypass|alpha|hub|clearance|finite|negative|depth|noisy)' tests/crowd_consensus tests/routing tests/test_suite | head -120
+2026-12-01T01:36:24+00:00 [8693] exit=0
+2026-12-01T01:36:24+00:00 [8700] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git ls-files tests/routing/golden tests/evaluation_results | tail -25
+2026-12-01T01:36:24+00:00 [8692] exit=0
+2026-12-01T01:36:24+00:00 [8691] exit=0
+2026-12-01T01:36:24+00:00 [8694] exit=0
+2026-12-01T01:36:24+00:00 [8700] exit=0
+2026-12-01T01:36:24+00:00 [8695] exit=0
+2026-12-01T01:36:57+00:00 [8861] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ ls tests/benchmark/scenarios
+2026-12-01T01:36:57+00:00 [8862] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git show origin/demo:tests/benchmark/place_coords.csv
+2026-12-01T01:36:57+00:00 [8863] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ rg -n -C 2 'if .*h_safe|if .*clearance|hard_gate|impassable' server.py src/smartroute/routing/costs.py src/smartroute/routing/verifier.py
+2026-12-01T01:36:57+00:00 [8859] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ ls -lh docs/merge_logs/pytest_pre.txt
+2026-12-01T01:36:57+00:00 [8860] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ cat tests/routing/test_multimodal.py
+2026-12-01T01:36:57+00:00 [8861] exit=0
+2026-12-01T01:36:57+00:00 [8859] exit=0
+2026-12-01T01:36:57+00:00 [8860] exit=0
+2026-12-01T01:36:57+00:00 [8862] exit=0
+2026-12-01T01:36:57+00:00 [8863] exit=2
+2026-12-01T01:37:19+00:00 [9068] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ cat > 'docs/merge_logs/MERGE_DY_DEMO_NOTES.md' <<'DY_EOF'
+# Dy demo merge notes
+
+## Checkout and baseline
+
+The primary checkout passed `git merge --ff-only origin/demo_fix` with “Already up to date.” Its local branch was one commit ahead, at the separate flood-map feature commit `09d3a2a`, with existing edits. This merge uses a second local `demo_fix` checkout at the fetched remote tip `31fa20db57690b8fa54b64f0100085f5692bfe0a`. The source is `ffaeefed92f1766b17a9ba37e8c9578105f38c57`, with merge base `91cc9565b5ed27fbba1b613f22554f9468c7257e`.
+
+Python 3.11 uses an isolated virtual environment and the primary checkout’s installed dependency wheels. The routing module resolves to this checkout’s `src`. Offline requirements installation succeeded, including the existing `pydantic>=2.9` requirement (installed 2.14.4). The repository’s pytest configuration excludes the live-network marker.
+DY_EOF
+2026-12-01T01:37:19+00:00 [9068] exit=0
+2026-12-01T01:37:41+00:00 [9251] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ sed -n '1,120p' tests/test_suite/test_audit_server_ui_fixes.py
+2026-12-01T01:37:41+00:00 [9253] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ cat src/smartroute/hazard_parser/__init__.py
+2026-12-01T01:37:41+00:00 [9252] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git show origin/demo:tests/evaluation_results/W9_departure_summary.csv
+2026-12-01T01:37:41+00:00 [9254] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git status --short --untracked-files=no
+2026-12-01T01:37:41+00:00 [9253] exit=0
+2026-12-01T01:37:41+00:00 [9251] exit=0
+2026-12-01T01:37:41+00:00 [9252] exit=0
+2026-12-01T01:37:41+00:00 [9254] exit=0
+2026-12-01T01:37:54+00:00 [9370] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ cat tests/routing/conftest.py | head -110
+2026-12-01T01:37:54+00:00 [9368] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ rg -n 'write_text|open\(.*w' tests/routing/test_{performance,temporal,safety,regression}*.py
+2026-12-01T01:37:54+00:00 [9374] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ rg -n 'alpha:|alpha=' src/smartroute/routing/api.py | head -15
+2026-12-01T01:37:54+00:00 [9369] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ rg -n 'build_ui(\.py)?|build_ui import' tests
+2026-12-01T01:37:54+00:00 [9371] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ cat tests/routing/test_regression.py
+2026-12-01T01:37:54+00:00 [9370] exit=0
+2026-12-01T01:37:54+00:00 [9368] exit=1
+2026-12-01T01:37:54+00:00 [9374] exit=0
+2026-12-01T01:37:54+00:00 [9371] exit=0
+2026-12-01T01:37:54+00:00 [9369] exit=1
+2026-12-01T01:38:29+00:00 [9896] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ rg -n 'F-0001|custom.clearance|def test_f000' tests/test_suite/test_audit_server_ui_fixes.py tests/routing/test_flood_threshold.py
+2026-12-01T01:38:29+00:00 [9894] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ cat src/smartroute/routing/verify.py | head -78
+2026-12-01T01:38:29+00:00 [9895] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git status --short --untracked-files=no
+2026-12-01T01:38:29+00:00 [9898] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ cat .gitattributes
+2026-12-01T01:38:29+00:00 [9897] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ cat .gitignore
+2026-12-01T01:38:29+00:00 [9894] exit=0
+2026-12-01T01:38:29+00:00 [9896] exit=0
+2026-12-01T01:38:29+00:00 [9898] exit=0
+2026-12-01T01:38:29+00:00 [9897] exit=0
+2026-12-01T01:38:29+00:00 [9895] exit=0
+2026-12-01T01:39:13+00:00 [8507] exit=0
+2026-12-01T01:42:48+00:00 [13174] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ python3 -c 'from pathlib import Path
+import json, re, sys
+p=Path('\''docs/merge_logs/MERGE_DY_DEMO_STATE.md'\'')
+d=json.loads(sys.argv[1])
+s=p.read_text()
+for step, status, sha, detail in d['\''rows'\'']:
+    pattern=r'\''(?m)^(\| '\''+str(step)+r'\''\.[^|]+\|)[^\n]+$'\''
+    s,n=re.subn(pattern,lambda m: m[1]+'\'' '\''+status+'\'' | '\''+sha+'\'' | '\''+detail+'\'' |'\'',s)
+    assert n==1, step
+s=re.sub(r'\''(?m)^Next action .*$'\'',lambda _: '\''Next action — '\''+d['\''next'\''],s)
+if d['\''extra'\'']: s+='\''\n'\''+d['\''extra'\'']+'\''\n'\''
+p.write_text(s)' '{"rows":[[2,"DONE","31fa20db57690b8fa54b64f0100085f5692bfe0a","1052 passed, 6 skipped, 1 deselected, 44 subtests passed. Pydantic 2.14.4."],[3,"IN PROGRESS","31fa20db57690b8fa54b64f0100085f5692bfe0a","Checking the incoming merge scope."]],"next":"Merge origin/demo with two parents and compare to PRE.","extra":""}'
+2026-12-01T01:42:48+00:00 [13174] exit=0
+2026-12-01T01:42:48+00:00 [13184] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git diff --name-only
+2026-12-01T01:42:48+00:00 [13184] exit=0
+2026-12-01T01:42:48+00:00 [13202] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git restore --worktree -- 'docs/routing/evidence/performance.json' 'docs/routing/evidence/performance_td.json' 'docs/routing/evidence/safety_sweep.json' 'docs/routing/evidence/safety_sweep_td.json'
+2026-12-01T01:42:48+00:00 [13202] exit=0
+2026-12-01T01:42:48+00:00 [13211] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git merge --no-ff origin/demo -m "Merge origin/demo (Dy: W9 benchmarks, RSS/crowd consensus) into demo_fix"
+2026-12-01T01:42:48+00:00 [13211] exit=0
+2026-12-01T01:42:48+00:00 [13223] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git rev-parse HEAD
+2026-12-01T01:42:48+00:00 [13223] exit=0
+2026-12-01T01:42:49+00:00 [13232] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git diff --name-status 31fa20db57690b8fa54b64f0100085f5692bfe0a HEAD
+2026-12-01T01:42:49+00:00 [13233] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git diff --stat 31fa20db57690b8fa54b64f0100085f5692bfe0a HEAD
+2026-12-01T01:42:49+00:00 [13234] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git show -s --format='%H %P' HEAD
+2026-12-01T01:42:49+00:00 [13232] exit=0
+2026-12-01T01:42:49+00:00 [13233] exit=0
+2026-12-01T01:42:49+00:00 [13234] exit=0
+2026-12-01T01:42:59+00:00 [13494] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ python3 -c 'from pathlib import Path
+import json, re, sys
+p=Path('\''docs/merge_logs/MERGE_DY_DEMO_STATE.md'\'')
+d=json.loads(sys.argv[1])
+s=p.read_text()
+for step, status, sha, detail in d['\''rows'\'']:
+    pattern=r'\''(?m)^(\| '\''+str(step)+r'\''\.[^|]+\|)[^\n]+$'\''
+    s,n=re.subn(pattern,lambda m: m[1]+'\'' '\''+status+'\'' | '\''+sha+'\'' | '\''+detail+'\'' |'\'',s)
+    assert n==1, step
+s=re.sub(r'\''(?m)^Next action .*$'\'',lambda _: '\''Next action — '\''+d['\''next'\''],s)
+if d['\''extra'\'']: s+='\''\n'\''+d['\''extra'\'']+'\''\n'\''
+p.write_text(s)' '{"rows":[[3,"DONE","7f743e0d93629635081cfc3242b6d3c81320c679","Conflict-free two-parent merge. Exactly 16 expected paths, +963/−6."],[4,"IN PROGRESS","7f743e0d93629635081cfc3242b6d3c81320c679","Exercising the fallback in a fresh module namespace."]],"next":"Fix the fallback and verify the RSS bridge.","extra":""}'
+2026-12-01T01:42:59+00:00 [13494] exit=0
+2026-12-01T01:42:59+00:00 [13503] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ cat >> 'docs/merge_logs/MERGE_DY_DEMO_NOTES.md' <<'DY_EOF'
+
+## Merge scope
+
+The merge at `7f743e0d93629635081cfc3242b6d3c81320c679` had both requested parents, no conflicts and exactly the 16 expected paths (+963/−6). The baseline suite wrote four timing/safety JSON files under `docs/routing/evidence/`; only these suite-generated changes were restored in the isolated checkout.
+DY_EOF
+2026-12-01T01:42:59+00:00 [13503] exit=0
+2026-12-01T01:43:00+00:00 [13512] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ python3 -c 'import json, sys
+from pathlib import Path
+p=Path(sys.argv[1])
+s=p.read_text()
+for old,new in json.loads(sys.argv[2]):
+    if s.count(old)!=1: raise ValueError(f'\''{p}: expected one occurrence of {old!r}, got {s.count(old)}'\'')
+    s=s.replace(old,new,1)
+p.write_text(s)' 'tests/crowd_consensus/test_rss_consensus.py' '[["import sys","import importlib.util\nimport sys"],["if __name__ == \"__main__\":","def test_bridge_uses_mock_when_filter_import_fails(monkeypatch):\n    # A fresh module namespace also exercises startup when the real filter has\n    # already been imported by another test in this process.\n    spec = importlib.util.find_spec(\"smartroute.hazard_parser.consensus_adapter\")\n    adapter = importlib.util.module_from_spec(spec)\n    monkeypatch.setitem(sys.modules, \"smartroute.crowd_consensus.filter\", None)\n    spec.loader.exec_module(adapter)\n\n    bridge = adapter.ConsensusBridge()\n    assert isinstance(bridge.duy_filter.__self__, adapter.MockDuyConsensusFilter)\n    report = {\"street_name\": \"D5\", \"depth_m\": 0.25, \"timestamp\": 100, \"edge_ids\": [(1, 2, 0)]}\n    assert not bridge.ingest_report(report)[0]\n    verified, committed = bridge.ingest_report({**report, \"timestamp\": 110})\n    assert verified and committed.depth_m == 0.25\n    assert bridge.overlay.get((1, 2, 0), 110) is not None\n\n\nif __name__ == \"__main__\":"]]'
+2026-12-01T01:43:00+00:00 [13512] exit=0
+2026-12-01T01:43:00+00:00 [13522] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ .venv/bin/python -m pytest -q tests/crowd_consensus/test_rss_consensus.py::test_bridge_uses_mock_when_filter_import_fails
+2026-12-01T01:43:00+00:00 [13522] exit=1
+2026-12-01T01:43:11+00:00 [13610] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ python3 -c 'import json, sys
+from pathlib import Path
+p=Path(sys.argv[1])
+s=p.read_text()
+for old,new in json.loads(sys.argv[2]):
+    if s.count(old)!=1: raise ValueError(f'\''{p}: expected one occurrence of {old!r}, got {s.count(old)}'\'')
+    s=s.replace(old,new,1)
+p.write_text(s)' 'src/smartroute/hazard_parser/consensus_adapter.py' '[["# type: ignore[assignment,misc]\nexcept ImportError:","# type: ignore[assignment,misc]\n"]]'
+2026-12-01T01:43:11+00:00 [13610] exit=0
+2026-12-01T01:43:11+00:00 [13619] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ .venv/bin/python -m pytest -q tests/crowd_consensus/test_rss_consensus.py
+2026-12-01T01:43:12+00:00 [13619] exit=0
+2026-12-01T01:43:12+00:00 [13630] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git add -- 'src/smartroute/hazard_parser/consensus_adapter.py' 'tests/crowd_consensus/test_rss_consensus.py'
+2026-12-01T01:43:12+00:00 [13630] exit=0
+2026-12-01T01:43:12+00:00 [13643] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git diff --cached --check
+2026-12-01T01:43:12+00:00 [13643] exit=0
+2026-12-01T01:43:12+00:00 [13652] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git commit -m 'fix(consensus): make the mock-filter fallback reachable'
+2026-12-01T01:43:12+00:00 [13652] exit=0
+2026-12-01T01:43:12+00:00 [13663] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git rev-parse HEAD
+2026-12-01T01:43:12+00:00 [13663] exit=0
+2026-12-01T01:43:12+00:00 [13681] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ .venv/bin/python -c 'from smartroute.hazard_parser.consensus_adapter import ConsensusBridge
+b=ConsensusBridge()
+r=dict(street_name='\''D5'\'',depth_m=0.3,timestamp=100,source_type='\''rss_news'\'',source_id='\''article-1'\'',edge_ids=[(1,2,0)])
+first,pending=b.ingest_report(r)
+second,copy=b.ingest_report(dict(r,timestamp=105))
+print('\''first_verified, rss_confidence, replay_verified:'\'',first,pending.confidence,second)
+assert not second, '\''Repeated source verified through the bridge'\'''
+2026-12-01T01:43:13+00:00 [13681] exit=1
+2026-12-01T01:43:39+00:00 [13790] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ python3 -c 'import json, sys
+from pathlib import Path
+p=Path(sys.argv[1])
+s=p.read_text()
+for old,new in json.loads(sys.argv[2]):
+    if s.count(old)!=1: raise ValueError(f'\''{p}: expected one occurrence of {old!r}, got {s.count(old)}'\'')
+    s=s.replace(old,new,1)
+p.write_text(s)' 'tests/crowd_consensus/test_rss_consensus.py' '[["    def test_rss_default_confidence(self):","    def test_bridge_preserves_source_and_reporter_identity(self):\n        bridge = ConsensusBridge()\n        report = {\"street_name\": \"D5\", \"timestamp\": 100, \"depth_cm\": 32, \"edge_ids\": [(1, 2, 0)]}\n        rss = {**report, \"source_type\": \"rss_news\", \"article_url\": \"article-1\", \"reporter_id\": \"publisher\"}\n        verified, pending = bridge.ingest_report(rss)\n        self.assertFalse(verified)\n        self.assertEqual(pending.confidence, 0.85)\n        self.assertEqual(pending.to_dict()[\"source_id\"], \"article-1\")\n        self.assertEqual(pending.to_dict()[\"source_type\"], \"rss_news\")\n        self.assertFalse(bridge.ingest_report({**rss, \"timestamp\": 110})[0])\n        self.assertFalse(bridge.ingest_report({**rss, \"article_url\": \"article-2\"})[0])\n        self.assertIsNone(bridge.overlay.get((1, 2, 0), 110))\n\n        citizen = {**report, \"source_type\": \"citizen\", \"source_id\": \"user-2\", \"depth_cm\": 20}\n        verified, committed = bridge.ingest_report(citizen)\n        self.assertTrue(verified)\n        self.assertAlmostEqual(committed.depth_m, 0.32)\n\n    def test_repeated_history_source_contributes_only_once(self):\n        flt = CrowdConsensusFilter()\n        candidate = {\"street\": \"D5\", \"depth_m\": 0.2, \"source_id\": \"citizen\", \"confidence\": 0.5}\n        rss = {**candidate, \"source_id\": \"article-1\", \"source_type\": \"rss_news\"}\n        verified, probability, _ = flt.evaluate(candidate, [rss, dict(rss)])\n        self.assertFalse(verified)\n        self.assertAlmostEqual(probability, 0.75)\n\n    def test_rss_default_confidence(self):"]]'
+2026-12-01T01:43:39+00:00 [13790] exit=0
+2026-12-01T01:43:39+00:00 [13800] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ .venv/bin/python -m pytest -q tests/crowd_consensus/test_rss_consensus.py -k 'preserves_source or repeated_history'
+2026-12-01T01:43:40+00:00 [13800] exit=1
+2026-12-01T01:44:05+00:00 [13912] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ python3 -c 'import json, sys
+from pathlib import Path
+p=Path(sys.argv[1])
+s=p.read_text()
+for old,new in json.loads(sys.argv[2]):
+    if s.count(old)!=1: raise ValueError(f'\''{p}: expected one occurrence of {old!r}, got {s.count(old)}'\'')
+    s=s.replace(old,new,1)
+p.write_text(s)' 'src/smartroute/hazard_parser/models.py' '[["    @property\n    def geo_point(self) -> GeoPoint | None:","    source_type: str | None = None\n    source_id: str | None = None\n    reporter_id: str | None = None\n\n    @property\n    def geo_point(self) -> GeoPoint | None:"],["        return {\n            \"report_id\": self.report_id,","        result = {\n            \"report_id\": self.report_id,"],["\"source_type\": \"official\" if self.is_official_bulletin else \"crowd\",","\"source_type\": \"official\" if self.is_official_bulletin else (self.source_type or \"crowd\"),"],["            \"edge_ids\": [f\"{u}:{v}:{k}\" for u, v, k in self.edge_ids],\n        }","            \"edge_ids\": [f\"{u}:{v}:{k}\" for u, v, k in self.edge_ids],\n        }\n        if self.source_id is not None:\n            result[\"source_id\"] = self.source_id\n        if self.reporter_id is not None:\n            result[\"reporter_id\"] = self.reporter_id\n        return result"]]'
+2026-12-01T01:44:05+00:00 [13912] exit=0
+2026-12-01T01:44:05+00:00 [13921] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ python3 -c 'import json, sys
+from pathlib import Path
+p=Path(sys.argv[1])
+s=p.read_text()
+for old,new in json.loads(sys.argv[2]):
+    if s.count(old)!=1: raise ValueError(f'\''{p}: expected one occurrence of {old!r}, got {s.count(old)}'\'')
+    s=s.replace(old,new,1)
+p.write_text(s)' 'src/smartroute/hazard_parser/consensus_adapter.py' '[["    return ParsedHazardReport(\n","    source_type = item.get(\"source_type\")\n    source_id = item.get(\"source_id\") or item.get(\"url\") or item.get(\"article_url\") or item.get(\"user_id\")\n    reporter_id = item.get(\"reporter_id\")\n    return ParsedHazardReport(\n"],["        confidence=float(item.get(\"confidence\", 0.9)),","        confidence=float(item.get(\"confidence\", 0.85 if source_type == \"rss_news\" else 0.9)),\n        source_type=source_type,\n        source_id=str(source_id) if source_id is not None else None,\n        reporter_id=str(reporter_id) if reporter_id is not None else None,"]]'
+2026-12-01T01:44:05+00:00 [13921] exit=0
+2026-12-01T01:44:05+00:00 [13930] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ python3 -c 'import json, sys
+from pathlib import Path
+p=Path(sys.argv[1])
+s=p.read_text()
+for old,new in json.loads(sys.argv[2]):
+    if s.count(old)!=1: raise ValueError(f'\''{p}: expected one occurrence of {old!r}, got {s.count(old)}'\'')
+    s=s.replace(old,new,1)
+p.write_text(s)' 'src/smartroute/crowd_consensus/filter.py' '[["source_type = str(getattr(obj, \"source_type\", \"official\" if is_off else \"citizen\"))","source_type = str(getattr(obj, \"source_type\", None) or (\"official\" if is_off else \"citizen\"))"],["        seen_reporters: set[str] = set()","        seen_sources = {candidate.source_id} if candidate.source_id else set()\n        seen_reporters: set[str] = set()"],["            if candidate.source_id and prior.source_id and candidate.source_id == prior.source_id:","            if prior.source_id and prior.source_id in seen_sources:"],["                matches.append(prior)\n","                matches.append(prior)\n                if prior.source_id:\n                    seen_sources.add(prior.source_id)\n"]]'
+2026-12-01T01:44:05+00:00 [13930] exit=0
+2026-12-01T01:44:05+00:00 [13939] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ .venv/bin/python -m pytest -q tests/crowd_consensus/test_rss_consensus.py tests/crowd_consensus/test_filter.py tests/test_suite/test_report_conformance_modules.py -k 'consensus or hazard_schema or filter'
+2026-12-01T01:44:08+00:00 [13939] exit=0
+2026-12-01T01:44:08+00:00 [13953] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git add -- 'src/smartroute/hazard_parser/models.py' 'src/smartroute/hazard_parser/consensus_adapter.py' 'src/smartroute/crowd_consensus/filter.py' 'tests/crowd_consensus/test_rss_consensus.py'
+2026-12-01T01:44:08+00:00 [13953] exit=0
+2026-12-01T01:44:08+00:00 [13962] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git diff --cached --check
+2026-12-01T01:44:08+00:00 [13962] exit=0
+2026-12-01T01:44:08+00:00 [13971] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git commit -m 'fix(consensus): preserve independent sources through the RSS bridge'
+2026-12-01T01:44:08+00:00 [13971] exit=0
+2026-12-01T01:44:09+00:00 [13982] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git rev-parse HEAD
+2026-12-01T01:44:09+00:00 [13982] exit=0
+2026-12-01T01:44:20+00:00 [14059] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ python3 -c 'from pathlib import Path
+import json, re, sys
+p=Path('\''docs/merge_logs/MERGE_DY_DEMO_STATE.md'\'')
+d=json.loads(sys.argv[1])
+s=p.read_text()
+for step, status, sha, detail in d['\''rows'\'']:
+    pattern=r'\''(?m)^(\| '\''+str(step)+r'\''\.[^|]+\|)[^\n]+$'\''
+    s,n=re.subn(pattern,lambda m: m[1]+'\'' '\''+status+'\'' | '\''+sha+'\'' | '\''+detail+'\'' |'\'',s)
+    assert n==1, step
+s=re.sub(r'\''(?m)^Next action .*$'\'',lambda _: '\''Next action — '\''+d['\''next'\''],s)
+if d['\''extra'\'']: s+='\''\n'\''+d['\''extra'\'']+'\''\n'\''
+p.write_text(s)' '{"rows":[[4,"DONE","cd49c61d3b / 216b100a65","Blocked import reproduced NameError before D1. RSS source and reporter identity also verified end to end. 19 focused tests passed."],[5,"IN PROGRESS","216b100a650afb1508e686a1bd0ba5dab0c6a71a","Wiring the benchmark to the QĐ18 planner and regenerating evidence."]],"next":"Run the W9 benchmarks and compare all artifacts against origin/demo.","extra":""}'
+2026-12-01T01:44:20+00:00 [14059] exit=0
+2026-12-01T01:44:20+00:00 [14094] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ cat >> 'docs/merge_logs/MERGE_DY_DEMO_NOTES.md' <<'DY_EOF'
+
+## Consensus integration
+
+A fresh adapter import with the real filter unavailable reproduced a `NameError` before D1 and exercised the local mock after the fix. A second check found that the bridge converted the RSS confidence to 0.90 and lost the article and reporter IDs. Replaying one article consequently verified it. Repeated copies in the history could also inflate Noisy-OR from 0.75 to 0.875. `ParsedHazardReport` now carries identity through the bridge and serialization, and the filter counts each matched source once. These are the reasons for the additional change to `models.py` beyond the 16 incoming paths.
+DY_EOF
+2026-12-01T01:44:20+00:00 [14094] exit=0
+2026-12-01T01:44:20+00:00 [14113] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ python3 -c 'import json, sys
+from pathlib import Path
+p=Path(sys.argv[1])
+s=p.read_text()
+for old,new in json.loads(sys.argv[2]):
+    if s.count(old)!=1: raise ValueError(f'\''{p}: expected one occurrence of {old!r}, got {s.count(old)}'\'')
+    s=s.replace(old,new,1)
+p.write_text(s)' 'tests/test_suite/test_benchmark_w9.py' '[["import sys","import csv\nimport sys"],["import mape_gmaps as mg","import hub_benchmark  # noqa: E402\nimport mape_gmaps as mg"]]'
+2026-12-01T01:44:20+00:00 [14113] exit=0
+2026-12-01T01:44:20+00:00 [14122] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ cat >> 'tests/test_suite/test_benchmark_w9.py' <<'DY_EOF'
+
+
+def test_hub_benchmark_uses_routing_planner():
+    from smartroute.routing.multimodal import plan_multimodal
+
+    assert hub_benchmark.plan_multimodal is plan_multimodal
+
+
+def test_hub_csv_records_every_itinerary():
+    results = ROOT / "tests/evaluation_results"
+    with (results / "W9_hub.csv").open(encoding="utf-8", newline="") as f:
+        rows = list(csv.DictReader(f))
+    with (results / "W9_departure_summary.csv").open(encoding="utf-8", newline="") as f:
+        cases = list(csv.DictReader(f))
+
+    def case(row):
+        return row["scenario"], row["depth_m"], row["vehicle"], row["od"]
+
+    assert rows and sorted(map(case, rows)) == sorted(map(case, cases))
+    for row in rows:
+        assert row["hub_status"] in {"OK", "DEGRADED_DATA", "NO_SAFE_ROUTE"}
+        if row["mode"] == "none":
+            assert row["hub_status"] == "NO_SAFE_ROUTE" and row["leg_count"] == "0"
+            assert not any(row[k] for k in ("hub_name", "leg1_time_s", "leg2_time_s", "transfer_s", "total_time_s"))
+        elif row["mode"] == "direct":
+            assert row["hub_status"] == row["baseline_status"] and row["leg_count"] == "1"
+            assert not any(row[k] for k in ("hub_name", "transfer_s", "leg2_time_s"))
+            assert float(row["total_time_s"]) == float(row["leg1_time_s"]) >= 0
+        else:
+            assert row["mode"] == "multimodal" and row["hub_status"] == "OK"
+            assert row["hub_name"] and row["leg_count"] == "2"
+            durations = [float(row[k]) for k in ("leg1_time_s", "transfer_s", "leg2_time_s")]
+            assert min(durations) >= 0 and float(row["total_time_s"]) == pytest.approx(sum(durations))
+DY_EOF
+2026-12-01T01:44:20+00:00 [14122] exit=0
+2026-12-01T01:44:20+00:00 [14131] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ .venv/bin/python -m pytest -q tests/test_suite/test_benchmark_w9.py -k hub
+2026-12-01T01:44:22+00:00 [14131] exit=1
+2026-12-01T01:44:32+00:00 [14177] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ cat > 'tests/benchmark/hub_benchmark.py' <<'DY_EOF'
+"""Measure direct and hub-assisted safe completion on the W8 stress scenarios.
+
+Both planners receive the same graph, vehicle, origin, destination, departure
+and flood overlay. QĐ18 returns a direct trip, a two-leg transfer, or no route.
+The CSV records the measured status and durations for each available leg.
+
+Run from the repository root:
+    python tests/benchmark/hub_benchmark.py tests/benchmark/scenarios/SC*.yaml
+Output: tests/evaluation_results/W9_hub.csv
+"""
+
+from __future__ import annotations
+
+import csv
+import sys
+from datetime import datetime
+from pathlib import Path
+
+import yaml
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import run_benchmark as rb  # noqa: E402
+
+from smartroute.routing import api, graph_builder  # noqa: E402
+from smartroute.routing.multimodal import plan_multimodal  # noqa: E402
+from smartroute.routing.types import RouteStatus, Vehicle  # noqa: E402
+
+
+def hub_fields(result):
+    """Flatten a QĐ18 itinerary for the CSV, leaving unavailable times empty."""
+    hub = result["hub"]
+    legs = result.get("legs", [])
+    total_time_s = result.get("total_time_s")
+    if result["mode"] == "direct":
+        legs = [result["direct"]]
+        total_time_s = legs[0]["total_time_s"]
+
+    return {
+        "hub_status": result["status"],
+        "mode": result["mode"],
+        "hub_name": hub["name"] if hub else None,
+        "leg_count": len(legs),
+        "leg1_time_s": legs[0]["total_time_s"] if legs else None,
+        "transfer_s": hub["transfer_s"] if hub else None,
+        "leg2_time_s": legs[1]["total_time_s"] if len(legs) == 2 else None,
+        "total_time_s": total_time_s,
+    }
+
+
+def run(paths, planner=plan_multimodal):
+    graphs = {car: graph_builder.load_graph(p) for car, p in rb.GRAPHS.items()}
+    rows = []
+    for path in paths:
+        spec = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
+        depart_at = datetime.fromisoformat(spec["depart_at_ict"]).replace(tzinfo=rb.ICT).timestamp()
+        for depth in spec["ground_truth"]["depth_variants_m"]:
+            for vname in spec["vehicles"]:
+                vehicle = Vehicle[vname]
+                graph = graphs[vehicle.car_like]
+                truth, _ = rb.build_truth(graph, set(spec["ground_truth"]["streets"]), depth, depart_at)
+                for od in spec["od_pairs"]:
+                    origin, destination = tuple(od["origin"]), tuple(od["destination"])
+                    direct = api.plan_route(origin, destination, depart_at, vehicle,
+                                            graph=graph, overlay=truth, k_alternatives=0)
+                    itinerary = planner(origin, destination, depart_at, vehicle, graph=graph, overlay=truth)
+                    rows.append({
+                        "scenario": spec["id"], "depth_m": depth, "vehicle": vname, "od": od["id"],
+                        "baseline_status": direct.status.value, **hub_fields(itinerary),
+                    })
+    return rows
+
+
+def main(argv=None) -> int:
+    paths = argv if argv is not None else sys.argv[1:]
+    if not paths:
+        print("usage: hub_benchmark.py scenario.yaml [more.yaml ...]")
+        return 2
+    rows = run(paths)
+    if not rows:
+        print("no trips in the supplied scenarios")
+        return 2
+    rb.OUT.mkdir(parents=True, exist_ok=True)
+    with (rb.OUT / "W9_hub.csv").open("w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=list(rows[0]))
+        writer.writeheader()
+        writer.writerows(rows)
+    for label, key in (("baseline", "baseline_status"), ("with V_hub", "hub_status")):
+        completed = sum(row[key] == RouteStatus.OK.value for row in rows)
+        print(f"{label} safe completion: {completed}/{len(rows)} ({completed / len(rows):.1%})")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
+DY_EOF
+2026-12-01T01:44:32+00:00 [14177] exit=0
+2026-12-01T01:44:32+00:00 [14186] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ python3 -c 'import json, sys
+from pathlib import Path
+p=Path(sys.argv[1])
+s=p.read_text()
+for old,new in json.loads(sys.argv[2]):
+    if s.count(old)!=1: raise ValueError(f'\''{p}: expected one occurrence of {old!r}, got {s.count(old)}'\'')
+    s=s.replace(old,new,1)
+p.write_text(s)' 'tests/benchmark/departure_time_benchmark.py' '[["(depth > vehicle h_safe)","(depth >= vehicle h_safe)"]]'
+2026-12-01T01:44:32+00:00 [14186] exit=0
+2026-12-01T01:44:32+00:00 [14195] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ .venv/bin/python -m pytest -q tests/test_suite/test_benchmark_w9.py::test_hub_benchmark_uses_routing_planner
+2026-12-01T01:44:34+00:00 [14195] exit=0
+2026-12-01T01:44:34+00:00 [14223] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git add -- 'tests/benchmark/hub_benchmark.py' 'tests/benchmark/departure_time_benchmark.py' 'tests/test_suite/test_benchmark_w9.py'
+2026-12-01T01:44:34+00:00 [14223] exit=0
+2026-12-01T01:44:34+00:00 [14232] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git diff --cached --check
+2026-12-01T01:44:34+00:00 [14232] exit=0
+2026-12-01T01:44:34+00:00 [14241] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git commit -m 'fix(bench): run W9 hub benchmark through plan_multimodal'
+2026-12-01T01:44:34+00:00 [14241] exit=0
+2026-12-01T01:44:35+00:00 [14252] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git rev-parse HEAD
+2026-12-01T01:44:35+00:00 [14252] exit=0
+2026-12-01T01:44:42+00:00 [14359] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ PYTHONHASHSEED=42 .venv/bin/python tests/benchmark/mape_gmaps.py
+2026-12-01T01:44:42+00:00 [14357] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ PYTHONHASHSEED=42 .venv/bin/python tests/benchmark/hub_benchmark.py tests/benchmark/scenarios/SC*.yaml
+2026-12-01T01:44:42+00:00 [14358] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ PYTHONHASHSEED=42 .venv/bin/python tests/benchmark/departure_time_benchmark.py tests/benchmark/scenarios/SC*.yaml
+2026-12-01T01:44:46+00:00 [14359] exit=0
+2026-12-01T01:44:53+00:00 [14357] exit=0
+2026-12-01T01:44:54+00:00 [14358] exit=0
+2026-12-01T01:45:03+00:00 [14460] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git ls-files tests/routing/*clear* tests/test_suite/*clear*
+2026-12-01T01:45:03+00:00 [14462] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git diff 31fa20db57690b8fa54b64f0100085f5692bfe0a HEAD -- src/smartroute/crowd_consensus/filter.py
+2026-12-01T01:45:03+00:00 [14459] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ rg -n 'custom_h|custom.clearance|h_safe boundary' tests | head -35
+2026-12-01T01:45:03+00:00 [14461] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ rg -n 'def test_|def test' tests/test_suite/test_audit_server_ui_fixes.py | tail -25
+2026-12-01T01:45:03+00:00 [14460] exit=1
+2026-12-01T01:45:03+00:00 [14461] exit=0
+2026-12-01T01:45:03+00:00 [14462] exit=0
+2026-12-01T01:45:03+00:00 [14459] exit=0
+2026-12-01T01:45:09+00:00 [14517] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git status --short
+2026-12-01T01:45:09+00:00 [14518] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ cat tests/evaluation_results/W9_mape_rows.csv
+2026-12-01T01:45:09+00:00 [14519] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ tail -17 docs/merge_logs/merge_dy_demo_commands.log
+2026-12-01T01:45:09+00:00 [14520] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ sed -n '140,168p' tests/test_suite/test_verified_flood_routing.py
+2026-12-01T01:45:09+00:00 [14525] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ cat tests/evaluation_results/W9_hub.csv
+2026-12-01T01:45:09+00:00 [14518] exit=0
+2026-12-01T01:45:09+00:00 [14521] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ cat tests/evaluation_results/W9_departure_summary.csv
+2026-12-01T01:45:09+00:00 [14519] exit=0
+2026-12-01T01:45:09+00:00 [14520] exit=0
+2026-12-01T01:45:09+00:00 [14525] exit=0
+2026-12-01T01:45:09+00:00 [14521] exit=0
+2026-12-01T01:45:09+00:00 [14517] exit=0
+2026-12-01T01:45:09+00:00 [14571] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ PYTHONHASHSEED=42 .venv/bin/python tests/benchmark/make_charts_w9.py
+2026-12-01T01:45:09+00:00 [14571] exit=0
+2026-12-01T01:45:38+00:00 [14662] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git fetch origin --prune
+2026-12-01T01:45:42+00:00 [14662] exit=0
+2026-12-01T01:45:46+00:00 [14711] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git status --short
+2026-12-01T01:45:46+00:00 [14710] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git log --oneline 31fa20db57690b8fa54b64f0100085f5692bfe0a..origin/demo_fix
+2026-12-01T01:45:46+00:00 [14709] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git rev-parse origin/demo_fix 873e7f4
+2026-12-01T01:45:46+00:00 [14712] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git diff --name-status 31fa20db57690b8fa54b64f0100085f5692bfe0a origin/demo_fix
+2026-12-01T01:45:46+00:00 [14708] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git merge-base --is-ancestor 873e7f4 origin/demo_fix
+2026-12-01T01:45:46+00:00 [14709] exit=0
+2026-12-01T01:45:46+00:00 [14710] exit=0
+2026-12-01T01:45:46+00:00 [14712] exit=0
+2026-12-01T01:45:46+00:00 [14708] exit=0
+2026-12-01T01:45:46+00:00 [14711] exit=0
+2026-12-01T01:45:59+00:00 [15033] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git merge --no-edit origin/demo_fix
+2026-12-01T01:45:59+00:00 [15033] exit=0
+2026-12-01T01:46:00+00:00 [15046] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git rev-parse HEAD
+2026-12-01T01:46:00+00:00 [15046] exit=0
+2026-12-01T01:46:00+00:00 [15056] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git rev-parse origin/demo_fix
+2026-12-01T01:46:00+00:00 [15056] exit=0
+2026-12-01T01:46:00+00:00 [15066] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git merge-base --is-ancestor 873e7f4 HEAD
+2026-12-01T01:46:00+00:00 [15068] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git diff --exit-code origin/demo_fix HEAD -- build_ui.py smartroute_demo.html tests/test_suite/test_gps_flood_ux.py web/static/js/map_core.js web/static/js/user_app.js web/static/user.html
+2026-12-01T01:46:00+00:00 [15067] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git show -s --format='%H %P' HEAD
+2026-12-01T01:46:00+00:00 [15066] exit=0
+2026-12-01T01:46:00+00:00 [15068] exit=0
+2026-12-01T01:46:00+00:00 [15067] exit=0
+2026-12-01T01:46:00+00:00 [15094] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ python3 -c 'from pathlib import Path
+import json, re, sys
+p=Path('\''docs/merge_logs/MERGE_DY_DEMO_STATE.md'\'')
+d=json.loads(sys.argv[1])
+s=p.read_text()
+for step, status, sha, detail in d['\''rows'\'']:
+    pattern=r'\''(?m)^(\| '\''+str(step)+r'\''\.[^|]+\|)[^\n]+$'\''
+    s,n=re.subn(pattern,lambda m: m[1]+'\'' '\''+status+'\'' | '\''+sha+'\'' | '\''+detail+'\'' |'\'',s)
+    assert n==1, step
+s=re.sub(r'\''(?m)^Next action .*$'\'',lambda _: '\''Next action — '\''+d['\''next'\''],s)
+if d['\''extra'\'']: s+='\''\n'\''+d['\''extra'\'']+'\''\n'\''
+p.write_text(s)' '{"rows":[[5,"IN PROGRESS","7cd37a721d09b8b6289377752ff260cc59ce0feb","Merged fetched origin/demo_fix 873e7f4 without conflicts. Regenerating W9 on both parents."]],"next":"Regenerate and verify all W9 evidence at the updated merge.","extra":"Updated upstream integration base = `873e7f4b4810baac52fdca77c14d8daaae9a70bd`. Original Step 1 PRE remains recorded above."}'
+2026-12-01T01:46:00+00:00 [15094] exit=0
+2026-12-01T01:46:00+00:00 [15103] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ cat >> 'docs/merge_logs/MERGE_DY_DEMO_NOTES.md' <<'DY_EOF'
+
+## Updated upstream
+
+During Step 5 the user requested the newly published `873e7f4`. A new fetch moved `origin/demo_fix` from `31fa20d` to `873e7f4b4810baac52fdca77c14d8daaae9a70bd`. `git merge --no-edit origin/demo_fix` produced `7cd37a721d09b8b6289377752ff260cc59ce0feb` without conflicts. Both upstream commits (GPS flood-map UX and QĐ11 stale-layer handling) are now ancestors. All six upstream paths, including the builder, generated HTML and new GPS test, match the upstream blobs. PRE remains the original baseline; P6 additionally compares to the updated upstream to distinguish the published UI changes.
+DY_EOF
+2026-12-01T01:46:00+00:00 [15103] exit=0
+2026-12-01T01:49:13+00:00 [16141] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ shasum -a 256 tests/evaluation_results/W9_*.csv tests/evaluation_results/figures/W9_departure_travel_time.png > '/var/folders/lc/mz_cryms1dx3rc8w3gy5ksfw0000gp/T/dy-demo-merge-wzudstuz/w9-first.sha256'
+2026-12-01T01:49:13+00:00 [16141] exit=0
+2026-12-01T01:49:13+00:00 [16160] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ PYTHONHASHSEED=42 .venv/bin/python tests/benchmark/mape_gmaps.py
+2026-12-01T01:49:13+00:00 [16162] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ PYTHONHASHSEED=42 .venv/bin/python tests/benchmark/departure_time_benchmark.py tests/benchmark/scenarios/SC*.yaml
+2026-12-01T01:49:13+00:00 [16161] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ PYTHONHASHSEED=42 .venv/bin/python tests/benchmark/hub_benchmark.py tests/benchmark/scenarios/SC*.yaml
+2026-12-01T01:49:17+00:00 [16160] exit=0
+2026-12-01T01:49:24+00:00 [16161] exit=0
+2026-12-01T01:49:25+00:00 [16162] exit=0
+2026-12-01T01:49:38+00:00 [16300] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ PYTHONHASHSEED=42 .venv/bin/python tests/benchmark/make_charts_w9.py
+2026-12-01T01:49:38+00:00 [16300] exit=0
+2026-12-01T01:49:38+00:00 [16309] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ shasum -a 256 -c '/var/folders/lc/mz_cryms1dx3rc8w3gy5ksfw0000gp/T/dy-demo-merge-wzudstuz/w9-first.sha256'
+2026-12-01T01:49:38+00:00 [16309] exit=0
+2026-12-01T01:49:38+00:00 [16318] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ .venv/bin/python -m pytest -q tests/test_suite/test_benchmark_w9.py
+2026-12-01T01:49:41+00:00 [16318] exit=0
+2026-12-01T01:49:55+00:00 [16449] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git diff --name-only origin/demo HEAD -- data/graphs/elevation tests/benchmark/scenarios src/smartroute/routing/traffic.py
+2026-12-01T01:49:55+00:00 [16445] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git diff origin/demo HEAD -- src/smartroute/routing/routing_config.yaml
+2026-12-01T01:49:55+00:00 [16447] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git diff origin/demo HEAD -- src/smartroute/routing/costs.py | head -200
+2026-12-01T01:49:55+00:00 [16448] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ .venv/bin/python -c 'from pathlib import Path
+from collections import Counter
+import csv, io, subprocess, statistics
+from PIL import Image
+root=Path('\''tests/evaluation_results'\'')
+def csvrows(name, old):
+    f=root/name
+    content=subprocess.check_output(['\''git'\'','\''show'\'',f'\''origin/demo:{f}'\''],text=True) if old else f.read_text()
+    return list(csv.DictReader(io.StringIO(content)))
+for old in (True,False):
+    summary=csvrows('\''W9_departure_summary.csv'\'',old)
+    hub=csvrows('\''W9_hub.csv'\'',old)
+    print('\''origin/demo'\'' if old else '\''merged'\'')
+    for n in range(1,4):
+        rows=csvrows(f'\''W9_departure_SC{n}.csv'\'',old)
+        ok=[r for r in rows if r['\''status'\'']=='\''OK'\'']
+        print('\''SC'\'',n,len(rows),len(ok),'\''unsafe'\'',sum(int(r['\''unsafe_edges'\'']) for r in ok))
+    print('\''wait'\'',Counter(r['\''best_offset_min'\''] for r in summary),'\''base'\'',Counter(r['\''baseline_status'\''] for r in hub),'\''hub'\'',Counter(r['\''hub_status'\''] for r in hub))
+    print('\''now travel mean across OK'\'',statistics.mean(float(r['\''now_travel_s'\'']) for r in summary if r['\''now_travel_s'\'']))
+p=root/'\''figures/W9_departure_travel_time.png'\''
+with Image.open(p) as im:
+    im.verify()
+with Image.open(p) as im:
+    print('\''PNG'\'',im.size)
+'
+2026-12-01T01:49:55+00:00 [16446] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ rg -n '1435[678]|PYTHONHASHSEED=42' docs/merge_logs/merge_dy_demo_commands.log | tail -20
+2026-12-01T01:49:55+00:00 [16446] exit=0
+2026-12-01T01:49:55+00:00 [16445] exit=0
+2026-12-01T01:49:55+00:00 [16449] exit=0
+2026-12-01T01:49:55+00:00 [16447] exit=0
+2026-12-01T01:49:55+00:00 [16448] exit=0
+2026-12-01T01:50:25+00:00 [16583] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ cat > 'docs/merge_logs/W9_RERUN.md' <<'DY_EOF'
+# W9 benchmark rerun
+
+The rerun used code at `7cd37a721d09b8b6289377752ff260cc59ce0feb` on `demo_fix`, including the upstream GPS/QĐ11 changes at `873e7f4b4810baac52fdca77c14d8daaae9a70bd`. The comparison column comes from the committed CSVs at `origin/demo` (`ffaeefed92f1766b17a9ba37e8c9578105f38c57`).
+
+## Reproduction
+
+From the repository root, using Python 3.11.17 and the checked-in SC1, SC2 and SC3 YAML and elevation graphs, run the following commands. The hash seed was 42. The scripts enumerate every configured case and use no random sampling.
+
+```sh
+PYTHONHASHSEED=42 .venv/bin/python tests/benchmark/departure_time_benchmark.py tests/benchmark/scenarios/SC*.yaml
+PYTHONHASHSEED=42 .venv/bin/python tests/benchmark/hub_benchmark.py tests/benchmark/scenarios/SC*.yaml
+PYTHONHASHSEED=42 .venv/bin/python tests/benchmark/make_charts_w9.py
+PYTHONHASHSEED=42 .venv/bin/python tests/benchmark/mape_gmaps.py
+```
+
+The sweep covers 20 scenario/depth/vehicle/OD combinations at offsets 0, 15, 30, 60, 90, 120 and 180 minutes. Safe completion counts a planner status of `OK`. Hub totals include the reported transfer dwell. The departure summary ranks safe arrivals by wait plus travel. Its times use the benchmark's V3 departure-snapshot score. Routing uses the public QĐ5 default of α = 1 (time only).
+
+| Measurement | Dy’s evidence | Rerun | Explanation |
+| --- | ---: | ---: | --- |
+| Direct safe trips at departure | 15/20 (75%) | 14/20 (70%) | The SC3 manual motorbike reaches its 0.30 m clearance at departure. F-0001 blocks equality. |
+| Successful departure offsets, SC1 / SC2 / SC3 | 28/28 · 52/56 · 53/56 | 28/28 · 52/56 · 52/56 | SC3 loses the same equality case. Successful routes in both sweeps had zero recorded unsafe edges. |
+| Earliest safe arrival leaving now / after 15 min / after 30 min | 15 / 3 / 2 | 14 / 4 / 2 | The affected SC3 bike can leave at +15 min under the assumed decay model. All 20 cases still have a safe departure in the window. |
+| SC3 manual bike at 0.30 m, best arrival after report | 629.4 s | 1,790.9 s | The new best arrival includes 900 s of waiting. |
+| SC1 dry scooter, in-vehicle time leaving now | 339.9 s | 380.4 s | The dry trip also changes. The V3 signal model now uses the time-dependent junction queue factor (QĐ8). The inputs and α = 1 exclude flood exposure weighting as an explanation for this dry case. |
+| Hub statuses recorded | 0/20 | 20/20 | The harness now calls the real QĐ18 planner on each trip. |
+| Safe trips with transfers available | Unmeasured | 20/20 (100%) | 14 direct and 6 two-leg transfers through Hàng Xanh, three each in SC2 and SC3. The direct-only rate on the same rerun is 70%. |
+| Hub transfer duration including 600 s dwell | Unmeasured | SC2 991.0 s · SC3 1,682.7 s | Totals use the planner’s leg times and its modeled boarding delay. |
+| Google Maps MAPE | No committed W9 score | 0 of 2 trips scored | The offline script read both ground-truth rows. Row 1 lacks HUTECH origin coordinates and row 2 lacks Ung Văn Khiêm destination coordinates. The per-row CSV records both exclusions. The summary contains only its header. |
+
+All seven result CSVs and the 1650 × 600 PNG had identical SHA-256 hashes when rerun across the upstream UI merge. The PNG passed Pillow’s integrity check. The two MAPE outputs record the actual offline run. No external lookup or API key was used.
+DY_EOF
+2026-12-01T01:50:25+00:00 [16583] exit=0
+2026-12-01T01:50:25+00:00 [16592] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ cat >> 'docs/merge_logs/MERGE_DY_DEMO_NOTES.md' <<'DY_EOF'
+
+## Evidence regeneration
+
+All four benchmark commands ran offline with hash seed 42. The MAPE script uses hand-collected CSV data and local graphs. It recorded two exclusions for missing endpoint coordinates, so there is no numerical MAPE estimate. No ground-truth values were added. The departure script’s docstring now reflects the existing inclusive safety gate used by its scoring helper.
+DY_EOF
+2026-12-01T01:50:25+00:00 [16592] exit=0
+2026-12-01T01:50:25+00:00 [16601] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git add -- 'docs/merge_logs/W9_RERUN.md' 'tests/evaluation_results/figures/W9_departure_travel_time.png' 'tests/evaluation_results/W9_departure_SC1.csv' 'tests/evaluation_results/W9_departure_SC2.csv' 'tests/evaluation_results/W9_departure_SC3.csv' 'tests/evaluation_results/W9_departure_summary.csv' 'tests/evaluation_results/W9_hub.csv' 'tests/evaluation_results/W9_mape_rows.csv' 'tests/evaluation_results/W9_mape_summary.csv'
+2026-12-01T01:50:25+00:00 [16601] exit=0
+2026-12-01T01:50:25+00:00 [16610] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git -c core.whitespace=cr-at-eol diff --cached --check
+2026-12-01T01:50:25+00:00 [16610] exit=0
+2026-12-01T01:50:26+00:00 [16619] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git commit -m 'docs(bench): regenerate W9 evidence on demo_fix routing (QĐ5/QĐ18/F-0001)'
+2026-12-01T01:50:26+00:00 [16619] exit=0
+2026-12-01T01:50:26+00:00 [16630] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git rev-parse HEAD
+2026-12-01T01:50:26+00:00 [16630] exit=0
+2026-12-01T01:50:26+00:00 [16641] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ python3 -c 'from pathlib import Path
+import json, re, sys
+p=Path('\''docs/merge_logs/MERGE_DY_DEMO_STATE.md'\'')
+d=json.loads(sys.argv[1])
+s=p.read_text()
+for step, status, sha, detail in d['\''rows'\'']:
+    pattern=r'\''(?m)^(\| '\''+str(step)+r'\''\.[^|]+\|)[^\n]+$'\''
+    s,n=re.subn(pattern,lambda m: m[1]+'\'' '\''+status+'\'' | '\''+sha+'\'' | '\''+detail+'\'' |'\'',s)
+    assert n==1, step
+s=re.sub(r'\''(?m)^Next action .*$'\'',lambda _: '\''Next action — '\''+d['\''next'\''],s)
+if d['\''extra'\'']: s+='\''\n'\''+d['\''extra'\'']+'\''\n'\''
+p.write_text(s)' '{"rows":[[5,"DONE","a595f2899b5b388cee30a5e20bf43e345d37c79f","Both scenario scripts, chart and offline MAPE reran on 7cd37a7. 11 W9 tests passed. All eight hashes reproduced."],[6,"IN PROGRESS","a595f2899b5b388cee30a5e20bf43e345d37c79f","Checking P1–P8 against original PRE and updated upstream."]],"next":"Verify every protected invariant and capture raw output.","extra":""}'
+2026-12-01T01:50:26+00:00 [16641] exit=0
+2026-12-01T01:51:02+00:00 [16815] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ rg -n 'depth >= clearance|reported_depth >= clearance|depth_m >= min|or depth >= limit' server.py src/smartroute/routing/{costs,verify}.py > '/var/folders/lc/mz_cryms1dx3rc8w3gy5ksfw0000gp/T/dy-demo-merge-wzudstuz/P1-1.out' 2>&1
+2026-12-01T01:51:02+00:00 [16814] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ grep -nE 'H_safe|h_safe' src/smartroute/routing/*.py > '/var/folders/lc/mz_cryms1dx3rc8w3gy5ksfw0000gp/T/dy-demo-merge-wzudstuz/P1-0.out' 2>&1
+2026-12-01T01:51:02+00:00 [16816] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git diff --exit-code 31fa20db57690b8fa54b64f0100085f5692bfe0a HEAD -- src/smartroute/routing/multimodal.py src/smartroute/routing/api.py > '/var/folders/lc/mz_cryms1dx3rc8w3gy5ksfw0000gp/T/dy-demo-merge-wzudstuz/P3-0.out' 2>&1
+2026-12-01T01:51:02+00:00 [16820] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git diff --exit-code 31fa20db57690b8fa54b64f0100085f5692bfe0a HEAD -- server.py > '/var/folders/lc/mz_cryms1dx3rc8w3gy5ksfw0000gp/T/dy-demo-merge-wzudstuz/P4-0.out' 2>&1
+2026-12-01T01:51:02+00:00 [16818] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git diff --exit-code 31fa20db57690b8fa54b64f0100085f5692bfe0a HEAD -- src/smartroute/routing/costs.py src/smartroute/routing/config.py src/smartroute/routing/routing_config.yaml > '/var/folders/lc/mz_cryms1dx3rc8w3gy5ksfw0000gp/T/dy-demo-merge-wzudstuz/P2-0.out' 2>&1
+2026-12-01T01:51:02+00:00 [16831] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git diff --exit-code 31fa20db57690b8fa54b64f0100085f5692bfe0a 2d9b8ec61f5e7072314820f299b22383531ea694 -- smartroute_demo.html build_ui.py > '/var/folders/lc/mz_cryms1dx3rc8w3gy5ksfw0000gp/T/dy-demo-merge-wzudstuz/P6-0.out' 2>&1
+2026-12-01T01:51:02+00:00 [16825] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git diff 31fa20db57690b8fa54b64f0100085f5692bfe0a HEAD -- src/smartroute/crowd_consensus/filter.py > '/var/folders/lc/mz_cryms1dx3rc8w3gy5ksfw0000gp/T/dy-demo-merge-wzudstuz/P5-0.out' 2>&1
+2026-12-01T01:51:02+00:00 [16826] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ .venv/bin/python -c 'from math import isclose
+from types import SimpleNamespace
+from smartroute.crowd_consensus.filter import CrowdConsensusFilter, HazardReport, TAU_CONF
+assert TAU_CONF == 0.80
+for obj in ({"depth_cm": 25}, {"depth_m": 0.25}, SimpleNamespace(depth_m=0.25)):
+    assert HazardReport.from_source(obj).depth_m == 0.25
+for depth in (-0.1, float("inf"), float("nan")):
+    for obj in ({"depth_m": depth}, SimpleNamespace(depth_m=depth)):
+        try:
+            HazardReport.from_source(obj)
+        except ValueError:
+            continue
+        raise AssertionError(obj)
+f = CrowdConsensusFilter()
+reports = [dict(street="D5", timestamp=300, reporter_id=rid, confidence=0.45) for rid in ("a", "b", "c")]
+assert not f.evaluate(reports[0], [reports[0]])[0]
+assert not f.evaluate(reports[0], reports[1:2])[0]
+verified, probability, _ = f.evaluate(reports[0], reports[1:])
+assert verified and isclose(probability, 1 - 0.55**3)
+print(f"TAU_CONF={TAU_CONF}, 25 cm = 0.25 m, negative/NaN/infinity rejected for dicts and objects")
+print(f"Repeated reporter rejected. Two 0.45 reports below threshold; three accepted after aggregation at {probability:.6f}.")' > '/var/folders/lc/mz_cryms1dx3rc8w3gy5ksfw0000gp/T/dy-demo-merge-wzudstuz/P5-2.out' 2>&1
+2026-12-01T01:51:02+00:00 [16856] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git diff --exit-code 873e7f4b4810baac52fdca77c14d8daaae9a70bd HEAD -- smartroute_demo.html build_ui.py web/static/js/map_core.js web/static/js/user_app.js web/static/user.html tests/test_suite/test_gps_flood_ux.py > '/var/folders/lc/mz_cryms1dx3rc8w3gy5ksfw0000gp/T/dy-demo-merge-wzudstuz/P6-2.out' 2>&1
+2026-12-01T01:51:02+00:00 [16844] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git diff --name-status 31fa20db57690b8fa54b64f0100085f5692bfe0a HEAD -- smartroute_demo.html build_ui.py > '/var/folders/lc/mz_cryms1dx3rc8w3gy5ksfw0000gp/T/dy-demo-merge-wzudstuz/P6-1.out' 2>&1
+2026-12-01T01:51:02+00:00 [16836] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git diff --exit-code 31fa20db57690b8fa54b64f0100085f5692bfe0a HEAD -- tests/routing/golden/ > '/var/folders/lc/mz_cryms1dx3rc8w3gy5ksfw0000gp/T/dy-demo-merge-wzudstuz/P8-0.out' 2>&1
+2026-12-01T01:51:02+00:00 [16814] exit=0
+2026-12-01T01:51:02+00:00 [16815] exit=0
+2026-12-01T01:51:02+00:00 [16818] exit=0
+2026-12-01T01:51:02+00:00 [16820] exit=0
+2026-12-01T01:51:02+00:00 [16816] exit=0
+2026-12-01T01:51:02+00:00 [16831] exit=0
+2026-12-01T01:51:02+00:00 [16825] exit=0
+2026-12-01T01:51:02+00:00 [16881] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ rg -n 'depth_cm|not math.isfinite\(depth\)|TAU_CONF =|require_distinct_reporters:|seen_sources|seen_reporters|if len\(matches\)|if consensus_prob >=' src/smartroute/crowd_consensus/filter.py > '/var/folders/lc/mz_cryms1dx3rc8w3gy5ksfw0000gp/T/dy-demo-merge-wzudstuz/P5-1.out' 2>&1
+2026-12-01T01:51:02+00:00 [16856] exit=0
+2026-12-01T01:51:02+00:00 [16844] exit=0
+2026-12-01T01:51:02+00:00 [16836] exit=0
+2026-12-01T01:51:02+00:00 [16869] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git diff --exit-code 31fa20db57690b8fa54b64f0100085f5692bfe0a HEAD -- web/services.py tests/routing/test_report_conformance_core.py tests/test_suite/test_report_conformance_modules.py > '/var/folders/lc/mz_cryms1dx3rc8w3gy5ksfw0000gp/T/dy-demo-merge-wzudstuz/P7-0.out' 2>&1
+2026-12-01T01:51:02+00:00 [16881] exit=0
+2026-12-01T01:51:02+00:00 [16869] exit=0
+2026-12-01T01:51:02+00:00 [16826] exit=0
+2026-12-01T01:51:16+00:00 [16980] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ .venv/bin/python -m pytest -q -k 'H_safe or F0001 or clearance' > '/var/folders/lc/mz_cryms1dx3rc8w3gy5ksfw0000gp/T/dy-demo-merge-wzudstuz/P1-2.out' 2>&1
+2026-12-01T01:51:25+00:00 [16980] exit=0
+2026-12-01T01:51:25+00:00 [17014] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ .venv/bin/python -m pytest -q tests/test_suite/test_verified_flood_routing.py::test_custom_thresholds_and_complete_flood_snapshot > '/var/folders/lc/mz_cryms1dx3rc8w3gy5ksfw0000gp/T/dy-demo-merge-wzudstuz/P1-3.out' 2>&1
+2026-12-01T01:51:31+00:00 [17014] exit=0
+2026-12-01T01:51:31+00:00 [17234] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ .venv/bin/python -m pytest -q tests/routing/test_alpha_objective.py > '/var/folders/lc/mz_cryms1dx3rc8w3gy5ksfw0000gp/T/dy-demo-merge-wzudstuz/P2-1.out' 2>&1
+2026-12-01T01:51:33+00:00 [17234] exit=0
+2026-12-01T01:51:33+00:00 [17246] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ .venv/bin/python -m pytest -q tests/routing/test_multimodal.py > '/var/folders/lc/mz_cryms1dx3rc8w3gy5ksfw0000gp/T/dy-demo-merge-wzudstuz/P3-1.out' 2>&1
+2026-12-01T01:51:35+00:00 [17246] exit=0
+2026-12-01T01:51:36+00:00 [17261] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ .venv/bin/python -m pytest -q tests/test_suite/test_audit_server_ui_fixes.py -k n01 > '/var/folders/lc/mz_cryms1dx3rc8w3gy5ksfw0000gp/T/dy-demo-merge-wzudstuz/P4-1.out' 2>&1
+2026-12-01T01:51:41+00:00 [17261] exit=0
+2026-12-01T01:51:41+00:00 [17280] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ .venv/bin/python -m pytest -q tests/crowd_consensus/test_filter.py tests/test_suite/test_audit_server_ui_fixes.py::test_f0009_monotonic_depth_units_server_and_filter > '/var/folders/lc/mz_cryms1dx3rc8w3gy5ksfw0000gp/T/dy-demo-merge-wzudstuz/P5-3.out' 2>&1
+2026-12-01T01:51:45+00:00 [17280] exit=0
+2026-12-01T01:51:45+00:00 [17296] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ .venv/bin/python -m pytest -v tests/crowd_consensus/test_rss_consensus.py > '/var/folders/lc/mz_cryms1dx3rc8w3gy5ksfw0000gp/T/dy-demo-merge-wzudstuz/P5-4.out' 2>&1
+2026-12-01T01:51:46+00:00 [17296] exit=0
+2026-12-01T01:51:46+00:00 [17305] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ .venv/bin/python -m pytest -q tests/test_suite/test_gps_flood_ux.py > '/var/folders/lc/mz_cryms1dx3rc8w3gy5ksfw0000gp/T/dy-demo-merge-wzudstuz/P6-3.out' 2>&1
+2026-12-01T01:51:51+00:00 [17305] exit=0
+2026-12-01T01:51:51+00:00 [17366] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ .venv/bin/python -m pytest -q tests/routing/test_report_conformance_core.py tests/test_suite/test_report_conformance_modules.py > '/var/folders/lc/mz_cryms1dx3rc8w3gy5ksfw0000gp/T/dy-demo-merge-wzudstuz/P7-1.out' 2>&1
+2026-12-01T01:51:58+00:00 [17366] exit=0
+2026-12-01T01:51:58+00:00 [17402] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ .venv/bin/python -m pytest -q tests/routing/test_regression.py::test_golden > '/var/folders/lc/mz_cryms1dx3rc8w3gy5ksfw0000gp/T/dy-demo-merge-wzudstuz/P8-1.out' 2>&1
+2026-12-01T01:52:00+00:00 [17402] exit=0
+2026-12-01T01:52:09+00:00 [17475] cwd=/Users/bao/Documents/ChatGPT/CS252/CS252-Group6 $ git status --short --branch
+2026-12-01T01:52:09+00:00 [17477] cwd=/Users/bao/Documents/ChatGPT/CS252/CS252-Group6 $ git rev-parse HEAD
+2026-12-01T01:52:09+00:00 [17474] cwd=/Users/bao/Documents/ChatGPT/CS252/CS252-Group6 $ git diff --name-only
+2026-12-01T01:52:09+00:00 [17476] cwd=/Users/bao/Documents/ChatGPT/CS252/CS252-Group6 $ ls -li docs/merge_logs
+2026-12-01T01:52:09+00:00 [17476] exit=0
+2026-12-01T01:52:09+00:00 [17477] exit=0
+2026-12-01T01:52:09+00:00 [17474] exit=0
+2026-12-01T01:52:09+00:00 [17475] exit=0
+2026-12-01T01:52:38+00:00 [17609] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ python3 -c 'from pathlib import Path
+import json, sys
+temp=Path(sys.argv[1])
+pre, upstream, head=sys.argv[2:5]
+groups=json.loads(sys.argv[5])
+lines=["# Protected invariants", "", f"Tested tree `{head}`. Original Step 1 PRE `{pre}`. Updated upstream `{upstream}`.","", "The user requested the published GPS/QĐ11 update during the rerun. P6 checks the original PRE before that integration and compares all six upstream files byte-for-byte to the updated upstream afterward. The builder was never executed.","","| ID | Invariant | Result | Evidence |","| --- | --- | --- | --- |"]
+sections=[]
+for ident,label,entries in groups:
+    passed=all(e['\''exit'\'']==0 for e in entries)
+    if not passed: raise SystemExit(f'\''Incomplete or failed checks for {ident}: {entries}'\'')
+    notes=[]
+    sections += ["",f"## {ident} — {label}",""]
+    for entry in entries:
+        content=(temp/(entry['\''key'\'']+'\''.out'\'')).read_text().rstrip()
+        cmd=entry['\''cmd'\'']
+        if '\''python -m pytest'\'' in cmd:
+            last=content.splitlines()[-1].strip('\'' ='\'')
+            notes.append(last)
+        sections+=["```text","$ "+cmd]
+        if content: sections+=content.splitlines()
+        sections+=["[exit 0]","```",""]
+    lines += [f"| {ident} | {label} | PASS | "+'\'' · '\''.join(notes)+" |"]
+Path("docs/merge_logs/INVARIANTS.md").write_text('\''\n'\''.join(lines+sections).rstrip()+'\''\n'\'')
+print('\''\n'\''.join(lines[6:]))
+' '/var/folders/lc/mz_cryms1dx3rc8w3gy5ksfw0000gp/T/dy-demo-merge-wzudstuz' '31fa20db57690b8fa54b64f0100085f5692bfe0a' '873e7f4b4810baac52fdca77c14d8daaae9a70bd' 'a595f2899b5b388cee30a5e20bf43e345d37c79f' '[["P1","Clearance equality in routing and the server",[{"cmd":"grep -nE '\''H_safe|h_safe'\'' src/smartroute/routing/*.py","key":"P1-0","exit":0},{"cmd":"rg -n '\''depth >= clearance|reported_depth >= clearance|depth_m >= min|or depth >= limit'\'' server.py src/smartroute/routing/{costs,verify}.py","key":"P1-1","exit":0},{"cmd":".venv/bin/python -m pytest -q -k '\''H_safe or F0001 or clearance'\''","key":"P1-2","exit":0},{"cmd":".venv/bin/python -m pytest -q tests/test_suite/test_verified_flood_routing.py::test_custom_thresholds_and_complete_flood_snapshot","key":"P1-3","exit":0}]],["P2","QĐ5 alpha time–risk objective",[{"cmd":"git diff --exit-code 31fa20db57690b8fa54b64f0100085f5692bfe0a HEAD -- src/smartroute/routing/costs.py src/smartroute/routing/config.py src/smartroute/routing/routing_config.yaml","key":"P2-0","exit":0},{"cmd":".venv/bin/python -m pytest -q tests/routing/test_alpha_objective.py","key":"P2-1","exit":0}]],["P3","QĐ18 two-leg hub transfer",[{"cmd":"git diff --exit-code 31fa20db57690b8fa54b64f0100085f5692bfe0a HEAD -- src/smartroute/routing/multimodal.py src/smartroute/routing/api.py","key":"P3-0","exit":0},{"cmd":".venv/bin/python -m pytest -q tests/routing/test_multimodal.py","key":"P3-1","exit":0}]],["P4","Official reports with the development key unset",[{"cmd":"git diff --exit-code 31fa20db57690b8fa54b64f0100085f5692bfe0a HEAD -- server.py","key":"P4-0","exit":0},{"cmd":".venv/bin/python -m pytest -q tests/test_suite/test_audit_server_ui_fixes.py -k n01","key":"P4-1","exit":0}]],["P5","Distinct reporters, RSS sources, depth units and Noisy-OR",[{"cmd":"git diff 31fa20db57690b8fa54b64f0100085f5692bfe0a HEAD -- src/smartroute/crowd_consensus/filter.py","key":"P5-0","exit":0},{"cmd":"rg -n '\''depth_cm|not math.isfinite\\(depth\\)|TAU_CONF =|require_distinct_reporters:|seen_sources|seen_reporters|if len\\(matches\\)|if consensus_prob >='\'' src/smartroute/crowd_consensus/filter.py","key":"P5-1","exit":0},{"cmd":".venv/bin/python -c '\''from math import isclose\nfrom types import SimpleNamespace\nfrom smartroute.crowd_consensus.filter import CrowdConsensusFilter, HazardReport, TAU_CONF\nassert TAU_CONF == 0.80\nfor obj in ({\"depth_cm\": 25}, {\"depth_m\": 0.25}, SimpleNamespace(depth_m=0.25)):\n    assert HazardReport.from_source(obj).depth_m == 0.25\nfor depth in (-0.1, float(\"inf\"), float(\"nan\")):\n    for obj in ({\"depth_m\": depth}, SimpleNamespace(depth_m=depth)):\n        try:\n            HazardReport.from_source(obj)\n        except ValueError:\n            continue\n        raise AssertionError(obj)\nf = CrowdConsensusFilter()\nreports = [dict(street=\"D5\", timestamp=300, reporter_id=rid, confidence=0.45) for rid in (\"a\", \"b\", \"c\")]\nassert not f.evaluate(reports[0], [reports[0]])[0]\nassert not f.evaluate(reports[0], reports[1:2])[0]\nverified, probability, _ = f.evaluate(reports[0], reports[1:])\nassert verified and isclose(probability, 1 - 0.55**3)\nprint(f\"TAU_CONF={TAU_CONF}, 25 cm = 0.25 m, negative/NaN/infinity rejected for dicts and objects\")\nprint(f\"Repeated reporter rejected. Two 0.45 reports below threshold; three accepted after aggregation at {probability:.6f}.\")'\''","key":"P5-2","exit":0},{"cmd":".venv/bin/python -m pytest -q tests/crowd_consensus/test_filter.py tests/test_suite/test_audit_server_ui_fixes.py::test_f0009_monotonic_depth_units_server_and_filter","key":"P5-3","exit":0},{"cmd":".venv/bin/python -m pytest -v tests/crowd_consensus/test_rss_consensus.py","key":"P5-4","exit":0}]],["P6","Generated UI and builder match the approved upstream",[{"cmd":"git diff --exit-code 31fa20db57690b8fa54b64f0100085f5692bfe0a 2d9b8ec61f5e7072314820f299b22383531ea694 -- smartroute_demo.html build_ui.py","key":"P6-0","exit":0},{"cmd":"git diff --name-status 31fa20db57690b8fa54b64f0100085f5692bfe0a HEAD -- smartroute_demo.html build_ui.py","key":"P6-1","exit":0},{"cmd":"git diff --exit-code 873e7f4b4810baac52fdca77c14d8daaae9a70bd HEAD -- smartroute_demo.html build_ui.py web/static/js/map_core.js web/static/js/user_app.js web/static/user.html tests/test_suite/test_gps_flood_ux.py","key":"P6-2","exit":0},{"cmd":".venv/bin/python -m pytest -q tests/test_suite/test_gps_flood_ux.py","key":"P6-3","exit":0}]],["P7","Web services and report-conformance tests",[{"cmd":"git diff --exit-code 31fa20db57690b8fa54b64f0100085f5692bfe0a HEAD -- web/services.py tests/routing/test_report_conformance_core.py tests/test_suite/test_report_conformance_modules.py","key":"P7-0","exit":0},{"cmd":".venv/bin/python -m pytest -q tests/routing/test_report_conformance_core.py tests/test_suite/test_report_conformance_modules.py","key":"P7-1","exit":0}]],["P8","Golden route records",[{"cmd":"git diff --exit-code 31fa20db57690b8fa54b64f0100085f5692bfe0a HEAD -- tests/routing/golden/","key":"P8-0","exit":0},{"cmd":".venv/bin/python -m pytest -q tests/routing/test_regression.py::test_golden","key":"P8-1","exit":0}]]]'
+2026-12-01T01:52:38+00:00 [17609] exit=0
+2026-12-01T01:52:38+00:00 [17618] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ python3 -c 'from pathlib import Path
+import json, re, sys
+p=Path('\''docs/merge_logs/MERGE_DY_DEMO_STATE.md'\'')
+d=json.loads(sys.argv[1])
+s=p.read_text()
+for step, status, sha, detail in d['\''rows'\'']:
+    pattern=r'\''(?m)^(\| '\''+str(step)+r'\''\.[^|]+\|)[^\n]+$'\''
+    s,n=re.subn(pattern,lambda m: m[1]+'\'' '\''+status+'\'' | '\''+sha+'\'' | '\''+detail+'\'' |'\'',s)
+    assert n==1, step
+s=re.sub(r'\''(?m)^Next action .*$'\'',lambda _: '\''Next action — '\''+d['\''next'\''],s)
+if d['\''extra'\'']: s+='\''\n'\''+d['\''extra'\'']+'\''\n'\''
+p.write_text(s)' '{"rows":[[6,"DONE","a595f2899b5b388cee30a5e20bf43e345d37c79f","P1–P8 PASS. P6 matches 873e7f4 exactly after the published upstream UI update."],[7,"IN PROGRESS","a595f2899b5b388cee30a5e20bf43e345d37c79f","Running the configured full suite on both merged branches."]],"next":"Finish the post-merge suite and inspect all test results.","extra":""}'
+2026-12-01T01:52:38+00:00 [17618] exit=0
+2026-12-01T01:52:38+00:00 [17627] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ PATH="$PWD/.venv/bin:$PATH" python -m pytest -q 2>&1 | tee docs/merge_logs/pytest_post.txt
+2026-12-01T01:53:10+00:00 [18085] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git diff --stat 31fa20db57690b8fa54b64f0100085f5692bfe0a HEAD -- tests/routing/golden/ server.py web/services.py
+2026-12-01T01:53:10+00:00 [18086] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ ls -lh docs/merge_logs
+2026-12-01T01:53:10+00:00 [18083] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git diff --stat 873e7f4b4810baac52fdca77c14d8daaae9a70bd HEAD
+2026-12-01T01:53:10+00:00 [18084] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git log --oneline --first-parent 31fa20db57690b8fa54b64f0100085f5692bfe0a..HEAD
+2026-12-01T01:53:10+00:00 [18086] exit=0
+2026-12-01T01:53:10+00:00 [18087] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ cat docs/merge_logs/MERGE_DY_DEMO_STATE.md
+2026-12-01T01:53:10+00:00 [18085] exit=0
+2026-12-01T01:53:10+00:00 [18091] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ rg -n '^\\|H_safe|DEGRADED|passed' docs/merge_logs/INVARIANTS.md | tail -15
+2026-12-01T01:53:10+00:00 [18084] exit=0
+2026-12-01T01:53:10+00:00 [18087] exit=0
+2026-12-01T01:53:10+00:00 [18083] exit=0
+2026-12-01T01:53:10+00:00 [18091] exit=0
+2026-12-01T01:53:28+00:00 [18273] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ rg -n '1616[012]\] exit|14359\] exit' docs/merge_logs/merge_dy_demo_commands.log | head -8
+2026-12-01T01:53:28+00:00 [18275] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ rg -n 'skip(|skipif|importorskip|pytest.skip' tests/test_suite/test_benchmark_w8.py tests/crowd_consensus/test_clearance.py tests/routing/test_flood_threshold.py
+2026-12-01T01:53:28+00:00 [18272] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git status --short --branch
+2026-12-01T01:53:28+00:00 [18274] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ rg -n 'skip(|skipif|importorskip|pytest.skip' tests/test_suite | head -55
+2026-12-01T01:53:28+00:00 [18276] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git diff --quiet 873e7f4b4810baac52fdca77c14d8daaae9a70bd HEAD -- src/smartroute/routing web/services.py server.py
+2026-12-01T01:53:28+00:00 [18275] exit=2
+2026-12-01T01:53:28+00:00 [18273] exit=0
+2026-12-01T01:53:28+00:00 [18274] exit=2
+2026-12-01T01:53:28+00:00 [18276] exit=0
+2026-12-01T01:53:28+00:00 [18272] exit=0
+2026-12-01T01:53:39+00:00 [18355] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ rg -n -F -e 'skip(' -e 'skipif' -e 'importorskip' tests/test_suite/test_benchmark_w8.py tests/crowd_consensus/test_clearance.py tests/routing/test_flood_threshold.py
+2026-12-01T01:53:39+00:00 [18357] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ rg -n -F -e 'skip(' -e 'skipif' -e 'importorskip' tests/test_suite | head -42
+2026-12-01T01:53:39+00:00 [18356] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git diff --name-status 31fa20db57690b8fa54b64f0100085f5692bfe0a HEAD
+2026-12-01T01:53:39+00:00 [18355] exit=0
+2026-12-01T01:53:39+00:00 [18357] exit=0
+2026-12-01T01:53:39+00:00 [18356] exit=0
+2026-12-01T01:53:51+00:00 [18453] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ wc -l docs/merge_logs/INVARIANTS.md docs/merge_logs/pytest_pre.txt
+2026-12-01T01:53:51+00:00 [18455] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ sed -n '15,99p;172,194p' tests/test_suite/test_benchmark_w8.py
+2026-12-01T01:53:51+00:00 [18454] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git diff --numstat origin/demo_fix HEAD -- tests/test_suite/test_report_conformance_modules.py tests/routing/test_report_conformance_core.py
+2026-12-01T01:53:51+00:00 [18455] exit=0
+2026-12-01T01:53:51+00:00 [18453] exit=0
+2026-12-01T01:53:51+00:00 [18454] exit=0
+2026-12-01T01:54:12+00:00 [18537] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git diff --name-only 31fa20db57690b8fa54b64f0100085f5692bfe0a HEAD
+2026-12-01T01:54:12+00:00 [18537] exit=0
+2026-12-01T01:54:12+00:00 [18546] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ ls -1 docs/merge_logs
+2026-12-01T01:54:12+00:00 [18546] exit=0
+2026-12-01T01:54:12+00:00 [18557] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ cat >> 'docs/merge_logs/MERGE_DY_DEMO_NOTES.md' <<'DY_EOF'
+
+## Files changed from the original PRE
+
+33 paths compared with `31fa20db57690b8fa54b64f0100085f5692bfe0a`, including the six paths published by the separate upstream GPS/QĐ11 update.
+
+```text
+build_ui.py
+docs/crowd_probability/SCHEMA_SPEC.md
+docs/merge_logs/CODEX_PROMPT_merge-dy-demo.md
+docs/merge_logs/INVARIANTS.md
+docs/merge_logs/MERGE_DY_DEMO_NOTES.md
+docs/merge_logs/MERGE_DY_DEMO_STATE.md
+docs/merge_logs/W9_RERUN.md
+docs/merge_logs/merge_dy_demo_commands.log
+docs/merge_logs/pytest_post.txt
+docs/merge_logs/pytest_pre.txt
+smartroute_demo.html
+src/smartroute/crowd_consensus/filter.py
+src/smartroute/hazard_parser/consensus_adapter.py
+src/smartroute/hazard_parser/models.py
+tests/benchmark/departure_time_benchmark.py
+tests/benchmark/hub_benchmark.py
+tests/benchmark/make_charts_w9.py
+tests/benchmark/mape_gmaps.py
+tests/benchmark/place_coords.csv
+tests/crowd_consensus/test_rss_consensus.py
+tests/evaluation_results/W9_departure_SC1.csv
+tests/evaluation_results/W9_departure_SC2.csv
+tests/evaluation_results/W9_departure_SC3.csv
+tests/evaluation_results/W9_departure_summary.csv
+tests/evaluation_results/W9_hub.csv
+tests/evaluation_results/W9_mape_rows.csv
+tests/evaluation_results/W9_mape_summary.csv
+tests/evaluation_results/figures/W9_departure_travel_time.png
+tests/test_suite/test_benchmark_w9.py
+tests/test_suite/test_gps_flood_ux.py
+web/static/js/map_core.js
+web/static/js/user_app.js
+web/static/user.html
+```
+DY_EOF
+2026-12-01T01:54:12+00:00 [18557] exit=0
+2026-12-01T01:55:33+00:00 [17627] exit=0
+2026-12-01T02:03:52+00:00 [22217] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git diff --name-only
+2026-12-01T02:03:52+00:00 [22217] exit=0
+2026-12-01T02:03:52+00:00 [22226] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git restore --worktree -- 'docs/routing/evidence/performance.json' 'docs/routing/evidence/performance_td.json' 'docs/routing/evidence/safety_sweep.json' 'docs/routing/evidence/safety_sweep_td.json'
+2026-12-01T02:03:52+00:00 [22226] exit=0
+2026-12-01T02:03:52+00:00 [22235] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ python3 -c 'from pathlib import Path
+import json, re, sys
+p=Path('\''docs/merge_logs/MERGE_DY_DEMO_STATE.md'\'')
+d=json.loads(sys.argv[1])
+s=p.read_text()
+for step, status, sha, detail in d['\''rows'\'']:
+    pattern=r'\''(?m)^(\| '\''+str(step)+r'\''\.[^|]+\|)[^\n]+$'\''
+    s,n=re.subn(pattern,lambda m: m[1]+'\'' '\''+status+'\'' | '\''+sha+'\'' | '\''+detail+'\'' |'\'',s)
+    assert n==1, step
+s=re.sub(r'\''(?m)^Next action .*$'\'',lambda _: '\''Next action — '\''+d['\''next'\''],s)
+if d['\''extra'\'']: s+='\''\n'\''+d['\''extra'\'']+'\''\n'\''
+p.write_text(s)' '{"rows":[[7,"DONE","a595f2899b5b388cee30a5e20bf43e345d37c79f","1072 passed, 6 skipped, 1 deselected, 44 subtests passed. Zero failures. All six RSS tests ran with Pydantic."],[8,"IN PROGRESS","a595f2899b5b388cee30a5e20bf43e345d37c79f","Both gates passed. Preparing audit commit and checking remote tip before normal push."]],"next":"Commit the audit records, fetch again, then push demo_fix.","extra":""}'
+2026-12-01T02:03:52+00:00 [22235] exit=0
+2026-12-01T02:03:52+00:00 [22244] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ cat >> 'docs/merge_logs/MERGE_DY_DEMO_NOTES.md' <<'DY_EOF'
+
+## Test results
+
+At the original PRE, pytest reported 1,052 passed. On the integrated tree it reported 1,072 passed. Both runs had zero failures, six skips, one deselection, 44 passed subtests and 102 library warnings. The six RSS tests (including the three incoming tests) passed under Pydantic 2.14.4. The eight invariant checks and full outputs are in INVARIANTS.md. The full-suite logs preserve the repository’s configured test selection. The post-suite timing/safety JSON writes were restored in the isolated checkout as for the baseline.
+DY_EOF
+2026-12-01T02:03:52+00:00 [22244] exit=0
+2026-12-01T02:03:52+00:00 [22253] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ tail -1 docs/merge_logs/pytest_post.txt
+2026-12-01T02:03:52+00:00 [22255] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git diff --exit-code 873e7f4b4810baac52fdca77c14d8daaae9a70bd HEAD -- src/smartroute/routing server.py web/services.py tests/routing/golden/ smartroute_demo.html build_ui.py
+2026-12-01T02:03:52+00:00 [22259] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ rg -c '^\| P[1-8] \|.* \| PASS \|' docs/merge_logs/INVARIANTS.md
+2026-12-01T02:03:52+00:00 [22253] exit=0
+2026-12-01T02:03:52+00:00 [22254] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ tail -1 docs/merge_logs/pytest_pre.txt
+2026-12-01T02:03:52+00:00 [22257] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ cmp docs/merge_logs/CODEX_PROMPT_merge-dy-demo.md '/Users/bao/.codex/attachments/dab80f60-6567-4bba-8ac3-ef44734dd571/Pasted text.txt'
+2026-12-01T02:03:52+00:00 [22254] exit=0
+2026-12-01T02:03:52+00:00 [22255] exit=0
+2026-12-01T02:03:52+00:00 [22257] exit=0
+2026-12-01T02:03:52+00:00 [22259] exit=0
+2026-12-01T02:05:01+00:00 [22830] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git add -- docs/merge_logs
+2026-12-01T02:05:01+00:00 [22830] exit=0
+2026-12-01T02:05:01+00:00 [22839] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git add -f -- docs/merge_logs/merge_dy_demo_commands.log

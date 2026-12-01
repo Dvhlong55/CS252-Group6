@@ -1,0 +1,42 @@
+........................................................................ [  6%]
+........................................................................ [ 13%]
+........................................................................ [ 20%]
+........................................................................ [ 27%]
+........................................................................ [ 34%]
+........................................................................ [ 40%]
+........................................................................ [ 47%]
+........................................................................ [ 54%]
+..................................................................... [ 60%]
+........................................................................ [ 67%]
+............sss.....sss................................................. [ 74%]
+.................................................................... [ 81%]
+........................................................................ [ 87%]
+....................................................... [ 93%]
+..........................................................................                                                   [100%]
+=============================== warnings summary ===============================
+tests/routing/test_elevation.py: 18 warnings
+tests/test_suite/test_flood_predictor_improvements.py: 1 warning
+  /Users/bao/Documents/ChatGPT/CS252/CS252-Group6/.venv/lib/python3.11/site-packages/rasterio/transform.py:178: PendingDeprecationWarning: Use `@` matmul instead of `*` mul operator for matrix multiplication
+    return Affine.translation(west, north) * Affine.scale(xsize, -ysize)
+
+tests/routing/test_elevation.py: 32 warnings
+tests/test_suite/test_flood_predictor_improvements.py: 10 warnings
+  /Users/bao/Documents/ChatGPT/CS252/CS252-Group6/.venv/lib/python3.11/site-packages/rasterio/features.py:420: PendingDeprecationWarning: Use `@` matmul instead of `*` mul operator for matrix multiplication
+    return _bounds(geom, north_up=north_up, transform=transform)
+
+tests/routing/test_elevation.py: 15 warnings
+tests/test_suite/test_flood_predictor_improvements.py: 5 warnings
+  /Users/bao/Documents/ChatGPT/CS252/CS252-Group6/.venv/lib/python3.11/site-packages/rasterio/windows.py:360: PendingDeprecationWarning: Use `@` matmul instead of `*` mul operator for matrix multiplication
+    x, y = transform * (window.col_off or 0.0, window.row_off or 0.0)
+
+tests/routing/test_elevation.py: 15 warnings
+tests/test_suite/test_flood_predictor_improvements.py: 5 warnings
+  /Users/bao/Documents/ChatGPT/CS252/CS252-Group6/.venv/lib/python3.11/site-packages/rasterio/windows.py:361: PendingDeprecationWarning: Use `@` matmul instead of `*` mul operator for matrix multiplication
+    return Affine.translation(
+
+tests/test_suite/test_citywide_flood_predictor.py::test_citywide_forecaster_lru_tiles_and_fabdem_direct_fallback
+  /Users/bao/Documents/ChatGPT/CS252/CS252-Group6/.venv/lib/python3.11/site-packages/rasterio/transform.py:189: PendingDeprecationWarning: Use `@` matmul instead of `*` mul operator for matrix multiplication
+    return Affine.translation(west, north) * Affine.scale(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+1052 passed, 6 skipped, 1 deselected, 102 warnings, 44 subtests passed in 186.33s (0:03:06)

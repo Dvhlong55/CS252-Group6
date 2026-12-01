@@ -12,11 +12,13 @@ from typing import Any, cast
 
 import networkx as nx
 import numpy as np
+from shapely import intersects_xy
 
 from .access import PUBLIC, road_access
 from .adapters import load_integrations
 from .alternatives import alternatives
 from .areas import get_area
+from .boundary import load_boundary
 from .config import CONFIG
 from .costs import ALPHA_MODES, AlphaObjective, ReferenceCost, signal_delay_table
 from .graph_builder import load_graph
@@ -200,6 +202,11 @@ def _public_core(graph: nx.MultiDiGraph, vehicle: Vehicle) -> frozenset[int]:
     return per_graph[vehicle.car_like]
 
 
+@lru_cache(maxsize=1)
+def _city_district() -> Any:
+    return load_boundary(area="hcmc")[0]
+
+
 def snap_endpoints(
     origin: tuple[float, float] | int, destination: tuple[float, float] | int,
     graph: nx.MultiDiGraph, vehicle: Vehicle,
@@ -209,6 +216,12 @@ def snap_endpoints(
     target = source if origin == destination else _snap(
         destination, graph, vehicle=vehicle, destination=True
     )
+    # Buffer roads remain available for through travel. Public coordinate
+    # requests must start and end in the published 19-unit footprint.
+    if graph.graph.get("area_id") == "hcmc":
+        for point in (origin, destination):
+            if not isinstance(point, int) and not intersects_xy(_city_district(), float(point[1]), float(point[0])):
+                raise ValueError("Coordinates outside routing area")
     return source, target
 
 

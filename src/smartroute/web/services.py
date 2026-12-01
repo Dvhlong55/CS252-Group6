@@ -3121,7 +3121,7 @@ class RuntimeResources:
             **snapshot,
             "reported_depth_on_route_cm": round(reported_depth * 100.0, 1),
             "latency_ms": round((time.perf_counter() - started) * 1000.0, 1),
-            "status": "DEGRADED_DATA" if uncertain else ("REROUTED" if rerouted else "SAFE"),
+            **_path_coverage(None, None, "OK", snapshot.get("reason_codes", [])),
             "distance_m": round(dist, 1),
             "total_time_s": round(time_s, 1),
             "eta_minutes": max(1, int(round(time_s / 60.0))),
@@ -3146,7 +3146,7 @@ class RuntimeResources:
                     )
                 ),
             },
-            "explanation": warning if uncertain else pre.get("explanation", "Tuyến đường OSRM dự phòng"),
+            "explanation": warning if uncertain else M5_COVERAGE_MESSAGE,
         }
 
     def build_integrated_flood_map(

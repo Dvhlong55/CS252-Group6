@@ -44,18 +44,20 @@
       <div class="endpoints-wrap">
         <div class="field-group">
           <div class="input-row">
-            <input id="originInput" class="input-box" type="text" value="Ngã tư Hàng Xanh" placeholder="Điểm đi (số nhà, tên đường Bình Thạnh)..." autocomplete="off" style="padding-right:62px">
+            <input id="originInput" class="input-box" type="text" value="" placeholder="Vị trí hiện tại (GPS) hoặc nhập điểm đi..." autocomplete="off" style="padding-right:86px">
             <div class="input-inline-actions">
               <button id="btnUseMyGpsOrigin" type="button" class="mini-btn" title="Dùng GPS hiện tại">🎯</button>
               <button id="originPinBtn" type="button" class="mini-btn" aria-pressed="false" title="Chấm điểm đi trên bản đồ">📍</button>
+              <button id="btnClearOrigin" type="button" class="mini-btn" title="Xóa điểm đi">&times;</button>
             </div>
             <div id="originDropdown" class="dropdown-list"></div>
           </div>
 
           <div class="input-row">
-            <input id="destInput" class="input-box" type="text" value="ĐH Ngoại Thương CS2" placeholder="Điểm đến (VD: 144 Điện Biên Phủ)..." autocomplete="off" style="padding-right:34px">
+            <input id="destInput" class="input-box" type="text" value="" placeholder="Điểm đến (để trống để chỉ xem bản đồ ngập)..." autocomplete="off" style="padding-right:58px">
             <div class="input-inline-actions">
               <button id="destPinBtn" type="button" class="mini-btn" aria-pressed="false" title="Chấm điểm đến trên bản đồ">📍</button>
+              <button id="btnClearDest" type="button" class="mini-btn" title="Xóa điểm đến">&times;</button>
             </div>
             <div id="destDropdown" class="dropdown-list"></div>
           </div>
@@ -95,10 +97,10 @@
     <div id="navInstructionBanner" class="nav-instruction-banner" style="display:none"></div>
     <div class="bottom-top-row">
       <div>
-        <div id="etaValue" class="eta-big">— phút</div>
-        <div id="etaSub" class="eta-sub">Đang tính tuyến an toàn...</div>
+        <div id="etaValue" class="eta-big">Bản đồ ngập 5 km</div>
+        <div id="etaSub" class="eta-sub">Đang định vị GPS & tải lớp ngập...</div>
       </div>
-      <button id="btnStartGpsNav" type="button" class="nav-btn">🧭 Bắt đầu dẫn đường (GPS)</button>
+      <button id="btnStartGpsNav" type="button" class="nav-btn" disabled>🧭 Bắt đầu dẫn đường (GPS)</button>
     </div>
   </div>
 
@@ -219,10 +221,10 @@
   </div>
 
   <script src="/assets/leaflet-1.9.4/leaflet.js?v=3"></script>
-  <script src="/static/js/map_core.js?v=4"></script>
+  <script src="/static/js/map_core.js?v=5"></script>
   <script src="/static/js/auth_vehicle.js?v=5"></script>
   <script src="/static/js/geocoder_search.js?v=3"></script>
   <script src="/static/js/gps_nav.js?v=3"></script>
-  <script src="/static/js/user_app.js?v=5"></script>
+  <script src="/static/js/user_app.js?v=7"></script>
 </body>
 </html>

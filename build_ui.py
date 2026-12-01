@@ -1070,6 +1070,136 @@ html = """<!DOCTYPE html>
     .flood-row {display:flex; align-items:center; justify-content:space-between; gap:10px; border:1px solid #e2e8f0; border-radius:9px; background:white; padding:10px 12px; text-align:left; color:#1e293b; font-size:0.82rem; font-weight:600; cursor:pointer;}
     .flood-row span {font-size:0.74rem; font-weight:700; padding:3px 9px; border-radius:10px; background:#fef3c7; color:#b45309; flex-shrink:0;}
     .flood-row[data-blocked=true] span {background:#fee2e2; color:#dc2626;}
+
+    /* Swap Origin <-> Destination Button */
+    .swap-route-col {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .btn-swap-route {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #475569;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+      transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.25s ease;
+      padding: 0;
+    }
+    .btn-swap-route:hover {
+      background: #eff6ff;
+      border-color: #2563eb;
+      color: #2563eb;
+    }
+    .btn-swap-route:active {
+      transform: scale(0.94);
+    }
+    .btn-swap-route.swapped svg {
+      transform: rotate(180deg);
+    }
+    .btn-swap-route svg {
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Header Auth Pill & Auth Modal */
+    .auth-header-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 32px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #1e293b;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.18s ease;
+      max-width: 132px;
+    }
+    .auth-header-btn:hover {
+      background: #eff6ff;
+      border-color: #2563eb;
+      color: #1d4ed8;
+    }
+    .auth-header-btn.logged-in {
+      background: #eff6ff;
+      border-color: #93c5fd;
+      color: #1e3a8a;
+      padding: 0 9px 0 4px;
+    }
+    .auth-avatar-dot {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      color: #ffffff;
+      font-size: 0.72rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .auth-header-label {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .auth-tabs {
+      display: flex;
+      background: #f1f5f9;
+      border-radius: 10px;
+      padding: 3px;
+      gap: 4px;
+      margin-bottom: 14px;
+    }
+    .auth-tab-btn {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: #475569;
+      font-size: 0.82rem;
+      font-weight: 700;
+      padding: 8px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .auth-tab-btn.active {
+      background: #ffffff;
+      color: #2563eb;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
+    }
+    .auth-error-box {
+      display: none;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #b91c1c;
+      font-size: 0.78rem;
+      line-height: 1.4;
+    }
+    .auth-success-box {
+      display: none;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      color: #15803d;
+      font-size: 0.78rem;
+      line-height: 1.4;
+    }
   </style>
 </head>
 <body>
@@ -1138,6 +1268,14 @@ html = """<!DOCTYPE html>
             <div id="destDropdown" style="display:none; position:absolute; left:0; right:0; top:calc(100% + 3px); background:#ffffff; border:1px solid #cbd5e1; border-radius:10px; box-shadow:0 8px 24px rgba(15,23,42,0.18); max-height:260px; overflow-y:auto; z-index:2300; padding:4px;"></div>
           </div>
         </div>
+        <div class="swap-route-col">
+          <button type="button" id="swapOriginDestBtn" class="btn-swap-route" onclick="swapOriginDest()" title="Đảo chiều điểm đi & điểm đến" aria-label="Đảo chiều điểm đi và điểm đến">
+            <svg style="width:16px; height:16px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M7 16V4M7 4L3 8M7 4l4 4"/>
+              <path d="M17 8v12m0 0 4-4m-4 4-4-4"/>
+            </svg>
+          </button>
+        </div>
       </div>
 
       <div id="pickHint" role="status" aria-live="polite"></div>
@@ -1158,23 +1296,6 @@ html = """<!DOCTYPE html>
         </select>
       </div>
 
-      <!-- Live Weather Forecast & 5 km Per-Road Flood Bar -->
-      <div id="m5WeatherStatusBar" style="margin-top:6px; margin-bottom:6px; padding:6px 9px; border-radius:9px; background:#f8fafc; border:1px solid #e2e8f0; font-size:0.71rem; color:#334155; display:flex; flex-direction:column; gap:4px;">
-        <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
-          <span id="m5WeatherBadgeText" style="font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">⏳ Đang quét ngập từng đường bán kính 5 km...</span>
-          <button type="button" onclick="refreshM5FloodMapLive()" title="Tải lại Open-Meteo Weather Forecast mới nhất" style="background:#fff; border:1px solid #cbd5e1; border-radius:6px; padding:2px 6px; font-size:0.7rem; cursor:pointer; flex-shrink:0; color:#0f172a;">🔄</button>
-        </div>
-        <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap; font-size:0.68rem; color:#64748b;">
-          <span id="m5RadiusSummaryText">Bán kính 5 km · —</span>
-          <span style="display:inline-flex; align-items:center; gap:5px; white-space:nowrap;">
-            <span title="Ngập nhẹ 1–10 cm"><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#eab308;margin-right:2px;"></i>&lt;10</span>
-            <span title="Ngập vừa 10–20 cm"><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#f97316;margin-right:2px;"></i>10-20</span>
-            <span title="Ngập sâu 20–40 cm"><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#ef4444;margin-right:2px;"></i>20-40</span>
-            <span title="Ngập rất sâu ≥40 cm"><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#7f1d1d;margin-right:2px;"></i>≥40cm</span>
-          </span>
-        </div>
-      </div>
-
       <!-- Action Button -->
       <button class="btn-find-route" onclick="submitPlaces()">
         <svg class="icon" style="width:16px; height:16px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
@@ -1190,8 +1311,8 @@ html = """<!DOCTYPE html>
     <div id="routingNotice" role="status" aria-live="polite" hidden style="padding:8px 12px;font-size:13px"></div>
     <div class="eta-header">
       <div class="eta-main">
-        <div class="eta-time" id="etaTime">4 phút</div>
-        <div class="eta-distance" id="etaDistance">• 1.9 km</div>
+        <div class="eta-time" id="etaTime" style="display:none;"></div>
+        <div class="eta-distance" id="etaDistance">Nhập điểm đến để tìm đường</div>
         <span id="routeProvenanceBadge" hidden style="display:inline-flex;align-items:center;margin-left:8px;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:0.01em;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;"></span>
       </div>
     </div>
@@ -1204,7 +1325,7 @@ html = """<!DOCTYPE html>
 
       <!-- Streamlined Single Primary Start Button -->
       <div class="nav-actions-bar" style="display:flex; gap:8px;">
-        <button type="button" class="btn-start-navigation" id="btnSimulateDrive" onclick="toggleDriveSimulation()" style="flex:1;">
+        <button type="button" class="btn-start-navigation" id="btnSimulateDrive" onclick="toggleDriveSimulation()" style="flex:1;" disabled>
           <svg style="width:18px; height:18px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
           <span id="simLabel">Bắt đầu</span>
         </button>
@@ -1288,6 +1409,78 @@ html = """<!DOCTYPE html>
     <button class="btn-close-alert" onclick="dismissHapticAlert()">✕</button>
   </div>
 
+  <!-- Account Login / Register Modal (DB-backed FastAPI Auth) -->
+  <div id="authModal" class="modal-backdrop" onclick="if(event.target===this) closeAuthModal()">
+    <div class="modal-card" style="max-width: 390px; display: flex; flex-direction: column;">
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:12px;">
+        <div class="modal-title" id="authModalTitle" style="font-size:1rem;">Tài khoản SmartRoute</div>
+        <button type="button" class="btn-close-modal" onclick="closeAuthModal()">✕</button>
+      </div>
+
+      <!-- Logged-out View: Login & Register Tabs -->
+      <div id="authLoggedOutView">
+        <div class="auth-tabs">
+          <button type="button" id="authTabLogin" class="auth-tab-btn active" onclick="switchAuthTab('login')">Đăng nhập</button>
+          <button type="button" id="authTabRegister" class="auth-tab-btn" onclick="switchAuthTab('register')">Đăng ký</button>
+        </div>
+
+        <form id="authForm" onsubmit="submitAuthForm(event)" style="display:flex; flex-direction:column; gap:11px;">
+          <div>
+            <label for="authUsernameInput" id="authUserLabel" style="font-size:0.78rem; font-weight:600; color:#475569; display:block; margin-bottom:4px;">Tên tài khoản</label>
+            <input type="text" id="authUsernameInput" class="input-box" placeholder="Ví dụ: nguyenvana" autocomplete="username" minlength="3" maxlength="32" required>
+          </div>
+          <div>
+            <label for="authPasswordInput" id="authPassLabel" style="font-size:0.78rem; font-weight:600; color:#475569; display:block; margin-bottom:4px;">Mật khẩu</label>
+            <div style="position:relative;">
+              <input type="password" id="authPasswordInput" class="input-box" placeholder="Ít nhất 6 ký tự..." autocomplete="current-password" minlength="6" maxlength="128" required style="padding-right:36px;">
+              <button type="button" id="authTogglePassBtn" onclick="toggleAuthPasswordVisibility()" title="Hiện/ẩn mật khẩu" style="position:absolute; right:8px; top:50%; transform:translateY(-50%); background:none; border:none; color:#64748b; cursor:pointer; font-size:0.85rem; padding:2px 4px;">👁️</button>
+            </div>
+          </div>
+
+          <div id="authErrorBox" class="auth-error-box"></div>
+          <div id="authSuccessBox" class="auth-success-box"></div>
+
+          <div style="display:flex; gap:8px; margin-top:4px;">
+            <button type="button" id="authCancelBtn" onclick="closeAuthModal()" style="flex:0.8; background:#f1f5f9; border:none; border-radius:8px; padding:10px; font-size:0.85rem; font-weight:600; color:#475569; cursor:pointer;">Đóng</button>
+            <button type="submit" id="authSubmitBtn" style="flex:1.4; background:#2563eb; border:none; border-radius:8px; padding:10px; font-size:0.85rem; font-weight:700; color:#fff; cursor:pointer;">Đăng nhập</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Logged-in View: Account Summary, Saved Places & Actions -->
+      <div id="authLoggedInView" style="display:none; flex-direction:column; gap:11px;">
+        <div style="display:flex; align-items:center; gap:12px; padding:11px 12px; border-radius:10px; background:#f8fafc; border:1px solid #e2e8f0;">
+          <div id="authProfileAvatar" class="auth-avatar-dot" style="width:40px; height:40px; font-size:1rem;">U</div>
+          <div style="min-width:0; flex:1;">
+            <div id="authProfileName" style="font-size:0.94rem; font-weight:700; color:#0f172a; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">—</div>
+            <div id="authProfileRole" style="font-size:0.74rem; color:#475569; margin-top:2px;">Thành viên SmartRoute</div>
+          </div>
+        </div>
+
+        <!-- Saved Places Manager -->
+        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:10px;">
+          <div id="authSavedPlacesTitle" style="font-size:0.78rem; font-weight:700; color:#1e293b; margin-bottom:7px;">⭐ Địa điểm đã lưu</div>
+          <div id="authSavedPlacesList" style="display:flex; flex-direction:column; gap:6px; max-height:150px; overflow-y:auto; margin-bottom:8px;"></div>
+          <div style="display:flex; gap:5px; align-items:center;">
+            <input type="text" id="authSavePlaceLabel" class="input-box" placeholder="Tên (Nhà, Công ty...)" maxlength="40" style="flex:1; padding:6px 8px; font-size:0.76rem; min-width:80px;">
+            <select id="authSavePlaceRole" style="padding:6px 5px; font-size:0.74rem; border-radius:8px; border:1px solid #cbd5e1; background:#fff; color:#1e293b;">
+              <option value="origin">Điểm đi</option>
+              <option value="dest">Điểm đến</option>
+            </select>
+            <button type="button" id="authSavePlaceBtn" onclick="saveCurrentPlaceToAccount()" style="background:#2563eb; color:#fff; border:none; border-radius:8px; padding:6px 10px; font-size:0.75rem; font-weight:700; cursor:pointer; flex-shrink:0;">Lưu</button>
+          </div>
+        </div>
+
+        <a id="authDevPortalLink" href="/dev" style="display:none; text-align:center; text-decoration:none; background:#fff7ed; color:#c2410c; border:1px solid #fdba74; border-radius:8px; padding:9px 12px; font-size:0.82rem; font-weight:700;">🛠️ Mở Dev Simulation Console (/dev)</a>
+
+        <div style="display:flex; gap:8px;">
+          <button type="button" id="authOpenSettingsBtn" onclick="closeAuthModal(); openLogin();" style="flex:1; background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; border-radius:8px; padding:9px; font-size:0.82rem; font-weight:700; cursor:pointer;">⚙️ Cài đặt xe</button>
+          <button type="button" id="authLogoutBtn" onclick="handleAuthLogout()" style="flex:1; background:#fef2f2; color:#dc2626; border:1px solid #fecaca; border-radius:8px; padding:9px; font-size:0.82rem; font-weight:700; cursor:pointer;">Đăng xuất</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- User Setup Modal -->
   <div id="loginModal" class="modal-backdrop">
     <div class="modal-card" style="max-width: 440px; max-height: 90vh; display: flex; flex-direction: column;">
@@ -1295,9 +1488,19 @@ html = """<!DOCTYPE html>
       
       <form onsubmit="handleLogin(event)" style="display:flex; flex-direction:column; gap:14px; flex:1; min-height:0;">
         <div style="display:flex; gap:10px; align-items:flex-end;">
-          <div style="flex:1;">
-            <label id="usernameLabelText" style="font-size:0.78rem; font-weight:600; color:#475569; display:block; margin-bottom:5px;">Tên tài khoản</label>
-            <input type="text" id="usernameInput" value="hoanglong" class="input-box" required>
+          <div style="flex:1; min-width:0;">
+            <input type="hidden" id="usernameInput" value="">
+            <button type="button" id="settingsSignInBtn" class="auth-header-btn" onclick="closeLogin(); openAuthModal();" title="Đăng nhập / Đăng ký" style="height:38px; padding:0 14px; font-size:0.82rem; max-width:none;">
+              <svg style="width:15px; height:15px; flex-shrink:0;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+              <span class="auth-header-label" id="settingsSignInLabel">Đăng nhập</span>
+            </button>
+            <div id="settingsAccountLoggedIn" style="display:none;">
+              <label id="usernameLabelText" style="font-size:0.78rem; font-weight:600; color:#475569; display:block; margin-bottom:5px;">Tên tài khoản</label>
+              <div id="settingsAccountBox" style="display:flex; align-items:center; justify-content:space-between; gap:8px; height:38px; padding:0 10px; border:1px solid #cbd5e1; border-radius:8px; background:#f8fafc;">
+                <span id="settingsAccountName" style="font-size:0.82rem; font-weight:600; color:#334155; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"></span>
+                <button type="button" id="settingsAccountActionBtn" onclick="closeLogin(); openAuthModal();" style="background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; border-radius:6px; padding:3px 8px; font-size:0.73rem; font-weight:700; cursor:pointer; flex-shrink:0;">Tài khoản</button>
+              </div>
+            </div>
           </div>
           <div>
             <label id="langLabelText" style="font-size:0.78rem; font-weight:600; color:#475569; display:block; margin-bottom:5px;">Ngôn ngữ</label>
@@ -1383,7 +1586,7 @@ html = """<!DOCTYPE html>
 
         <!-- Text Input & Voice Transcript Area -->
         <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap">
-          <button type="button" class="chip" onclick="refreshGPS(true)">Dùng vị trí của tôi</button>
+          <button type="button" class="chip" onclick="refreshGPS()">Dùng vị trí của tôi</button>
           <button type="button" class="chip" onclick="previewHFAnalysis()" title="Phân tích mức độ khẩn cấp & ý định qua Hugging Face API">🤗 Phân tích HF AI</button>
           <span id="gpsStatus" role="status" style="font-size:12px"></span>
         </div>
@@ -1768,10 +1971,12 @@ html = """<!DOCTYPE html>
             : `Chạm bản đồ để đặt ${role === 'origin' ? 'điểm đi' : 'điểm đến'}. Nhấn Esc để hủy.`)
         : '';
     }
-    async function setMapPoint(role, lat, lon, knownName = null, knownSub = '') {
+    async function setMapPoint(role, lat, lon, knownName = null, knownSub = '', opts = {}) {
       if (pickingRole) pickMapPoint(pickingRole);
+      const isGpsDefault = Boolean(opts && opts.isGpsDefault);
+      if (role === 'origin') originIsManual = !isGpsDefault;
       const fallbackName = `${lat.toFixed(5)}, ${lon.toFixed(5)}`;
-      mapPoints[role] = {lat, lon, name: knownName || fallbackName, subtitle: knownSub || ''};
+      mapPoints[role] = {lat, lon, name: knownName || fallbackName, subtitle: knownSub || '', isGps: isGpsDefault};
       selectPlaceOption(role, 'map', false);
       if (!knownName) {
         try {
@@ -1788,9 +1993,12 @@ html = """<!DOCTYPE html>
           }
         } catch (e) {}
       }
-      saveRecentPlace(mapPoints[role]);
+      if (!isGpsDefault) saveRecentPlace(mapPoints[role]);
       if (selectedPlace('origin', document.getElementById('originSelect').value) && selectedPlace('dest', document.getElementById('destSelect').value)) {
         executeRouting();
+      } else if (role === 'origin') {
+        clearRouteDisplayForFloodOnly(mapPoints.origin, { pan: !(opts && opts.skipPan) });
+        if (typeof refreshM5FloodMap === 'function') refreshM5FloodMap({ saveGpsCache: isGpsDefault });
       }
     }
     async function useCurrentLocationForRole(role) {
@@ -1802,7 +2010,21 @@ html = """<!DOCTYPE html>
       showFabToast(isEn ? '📡 Getting current location...' : '📡 Đang lấy vị trí hiện tại...', 2500);
       navigator.geolocation.getCurrentPosition(
         async (pos) => {
-          await setMapPoint(role, pos.coords.latitude, pos.coords.longitude);
+          const { latitude: lat, longitude: lon, accuracy } = pos.coords;
+          userGPS = { lat, lon, accuracy: Math.round(accuracy || 0), isReal: true };
+          if (role === 'origin') {
+            lastFloodGPS = { lat, lon };
+            await setMapPoint(
+              'origin',
+              lat,
+              lon,
+              isEn ? 'Current location (GPS)' : 'Vị trí hiện tại (GPS)',
+              accuracy ? `GPS ±${Math.round(accuracy)} m` : '',
+              { isGpsDefault: true }
+            );
+          } else {
+            await setMapPoint(role, lat, lon);
+          }
         },
         () => {
           showFabToast(isEn ? '⚠️ Unable to access GPS. Please type an address.' : '⚠️ Không lấy được GPS. Hãy nhập địa chỉ.', 3000);
@@ -1810,48 +2032,92 @@ html = """<!DOCTYPE html>
         { enableHighAccuracy: true, timeout: 8000 }
       );
     }
-    async function submitPlaces() {
-      for (const role of ['origin', 'dest']) {
-        const box = document.getElementById(role + 'SearchBox'), selected = document.getElementById(role + 'Select');
-        const text = (box.value || '').trim();
-        if (!text) {
-          showNoRoute(currentLang === 'en' ? 'Please enter both origin and destination.' : 'Hãy nhập đầy đủ điểm đi và điểm đến.');
-          box.focus();
-          return;
+    async function resolvePlaceInputForRole(role, { allowEmpty = false, fallbackGpsOrigin = false } = {}) {
+      const box = document.getElementById(role + 'SearchBox');
+      const selected = document.getElementById(role + 'Select');
+      const text = (box?.value || '').trim();
+      if (!text) {
+        if (role === 'origin' && fallbackGpsOrigin && userGPS && userGPS.isReal) {
+          originIsManual = false;
+          mapPoints.origin = {
+            lat: userGPS.lat,
+            lon: userGPS.lon,
+            name: currentLang === 'en' ? 'Current location (GPS)' : 'Vị trí hiện tại (GPS)',
+            subtitle: userGPS.accuracy ? `GPS ±${userGPS.accuracy} m` : '',
+            isGps: true,
+          };
+          if (selected) selected.value = 'map';
+          updateSummaryText();
+          return mapPoints.origin;
         }
-        const point = coordinateInput(text);
-        if (point) {
-          mapPoints[role] = {...point, name: text, subtitle: ''};
-          selected.value = 'map';
-          saveRecentPlace(mapPoints[role]);
-          continue;
+        if (allowEmpty) {
+          mapPoints[role] = null;
+          if (selected) selected.value = '';
+          return null;
         }
-        const cur = selectedPlace(role, selected.value);
-        if (cur && (text === cur.name || text === localizedPlaceName(selected.value, cur.name))) {
-          continue;
-        }
-        // Auto-geocode typed text (like Google Maps Enter)
-        try {
-          const c = map ? map.getCenter() : {lat: 10.7769, lng: 106.7009};
-          const resp = await fetch(`/api/geocode?q=${encodeURIComponent(text)}&lat=${c.lat}&lon=${c.lng}&limit=1`);
-          if (resp.ok) {
-            const geo = await resp.json();
-            if (geo.results && geo.results.length > 0) {
-              const top = geo.results[0];
-              mapPoints[role] = {lat: top.lat, lon: top.lon, name: top.name, subtitle: top.subtitle || ''};
-              selected.value = 'map';
-              box.value = top.name;
-              saveRecentPlace(mapPoints[role]);
-              continue;
-            }
+        return false;
+      }
+      const point = coordinateInput(text);
+      if (point) {
+        if (role === 'origin') originIsManual = true;
+        mapPoints[role] = {...point, name: text, subtitle: ''};
+        if (selected) selected.value = 'map';
+        saveRecentPlace(mapPoints[role]);
+        return mapPoints[role];
+      }
+      const cur = selectedPlace(role, selected?.value || '');
+      if (cur && (text === cur.name || text === localizedPlaceName(selected?.value || '', cur.name))) {
+        return cur;
+      }
+      // Auto-geocode typed text (like Google Maps Enter)
+      try {
+        const c = map ? map.getCenter() : {lat: 10.7769, lng: 106.7009};
+        const resp = await fetch(`/api/geocode?q=${encodeURIComponent(text)}&lat=${c.lat}&lon=${c.lng}&limit=1`);
+        if (resp.ok) {
+          const geo = await resp.json();
+          if (geo.results && geo.results.length > 0) {
+            const top = geo.results[0];
+            if (role === 'origin') originIsManual = true;
+            mapPoints[role] = {lat: top.lat, lon: top.lon, name: top.name, subtitle: top.subtitle || ''};
+            if (selected) selected.value = 'map';
+            if (box) box.value = top.name;
+            saveRecentPlace(mapPoints[role]);
+            return mapPoints[role];
           }
-        } catch (e) {}
-        ++routingRequest;
-        if (isSimulating) stopDriveSimulation();
-        showNoRoute(currentLang === 'en' ? `Could not find "${text}" in HCMC. Please pick from suggestions or tap the map.` : `Không tìm thấy "${text}" tại TP.HCM. Hãy chọn từ gợi ý hoặc chấm bản đồ.`);
-        box.focus();
+        }
+      } catch (e) {}
+      ++routingRequest;
+      if (isSimulating) stopDriveSimulation();
+      showNoRoute(currentLang === 'en' ? `Could not find "${text}" in HCMC. Please pick from suggestions or tap the map.` : `Không tìm thấy "${text}" tại TP.HCM. Hãy chọn từ gợi ý hoặc chấm bản đồ.`);
+      if (box) box.focus();
+      return false;
+    }
+    async function submitPlaces() {
+      const destText = (document.getElementById('destSearchBox')?.value || '').trim();
+      const origRes = await resolvePlaceInputForRole('origin', {
+        allowEmpty: !destText,
+        fallbackGpsOrigin: true,
+      });
+      if (origRes === false) {
+        const oBox = document.getElementById('originSearchBox');
+        showNoRoute(currentLang === 'en' ? 'Please enter an origin or enable GPS.' : 'Hãy nhập điểm đi hoặc bật GPS.');
+        if (oBox) oBox.focus();
         return;
       }
+      if (!destText) {
+        mapPoints.dest = null;
+        const destSel = document.getElementById('destSelect');
+        if (destSel) destSel.value = '';
+        updateSummaryText();
+        const originPlace = selectedPlace('origin', document.getElementById('originSelect')?.value || '');
+        clearRouteDisplayForFloodOnly(originPlace, { pan: Boolean(originPlace) });
+        if (typeof refreshM5FloodMap === 'function') {
+          refreshM5FloodMap({ saveGpsCache: !originIsManual && Boolean(userGPS?.isReal) });
+        }
+        return;
+      }
+      const destRes = await resolvePlaceInputForRole('dest', { allowEmpty: false, fallbackGpsOrigin: false });
+      if (destRes === false) return;
       executeRouting();
     }
     function coordinateInput(text) {
@@ -1918,8 +2184,8 @@ html = """<!DOCTYPE html>
       }
 
       html += items.map((m, idx) => {
-        const icon = m.isRecent ? '🕒' : (m.isCoord ? '🎯' : '📍');
-        const delBtn = m.isRecent && m.id
+        const icon = m.isSaved ? '⭐' : (m.isRecent ? '🕒' : (m.isCoord ? '🎯' : '📍'));
+        const delBtn = m.isRecent && m.id && !m.isSaved
           ? `<button type="button" onclick="removeRecentPlace('${m.id}', '${role}', event)" title="${isEn ? 'Remove' : 'Xóa'}" style="margin-left:auto; background:none; border:none; color:#94a3b8; font-size:14px; cursor:pointer; padding:2px 5px; flex-shrink:0;">&times;</button>`
           : '';
         return `
@@ -1999,8 +2265,19 @@ html = """<!DOCTYPE html>
 
       if (!q || (showRecentsOnFocus && q === curName) || q.length < 2) {
         if (_placeSearchTimers[role]) clearTimeout(_placeSearchTimers[role]);
-        const recents = loadRecentPlaces().slice(0, 8).map(r => ({...r, isRecent: true}));
-        renderPlaceDropdownItems(role, recents, 'recents');
+        const saved = (typeof currentAuthSavedPlaces !== 'undefined' ? currentAuthSavedPlaces : []).map(p => ({
+          id: 'sp_' + p.id,
+          name: p.label,
+          subtitle: p.address || `${Number(p.latitude).toFixed(5)}, ${Number(p.longitude).toFixed(5)}`,
+          lat: Number(p.latitude),
+          lon: Number(p.longitude),
+          isSaved: true,
+        }));
+        const recents = loadRecentPlaces()
+          .filter(r => !saved.some(s => Math.abs(s.lat - r.lat) < 0.0005 && Math.abs(s.lon - r.lon) < 0.0005))
+          .slice(0, Math.max(0, 8 - saved.length))
+          .map(r => ({...r, isRecent: true}));
+        renderPlaceDropdownItems(role, [...saved, ...recents], 'recents');
         return;
       }
 
@@ -2045,6 +2322,16 @@ html = """<!DOCTYPE html>
       const sel = document.getElementById(role === 'origin' ? 'originSelect' : 'destSelect');
       mapPoints[role] = null;
       if (sel) sel.value = '';
+      if (role === 'origin') {
+        originIsManual = false;
+        if (!selectedPlace('dest', document.getElementById('destSelect')?.value || '')) {
+          clearRouteDisplayForFloodOnly(userGPS && userGPS.isReal ? userGPS : null);
+        }
+      } else if (role === 'dest') {
+        const originPlace = selectedPlace('origin', document.getElementById('originSelect')?.value || '');
+        clearRouteDisplayForFloodOnly(originPlace);
+      }
+      updateSummaryText();
       if (inp) {
         inp.value = '';
         inp.focus();
@@ -2056,14 +2343,63 @@ html = """<!DOCTYPE html>
       const sel = document.getElementById(role === 'origin' ? 'originSelect' : 'destSelect');
       const inp = document.getElementById(role === 'origin' ? 'originSearchBox' : 'destSearchBox');
       const drop = document.getElementById(role === 'origin' ? 'originDropdown' : 'destDropdown');
+      if (role === 'origin' && key && key !== 'map') originIsManual = true;
       if (sel) sel.value = key;
-      if (inp && selectedPlace(role, key)) inp.value = selectedPlace(role, key).name;
+      const picked = selectedPlace(role, key);
+      if (inp && picked) inp.value = picked.name;
       if (drop) drop.style.display = 'none';
       updateSummaryText();
       if (triggerRoute && selectedPlace('origin', document.getElementById('originSelect').value) && selectedPlace('dest', document.getElementById('destSelect').value)) {
         executeRouting();
-      } else if (role === 'origin' && !selectedPlace('dest', document.getElementById('destSelect').value)) {
+      } else if (triggerRoute && role === 'origin' && !selectedPlace('dest', document.getElementById('destSelect').value)) {
+        clearRouteDisplayForFloodOnly(picked, { pan: true });
         refreshM5FloodMap();
+      }
+    }
+
+    function swapOriginDest() {
+      const oSel = document.getElementById('originSelect');
+      const dSel = document.getElementById('destSelect');
+      const oInp = document.getElementById('originSearchBox');
+      const dInp = document.getElementById('destSearchBox');
+      const oDrop = document.getElementById('originDropdown');
+      const dDrop = document.getElementById('destDropdown');
+      const btn = document.getElementById('swapOriginDestBtn');
+
+      if (pickingRole) pickMapPoint(pickingRole);
+      if (oDrop) oDrop.style.display = 'none';
+      if (dDrop) dDrop.style.display = 'none';
+
+      const prevOrigKey = oSel ? oSel.value : '';
+      const prevDestKey = dSel ? dSel.value : '';
+      const prevOrigText = oInp ? oInp.value : '';
+      const prevDestText = dInp ? dInp.value : '';
+      const prevOrigPt = mapPoints.origin ? { ...mapPoints.origin } : null;
+      const prevDestPt = mapPoints.dest ? { ...mapPoints.dest } : null;
+
+      mapPoints.origin = prevDestPt;
+      mapPoints.dest = prevOrigPt;
+      if (oSel) oSel.value = prevDestKey;
+      if (dSel) dSel.value = prevOrigKey;
+      if (oInp) oInp.value = prevDestText;
+      if (dInp) dInp.value = prevOrigText;
+
+      const origPlace = selectedPlace('origin', oSel ? oSel.value : '');
+      const destPlace = selectedPlace('dest', dSel ? dSel.value : '');
+      originIsManual = Boolean((origPlace && !origPlace.isGps) || (oInp && oInp.value.trim() && !(origPlace && origPlace.isGps)));
+
+      if (btn) btn.classList.toggle('swapped');
+      updateSummaryText();
+
+      if (origPlace && destPlace) {
+        executeRouting();
+      } else if (origPlace && !destPlace) {
+        clearRouteDisplayForFloodOnly(origPlace, { pan: true });
+        refreshM5FloodMap();
+      } else if (!origPlace && !destPlace) {
+        clearRouteDisplayForFloodOnly(null);
+      } else if ((oInp && oInp.value.trim()) && (dInp && dInp.value.trim())) {
+        submitPlaces();
       }
     }
 
@@ -2101,7 +2437,14 @@ html = """<!DOCTYPE html>
     let isRecordingVoice = false;
     let quickHoldMode = false;
     let quickVoiceTranscript = '';
-    let userGPS = { lat: 10.8035, lon: 106.7152, accuracy: 15 };
+    let userGPS = { isReal: false };
+    let gpsWatchId = null;
+    let waitingForGPS = false;
+    let lastFloodGPS = null;
+    let originIsManual = false;
+    const GPS_FLOOD_REFRESH_METERS = 1000;
+    const FLOOD_CACHE_KEY = 'smartroute_demo_flood_cache_v1';
+    const FLOOD_CACHE_TTL_MS = 30 * 60 * 1000;
     let selectedHazardType = 'FLOOD';
     let selectedDepthCm = 30;
 
@@ -2178,7 +2521,6 @@ html = """<!DOCTYPE html>
       updateSummaryText();
       initSpeech();
       initFabInteractions();
-      refreshGPS();
     }
 
     function initVehicleCatalog() {
@@ -2425,41 +2767,6 @@ html = """<!DOCTYPE html>
       return 'Khô ráo';
     }
 
-    function updateM5WeatherStatusBar(data, errorMessage) {
-      const badgeEl = document.getElementById('m5WeatherBadgeText');
-      const sumEl = document.getElementById('m5RadiusSummaryText');
-      if (!badgeEl || !sumEl) return;
-      const isEn = currentLang === 'en';
-      if (!data || data.status !== 'OK') {
-        badgeEl.textContent = isEn ? '⚠️ M5 flood map unavailable' : '⚠️ Bản đồ ngập M5 chưa khả dụng';
-        sumEl.textContent = errorMessage;
-        return;
-      }
-      const wf = data.weather_forecast || {};
-      const isLive = wf.mode === 'live_open_meteo' || wf.mode === 'live_open_meteo_with_surge';
-      const rainTxt = wf.rainfall_1h_mm != null ? `${wf.rainfall_1h_mm} mm` : '—';
-      const tideTxt = wf.tide_level_m != null ? `${Number(wf.tide_level_m).toFixed(2)} m` : '—';
-      const cDrainTxt = wf.effective_drainage_mm_h != null ? `${wf.effective_drainage_mm_h} mm/h` : '—';
-      const cacheTag = wf.stale ? (isEn ? 'stale forecast' : 'dự báo cũ') :
-        (wf.cache_hit === true ? 'cache' : (wf.cache_hit === false ? (isEn ? 'fresh' : 'mới tải') : ''));
-      const rainLbl = isEn ? 'Rain' : 'Mưa';
-      const tideLbl = isEn ? 'Tide' : 'Triều';
-
-      if (isLive) {
-        badgeEl.innerHTML = `<span style="color:#15803d;">🌦️ Open-Meteo Live</span> · ${escapeHtmlText(data.time)}${cacheTag ? ' (' + cacheTag + ')' : ''} · ${rainLbl} ${rainTxt} · ${tideLbl} ${tideTxt}`;
-      } else {
-        badgeEl.innerHTML = `<span style="color:#1d4ed8;">🧪 ${isEn ? 'M5 Scenario' : 'Kịch bản M5'}</span> · ${escapeHtmlText(data.date)} ${escapeHtmlText(data.time)} · ${rainLbl} ${rainTxt} · ${tideLbl} ${tideTxt}`;
-      }
-
-      const s = data.summary || {};
-      const floodedStreets = s.flooded_named_streets || 0;
-      const totalStreets = s.total_named_streets || 0;
-      const maxCm = s.max_depth_cm != null ? s.max_depth_cm : 0;
-      sumEl.textContent = isEn
-        ? `${floodedStreets}/${totalStreets} flooded roads (5 km) · Max ${maxCm} cm · C_drain ${cDrainTxt}`
-        : `${floodedStreets}/${totalStreets} tuyến ngập (5 km) · Max ${maxCm} cm · C_drain ${cDrainTxt}`;
-    }
-
     function drawM5FloodMap(data) {
       cancelAnimationFrame(m5DrawFrame);
       if (!m5FloodMapLayerGroup) return;
@@ -2522,7 +2829,141 @@ html = """<!DOCTYPE html>
       m5DrawFrame = requestAnimationFrame(drawBatch);
     }
 
-    async function loadM5FloodMap5km({ lat, lon, dateVal, timeVal, vehTier, hSafeM, rainSurge = null, forceRefresh = false }) {
+    function isFloodCacheTimeCompatible(cachedDate, cachedTime, curDate, curTime) {
+      if (!cachedDate || !curDate || cachedDate !== curDate) return false;
+      if (!cachedTime || !curTime) return true;
+      const toMin = (t) => {
+        const parts = String(t).split(':');
+        if (parts.length < 2) return NaN;
+        return Number(parts[0]) * 60 + Number(parts[1]);
+      };
+      const m1 = toMin(cachedTime);
+      const m2 = toMin(curTime);
+      if (!Number.isFinite(m1) || !Number.isFinite(m2)) return false;
+      return Math.abs(m1 - m2) <= 30;
+    }
+
+    function readCachedGpsFloodMap(hSafeM, dateVal, timeVal) {
+      try {
+        const raw = localStorage.getItem(FLOOD_CACHE_KEY);
+        if (!raw) return null;
+        const cached = JSON.parse(raw);
+        if (!cached || !cached.data || cached.data.status !== 'OK') return null;
+        if (!Number.isFinite(cached.lat) || !Number.isFinite(cached.lon) || !Number.isFinite(cached.savedAt)) return null;
+        if (Date.now() - cached.savedAt >= FLOOD_CACHE_TTL_MS) return null;
+        if (Math.abs(Number(cached.hSafeM ?? 0.2) - Number(hSafeM)) >= 0.001) return null;
+        if (!isFloodCacheTimeCompatible(cached.dateVal, cached.timeVal, dateVal, timeVal)) return null;
+        return cached;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function writeCachedGpsFloodMap(entry) {
+      if (!entry || !entry.data || entry.data.status !== 'OK') return;
+      try {
+        localStorage.setItem(FLOOD_CACHE_KEY, JSON.stringify({
+          lat: Number(entry.lat),
+          lon: Number(entry.lon),
+          dateVal: entry.dateVal,
+          timeVal: entry.timeVal,
+          vehTier: entry.vehTier,
+          hSafeM: Number(entry.hSafeM),
+          savedAt: Date.now(),
+          data: entry.data,
+        }));
+      } catch (_) {}
+    }
+
+    function applyFloodMapPayload(data, errorMessage = '') {
+      // QĐ11: a failed or stale flood-map refresh must never read as "roads are dry".
+      // Keep the last known flood layer and raise the DEGRADED_DATA banner instead.
+      const ok = Boolean(data && data.status === 'OK');
+      const wf = ok ? (data.weather_forecast || {}) : {};
+      const degraded = !ok || wf.stale === true || ['STALE', 'UNAVAILABLE'].includes(String(wf.freshness || '').toUpperCase());
+      if (ok) currentM5FloodMap = data;
+      drawM5FloodMap(currentM5FloodMap);
+      const floodDegNotice = document.getElementById('degradedNotice');
+      if (floodDegNotice) {
+        if (degraded) {
+          const why = !ok ? (errorMessage || 'không tải được bản đồ ngập') : 'dự báo thời tiết/triều đã cũ';
+          const kept = currentM5FloodMap ? 'đang giữ lớp ngập gần nhất' : 'chưa có lớp ngập nào';
+          const degTextVi = `Cảnh báo DEGRADED_DATA: ${why} — ${kept}; không coi đường là khô, cần kiểm tra thực tế.`;
+          floodDegNotice.dataset.viText = degTextVi;
+          floodDegNotice.textContent = degTextVi;
+          if (currentLang === 'en' && typeof translateDynamicNode === 'function') translateDynamicNode(floodDegNotice, degTextVi);
+          floodDegNotice.hidden = false;
+        } else if ((floodDegNotice.dataset.viText || '').includes('không coi đường là khô, cần kiểm tra thực tế')) {
+          floodDegNotice.textContent = '';
+          floodDegNotice.dataset.viText = '';
+          floodDegNotice.hidden = true;
+        }
+      }
+      const badge = document.getElementById('floodCountBadge');
+      if (badge) badge.textContent = String(currentM5FloodMap?.summary?.flooded_named_streets ?? '—');
+      const modal = document.getElementById('floodOverviewModal');
+      const infoModal = document.getElementById('infoHubModal');
+      if ((modal && modal.style.display === 'flex') || (infoModal && infoModal.style.display === 'flex')) {
+        renderFloodOverviewList();
+      }
+    }
+
+    function renderOriginOnlyMarker(lat, lon, opts = {}) {
+      if (!map || !Number.isFinite(lat) || !Number.isFinite(lon)) return;
+      if (startMarker) map.removeLayer(startMarker);
+      const startIcon = L.divIcon({
+        className: 'custom-pin',
+        html: '<div style="width:24px; height:24px; background:#10b981; border:3px solid #fff; border-radius:50%; box-shadow:0 3px 8px rgba(0,0,0,0.3); display:flex; align-items:center; justify-content:center; color:#fff; font-size:11px; font-weight:700;">A</div>',
+        iconSize: [24, 24],
+        iconAnchor: [12, 12]
+      });
+      startMarker = L.marker([lat, lon], { icon: startIcon }).addTo(map);
+      if (opts && opts.pan) {
+        map.setView([lat, lon], Math.max(map.getZoom(), 14), { animate: true });
+      }
+    }
+
+    function clearRouteDisplayForFloodOnly(originPlace = null, opts = {}) {
+      if (isSimulating) stopDriveSimulation();
+      for (const layer of [activeRouteLayer, altRouteLayer, routeLayer, floodCircle, hazardMarker, endMarker, ...(routeCalloutMarkers || [])]) {
+        if (layer && map && map.hasLayer(layer)) map.removeLayer(layer);
+      }
+      if (hydroZonesLayerGroup) hydroZonesLayerGroup.clearLayers();
+      activeRouteLayer = null;
+      altRouteLayer = null;
+      endMarker = null;
+      routeCalloutMarkers = [];
+      currentRouteList = [];
+      const detailsEl = document.getElementById('routeDetails');
+      if (detailsEl) detailsEl.hidden = true;
+      const notice = document.getElementById('routingNotice');
+      if (notice) { notice.textContent = ''; notice.hidden = true; }
+      const degNotice = document.getElementById('degradedNotice');
+      if (degNotice) { degNotice.textContent = ''; degNotice.hidden = true; }
+      const provBadge = document.getElementById('routeProvenanceBadge');
+      if (provBadge) { provBadge.textContent = ''; provBadge.hidden = true; }
+      const tabsEl = document.getElementById('routeTabsContainer');
+      if (tabsEl) { tabsEl.style.display = 'none'; tabsEl.innerHTML = ''; }
+      const etaTimeEl = document.getElementById('etaTime');
+      const etaDistEl = document.getElementById('etaDistance');
+      if (etaTimeEl) {
+        etaTimeEl.textContent = '';
+        etaTimeEl.style.display = 'none';
+      }
+      if (etaDistEl) {
+        etaDistEl.textContent = currentLang === 'en' ? 'Enter destination to route' : 'Nhập điểm đến để tìm đường';
+      }
+      const simBtn = document.getElementById('btnSimulateDrive');
+      if (simBtn) simBtn.disabled = true;
+      if (originPlace && Number.isFinite(Number(originPlace.lat)) && Number.isFinite(Number(originPlace.lon))) {
+        renderOriginOnlyMarker(Number(originPlace.lat), Number(originPlace.lon), opts);
+      } else if (startMarker && map && map.hasLayer(startMarker)) {
+        map.removeLayer(startMarker);
+        startMarker = null;
+      }
+    }
+
+    async function loadM5FloodMap5km({ lat, lon, dateVal, timeVal, vehTier, hSafeM, rainSurge = null, forceRefresh = false, saveGpsCache = false }) {
       const q = new URLSearchParams({
         lat: String(lat),
         lon: String(lon),
@@ -2544,7 +2985,8 @@ html = """<!DOCTYPE html>
       if (pendingM5Map?.key === key) return pendingM5Map.promise;
       pendingM5Map?.controller.abort();
       const controller = new AbortController();
-      const promise = fetchM5Map(key, controller, forceRefresh);
+      const cacheMeta = saveGpsCache ? { lat, lon, dateVal, timeVal, vehTier, hSafeM, saveGpsCache } : null;
+      const promise = fetchM5Map(key, controller, forceRefresh, cacheMeta);
       pendingM5Map = { key, promise, controller };
       try {
         return await promise;
@@ -2553,7 +2995,7 @@ html = """<!DOCTYPE html>
       }
     }
 
-    async function fetchM5Map(key, controller, forceRefresh) {
+    async function fetchM5Map(key, controller, forceRefresh, cacheMeta = null) {
       let resp, data, errorMessage;
       const timeout = setTimeout(() => controller.abort(), 20000);
       try {
@@ -2574,13 +3016,10 @@ html = """<!DOCTYPE html>
         clearTimeout(timeout);
       }
       if (pendingM5Map?.controller !== controller) return null;
-      currentM5FloodMap = errorMessage ? null : data;
-      updateM5WeatherStatusBar(currentM5FloodMap, errorMessage);
-      drawM5FloodMap(currentM5FloodMap);
-      const badge = document.getElementById('floodCountBadge');
-      if (badge) badge.textContent = String(currentM5FloodMap?.summary?.flooded_named_streets ?? '—');
-      const modal = document.getElementById('floodOverviewModal');
-      if (modal && modal.style.display === 'flex') renderFloodOverviewList();
+      applyFloodMapPayload(errorMessage ? null : data, errorMessage);
+      if (!errorMessage && data?.status === 'OK' && cacheMeta?.saveGpsCache && !originIsManual) {
+        writeCachedGpsFloodMap({ ...cacheMeta, data });
+      }
       if (errorMessage && forceRefresh) showFabToast(`⚠️ ${errorMessage}`, 3500);
       return currentM5FloodMap;
     }
@@ -2612,19 +3051,21 @@ html = """<!DOCTYPE html>
       renderFloodOverviewList();
     }
 
-    function refreshM5FloodMap(forceRefresh = false) {
+    function refreshM5FloodMap(opts = false) {
       if (!map) return null;
+      const forceRefresh = typeof opts === 'boolean' ? opts : Boolean(opts && opts.forceRefresh);
+      const saveGpsCache = typeof opts === 'object' && opts !== null ? Boolean(opts.saveGpsCache) : false;
       const orig = document.getElementById('originSelect').value;
       const center = map.getCenter();
-      const pA = selectedPlace('origin', orig) || { lat: center.lat, lon: center.lng };
+      const origin = selectedPlace('origin', orig);
+      if (!origin && waitingForGPS && !forceRefresh) return null;
+      const pA = origin || (userGPS.isReal ? userGPS : { lat: center.lat, lon: center.lng });
       const nowVn = getCurrentVnDateTime();
       const dateVal = (document.getElementById('departureDateInput') && document.getElementById('departureDateInput').value) || nowVn.dateStr;
       const timeVal = (document.getElementById('departureTimeInput') && document.getElementById('departureTimeInput').value) || nowVn.timeStr;
       const vehTier = activeVehicle ? activeVehicle.tier : 'SCOOTER_AUTO';
       const hSafeM = activeVehicle ? activeVehicle.h_safe_m : 0.20;
-      const badgeEl = document.getElementById('m5WeatherBadgeText');
-      if (badgeEl && forceRefresh) badgeEl.textContent = currentLang === 'en' ? 'Updating forecast…' : 'Đang cập nhật dự báo…';
-      return loadM5FloodMap5km({ lat: pA.lat, lon: pA.lon, dateVal, timeVal, vehTier, hSafeM, forceRefresh });
+      return loadM5FloodMap5km({ lat: pA.lat, lon: pA.lon, dateVal, timeVal, vehTier, hSafeM, forceRefresh, saveGpsCache });
     }
 
     async function refreshM5FloodMapLive() {
@@ -2879,15 +3320,23 @@ html = """<!DOCTYPE html>
 
     function handleLogin(e) {
       e.preventDefault();
-      const user = document.getElementById('usernameInput').value || 'hoanglong';
-      document.getElementById('avatarBtn').title = `Tài khoản: ${user}`;
+      const user = (currentAuthUser && currentAuthUser.username) || document.getElementById('usernameInput').value || '';
+      if (user) document.getElementById('avatarBtn').title = `Tài khoản: ${user}`;
       document.getElementById('loginModal').style.display = 'none';
 
       updateCurrentVehicleDisplay();
+      if (currentAuthUser) {
+        const vehId = activeVehicle ? (activeVehicle.name || `${activeVehicle.brand || ''} ${activeVehicle.model || ''}`.trim()) : null;
+        syncAccountPreferences({
+          preferred_lang: currentLang,
+          default_vehicle_id: vehId,
+        });
+      }
       executeRouting();
     }
 
     function openLogin() {
+      updateAuthUI();
       document.getElementById('loginModal').style.display = 'flex';
       const searchInp = document.getElementById('modalVehicleSearch');
       if (searchInp) {
@@ -2904,6 +3353,405 @@ html = """<!DOCTYPE html>
 
     function closeLogin() {
       document.getElementById('loginModal').style.display = 'none';
+    }
+
+    // --- Account Authentication & Profile Sync (/api/v1/auth/* & /api/v1/me/*) ---
+    let currentAuthUser = null;
+    let currentAuthCanDev = false;
+    let currentAuthSavedPlaces = [];
+    let authModalMode = 'login';
+
+    async function syncAccountPreferences(prefs) {
+      if (!currentAuthUser) return;
+      try {
+        const resp = await fetch('/api/v1/me/preferences', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify(prefs),
+        });
+        if (resp.ok) {
+          const data = await resp.json();
+          if (data && data.user) currentAuthUser = data.user;
+        }
+      } catch (e) {}
+    }
+
+    function renderSavedPlacesList() {
+      const listEl = document.getElementById('authSavedPlacesList');
+      if (!listEl) return;
+      const isEn = currentLang === 'en';
+      if (!currentAuthSavedPlaces || currentAuthSavedPlaces.length === 0) {
+        listEl.innerHTML = `<div style="font-size:0.74rem; color:#64748b; padding:4px 2px;">${
+          isEn
+            ? 'No saved places yet. Pick an origin or destination and save it below.'
+            : 'Chưa có địa điểm nào. Nhập tên rồi bấm Lưu để lưu Điểm đi / Điểm đến hiện tại.'
+        }</div>`;
+        return;
+      }
+      listEl.innerHTML = currentAuthSavedPlaces.map((p) => {
+        const sub = p.address ? escapeHtmlText(p.address) : `${Number(p.latitude).toFixed(4)}, ${Number(p.longitude).toFixed(4)}`;
+        return `
+          <div style="display:flex; align-items:center; gap:6px; padding:6px 8px; border-radius:8px; background:#ffffff; border:1px solid #e2e8f0;">
+            <div style="min-width:0; flex:1;">
+              <div style="font-size:0.78rem; font-weight:700; color:#0f172a; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">⭐ ${escapeHtmlText(p.label)}</div>
+              <div style="font-size:0.69rem; color:#64748b; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${sub}</div>
+            </div>
+            <button type="button" onclick="useSavedPlace('origin', ${p.id})" title="${isEn ? 'Set as origin' : 'Đặt làm Điểm đi'}" style="background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; border-radius:6px; padding:3px 6px; font-size:0.69rem; font-weight:700; cursor:pointer; flex-shrink:0;">${isEn ? 'From' : 'Đi'}</button>
+            <button type="button" onclick="useSavedPlace('dest', ${p.id})" title="${isEn ? 'Set as destination' : 'Đặt làm Điểm đến'}" style="background:#fef2f2; color:#dc2626; border:1px solid #fecaca; border-radius:6px; padding:3px 6px; font-size:0.69rem; font-weight:700; cursor:pointer; flex-shrink:0;">${isEn ? 'To' : 'Đến'}</button>
+            <button type="button" onclick="deleteSavedPlace(${p.id})" title="${isEn ? 'Delete' : 'Xóa'}" style="background:none; border:none; color:#94a3b8; font-size:14px; cursor:pointer; padding:2px 4px; flex-shrink:0;">&times;</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function saveCurrentPlaceToAccount() {
+      if (!currentAuthUser) return;
+      const isEn = currentLang === 'en';
+      const labelInp = document.getElementById('authSavePlaceLabel');
+      const roleSel = document.getElementById('authSavePlaceRole');
+      const label = (labelInp ? labelInp.value : '').trim();
+      const role = roleSel ? roleSel.value : 'origin';
+      if (!label) {
+        showFabToast(isEn ? '⚠️ Enter a name (e.g. Home, Work).' : '⚠️ Hãy nhập tên địa điểm (Nhà, Công ty...).', 2400);
+        if (labelInp) labelInp.focus();
+        return;
+      }
+      const key = document.getElementById(role === 'origin' ? 'originSelect' : 'destSelect')?.value || '';
+      const place = selectedPlace(role, key);
+      if (!place || typeof place.lat !== 'number' || typeof place.lon !== 'number') {
+        showFabToast(
+          isEn
+            ? `⚠️ Select a ${role === 'origin' ? 'origin' : 'destination'} on the map first.`
+            : `⚠️ Hãy chọn ${role === 'origin' ? 'Điểm đi' : 'Điểm đến'} trước khi lưu.`,
+          2600
+        );
+        return;
+      }
+      try {
+        const resp = await fetch('/api/v1/me/places', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify({
+            label,
+            address: place.name || place.subtitle || '',
+            latitude: place.lat,
+            longitude: place.lon,
+          }),
+        });
+        if (!resp.ok) {
+          const err = await resp.json().catch(() => ({}));
+          showFabToast(`⚠️ ${err.detail || (isEn ? 'Could not save place.' : 'Không lưu được địa điểm.')}`, 2600);
+          return;
+        }
+        const data = await resp.json();
+        if (data && data.place) {
+          currentAuthSavedPlaces = [data.place, ...currentAuthSavedPlaces];
+        }
+        if (labelInp) labelInp.value = '';
+        renderSavedPlacesList();
+        showFabToast(isEn ? `⭐ Saved "${label}" to your account.` : `⭐ Đã lưu "${label}" vào tài khoản.`, 2400);
+      } catch (e) {
+        showFabToast(isEn ? '⚠️ Network error while saving place.' : '⚠️ Lỗi mạng khi lưu địa điểm.', 2600);
+      }
+    }
+
+    function useSavedPlace(role, placeId) {
+      const item = currentAuthSavedPlaces.find(p => Number(p.id) === Number(placeId));
+      if (!item) return;
+      closeAuthModal();
+      setMapPoint(role, Number(item.latitude), Number(item.longitude), item.label, item.address || '');
+    }
+
+    async function deleteSavedPlace(placeId) {
+      if (!currentAuthUser) return;
+      const isEn = currentLang === 'en';
+      try {
+        const resp = await fetch(`/api/v1/me/places/${encodeURIComponent(placeId)}`, {
+          method: 'DELETE',
+          credentials: 'same-origin',
+        });
+        if (resp.ok) {
+          currentAuthSavedPlaces = currentAuthSavedPlaces.filter(p => Number(p.id) !== Number(placeId));
+          renderSavedPlacesList();
+          showFabToast(isEn ? '🗑️ Removed saved place.' : '🗑️ Đã xóa địa điểm đã lưu.', 2000);
+        }
+      } catch (e) {}
+    }
+
+    function updateAuthUI() {
+      const isEn = currentLang === 'en';
+      const loggedOutView = document.getElementById('authLoggedOutView');
+      const loggedInView = document.getElementById('authLoggedInView');
+      const modalTitle = document.getElementById('authModalTitle');
+      const tabLogin = document.getElementById('authTabLogin');
+      const tabReg = document.getElementById('authTabRegister');
+      const userLbl = document.getElementById('authUserLabel');
+      const passLbl = document.getElementById('authPassLabel');
+      const userInp = document.getElementById('authUsernameInput');
+      const passInp = document.getElementById('authPasswordInput');
+      const submitBtn = document.getElementById('authSubmitBtn');
+      const cancelBtn = document.getElementById('authCancelBtn');
+      const settingsBtn = document.getElementById('authOpenSettingsBtn');
+      const logoutBtn = document.getElementById('authLogoutBtn');
+      const devLink = document.getElementById('authDevPortalLink');
+      const savedTitle = document.getElementById('authSavedPlacesTitle');
+      const savePlaceInp = document.getElementById('authSavePlaceLabel');
+      const savePlaceBtn = document.getElementById('authSavePlaceBtn');
+      const savePlaceRole = document.getElementById('authSavePlaceRole');
+      const settingsSignInBtn = document.getElementById('settingsSignInBtn');
+      const settingsSignInLabel = document.getElementById('settingsSignInLabel');
+      const settingsAccLoggedIn = document.getElementById('settingsAccountLoggedIn');
+      const settingsAccName = document.getElementById('settingsAccountName');
+      const settingsAccBtn = document.getElementById('settingsAccountActionBtn');
+
+      if (tabLogin) tabLogin.textContent = isEn ? 'Sign in' : 'Đăng nhập';
+      if (tabReg) tabReg.textContent = isEn ? 'Register' : 'Đăng ký';
+      if (userLbl) userLbl.textContent = isEn ? 'Username' : 'Tên tài khoản';
+      if (passLbl) passLbl.textContent = isEn ? 'Password' : 'Mật khẩu';
+      if (userInp) userInp.placeholder = isEn ? 'e.g. nguyenvana' : 'Ví dụ: nguyenvana';
+      if (passInp) {
+        passInp.placeholder = isEn ? 'At least 6 characters...' : 'Ít nhất 6 ký tự...';
+        passInp.autocomplete = authModalMode === 'register' ? 'new-password' : 'current-password';
+      }
+      if (cancelBtn) cancelBtn.textContent = isEn ? 'Close' : 'Đóng';
+      if (submitBtn) {
+        submitBtn.textContent = authModalMode === 'register'
+          ? (isEn ? 'Create account' : 'Tạo tài khoản')
+          : (isEn ? 'Sign in' : 'Đăng nhập');
+      }
+      if (settingsBtn) settingsBtn.textContent = isEn ? '⚙️ Vehicle settings' : '⚙️ Cài đặt xe';
+      if (logoutBtn) logoutBtn.textContent = isEn ? 'Sign out' : 'Đăng xuất';
+      if (savedTitle) savedTitle.textContent = isEn ? '⭐ Saved Places' : '⭐ Địa điểm đã lưu';
+      if (savePlaceInp) savePlaceInp.placeholder = isEn ? 'Label (Home, Work...)' : 'Tên (Nhà, Công ty...)';
+      if (savePlaceBtn) savePlaceBtn.textContent = isEn ? 'Save' : 'Lưu';
+      if (savePlaceRole && savePlaceRole.options.length >= 2) {
+        savePlaceRole.options[0].text = isEn ? 'Origin' : 'Điểm đi';
+        savePlaceRole.options[1].text = isEn ? 'Destination' : 'Điểm đến';
+      }
+      if (modalTitle) {
+        modalTitle.textContent = currentAuthUser
+          ? (isEn ? 'Your Account' : 'Tài khoản của bạn')
+          : (isEn ? 'SmartRoute Account' : 'Tài khoản SmartRoute');
+      }
+      if (settingsSignInBtn && settingsAccLoggedIn) {
+        if (currentAuthUser && currentAuthUser.username) {
+          settingsSignInBtn.style.display = 'none';
+          settingsAccLoggedIn.style.display = 'block';
+          if (settingsAccName) settingsAccName.textContent = currentAuthUser.username;
+          if (settingsAccBtn) settingsAccBtn.textContent = isEn ? 'Account' : 'Tài khoản';
+        } else {
+          settingsSignInBtn.style.display = 'inline-flex';
+          settingsSignInBtn.title = isEn ? 'Sign in / Register' : 'Đăng nhập / Đăng ký';
+          if (settingsSignInLabel) settingsSignInLabel.textContent = isEn ? 'Sign in' : 'Đăng nhập';
+          settingsAccLoggedIn.style.display = 'none';
+        }
+      }
+
+      if (loggedOutView && loggedInView) {
+        if (currentAuthUser) {
+          loggedOutView.style.display = 'none';
+          loggedInView.style.display = 'flex';
+          const uname = String(currentAuthUser.username || '');
+          const avatarEl = document.getElementById('authProfileAvatar');
+          const nameEl = document.getElementById('authProfileName');
+          const roleEl = document.getElementById('authProfileRole');
+          if (avatarEl) avatarEl.textContent = uname.charAt(0).toUpperCase() || 'U';
+          if (nameEl) nameEl.textContent = uname;
+          if (roleEl) {
+            const isDev = currentAuthUser.role === 'dev';
+            roleEl.textContent = isDev
+              ? (isEn ? 'Developer / Admin Role' : 'Vai trò Nhà phát triển (Dev)')
+              : (isEn ? 'SmartRoute Member' : 'Thành viên SmartRoute');
+          }
+          if (devLink) {
+            devLink.style.display = currentAuthCanDev ? 'block' : 'none';
+            devLink.textContent = isEn ? '🛠️ Open Dev Simulation Console (/dev)' : '🛠️ Mở Dev Simulation Console (/dev)';
+          }
+          renderSavedPlacesList();
+        } else {
+          loggedOutView.style.display = 'block';
+          loggedInView.style.display = 'none';
+        }
+      }
+    }
+
+    function _clearAuthMessages() {
+      const errBox = document.getElementById('authErrorBox');
+      const okBox = document.getElementById('authSuccessBox');
+      if (errBox) { errBox.style.display = 'none'; errBox.textContent = ''; }
+      if (okBox) { okBox.style.display = 'none'; okBox.textContent = ''; }
+    }
+
+    function _showAuthError(msg) {
+      const errBox = document.getElementById('authErrorBox');
+      const okBox = document.getElementById('authSuccessBox');
+      if (okBox) okBox.style.display = 'none';
+      if (errBox) {
+        errBox.textContent = msg;
+        errBox.style.display = 'block';
+      }
+    }
+
+    function switchAuthTab(mode) {
+      authModalMode = mode === 'register' ? 'register' : 'login';
+      const tabLogin = document.getElementById('authTabLogin');
+      const tabReg = document.getElementById('authTabRegister');
+      if (tabLogin) tabLogin.classList.toggle('active', authModalMode === 'login');
+      if (tabReg) tabReg.classList.toggle('active', authModalMode === 'register');
+      _clearAuthMessages();
+      updateAuthUI();
+    }
+
+    function openAuthModal(mode = 'login') {
+      const modal = document.getElementById('authModal');
+      if (!modal) return;
+      _clearAuthMessages();
+      if (!currentAuthUser) {
+        switchAuthTab(mode);
+      } else {
+        updateAuthUI();
+      }
+      modal.style.display = 'flex';
+      if (!currentAuthUser) {
+        setTimeout(() => {
+          const inp = document.getElementById('authUsernameInput');
+          if (inp) inp.focus();
+        }, 60);
+      }
+    }
+
+    function closeAuthModal() {
+      const modal = document.getElementById('authModal');
+      if (modal) modal.style.display = 'none';
+    }
+
+    function toggleAuthPasswordVisibility() {
+      const inp = document.getElementById('authPasswordInput');
+      const btn = document.getElementById('authTogglePassBtn');
+      if (!inp) return;
+      const isHidden = inp.type === 'password';
+      inp.type = isHidden ? 'text' : 'password';
+      if (btn) btn.textContent = isHidden ? '🙈' : '👁️';
+    }
+
+    async function loadAuthSession(applyUserPrefs = true) {
+      try {
+        const resp = await fetch('/api/v1/me', { credentials: 'same-origin' });
+        if (!resp.ok) {
+          currentAuthUser = null;
+          currentAuthCanDev = false;
+          currentAuthSavedPlaces = [];
+          updateAuthUI();
+          return;
+        }
+        const data = await resp.json();
+        if (data && data.authenticated && data.user) {
+          currentAuthUser = data.user;
+          currentAuthCanDev = !!data.can_access_dev;
+          currentAuthSavedPlaces = Array.isArray(data.saved_places) ? data.saved_places : [];
+          const legacyUserInp = document.getElementById('usernameInput');
+          if (legacyUserInp && data.user.username) legacyUserInp.value = data.user.username;
+
+          if (applyUserPrefs) {
+            if (data.user.default_vehicle_id && Array.isArray(VEHICLE_CATALOG)) {
+              const targetVeh = String(data.user.default_vehicle_id).toLowerCase();
+              const idx = VEHICLE_CATALOG.findIndex(v => {
+                const nm = (v.name || `${v.brand || ''} ${v.model || ''}`.trim()).toLowerCase();
+                return nm && nm === targetVeh;
+              });
+              if (idx >= 0 && idx !== selectedVehicleIndex) {
+                selectedVehicleIndex = idx;
+                activeVehicle = VEHICLE_CATALOG[idx];
+                updateCurrentVehicleDisplay();
+              }
+            }
+            if ((data.user.preferred_lang === 'vi' || data.user.preferred_lang === 'en') && data.user.preferred_lang !== currentLang) {
+              applyLanguage(data.user.preferred_lang, false);
+            }
+          }
+        } else {
+          currentAuthUser = null;
+          currentAuthCanDev = false;
+          currentAuthSavedPlaces = [];
+        }
+      } catch (e) {
+        currentAuthUser = null;
+        currentAuthCanDev = false;
+        currentAuthSavedPlaces = [];
+      }
+      updateAuthUI();
+    }
+
+    async function submitAuthForm(event) {
+      event.preventDefault();
+      _clearAuthMessages();
+      const isEn = currentLang === 'en';
+      const userInp = document.getElementById('authUsernameInput');
+      const passInp = document.getElementById('authPasswordInput');
+      const submitBtn = document.getElementById('authSubmitBtn');
+      const username = (userInp ? userInp.value : '').trim();
+      const password = passInp ? passInp.value : '';
+
+      if (username.length < 3) {
+        _showAuthError(isEn ? 'Username must be at least 3 characters.' : 'Tên tài khoản phải có ít nhất 3 ký tự.');
+        return;
+      }
+      if (password.length < 6) {
+        _showAuthError(isEn ? 'Password must be at least 6 characters.' : 'Mật khẩu phải có ít nhất 6 ký tự.');
+        return;
+      }
+
+      const endpoint = authModalMode === 'register' ? '/api/v1/auth/register' : '/api/v1/auth/login';
+      const payload = authModalMode === 'register'
+        ? { username, password, preferred_lang: currentLang }
+        : { username, password };
+
+      if (submitBtn) submitBtn.disabled = true;
+      try {
+        const resp = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify(payload),
+        });
+        let data = {};
+        try { data = await resp.json(); } catch (_) {}
+        if (!resp.ok) {
+          _showAuthError(data.detail || (isEn ? 'Authentication failed.' : 'Đăng nhập / đăng ký thất bại.'));
+          return;
+        }
+        if (passInp) passInp.value = '';
+        await loadAuthSession(true);
+        closeAuthModal();
+        const uname = (data.user && data.user.username) || username;
+        showFabToast(
+          authModalMode === 'register'
+            ? (isEn ? `✅ Registered & signed in as ${uname}` : `✅ Đã tạo tài khoản và đăng nhập: ${uname}`)
+            : (isEn ? `✅ Signed in as ${uname}` : `✅ Đăng nhập thành công: ${uname}`),
+          2800
+        );
+      } catch (err) {
+        _showAuthError(isEn ? 'Network error while signing in.' : 'Lỗi kết nối máy chủ khi đăng nhập.');
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
+      }
+    }
+
+    async function handleAuthLogout() {
+      const isEn = currentLang === 'en';
+      try {
+        await fetch('/api/v1/auth/logout', { method: 'POST', credentials: 'same-origin' });
+      } catch (e) {}
+      currentAuthUser = null;
+      currentAuthCanDev = false;
+      currentAuthSavedPlaces = [];
+      const legacyUserInp = document.getElementById('usernameInput');
+      if (legacyUserInp) legacyUserInp.value = '';
+      updateAuthUI();
+      closeAuthModal();
+      showFabToast(isEn ? '👋 Signed out.' : '👋 Đã đăng xuất.', 2400);
     }
 
     function toggleTopPanel(forceCollapse = null) {
@@ -2948,19 +3796,27 @@ html = """<!DOCTYPE html>
     }
 
     function updateSummaryText() {
-      const origKey = (document.getElementById('originSelect') && document.getElementById('originSelect').value) || 'hang_xanh';
-      const destKey = (document.getElementById('destSelect') && document.getElementById('destSelect').value) || 'ftu2';
-      const origRaw = selectedPlace('origin', origKey)?.name || origKey;
-      const destRaw = selectedPlace('dest', destKey)?.name || destKey;
-      const origFull = localizedPlaceName(origKey, origRaw);
-      const destFull = localizedPlaceName(destKey, destRaw);
+      const origKey = (document.getElementById('originSelect') && document.getElementById('originSelect').value) || '';
+      const destKey = (document.getElementById('destSelect') && document.getElementById('destSelect').value) || '';
+      const origPlace = selectedPlace('origin', origKey);
+      const destPlace = selectedPlace('dest', destKey);
+      const origFull = origPlace ? localizedPlaceName(origKey, origPlace.name) : '';
+      const destFull = destPlace ? localizedPlaceName(destKey, destPlace.name) : '';
       const oBox = document.getElementById('originSearchBox');
       const dBox = document.getElementById('destSearchBox');
       if (oBox && document.activeElement !== oBox) oBox.value = origFull;
       if (dBox && document.activeElement !== dBox) dBox.value = destFull;
-      const origName = origFull.split('(')[0].trim();
-      const destName = destFull.split('(')[0].trim();
-      document.getElementById('collapsedSummary').innerText = `${origName} ➔ ${destName}`;
+      const origName = origFull ? origFull.split('(')[0].trim() : '';
+      const destName = destFull ? destFull.split('(')[0].trim() : '';
+      const summaryEl = document.getElementById('collapsedSummary');
+      if (!summaryEl) return;
+      if (origName && destName) {
+        summaryEl.innerText = `${origName} ➔ ${destName}`;
+      } else if (origName) {
+        summaryEl.innerText = `🗺️ ${origName} · 5 km`;
+      } else {
+        summaryEl.innerText = '🗺️ Bản đồ ngập 5 km';
+      }
     }
 
     let activeRouteLayer = null;
@@ -2998,7 +3854,11 @@ html = """<!DOCTYPE html>
       if (degNotice) { degNotice.textContent = ''; degNotice.hidden = true; }
       const provBadge = document.getElementById('routeProvenanceBadge');
       if (provBadge) { provBadge.textContent = ''; provBadge.hidden = true; }
-      document.getElementById('etaTime').textContent = 'Không có tuyến';
+      const etaTimeEl = document.getElementById('etaTime');
+      if (etaTimeEl) {
+        etaTimeEl.style.display = '';
+        etaTimeEl.textContent = 'Không có tuyến';
+      }
       document.getElementById('etaDistance').textContent = '';
       document.getElementById('btnSimulateDrive').disabled = true;
     }
@@ -3109,6 +3969,7 @@ html = """<!DOCTYPE html>
       if (etaTimeEl) {
         const minUnit = currentLang === 'en' ? 'min' : 'phút';
         const drySuffix = r.hasFlood ? (currentLang === 'en' ? ' (dry)' : ' khi khô') : '';
+        etaTimeEl.style.display = '';
         etaTimeEl.innerText = `${r.etaMinutes} ${minUnit}${drySuffix}`;
         etaTimeEl.style.color = r.hasFlood ? '#dc2626' : '#059669';
       }
@@ -3123,7 +3984,8 @@ html = """<!DOCTYPE html>
 
     """ + browser_router + """
 
-    async function executeRouting() {
+    async function executeRouting(opts = {}) {
+      const skipFloodMap = Boolean(opts && opts.skipFloodMap);
       const request = ++routingRequest;
       document.getElementById('routeDetails').hidden = true;
       if (isSimulating) stopDriveSimulation();
@@ -3133,8 +3995,11 @@ html = """<!DOCTYPE html>
       notice.hidden = true;
       const orig = document.getElementById('originSelect').value;
       const dest = document.getElementById('destSelect').value;
-      if (!selectedPlace('origin', orig) || !selectedPlace('dest', dest)) {
-        if (typeof refreshM5FloodMap === 'function') refreshM5FloodMap();
+      const originPlace = selectedPlace('origin', orig);
+      const destPlace = selectedPlace('dest', dest);
+      if (!originPlace || !destPlace) {
+        clearRouteDisplayForFloodOnly(originPlace, { pan: false });
+        if (!skipFloodMap && typeof refreshM5FloodMap === 'function') refreshM5FloodMap();
         return;
       }
       const vehTier = activeVehicle ? activeVehicle.tier : 'SCOOTER_AUTO';
@@ -3151,7 +4016,7 @@ html = """<!DOCTYPE html>
       currentHydrologyData = computeClientHydrology(dateVal, timeVal);
       const hydro = currentHydrologyData;
       const floodCount = document.getElementById('floodCountBadge');
-      floodCount.textContent = hydro.activeZoneCount + communitySnapshot.length;
+      if (floodCount && !currentM5FloodMap) floodCount.textContent = hydro.activeZoneCount + communitySnapshot.length;
 
       updateSummaryText();
 
@@ -3170,8 +4035,8 @@ html = """<!DOCTYPE html>
       activeRouteLayer = null;
       altRouteLayer = null;
 
-      const pA = selectedPlace('origin', orig);
-      const pB = selectedPlace('dest', dest);
+      const pA = originPlace;
+      const pB = destPlace;
       const inLocalGraph = snapToGraphNode(pA.lat, pA.lon, vehTier) >= 0 && snapToGraphNode(pB.lat, pB.lon, vehTier, true) >= 0;
       if (inLocalGraph) {
         drawHydrology(hydro, Math.min(hSafeCm, BINH_THANH_GRAPH.flood.universal_limit_m * 100));
@@ -3196,8 +4061,19 @@ html = """<!DOCTYPE html>
       const surgeForThisRoute = pendingRainSurge;
       pendingRainSurge = null;
       if (!surgeForThisRoute) clearM5PonrLayers();
-      // Scan per-road flood depths in a 5 km radius concurrently whenever time/origin changes
-      loadM5FloodMap5km({ lat: pA.lat, lon: pA.lon, dateVal, timeVal, vehTier, hSafeM, rainSurge: surgeForThisRoute });
+      // Scan per-road flood depths in a 5 km radius concurrently whenever time/origin changes (skipped during active trip start)
+      if (!skipFloodMap) {
+        loadM5FloodMap5km({
+          lat: pA.lat,
+          lon: pA.lon,
+          dateVal,
+          timeVal,
+          vehTier,
+          hSafeM,
+          rainSurge: surgeForThisRoute,
+          saveGpsCache: !originIsManual && Boolean(userGPS?.isReal),
+        });
+      }
       try {
         const query = new URLSearchParams({orig, dest, veh: vehTier, tier: vehTier, custom_h: hSafeM, date: dateVal, time: timeVal, client_graph: '1', alternatives: '1', alpha: currentAlphaMode()});
         if (orig === 'map') { query.set('orig_lat', pA.lat); query.set('orig_lon', pA.lon); }
@@ -3519,7 +4395,7 @@ html = """<!DOCTYPE html>
       const prior = currentRouteList[priorIndex];
       if (!prior || prior.hasFlood || prior.coords.length < 2) return;
       const request = routingRequest + 1;
-      await executeRouting();
+      await executeRouting({ skipFloodMap: true });
       if (request !== routingRequest || !currentRouteList.length) return;
       if (priorIndex > 0) {
         const next = currentRouteList[priorIndex];
@@ -3643,10 +4519,7 @@ html = """<!DOCTYPE html>
       const timeVal = (document.getElementById('departureTimeInput') && document.getElementById('departureTimeInput').value) || nowVn.timeStr;
       const orig = document.getElementById('originSelect').value;
       const dest = document.getElementById('destSelect').value;
-      if (!selectedPlace('origin', orig) || !selectedPlace('dest', dest)) {
-        if (typeof refreshM5FloodMap === 'function') refreshM5FloodMap();
-        return;
-      }
+      if (!selectedPlace('origin', orig) || !selectedPlace('dest', dest)) return;
       const vehTier = activeVehicle ? activeVehicle.tier : 'SCOOTER_AUTO';
       const hSafeM = activeVehicle ? activeVehicle.h_safe_m : 0.20;
       const progressRatio = simCurrentStep / Math.max(1, activeR.coords.length - 1);
@@ -3855,6 +4728,9 @@ html = """<!DOCTYPE html>
         const dBox = document.getElementById('destSearchBox');
         const tInput = document.getElementById('departureTimeInput');
 
+        originIsManual = true;
+        mapPoints.origin = null;
+        mapPoints.dest = null;
         document.getElementById('originSelect').value = data.origin_key;
         if (oBox) {
           oBox.value = data.origin_label;
@@ -3983,7 +4859,11 @@ html = """<!DOCTYPE html>
       const orig = document.getElementById('originSelect').value;
       const dest = document.getElementById('destSelect').value;
       if (!selectedPlace('origin', orig) || !selectedPlace('dest', dest)) {
-        if (typeof refreshM5FloodMap === 'function') refreshM5FloodMap();
+        const msg = currentLang === 'en'
+          ? 'Please enter a destination to calculate Golden Departure Hours.'
+          : 'Vui lòng chọn điểm đến để tính Giờ khởi hành vàng.';
+        chartEl.innerHTML = `<div style="font-size:0.8rem; color:#64748b; padding:12px; text-align:center;">${msg}</div>`;
+        sumEl.textContent = msg;
         return;
       }
       const nowVn = getCurrentVnDateTime();
@@ -4429,34 +5309,86 @@ html = """<!DOCTYPE html>
       }
     }
 
-    async function refreshGPS(requestPermission = false) {
+    function stopGPS() {
+      if (gpsWatchId !== null) navigator.geolocation.clearWatch(gpsWatchId);
+      gpsWatchId = null;
+      waitingForGPS = false;
+      userGPS = { isReal: false };
+      lastFloodGPS = null;
+    }
+
+    function initGpsAndFloodCache() {
+      const nowVn = getCurrentVnDateTime();
+      const dateVal = (document.getElementById('departureDateInput') && document.getElementById('departureDateInput').value) || nowVn.dateStr;
+      const timeVal = (document.getElementById('departureTimeInput') && document.getElementById('departureTimeInput').value) || nowVn.timeStr;
+      const hSafeM = activeVehicle ? activeVehicle.h_safe_m : 0.20;
+      const cached = readCachedGpsFloodMap(hSafeM, dateVal, timeVal);
+      if (cached) {
+        lastFloodGPS = { lat: cached.lat, lon: cached.lon };
+        applyFloodMapPayload(cached.data);
+      }
+      refreshGPS();
+    }
+
+    function refreshGPS() {
+      if (gpsWatchId !== null) return;
       const status = document.getElementById('gpsStatus');
-      if (!requestPermission) {
-        // A page load or opening the report form must not trigger a browser prompt.
-        try {
-          const permission = await navigator.permissions.query({name: 'geolocation'});
-          if (permission.state !== 'granted') return;
-        } catch { return; }
-      }
-      if (navigator.geolocation) {
-        if (requestPermission) status.textContent = 'Đang lấy tọa độ…';
-        navigator.geolocation.getCurrentPosition(
-          (pos) => {
-            userGPS.lat = pos.coords.latitude;
-            userGPS.lon = pos.coords.longitude;
-            userGPS.accuracy = Math.round(pos.coords.accuracy);
-            userGPS.isReal = true;
-            status.textContent = 'Đã có tọa độ GPS';
-          },
-          (err) => {
-            userGPS.isReal = false;
-            status.textContent = 'Chưa có GPS. Bạn có thể nhập tên đường.';
-          },
-          { timeout: 7000, enableHighAccuracy: true }
-        );
-      } else if (requestPermission) {
+      if (!navigator.geolocation) {
         status.textContent = 'Trình duyệt chưa hỗ trợ GPS. Hãy nhập tên đường.';
+        if (!originIsManual && !currentM5FloodMap) refreshM5FloodMap();
+        return;
       }
+      waitingForGPS = true;
+      status.textContent = 'Đang lấy tọa độ…';
+      gpsWatchId = navigator.geolocation.watchPosition(
+        ({coords}) => {
+          waitingForGPS = false;
+          const {latitude: lat, longitude: lon, accuracy} = coords;
+          userGPS = {lat, lon, accuracy: Math.round(accuracy), isReal: true};
+          status.textContent = 'Đã có tọa độ GPS';
+          if (isSimulating) return;
+          if (originIsManual) return;
+          const isEn = currentLang === 'en';
+          mapPoints.origin = {
+            lat,
+            lon,
+            name: isEn ? 'Current location (GPS)' : 'Vị trí hiện tại (GPS)',
+            subtitle: accuracy ? `GPS ±${Math.round(accuracy)} m` : '',
+            isGps: true,
+          };
+          const origSel = document.getElementById('originSelect');
+          if (origSel) origSel.value = 'map';
+          updateSummaryText();
+          const hasDest = Boolean(selectedPlace('dest', document.getElementById('destSelect')?.value || ''));
+          if (!hasDest) {
+            renderOriginOnlyMarker(lat, lon, { pan: !lastFloodGPS });
+          }
+          const distMoved = lastFloodGPS ? calculateDistanceM(lastFloodGPS.lat, lastFloodGPS.lon, lat, lon) : Infinity;
+          if (currentM5FloodMap && lastFloodGPS && distMoved <= GPS_FLOOD_REFRESH_METERS) return;
+          if (!lastFloodGPS) map.panTo([lat, lon]);
+          lastFloodGPS = {lat, lon};
+          if (hasDest) {
+            executeRouting();
+          } else {
+            refreshM5FloodMap({ saveGpsCache: true });
+          }
+        },
+        (error) => {
+          const needsFallback = waitingForGPS || (error.code === 1 && userGPS.isReal);
+          waitingForGPS = false;
+          if (error.code === 1) stopGPS();
+          status.textContent = 'Chưa có GPS. Bạn có thể nhập tên đường.';
+          if (needsFallback && !originIsManual && !currentM5FloodMap) refreshM5FloodMap();
+        },
+        {maximumAge: 30000, timeout: 10000, enableHighAccuracy: true}
+      );
+    }
+
+    if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+      window.addEventListener('pagehide', stopGPS);
+      window.addEventListener('pageshow', event => {
+        if (event.persisted) refreshGPS();
+      });
     }
 
     function selectHazardTypeChip(type, el) {
@@ -4498,7 +5430,6 @@ html = """<!DOCTYPE html>
 
     function openHazardModal() {
       document.getElementById('hazardModal').style.display = 'flex';
-      refreshGPS();
       if (!document.getElementById('hazardReportInput').value) {
         updateReportInputFromChips();
       }
@@ -4963,9 +5894,12 @@ html = """<!DOCTYPE html>
       applyLanguage(currentLang === 'vi' ? 'en' : 'vi');
     }
 
-    async function applyLanguage(lang) {
+    async function applyLanguage(lang, syncToAccount = true) {
       currentLang = lang === 'en' ? 'en' : 'vi';
       if (typeof localStorage !== 'undefined') localStorage.setItem('smartroute_lang', currentLang);
+      if (syncToAccount && typeof currentAuthUser !== 'undefined' && currentAuthUser && typeof syncAccountPreferences === 'function') {
+        syncAccountPreferences({ preferred_lang: currentLang });
+      }
       document.documentElement.lang = currentLang;
       const t = I18N_UI[currentLang];
       document.title = t.title;
@@ -4996,6 +5930,8 @@ html = """<!DOCTYPE html>
       setText('simLabel', isSimulating ? t.stopNav : t.startNav);
       setTitle('floodOverviewBtn', t.floodOverviewBtnTitle);
       setTitle('avatarBtn', t.avatarBtnTitle);
+      setTitle('swapOriginDestBtn', currentLang === 'en' ? 'Swap origin & destination' : 'Đảo chiều điểm đi & điểm đến');
+      if (typeof updateAuthUI === 'function') updateAuthUI();
       setTitle('fabReportBtn', t.fabTitle);
       setPh('modalVehicleSearch', t.vehicleSearchPh);
       setPh('customVehNameInput', t.vehicleNamePh);
@@ -5023,7 +5959,7 @@ html = """<!DOCTYPE html>
         const chipLabels = hazardModal.querySelectorAll('.chip-label');
         if (chipLabels[0]) chipLabels[0].textContent = t.hazardTypeLabel;
         if (chipLabels[1]) chipLabels[1].textContent = t.depthLabel;
-        const gpsBtn = hazardModal.querySelector('button[onclick="refreshGPS(true)"]');
+        const gpsBtn = hazardModal.querySelector('button[onclick="refreshGPS()"]');
         if (gpsBtn) gpsBtn.textContent = t.useGpsBtn;
         const cancelBtn = hazardModal.querySelector('button[onclick="closeHazardModal()"]');
         if (cancelBtn) cancelBtn.textContent = t.cancelBtn;
@@ -5070,9 +6006,6 @@ html = """<!DOCTYPE html>
       setText('aiFlyoutSearchBtn', isEn ? 'Search' : 'Tìm');
       if (typeof renderModalVehicleList === 'function') renderModalVehicleList(VEHICLE_CATALOG);
       if (typeof updateCurrentVehicleDisplay === 'function') updateCurrentVehicleDisplay();
-      if (typeof m5FloodMapData !== 'undefined' && m5FloodMapData && typeof updateM5WeatherStatusBar === 'function') {
-        updateM5WeatherStatusBar(m5FloodMapData);
-      }
       if (typeof communitySnapshot !== 'undefined' && typeof renderVerifiedFloodOverlays === 'function') {
         renderVerifiedFloodOverlays(communitySnapshot);
       }
@@ -5083,6 +6016,7 @@ html = """<!DOCTYPE html>
         if (etaTimeEl) {
           const minUnit = currentLang === 'en' ? 'min' : 'phút';
           const drySuffix = r.hasFlood ? (currentLang === 'en' ? ' (dry)' : ' khi khô') : '';
+          etaTimeEl.style.display = '';
           etaTimeEl.innerText = `${r.etaMinutes} ${minUnit}${drySuffix}`;
         }
         currentRouteList.forEach((rt, idx) => {
@@ -5098,6 +6032,14 @@ html = """<!DOCTYPE html>
             }
           }
         });
+      } else {
+        const etaTimeEl = document.getElementById('etaTime');
+        const etaDistEl = document.getElementById('etaDistance');
+        const noticeElCheck = document.getElementById('routingNotice');
+        if (!noticeElCheck || noticeElCheck.hidden) {
+          if (etaTimeEl) { etaTimeEl.textContent = ''; etaTimeEl.style.display = 'none'; }
+          if (etaDistEl) etaDistEl.textContent = currentLang === 'en' ? 'Enter destination to route' : 'Nhập điểm đến để tìm đường';
+        }
       }
 
       const floodModal = document.getElementById('floodOverviewModal');
@@ -5127,8 +6069,10 @@ html = """<!DOCTYPE html>
       initVehicleCatalog();
       setCurrentTime(true);
       startLiveClockSync();
-      applyLanguage(currentLang);
-      executeRouting();
+      applyLanguage(currentLang, false);
+      loadAuthSession();
+      clearRouteDisplayForFloodOnly(null);
+      initGpsAndFloodCache();
     });
   </script>
 </body>

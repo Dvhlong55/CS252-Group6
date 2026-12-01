@@ -122,13 +122,13 @@ def demo_flood_edges(graph: Any) -> list[tuple[int, int, int]]:
     Alleys inside the radius are left dry on purpose: flooding them as well makes
     wading so long that even an SUV always detours, hiding the SUV case.
     """
-    hits = []
-    for edge in edges_in_zone(graph):
-        name = graph.edges[edge].get("name")
-        names = name if isinstance(name, (list, tuple)) else [name]
+    candidates = []
+    for u, v, key, data in graph.edges(keys=True, data=True):
+        name = data.get("name")
+        names = name if isinstance(name, (list, tuple)) else (name,)
         if any(street in DEMO_FLOOD_STREETS for street in names):
-            hits.append(edge)
-    return hits
+            candidates.append((u, v, key))
+    return edges_in_zone(graph.edge_subgraph(candidates))
 
 
 def astar_usable(result: Any) -> bool:

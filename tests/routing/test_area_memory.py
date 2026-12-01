@@ -1,9 +1,34 @@
+import ctypes
 import logging
 from dataclasses import replace
+from types import SimpleNamespace
 
 import pytest
 
 from smartroute.routing import areas
+
+
+def test_windows_physical_memory_selects_pilot(monkeypatch):
+    def global_memory_status(pointer):
+        status = pointer._obj
+        assert status.length == ctypes.sizeof(status)
+        status.total_phys = 4 * 2**30
+        return 1
+
+    monkeypatch.setattr(areas.sys, "platform", "win32")
+    monkeypatch.setattr(
+        ctypes, "windll",
+        SimpleNamespace(kernel32=SimpleNamespace(GlobalMemoryStatusEx=global_memory_status)),
+        raising=False,
+    )
+    monkeypatch.delenv("SMARTROUTE_MEMORY_LIMIT_MIB", raising=False)
+    monkeypatch.setenv(areas.ENV_VAR, "hcmc")
+    areas._system_memory_limit.cache_clear()
+    try:
+        assert areas._system_memory_limit() == 4 * 2**30
+        assert areas.default_area_id() == "binh_thanh"
+    finally:
+        areas._system_memory_limit.cache_clear()
 
 
 @pytest.mark.parametrize("requested", ["", "hcmc"])

@@ -13,6 +13,7 @@ The routing default is ``SMARTROUTE_ROUTING_AREA`` when set, otherwise
 
 from __future__ import annotations
 
+import ctypes
 import logging
 import os
 import sys
@@ -161,6 +162,26 @@ def _cgroup_memory_limit(root: Path, membership: Path) -> int | None:
 
 @lru_cache(maxsize=1)
 def _system_memory_limit() -> int | None:
+    if sys.platform == "win32":
+        # GlobalMemoryStatusEx uses a fixed-width layout on both Windows ABIs.
+        class MemoryStatus(ctypes.Structure):
+            _fields_ = [
+                ("length", ctypes.c_uint32),
+                ("memory_load", ctypes.c_uint32),
+                ("total_phys", ctypes.c_uint64),
+                ("available_phys", ctypes.c_uint64),
+                ("total_page_file", ctypes.c_uint64),
+                ("available_page_file", ctypes.c_uint64),
+                ("total_virtual", ctypes.c_uint64),
+                ("available_virtual", ctypes.c_uint64),
+                ("available_extended_virtual", ctypes.c_uint64),
+            ]
+
+        status = MemoryStatus(length=ctypes.sizeof(MemoryStatus))
+        if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status)):
+            return status.total_phys or None
+        return None
+
     limits = []
     if sys.platform.startswith("linux"):
         limit = _cgroup_memory_limit(Path("/sys/fs/cgroup"), Path("/proc/self/cgroup"))

@@ -1,11 +1,13 @@
 """Deterministic graph routing; see docs/routing for model assumptions."""
 
+from typing import Any
+
 from .types import RouteResult, RouteStatus, Vehicle
 
 __all__ = ["plan_route", "RouteResult", "RouteStatus", "Vehicle"]
 
 
-def __getattr__(name: str):
+def __getattr__(name: str) -> Any:
     """Lazy-load plan_route so importing types/temporal never pulls in osmnx."""
     if name == "plan_route":
         try:

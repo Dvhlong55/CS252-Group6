@@ -239,7 +239,7 @@ function findBrowserEscapeJunction(edgeIds, fromEdgeIdx, tier, hSafeCm, threatLa
     const dHazard = calculateDistanceM(midLat, midLon, threatLat, threatLon);
     const rateCmPerS = dhDtCmPerMin / 60.0;
     const projExitCm = surgeDepthCm + rateCmPerS * (entryTimeS + crossS);
-    if (dHazard <= 120 || projExitCm > hSafeCm) {
+    if ((surgeDepthCm > 0 || dhDtCmPerMin > 0) && (dHazard <= 120 || projExitCm >= hSafeCm)) {
       threatIdx = i;
       threatDistM = distAcc;
       crossTimeS = crossS;
@@ -249,16 +249,32 @@ function findBrowserEscapeJunction(edgeIds, fromEdgeIdx, tier, hSafeCm, threatLa
     entryTimeS += crossS;
   }
   if (threatIdx < 0) {
+    if (surgeDepthCm <= 0 && dhDtCmPerMin <= 0) {
+      return {
+        triggered: false,
+        point_of_no_return: false,
+        threat_status: 'SAFE',
+        dh_dt_cm_per_min: 0,
+        safety_buffer_s: null,
+        distance_to_threat_m: null,
+        decision_node_id: null,
+        decision_coord: null,
+        distance_to_decision_node_m: null,
+        decision_window_s: null,
+        escape_edge_id: null,
+        escape_coords: []
+      };
+    }
     threatIdx = Math.min(edgeIds.length - 1, startIdx + 2);
     crossTimeS = (edges[edgeIds[threatIdx]][3] || 35) / Math.max(speedMps, 1);
   }
 
   const rateCmPerS = Math.max(0.01, dhDtCmPerMin / 60.0);
-  const ttuS = Math.max(0, (hSafeCm - Math.min(hSafeCm, surgeDepthCm * 0.65)) / rateCmPerS);
+  const ttuS = Math.max(0, (hSafeCm - Math.min(hSafeCm, surgeDepthCm)) / rateCmPerS);
   const safetyBufferS = ttuS - crossTimeS;
 
   // Walk backwards from threatIdx to startIdx looking for last upstream safe turnoff node
-  let decisionNodeId = edges[threatIdx][0];
+  let decisionNodeId = edges[edgeIds[threatIdx]][0];
   let escapeEdgeId = null;
   let distToJunctionM = threatDistM;
   let runningDist = threatDistM;
@@ -272,6 +288,12 @@ function findBrowserEscapeJunction(edgeIds, fromEdgeIdx, tier, hSafeCm, threatLa
       const ce = edges[candId];
       const allowed = car ? (ce[4] >> 2) : (ce[4] & 3);
       if (!allowed) continue;
+      // Avoid selecting an escape edge whose midpoint lies inside the flooded surge core
+      const cn1 = nodes[ce[0]], cn2 = nodes[ce[1]];
+      if (cn1 && cn2 && surgeDepthCm >= hSafeCm) {
+        const cMidLat = (cn1[0] + cn2[0]) / 2, cMidLon = (cn1[1] + cn2[1]) / 2;
+        if (calculateDistanceM(cMidLat, cMidLon, threatLat, threatLon) <= 60) continue;
+      }
       if (prevU >= 0 && ce[1] === prevU) {
         if (fallbackUTurn === null) fallbackUTurn = candId;
         continue;
@@ -302,7 +324,7 @@ function findBrowserEscapeJunction(edgeIds, fromEdgeIdx, tier, hSafeCm, threatLa
   return {
     triggered: true,
     point_of_no_return: true,
-    threat_status: surgeDepthCm > hSafeCm ? 'UNSAFE_NOW' : 'CRITICAL',
+    threat_status: surgeDepthCm >= hSafeCm ? 'UNSAFE_NOW' : 'CRITICAL',
     dh_dt_cm_per_min: Number(dhDtCmPerMin.toFixed(1)),
     safety_buffer_s: Number(safetyBufferS.toFixed(1)),
     distance_to_threat_m: Math.round(threatDistM),

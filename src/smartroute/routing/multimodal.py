@@ -90,10 +90,14 @@ def plan_multimodal(
         return {"status": direct.status.value, "mode": "direct", "direct": _leg(direct), "hub": None}
     # The bundled transfer timetable only describes the pilot. A custom hub set
     # can have its own extent. Use snapped graph nodes when callers pass IDs.
-    if hubs is HUBS and graph is not None and graph.graph.get("area_id") == "hcmc":
+    active_graph = graph
+    if active_graph is None and hubs is HUBS:
+        from .api import default_graph
+        active_graph = default_graph()
+    if hubs is HUBS and active_graph is not None and active_graph.graph.get("area_id") == "hcmc":
         for point in (origin, destination):
             if isinstance(point, int):
-                lat, lon = graph.nodes[point]["y"], graph.nodes[point]["x"]
+                lat, lon = active_graph.nodes[point]["y"], active_graph.nodes[point]["x"]
             else:
                 lat, lon = point
             if not intersects_xy(_pilot_district(), lon, lat):
@@ -110,8 +114,13 @@ def plan_multimodal(
             continue
         total = first.total_time_s + hub.transfer_s + second.total_time_s
         if math.isfinite(total) and (best is None or total < best["total_time_s"]):
+            combined_status = (
+                RouteStatus.DEGRADED_DATA.value
+                if RouteStatus.DEGRADED_DATA in (first.status, second.status)
+                else RouteStatus.OK.value
+            )
             best = {
-                "status": RouteStatus.OK.value,
+                "status": combined_status,
                 "mode": "multimodal",
                 "hub": {"key": hub.key, "name": hub.name, "transfer_s": hub.transfer_s},
                 "total_time_s": total,

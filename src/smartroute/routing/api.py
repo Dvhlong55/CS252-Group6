@@ -143,6 +143,7 @@ def _snap(
     raise ValueError("Nearest road node is more than 300 m away")
 
 
+_NODE_INDEX_LOCK = Lock()
 _NODE_INDEX: weakref.WeakKeyDictionary[nx.MultiDiGraph, tuple[list[int], Any]] = (
     weakref.WeakKeyDictionary()
 )
@@ -152,14 +153,15 @@ def _node_index(graph: nx.MultiDiGraph) -> tuple[list[int], Any]:
     """Reuse the pilot's geographic BallTree, including its nearest-node tie order."""
     from sklearn.neighbors import BallTree
 
-    cached = _NODE_INDEX.get(graph)
-    if cached is None or len(cached[0]) != len(graph):
-        ids = list(graph)
-        coords = np.array([(graph.nodes[n]["y"], graph.nodes[n]["x"]) for n in ids])
-        tree = BallTree(np.radians(coords), metric="haversine") if ids else None
-        cached = ids, tree
-        _NODE_INDEX[graph] = cached
-    return cached
+    with _NODE_INDEX_LOCK:
+        cached = _NODE_INDEX.get(graph)
+        if cached is None or len(cached[0]) != len(graph):
+            ids = list(graph)
+            coords = np.array([(graph.nodes[n]["y"], graph.nodes[n]["x"]) for n in ids])
+            tree = BallTree(np.radians(coords), metric="haversine") if ids else None
+            cached = ids, tree
+            _NODE_INDEX[graph] = cached
+        return cached
 
 
 def _nodes_near(
@@ -182,6 +184,7 @@ def _nodes_near(
     return sorted(found)
 
 
+_CORE_CACHE_LOCK = Lock()
 _CORE_CACHE: weakref.WeakKeyDictionary[nx.MultiDiGraph, dict[bool, frozenset[int]]] = (
     weakref.WeakKeyDictionary()
 )
@@ -193,17 +196,18 @@ def _public_core(graph: nx.MultiDiGraph, vehicle: Vehicle) -> frozenset[int]:
     Snapping into a dead-end stub, one-way spur or gated compound leaves the
     trip unroutable; candidates from this core can always reach each other.
     """
-    per_graph = _CORE_CACHE.setdefault(graph, {})
-    if vehicle.car_like not in per_graph:
-        public = [
-            (u, v, k)
-            for u, v, k, d in graph.edges(keys=True, data=True)
-            if road_access(d, vehicle) == PUBLIC
-        ]
-        # MultiDiGraph.edge_subgraph takes (u, v, key); the stubs only know 2-tuples.
-        components = nx.strongly_connected_components(graph.edge_subgraph(public))  # type: ignore[arg-type]
-        per_graph[vehicle.car_like] = frozenset(max(components, key=len, default=()))
-    return per_graph[vehicle.car_like]
+    with _CORE_CACHE_LOCK:
+        per_graph = _CORE_CACHE.setdefault(graph, {})
+        if vehicle.car_like not in per_graph:
+            public = [
+                (u, v, k)
+                for u, v, k, d in graph.edges(keys=True, data=True)
+                if road_access(d, vehicle) == PUBLIC
+            ]
+            # MultiDiGraph.edge_subgraph takes (u, v, key); the stubs only know 2-tuples.
+            components = nx.strongly_connected_components(graph.edge_subgraph(public))  # type: ignore[arg-type]
+            per_graph[vehicle.car_like] = frozenset(max(components, key=len, default=()))
+        return per_graph[vehicle.car_like]
 
 
 @lru_cache(maxsize=1)
@@ -404,6 +408,7 @@ def plan_route(
                     )
                     break
         if result.status in (RouteStatus.OK, RouteStatus.DEGRADED_DATA):
+            alt_search_cost = _Excluding(objective, banned) if banned else objective
             others = (
                 []
                 if cost_model == "V3-TD"
@@ -415,6 +420,7 @@ def plan_route(
                     vehicle,
                     k=k_alternatives,
                     overlay=live_overlay,
+                    search_cost=alt_search_cost,
                 )
             )
             reasons = list(result.explanation)
@@ -451,9 +457,18 @@ def plan_route(
         if result.status == RouteStatus.NO_SAFE_ROUTE and not codes:
             codes = ["NO_SAFE_ROUTE_HARD_GATE"]
         if data_reason_codes and result.status == RouteStatus.OK:
+            degraded_alts = [
+                replace(
+                    alt,
+                    status=RouteStatus.DEGRADED_DATA if alt.status == RouteStatus.OK else alt.status,
+                    reason_codes=list(dict.fromkeys([*alt.reason_codes, *data_reason_codes])),
+                )
+                for alt in result.alternatives
+            ]
             result = replace(
                 result,
                 status=RouteStatus.DEGRADED_DATA,
+                alternatives=degraded_alts,
                 explanation=[
                     *result.explanation,
                     "Input data missing or stale ("

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import math
 import re
+import threading
 import weakref
 from collections.abc import Mapping
 from datetime import timedelta, timezone
@@ -304,9 +305,12 @@ def risk_penalty_s(length_m: float, speed_mps: float, depth_m: float, h_safe_m: 
     non-time cost (wear, splash, exposure), separate from the drag already in
     Φwater. Only defined for passable depths; H >= H_safe is the +inf gate.
     """
-    if depth_m <= _FLOOD_THRESHOLD:
+    if depth_m <= _FLOOD_THRESHOLD or speed_mps <= 0.0:
         return 0.0
-    ratio = (depth_m - _FLOOD_THRESHOLD) / (h_safe_m - _FLOOD_THRESHOLD)
+    span = h_safe_m - _FLOOD_THRESHOLD
+    if span <= 0.0:
+        return length_m / speed_mps * _RISK_SLOPE
+    ratio = (depth_m - _FLOOD_THRESHOLD) / span
     return length_m / speed_mps * _RISK_SLOPE * min(1.0, max(0.0, ratio))
 
 
@@ -330,23 +334,23 @@ class AlphaObjective:
         self.objective_unit = base.objective_unit
         self.clearance_m = base.clearance_m
         self.label = f"{base.label},alpha={alpha:g}"
-        self._vehicle: Vehicle | None = None
+        self._tls = threading.local()
 
     def __call__(
         self, edge: EdgeId, data: Mapping[str, Any], t_arrival: float, vehicle: Vehicle
     ) -> tuple[float, CostBreakdown]:
-        self._vehicle = vehicle
+        self._tls.vehicle = vehicle
         return self.base(edge, data, t_arrival, vehicle)
 
     def objective_weight(self, edge: EdgeId, data: Mapping[str, Any], duration_s: float) -> float:
         risk = 0.0
+        vehicle: Vehicle | None = getattr(self._tls, "vehicle", None)
         state = (
             self.base.overlay.get(edge, self.snapshot_at)
-            if self.base.overlay is not None and self._vehicle is not None
+            if self.base.overlay is not None and vehicle is not None
             else None
         )
         if state is not None and state.depth_m > _FLOOD_THRESHOLD:
-            vehicle = self._vehicle
             assert vehicle is not None
             speed = float(data.get(f"speed_{vehicle.value}_mps", data.get("speed_base_mps", 0)))
             risk = risk_penalty_s(

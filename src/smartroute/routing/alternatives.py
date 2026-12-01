@@ -38,6 +38,7 @@ class _Penalized:
     def __init__(self, base: CostFunction, factors: dict[EdgeId, float]) -> None:
         self.base, self.factors = base, factors
         self.objective_unit = getattr(base, "objective_unit", "s")
+        self.heuristic_scale = float(getattr(base, "heuristic_scale", 1.0))
 
     def __call__(
         self, edge: EdgeId, data: Mapping[str, Any], t_arrival: float, vehicle: Vehicle
@@ -47,7 +48,11 @@ class _Penalized:
     def objective_weight(
         self, edge: EdgeId, data: Mapping[str, Any], duration_s: float
     ) -> float:
-        base = float(data["length"]) if self.objective_unit == "m" else duration_s
+        base_fn = getattr(self.base, "objective_weight", None)
+        if callable(base_fn):
+            base = float(base_fn(edge, data, duration_s))
+        else:
+            base = float(data["length"]) if self.objective_unit == "m" else duration_s
         return base * self.factors.get(edge, 1.0)
 
 
@@ -60,6 +65,7 @@ def alternatives(
     *,
     k: int = 2,
     overlay: HazardOverlay | None = None,
+    search_cost: CostFunction | None = None,
 ) -> list[RouteResult]:
     """Up to two routes: <70% overlap, ETA <=1.5x best, true seconds/metres."""
     if (
@@ -73,6 +79,7 @@ def alternatives(
     found: list[RouteResult] = []
     previous = best
     search = dijkstra if best.algorithm == "dijkstra" else astar
+    effective_search_cost = search_cost or cost_fn
     for _ in range(int(settings["attempts"])):
         for edge in previous.edges:
             factors[edge] = factors.get(edge, 1.0) * float(settings["penalty"])
@@ -80,7 +87,7 @@ def alternatives(
             graph,
             best.nodes[0],
             best.nodes[-1],
-            _Penalized(cost_fn, factors),
+            _Penalized(effective_search_cost, factors),
             depart_at,
             vehicle,
         )

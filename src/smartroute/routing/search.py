@@ -83,7 +83,7 @@ def _search(
         raise ValueError(
             "Cost function violates sampled FIFO; use an explicit snapshot"
         )
-    vmax = float(graph.graph.get("v_max_mps", 1))
+    vmax = float(graph.graph.get("v_max_mps", 16.67))
     if not math.isfinite(vmax) or vmax <= 0:
         raise ValueError("v_max_mps must be positive and finite")
     heuristics: dict[int, float] = {}

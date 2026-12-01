@@ -48,6 +48,12 @@ OSRM_TIMEOUT_S = 2.0
 _OSRM_LIVE_SLOT = threading.BoundedSemaphore(1)
 
 TIER_FALLBACK_ORDER = ("SCOOTER_AUTO", "MOTORBIKE_MANUAL", "SEDAN", "SUV")
+_TIER_H_SAFE_M = {
+    "SCOOTER_AUTO": 0.20,
+    "SEDAN": 0.25,
+    "MOTORBIKE_MANUAL": 0.30,
+    "SUV": 0.50,
+}
 
 
 def haversine_m(a: Coord, b: Coord) -> float:
@@ -57,6 +63,7 @@ def haversine_m(a: Coord, b: Coord) -> float:
         math.sin((lat2 - lat1) / 2) ** 2
         + math.cos(lat1) * math.cos(lat2) * math.sin((lon2 - lon1) / 2) ** 2
     )
+    h = min(1.0, max(0.0, h))
     return 2 * 6_371_008.8 * math.asin(math.sqrt(h))
 
 
@@ -149,11 +156,16 @@ def astar_usable(result: Any) -> bool:
 def lookup_precomputed(
     matrix: dict[str, dict], orig: str, dest: str, tier: str, scen: str
 ) -> dict | None:
-    """Exact key first; else the most conservative tier for that pair/scenario."""
+    """Exact key first; else only a strictly conservative tier (H_safe <= tier)."""
     exact = matrix.get(f"{orig}_{dest}_{tier}_{scen}")
     if exact and is_continuous(exact.get("coords", [])):
         return exact
+    req_h = _TIER_H_SAFE_M.get(tier)
     for other in TIER_FALLBACK_ORDER:
+        if other == tier:
+            continue
+        if req_h is not None and _TIER_H_SAFE_M.get(other, float("inf")) > req_h:
+            continue
         entry = matrix.get(f"{orig}_{dest}_{other}_{scen}")
         if entry and is_continuous(entry.get("coords", [])):
             return entry

@@ -44,12 +44,14 @@ def plan_departures(
     """
     if step_minutes <= 0 or window_minutes < 0:
         raise ValueError("Departure window and step must be positive minutes")
-    source, target = snap_endpoints(origin, destination, graph, vehicle)
+    # Validate endpoint snap up front, while forwarding original coordinates to plan_route
+    # so coordinate dead-end fallback (F-0011) remains active for each departure slot.
+    snap_endpoints(origin, destination, graph, vehicle)
     slots: list[dict[str, Any]] = []
     for offset in range(0, window_minutes + 1, step_minutes):
         start = depart_at + offset * 60
         route = plan_route(
-            source, target, start, vehicle, graph=graph, overlay=forecast,
+            origin, destination, start, vehicle, graph=graph, overlay=forecast,
             cost_model="V3-TD", clearance_m=clearance_m, k_alternatives=0,
         )
         if route.status == RouteStatus.INVALID_INPUT:

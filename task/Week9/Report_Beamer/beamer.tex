@@ -1,0 +1,1755 @@
+\documentclass[aspectratio=169, 10pt]{beamer}
+
+% Load custom Group 6 template (keep template.tex in the same folder)
+\input{template}
+
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{ragged2e}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+
+\newcolumntype{L}[1]{>{\RaggedRight\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\RaggedRight\arraybackslash}X}
+
+% --- TIGHTEN HEADER GAP & ADD CLEAN OPEN-COLUMN HEADERS ---
+\setbeamertemplate{frametitle}{%
+	\vskip 0.14cm%
+	\begin{minipage}[t]{0.82\textwidth}
+		{\fontsize{12.8pt}{14pt}\selectfont\bfseries\textcolor{primaryDark}{\insertframetitle}}\par
+		\vspace{2.5pt}%
+		{\color{accentGold}\hrule width 2.8cm height 2.0pt}%
+	\end{minipage}%
+	\hfill
+	\begin{minipage}[t]{0.17\textwidth}
+		\raggedleft
+		\insertframesubtitle
+	\end{minipage}%
+	\vskip -0.25cm%
+}
+
+\tcbset{before skip=2pt, after skip=2pt}
+
+\newcommand{\colhead}[2][primaryDark]{%
+	{\fontsize{7.8pt}{9.4pt}\selectfont\bfseries\textcolor{#1}{#2}}\par
+	\vspace{2.5pt}%
+	{\color{dividerLine}\hrule height 0.8pt}%
+	\vspace{4pt}%
+}
+
+\AtBeginDocument{%
+	\setlength{\abovedisplayskip}{3.5pt}%
+	\setlength{\belowdisplayskip}{3.5pt}%
+	\setlength{\abovedisplayshortskip}{2pt}%
+	\setlength{\belowdisplayshortskip}{2pt}%
+}
+
+\begin{document}
+	
+	% ============================================================================
+	% SLIDE 1: Title Slide
+	% ============================================================================
+	\begin{frame}[plain, fragile]
+		\begin{tikzpicture}[remember picture, overlay]
+			\fill[primaryDark] (current page.north west) rectangle ([yshift=-0.40\paperheight]current page.north east);
+			\fill[accentGold] ([yshift=-0.40\paperheight]current page.north west) rectangle ([yshift=-0.415\paperheight]current page.north east);
+		\end{tikzpicture}
+		
+		\vspace{0.22cm}
+		\begin{flushleft}
+			\coursebadge{CS252 $\cdot$ COMPUTATIONAL THINKING}
+			\vspace{0.20cm}
+			
+			{\fontsize{20pt}{23pt}\selectfont\bfseries\textcolor{white}{SmartRoute v2.0}}\par
+			\vspace{0.08cm}
+			{\fontsize{10.5pt}{13pt}\selectfont\textcolor{white!90}{Context-Aware Dynamic Urban Routing Assistant Minimizing Real-World Travel Time Under Floods \& Discrete Signal Delays}}
+		\end{flushleft}
+		
+		\vspace{0.58cm}
+		\begin{columns}[T, onlytextwidth]
+			\begin{column}{0.57\textwidth}
+				\begin{cardbox}[top=5pt, bottom=5pt, left=7pt, right=7pt]
+					{\fontsize{8pt}{9.5pt}\selectfont\bfseries\textcolor{primaryDark}{GROUP 06 --- APCS / HCMUS}}\par
+					\vspace{3pt}
+					\fontsize{6.8pt}{9.0pt}\selectfont
+					\begin{tabular}{@{}ll@{}}
+						25125024 & \textbf{Do Viet Hoang Long} (Team Leader, UI \& Integration) \\
+						25125051 & \textbf{Nguyen Thai Bao} (Core Routing \& Multi-Modal Graph) \\
+						25125041 & \textbf{Pham Tien Dung} (Flood Forecasting \& Cost Engine) \\
+						25125070 & \textbf{Le Quang Nguyen Phuc} (AI Semantic Parser \& RSS) \\
+						25125010 & \textbf{Pham Trung Duy} (Crowd Consensus, Overlay \& Schema) \\
+						25125091 & \textbf{Tran Duc Toan} (Signal Delay \& Proximity Alerts) \\
+						25125090 & \textbf{Dang Thanh Toan} (CT Formulation \& Benchmarking) \\
+					\end{tabular}
+				\end{cardbox}
+			\end{column}%
+			\hfill
+			\begin{column}{0.40\textwidth}
+				\begin{cardbox}[top=5pt, bottom=5pt, left=7pt, right=7pt]
+					{\fontsize{8pt}{9.5pt}\selectfont\bfseries\textcolor{primaryDark}{ENGINEERING SCOPE (PILOT)}}\par
+					\vspace{3pt}
+					\fontsize{6.9pt}{9.0pt}\selectfont
+					$\bullet$ \textbf{Pilot Network:} Binh Thanh District, HCMC ($9{,}654$ nodes, $21{,}928$ directed edges).\par
+					\vspace{3pt}
+					$\bullet$ \textbf{CT Pipeline:} 12 decoupled modules (\texttt{M1}--\texttt{M12}), 4 update-frequency data layers, 8 domain patterns, 6 reasoning modes.\par
+					\vspace{3pt}
+					$\bullet$ \textbf{Core Invariant ($\mathcal{I}_1$):} Model-verified $0\%$ passage through edges with $H_{\text{water}}(e,t) \ge H_{\text{safe}}$.
+				\end{cardbox}
+			\end{column}
+		\end{columns}
+	\end{frame}
+	
+	% ============================================================================
+	% SLIDE 2: Technical Motivation
+	% ============================================================================
+	\begin{frame}[t, fragile]
+		\frametitle{Motivation: Commercial Map Blind Spots}
+		\framesubtitle{\coursebadge{CONTEXT}}
+		
+		{\fontsize{8pt}{9.8pt}\selectfont\bfseries\textcolor{textMuted}{WHY COMMERCIAL FLOW-BASED MAPS FALL SHORT IN FLOOD-PRONE HCMC}}\par
+		\vspace{6pt}
+		
+		\begin{columns}[T, onlytextwidth]
+			\begin{column}{0.305\textwidth}
+				\colhead{GOOGLE MAPS: MACRO STRENGTH}
+				\fontsize{7.2pt}{9.2pt}\selectfont
+				\begin{itemize}
+					\setlength{\itemsep}{4pt}
+					\item \textbf{Massive GPS Probes:} Passive velocity telemetry from millions of smartphones.
+					\item \textbf{Spatio-Temporal GNN:} Aggregates roads into \textit{supersegments} to predict macroscopic traffic flow.
+					\item \textbf{Strength:} High scalability and accuracy on dry arterial corridors and highways.
+				\end{itemize}
+			\end{column}%
+			\hfill
+			\begin{column}{0.365\textwidth}
+				\colhead[hazardRed]{THREE MICRO BLIND SPOTS IN HCMC}
+				\fontsize{7.1pt}{9.0pt}\selectfont
+				\begin{itemize}
+					\setlength{\itemsep}{3.5pt}
+					\item \textbf{1. Smoothed GPS Hides Red Lights:} Absorbs discrete $60\text{--}90\,\text{s}$ stops ($V=0$) into average speed, missing $3\text{--}5\text{ min}$ stacked intersection delays.
+					\item \textbf{2. Vehicle-Blind Flood Hazard:} Crawling buses/SUVs ($10\text{--}15\text{ km/h}$) make a $25\text{ cm}$ flood look like ``slow traffic,'' steering scooters into engine hydrolock.
+					\item \textbf{3. Closed Black-Box API:} Cannot modify graph weights $W_{\text{eff}}(e,t)$ to inject hard clearance cutoffs ($H \ge H_{\text{safe}} \Rightarrow +\infty$).
+				\end{itemize}
+			\end{column}%
+			\hfill
+			\begin{column}{0.295\textwidth}
+				\colhead[pathDry]{SMARTROUTE OPPORTUNITY}
+				\fontsize{7.2pt}{9.2pt}\selectfont
+				\begin{itemize}
+					\setlength{\itemsep}{4pt}
+					\item \textbf{Open OSM Graph:} Full control over edge attributes, DEM elevation $z(e)$, and weights.
+					\item \textbf{Physical Decoupling:} Separates rolling speed ($V>0$) from discrete intersection waits ($V=0$).
+					\item \textbf{Deterministic Safety:} Enforces vehicle-specific Hard Gate + v2.0 departure/multimodal recovery.
+				\end{itemize}
+			\end{column}
+		\end{columns}
+	\end{frame}
+	
+	% ============================================================================
+	% SLIDE 3: Well-Defined Problem (Human-Language Form 1A)
+	% ============================================================================
+	\begin{frame}[t, fragile]
+		\frametitle{Well-Defined Problem (Human Language)}
+		\framesubtitle{\coursebadge{FORM 1A}}
+		
+		\begin{columns}[T, onlytextwidth]
+			\begin{column}{0.485\textwidth}
+				{\fontsize{8pt}{9.6pt}\selectfont\bfseries\textcolor{primaryDark}{1. HUMAN-LANGUAGE DESCRIPTION (INPUT $\to$ LOGIC $\to$ OUTPUT)}}\par
+				\vspace{4pt}
+				\begin{cardbox}[top=6pt, bottom=6pt, left=7.5pt, right=7.5pt]
+					\fontsize{7.5pt}{10.0pt}\selectfont
+					Our project allows urban commuters in Ho Chi Minh City to enter their \textbf{origin, destination, planned departure time, vehicle type} (scooter, sedan, manual motorbike, or SUV), and \textbf{time-vs.-safety preference} via natural language or UI.\par
+					\vspace{5pt}
+					Our system combines the street network with tidal levels, rainfall, discrete traffic-light delays, and verified flood reports to \textbf{exclude impassable flooded roads, estimate realistic travel time, and evaluate safer departure windows or transit hubs} when isolated.\par
+					\vspace{5pt}
+					Finally, it displays the \textbf{optimal safe route with a transparent ETA breakdown, up to 2 alternative routes, departure-time advice, and proactive hazard alerts}.
+				\end{cardbox}
+			\end{column}%
+			\hfill
+			\begin{column}{0.485\textwidth}
+				{\fontsize{8pt}{9.6pt}\selectfont\bfseries\textcolor{primaryDark}{2. THE SINGLE MAIN PROBLEM (``WHAT'', NOT ``HOW'')}}\par
+				\vspace{4pt}
+				\begin{cardbox}[top=6pt, bottom=6pt, left=7.5pt, right=7.5pt, colframe=accentGoldDark]
+					\fontsize{7.7pt}{10.2pt}\selectfont
+					Given a commuter's origin, destination, departure time (or window), vehicle flood-clearance limit $H_{\text{safe}}$, and time-vs.-risk priority on an urban road network affected by tides, rain, discrete signal waits, and localized incidents:\par
+					\vspace{6pt}
+					\textbf{\textcolor{primaryDark}{What feasible travel plan minimizes real-world travel time while guaranteeing zero passage through segments exceeding $H_{\text{safe}}$ (within the model) and transparently attributing total ETA across rolling transit, signal delay, and flood risk?}}
+				\end{cardbox}
+			\end{column}
+		\end{columns}
+	\end{frame}
+	
+	% ============================================================================
+	% SLIDE 4: Well-Defined Problem (Sample Input & Output)
+	% ============================================================================
+	\begin{frame}[t, fragile]
+		\frametitle{Well-Defined Problem: Sample I/O}
+		\framesubtitle{\coursebadge{FORM 1B}}
+		
+		\begin{columns}[T, onlytextwidth]
+			\begin{column}{0.42\textwidth}
+				\colhead{SAMPLE INPUT (NATURAL LANGUAGE)}
+				\fontsize{7.6pt}{9.8pt}\selectfont
+				\textit{``Around 17:00, riding a Honda Vision scooter from Hang Xanh Intersection to Saigon Bridge, prioritize vehicle safety.''}\par
+				\vspace{10pt}
+				\colhead{LIVE ENVIRONMENTAL CONTEXT}
+				\fontsize{7.3pt}{9.4pt}\selectfont
+				\begin{itemize}
+					\setlength{\itemsep}{4pt}
+					\item High tide + heavy rain floods Nguyen Huu Canh to \textbf{28\,cm} ($> H_{\text{safe}} = 20\,\text{cm}$ for scooter).
+					\item One side alley has \textbf{12\,cm} shallow ponding ($< H_{\text{safe}}$).
+					\item Peak-hour signal queues active along Dien Bien Phu.
+				\end{itemize}
+			\end{column}%
+			\hfill
+			\begin{column}{0.545\textwidth}
+				\colhead[pathDry]{SAMPLE OUTPUT RETURNED TO COMMUTER}
+				\fontsize{7.3pt}{9.3pt}\selectfont
+				\begin{itemize}
+					\setlength{\itemsep}{4.5pt}
+					\item \textbf{(a) Primary Safe Route (\texttt{status = OK}):} High-ground detour completely avoiding the 28\,cm flood ($0\%$ breach of $H_{\text{safe}}$). Total $\text{ETA} = \mathbf{26\text{ min}}$ (\textbf{18\,min} rolling + \textbf{8\,min} red-light wait, $0\text{ m}$ wading).
+					\item \textbf{(b) Alternative 1 (Comparison):} $0.9\text{ km}$ shorter via 12\,cm shallow alley; $\text{ETA} = \mathbf{23\text{ min}}$ ($\Delta\text{ETA} = -3\text{ min}$, \texttt{WARNING} risk tag).
+					\item \textbf{(c) Departure-Time Advice (v2.0):} Wait until \textbf{17:30} as tide recedes $\implies$ dry direct path takes \textbf{16\,min} (arrives \textbf{17:46}, $10\text{ min}$ earlier than leaving at 17:00).
+					\item \textbf{(d) Proactive Escape Alert:} If sudden rain pushes water ahead $> 20\,\text{cm}$, triggers hands-free Vietnamese voice warning at the last escape junction.
+				\end{itemize}
+			\end{column}
+		\end{columns}
+	\end{frame}
+	
+	% ============================================================================
+	% SLIDE 5: Formal Specification - System Inputs (Part 1 / 2)
+	% ============================================================================
+	\begin{frame}[t, fragile]
+		\frametitle{{\fontsize{10.2pt}{12pt}\selectfont Abstraction of Problem Definition into Formal Specification}}
+		\framesubtitle{\coursebadge{INPUTS 1 / 2}}
+		
+		{\fontsize{7.8pt}{9.4pt}\selectfont\bfseries\textcolor{textMuted}{SYSTEM INPUTS \& DATA TYPES (GROUPS 1--2: USER QUERY \& STATIC INFRASTRUCTURE)}}\par
+		\vspace{4pt}
+		
+		\fontsize{7.2pt}{9.2pt}\selectfont
+		\setlength{\tabcolsep}{4pt}
+		\begin{tabularx}{\linewidth}{@{}L{2.35cm} L{3.1cm} L{3.0cm} Y@{}}
+			\toprule
+			\textbf{Input Group} & \textbf{Parameter / Field Name} & \textbf{Formal Data Type} & \textbf{Domain, Units, Role \& Example} \\
+			\midrule
+			\textbf{1. User Query} \newline (\texttt{M1}) &
+			\texttt{raw\_query} $\to$ \texttt{\{origin, destination, departure\_time, vehicle\_class, alpha\}} &
+			\texttt{str} $\to$ \texttt{Dict} of \texttt{Tuple[float,float]}, \texttt{datetime}, \texttt{Enum}, \texttt{float} &
+			Coordinates $(\text{lat}, \text{lon})$ in Binh Thanh; $t_0$ (ISO-8601); \texttt{vehicle\_class} $\in \{\texttt{scooter}, \texttt{sedan}, \texttt{manual\_moto}, \texttt{suv}\}$ deterministically mapped to $H_{\text{safe}} \in \{0.20, 0.25, 0.30, 0.50\}\text{ m}$; $\alpha \in [0.20, 1.0]$. \\
+			\addlinespace[6pt]
+			\textbf{2. Static Infrastructure} \newline (\texttt{M2}) &
+			Base graph $G_{\text{base}}=(V,E)$, elevation $z(e)$, basin mask $I_{\text{basin}}(e)$, underpass tag, transfer hubs $V_{\text{hub}}$ &
+			\texttt{MultiDiGraph}, \texttt{float}, \texttt{int} $\in \{0,1\}$, \texttt{bool}, \texttt{List[HubNode]} &
+			$9{,}654$ nodes, $21{,}928$ edges from OSM; edge length (m), free-flow $V_{\text{base}}$ (m/s); DEM $z(e)$ (m); static flag $(\texttt{tunnel} \lor \texttt{layer} < 0)$; 5--10 fixed hubs (e.g., Hang Xanh, Tan Cang Metro) with $T_{\text{transfer}}$ (s). \\
+			\bottomrule
+		\end{tabularx}
+		
+		\vspace{7pt}
+		\begin{minicard}[top=4.5pt, bottom=4.5pt, left=7pt, right=7pt]
+			\fontsize{7.0pt}{8.8pt}\selectfont
+			\textbf{\textcolor{primaryDark}{Unified Edge Cost Formalism:}}
+			$W_{\text{eff}}(e, t) = +\infty$ if $H_{\text{water}}(e, t) \ge H_{\text{safe}}$; otherwise $W_{\text{eff}}(e, t) = \alpha \cdot T_{\text{travel}}(e, t) + (1-\alpha)\cdot \text{RiskPenalty}(e, t)$ with $T_{\text{travel}}(e,t) = T_{\text{transit}}(e,t) + T_{\text{signal}}(v, t_{\text{arr}})$, evaluated at edge arrival time $t_{\text{arr}} = t + T_{\text{transit}}(e,t)$.
+		\end{minicard}
+	\end{frame}
+	
+	% ============================================================================
+	% SLIDE 6: Formal Specification - System Inputs (Part 2 / 2)
+	% ============================================================================
+	\begin{frame}[t, fragile]
+		\frametitle{{\fontsize{10.2pt}{12pt}\selectfont Abstraction of Problem Definition into Formal Specification}}
+		\framesubtitle{\coursebadge{INPUTS 2 / 2}}
+		
+		{\fontsize{7.8pt}{9.4pt}\selectfont\bfseries\textcolor{textMuted}{SYSTEM INPUTS \& DATA TYPES (GROUPS 3--4: CYCLIC TRAFFIC \& DYNAMIC HYDROLOGY)}}\par
+		\vspace{4pt}
+		
+		\fontsize{7.2pt}{9.2pt}\selectfont
+		\setlength{\tabcolsep}{4pt}
+		\begin{tabularx}{\linewidth}{@{}L{2.35cm} L{3.1cm} L{3.0cm} Y@{}}
+			\toprule
+			\textbf{Input Group} & \textbf{Parameter / Field Name} & \textbf{Formal Data Type} & \textbf{Domain, Units, Role \& Example} \\
+			\midrule
+			\textbf{3. Cyclic \& Traffic Data} \newline (\texttt{M3, M7}) &
+			Signal cycles $(R_v, G_v)$ for $v \in V_{\text{signal}}$, lookup $D_{\text{base}}[v]$, speed/queue multipliers $C_{\text{edge}}(t), C_{\text{queue}}(t)$ &
+			\texttt{Dict[int, Tuple[float,float]]}, \texttt{Dict[int, float]}, \texttt{Callable[[datetime], float]} &
+			$R_v, G_v, D_{\text{base}}[v]$ in seconds (s); $C_{\text{edge}}(t), C_{\text{queue}}(t) \in [0.4, 1.0]$ scaling free-flow ($1.0$) to heavy rush hour ($0.4$), calibrated independently to avoid double-counting. \\
+			\addlinespace[6pt]
+			\textbf{4. Dynamic Hydro \& Hazard Feeds} \newline (\texttt{M4--M6}) &
+			Tide gauge series, rainfall $R_{\text{total}}$, RSS/crowd \texttt{HazardReport}, sparse overlay $\Delta_{\text{overlay}}$ &
+			\texttt{TimeSeries[float]}, \texttt{float} (mm), \texttt{List[HazardReport]}, \texttt{Dict[EdgeID, Record]} &
+			$H_{\text{tide}}(t)$ (m, Hon Dau datum, 30-day rolling window); \texttt{HazardReport} = \texttt{(lat, lon, t\_report, type, H\_est, p\_i)}; overlay record = \texttt{\{H\_peak, t\_report, TTL, flags\}}. \\
+			\bottomrule
+		\end{tabularx}
+		
+		\vspace{7pt}
+		\begin{minicard}[top=4.5pt, bottom=4.5pt, left=7pt, right=7pt]
+			\fontsize{7.0pt}{8.8pt}\selectfont
+			\textbf{\textcolor{primaryDark}{Model Safety Invariant Note ($\mathcal{I}_1$):}}
+			All safety claims in this specification denote a strict model invariant ($\forall e \in P^*,\; H_{\text{water}}(e,t) < H_{\text{safe}}$). Real-world field safety additionally depends on rainfall/gauge accuracy, DEM elevation precision, and driver behavior.
+		\end{minicard}
+	\end{frame}
+	
+	% ============================================================================
+	% SLIDE 7: Formal Specification - System Outputs (Part 1 / 2)
+	% ============================================================================
+	\begin{frame}[t, fragile]
+		\frametitle{{\fontsize{10.2pt}{12pt}\selectfont Abstraction of Problem Definition into Formal Specification}}
+		\framesubtitle{\coursebadge{OUTPUTS 1 / 2}}
+		
+		{\fontsize{7.8pt}{9.4pt}\selectfont\bfseries\textcolor{textMuted}{SYSTEM OUTPUTS \& DATA TYPES (GROUPS 1--3: PRIMARY ROUTE, BREAKDOWN \& ALTERNATIVES)}}\par
+		\vspace{5pt}
+		
+		\fontsize{7.2pt}{9.1pt}\selectfont
+		\setlength{\tabcolsep}{4pt}
+		\begin{tabularx}{\linewidth}{@{}L{2.4cm} L{3.05cm} L{2.75cm} Y@{}}
+			\toprule
+			\textbf{Output Group} & \textbf{Field Name} & \textbf{Formal Data Type} & \textbf{Semantics, Constraints \& Display Format} \\
+			\midrule
+			\textbf{1. Primary Route} \newline (\texttt{M8}) &
+			\texttt{path} $P^*$, \texttt{eta\_pure}, \texttt{status}, \texttt{reason\_codes} &
+			\texttt{List[EdgeID]}, \texttt{float} (s), \texttt{Enum}, \texttt{List[str]} &
+			\texttt{status} $\in \{\texttt{OK}, \texttt{DEGRADED\_DATA}, \texttt{NO\_SAFE\_ROUTE}\}$; satisfies model invariant $\mathcal{I}_1$ ($H_{\text{water}} < H_{\text{safe}}$); pure ETA verified via \texttt{verify\_route()}. \\
+			\addlinespace[6pt]
+			\textbf{2. Cost Breakdown} \newline (\texttt{M9}) &
+			$T_{\text{transit}}$, $T_{\text{signal}}$, \texttt{wade\_dist}, $H_{\max}$ &
+			\texttt{Dict[str, float]} &
+			Explicit attribution of travel time (s) and Green $\to$ Amber $\to$ Red risk spectrum across 3 $\alpha$ UX modes ($\{0.30, 0.60, 0.85\}$). \\
+			\addlinespace[6pt]
+			\textbf{3. Alternatives} \newline (\texttt{M8}) &
+			Up to $k=2$ routes with \texttt{Overlap}, $\Delta\text{Dist}$, $\Delta\text{ETA}$ &
+			\texttt{List[RouteOption]} \newline (len $\le 2$) &
+			Bounded diversity: $\text{Overlap}(A,B) < 70\%$ and $\text{ETA}_{\text{pure}} \le 1.5\times$ primary route, recomputed on raw unpenalized weights. \\
+			\bottomrule
+		\end{tabularx}
+	\end{frame}
+	
+	% ============================================================================
+	% SLIDE 8: Formal Specification - System Outputs (Part 2 / 2)
+	% ============================================================================
+	\begin{frame}[t, fragile]
+		\frametitle{{\fontsize{10.2pt}{12pt}\selectfont Abstraction of Problem Definition into Formal Specification}}
+		\framesubtitle{\coursebadge{OUTPUTS 2 / 2}}
+		
+		{\fontsize{7.8pt}{9.4pt}\selectfont\bfseries\textcolor{textMuted}{SYSTEM OUTPUTS \& DATA TYPES (GROUPS 4--5: v2.0 SCHEDULE, MULTIMODAL \& ALERTS)}}\par
+		\vspace{5pt}
+		
+		\fontsize{7.3pt}{9.2pt}\selectfont
+		\setlength{\tabcolsep}{4pt}
+		\begin{tabularx}{\linewidth}{@{}L{2.5cm} L{3.1cm} L{2.8cm} Y@{}}
+			\toprule
+			\textbf{Output Group} & \textbf{Field Name} & \textbf{Formal Data Type} & \textbf{Semantics, Constraints \& Display Format} \\
+			\midrule
+			\textbf{4. v2.0 Schedule \& Multimodal} \newline (\texttt{M11}) &
+			\texttt{DepartureSlot} table \texttt{(t\_0, t\_arr, ETA, n\_flood)}; 2-leg \texttt{MultiModalRoute} &
+			\texttt{List[DepartureSlot]}, \texttt{MultiModalRoute} &
+			9 candidate slots ($\delta=15\text{ min}$ across $120\text{ min}$); 2-leg fallback $(A \to v_{\text{hub}}) + T_{\text{transfer}} + (v_{\text{hub}} \to B)$ when personal-vehicle paths are isolated. \\
+			\addlinespace[8pt]
+			\textbf{5. Alert Payload} \newline (\texttt{M12}) &
+			\texttt{\{level, channels, distance\_m, time\_to\_hazard\_s, message\}} &
+			\texttt{Enum}, \texttt{List[Channel]}, \texttt{float}, \texttt{float}, \texttt{str} &
+			\texttt{level} $\in \{\texttt{INFO}, \texttt{WARNING}, \texttt{CRITICAL}\}$; \texttt{channels} $\subseteq \{\texttt{POPUP}, \texttt{SOUND}, \texttt{VIBRATION}\}$; triggers Point-of-No-Return escape turn alert. \\
+			\bottomrule
+		\end{tabularx}
+		
+		\vspace{8pt}
+		\begin{minicard}[top=4.5pt, bottom=4.5pt, left=7pt, right=7pt]
+			\fontsize{7.0pt}{8.8pt}\selectfont
+			\textbf{\textcolor{primaryDark}{Type Integrity Across Module Boundaries:}} Every runtime schema above is validated deterministically at module boundaries (\texttt{M1} Guardrails $\to$ \texttt{M8} \texttt{verify\_route()} $\to$ \texttt{M9/M12} renderers), ensuring zero silent type mismatches or unverified ETA values.
+		\end{minicard}
+	\end{frame}
+	
+	% ============================================================================
+	% SLIDE 9: Formal Specification - Scope, Non-Goals & KPIs
+	% ============================================================================
+	\begin{frame}[t, fragile]
+		\frametitle{Formal Specification: Scope \& KPIs}
+		\framesubtitle{\coursebadge{SCOPE \& KPIs}}
+		
+		\begin{columns}[T, onlytextwidth]
+			\begin{column}{0.45\textwidth}
+				\colhead{SYSTEM BOUNDARIES \& NON-GOALS}
+				\fontsize{7.1pt}{9.0pt}\selectfont
+				\textbf{In-Scope:} Binh Thanh District ($9{,}654$ nodes, $21{,}928$ edges), 4 personal motor-vehicle tiers + 5--10 fixed fallback transfer hubs $V_{\text{hub}}$.\par
+				\vspace{5pt}
+				\textbf{Explicit Non-Goals:}
+				\begin{itemize}
+					\setlength{\itemsep}{3.5pt}
+					\item \textbf{Interprovincial Highways:} No long-distance toll or expressway routing.
+					\item \textbf{Live GTFS Transit Schedules:} $V_{\text{hub}}$ is a flood-isolation fallback, not a live bus/Metro ticketing planner.
+					\item \textbf{Heavy-Freight VRP:} No axle-load, container height, or multi-truck fleet dispatch.
+					\item \textbf{Autonomous Control:} Advisory routing \& alerts only; no lane-keeping or braking control.
+				\end{itemize}
+			\end{column}%
+			\hfill
+			\begin{column}{0.515\textwidth}
+				\colhead{MEASURABLE SUCCESS METRICS \& KPIs}
+				\fontsize{7.1pt}{9.0pt}\selectfont
+				\begin{itemize}
+					\setlength{\itemsep}{4pt}
+					\item \textbf{1. Query Latency:} Target $p_{50}, p_{95} < 50\text{ ms}$ $\implies$ Achieved $\mathbf{p_{50}=12.76\text{ ms}}$, $\mathbf{p_{95}=28.45\text{ ms}}$ (vs. $19.69\text{ ms}$ Dijkstra baseline).
+					\item \textbf{2. Flood Safety Invariant ($\mathcal{I}_1$):} Target $0\%$ passage over $H_{\text{water}} \ge H_{\text{safe}}$ $\implies$ Achieved $\mathbf{0\%}$ breach on model V3 (down from $67\%$ V1, $56\%$ V2).
+					\item \textbf{3. ETA Precision (MAPE):} Target $\le 8\%$ post-calibration $\implies$ Achieved $\mathbf{11.59\%}$ on peak scenario S2 (down from $52.88\%$ V1, $46\%\text{--}53\%$ V2).
+					\item \textbf{4. Isolation Resilience (v2.0):} Unlock the $\mathbf{\sim 9\%}$ \texttt{NO\_SAFE\_ROUTE} trips in wide-flood S3 via $V_{\text{hub}}$ (QD 18) \& departure shift (QD 17).
+					\item \textbf{5. Update \& Fallback Speed:} Overlay update $\mathbf{< 1\text{ ms}}$ (vs. $15\text{--}30\text{ s}$ rebuild); offline Regex fallback $\mathbf{0.2\text{ s}}$.
+				\end{itemize}
+			\end{column}
+		\end{columns}
+	\end{frame}
+	
+	% ============================================================================
+	% SLIDE 10: Pillar 1 - Decomposition (M1 - M6)
+	% ============================================================================
+	\begin{frame}[t, fragile]
+		\frametitle{Pillar 1 $\cdot$ Decomposition (M1--M6)}
+		\framesubtitle{\coursebadge{DECOMP 1 / 4}}
+		
+		\begin{minicard}[top=3pt, bottom=3pt, left=6pt, right=6pt]
+			\fontsize{6.8pt}{8.2pt}\selectfont
+			\textbf{\textcolor{primaryDark}{PIPELINE:}} \texttt{request} $\to$ \texttt{understand} $\to$ \texttt{route} $\to$ \texttt{retrieve/compute} $\to$ \texttt{reason} $\to$ \texttt{verify} $\to$ \texttt{respond}
+			\hfill \textbf{\textcolor{accentGoldDark}{Criteria:}} Single Responsibility $\cdot$ Understandable $\cdot$ Independent
+		\end{minicard}
+		\vspace{6pt}
+		
+		\begin{columns}[T, onlytextwidth]
+			\begin{column}{0.48\textwidth}
+				\colhead{INPUT \& STATIC INFRASTRUCTURE (M1--M3)}
+				\fontsize{7.1pt}{9.0pt}\selectfont
+				\begin{itemize}
+					\setlength{\itemsep}{4.5pt}
+					\item \textbf{M1 $\cdot$ Request Parsing \& Guardrails} (\textit{QD 3A, 3B, 16}):\\
+					LLM Semantic Parser + 0.2\,s Regex fallback; validates bounds; maps \texttt{vehicle\_class} $\to H_{\text{safe}}$ deterministically.
+					\item \textbf{M2 $\cdot$ Base Graph} (\textit{QD 1, 12, 13, 18}):\\
+					Immutable OSM $G_{\text{base}}=(V,E)$ (length, $V_{\text{base}}$, tunnel tags), DEM elevation $z(e)$, basin mask $I_{\text{basin}}(e)$, and fixed hub set $V_{\text{hub}}$.
+					\item \textbf{M3 $\cdot$ Signal Delay} (\textit{QD 2, 6, 8}):\\
+					Uniform red-wait at \texttt{traffic\_signals}; pre-computed $O(1)$ hash table $D_{\text{base}}[v]$ scaled by $C_{\text{queue}}(t_{\text{arr}})$.
+				\end{itemize}
+			\end{column}%
+			\hfill
+			\begin{column}{0.48\textwidth}
+				\colhead{MULTI-SOURCE HYDROLOGY \& OVERRIDE (M4--M6)}
+				\fontsize{7.1pt}{9.0pt}\selectfont
+				\begin{itemize}
+					\setlength{\itemsep}{4.5pt}
+					\item \textbf{M4 $\cdot$ Hazard Ingestion} (\textit{QD 4, 14, 16}):\\
+					Async tide, rainfall, official RSS (\texttt{feedparser}), and crowd reports filtered via Spatio-Temporal Noisy-OR ($K\ge 2, d\le 50\text{ m}, \Delta t\le 300\text{ s}$).
+					\item \textbf{M5 $\cdot$ Flood Depth Estimation} (\textit{QD 9, 10}):\\
+					UTide harmonic tide $H_{\text{tide}}(t)$ + compound rain/tide depth $H_{\text{water}}(e,t)$ using $z(e), I_{\text{basin}}(e)$ (vehicle-independent).
+					\item \textbf{M6 $\cdot$ Dynamic Override} (\textit{QD 11, 13}):\\
+					In-memory sparse $\Delta_{\text{overlay}}$ via copy-on-write snapshot ($H_{\text{peak}}, t_{\text{report}}, \text{TTL}, \text{flags}$) + Fail-Closed (\texttt{DEGRADED\_DATA}).
+				\end{itemize}
+			\end{column}
+		\end{columns}
+	\end{frame}
+	
+	% ============================================================================
+	% SLIDE 11: Pillar 1 - Decomposition (M7 - M12)
+	% ============================================================================
+	\begin{frame}[t, fragile]
+		\frametitle{Pillar 1 $\cdot$ Decomposition (M7--M12)}
+		\framesubtitle{\coursebadge{DECOMP 2 / 4}}
+		
+		\begin{columns}[T, onlytextwidth]
+			\begin{column}{0.48\textwidth}
+				\colhead{DECISION, ROUTING \& UI FEEDBACK (M7--M9)}
+				\fontsize{7.1pt}{9.0pt}\selectfont
+				\begin{itemize}
+					\setlength{\itemsep}{4.5pt}
+					\item \textbf{M7 $\cdot$ Clearance \& Cost Composition} (\textit{QD 3C, 5, 6, 7A, 7B}):\\
+					Per-request Hard Gate ($H_{\text{water}} \ge H_{\text{safe}} \Rightarrow +\infty$), piecewise $\Phi_{\text{water}}$, $C_{\text{edge}}(t)$, $C_{\text{queue}}(t)$, and priority $\alpha \in [0.20, 1]$.
+					\item \textbf{M8 $\cdot$ Routing \& Verification} (\textit{QD 1, 4}):\\
+					Time-Dependent $A^*$ evaluated at $t_{\text{arr}}$, $k \le 2$ Bounded Penalty alternatives, and \texttt{verify\_route()} checking pure ETA \& $\mathcal{I}_1$.
+					\item \textbf{M9 $\cdot$ Explanation \& Feedback} (\textit{QD 4, 5, 6}):\\
+					Decomposes ETA ($T_{\text{transit}} + T_{\text{signal}}$) across 3 $\alpha$ modes, displays map overlays/news, and feeds user reports back to \texttt{M4}.
+				\end{itemize}
+			\end{column}%
+			\hfill
+			\begin{column}{0.48\textwidth}
+				\colhead{EVALUATION \& v2.0 ORCHESTRATION (M10--M12)}
+				\fontsize{7.1pt}{9.0pt}\selectfont
+				\begin{itemize}
+					\setlength{\itemsep}{4.5pt}
+					\item \textbf{M10 $\cdot$ Evaluation Harness} (\textit{Section 5}):\\
+					Runs scenarios S2/S3 and Google Maps ground truth; logs $p_{50}/p_{95}$, node expansions, MAPE, $H_{\text{safe}}$ breaches, and v2.0 gains.
+					\item \textbf{M11 $\cdot$ Departure \& Multimodal [v2.0]} (\textit{QD 17, 18}):\\
+					Scans 9 departure slots ($\delta=15\text{ min}$ over $120\text{ min}$) and runs optimal 2-leg transfer via $V_{\text{hub}}$ upon \texttt{NO\_SAFE\_ROUTE}.
+					\item \textbf{M12 $\cdot$ Proximity \& PoNR Engine [v2.0]} (\textit{QD 15, 18}):\\
+					Tracks $d_{\text{rem}}, \tau_{\text{arr}}, \frac{dH}{dt}$ + $t_{\text{buffer}}$ at last escape junction; triggers 3-tier multi-channel alerts (\texttt{INFO/WARNING/CRITICAL}).
+				\end{itemize}
+			\end{column}
+		\end{columns}
+		
+		\vspace{7pt}
+		\begin{minicard}[top=3.5pt, bottom=3.5pt, left=6pt, right=6pt]
+			\fontsize{6.8pt}{8.4pt}\selectfont
+			\textbf{\textcolor{primaryDark}{End-to-End Data Flow:}} $\texttt{M4} \to \texttt{M5} \to \texttt{M6} \to \texttt{M7} \to \texttt{M8} \to \texttt{M9}$. \texttt{M1} feeds $(H_{\text{safe}}, \alpha)$ to \texttt{M7} and query to \texttt{M8/M11}; \texttt{M2} supplies geometry, $z(e), I_{\text{basin}}, V_{\text{hub}}$; \texttt{M3} feeds signal delay to \texttt{M7}; \texttt{M11} invokes \texttt{M8}; \texttt{M12} reads \texttt{M5/M6}; \texttt{M10} observes all stages.
+		\end{minicard}
+	\end{frame}
+	
+	% ============================================================================
+	% SLIDE 12: Pillar 1 - 4-Layer Data Decomposition
+	% ============================================================================
+	\begin{frame}[t, fragile]
+		\frametitle{Pillar 1 $\cdot$ 4-Layer Data Decomposition}
+		\framesubtitle{\coursebadge{DECOMP 3 / 4}}
+		
+		{\fontsize{7.8pt}{9.4pt}\selectfont\bfseries\textcolor{textMuted}{ISOLATING DATA BY UPDATE FREQUENCY SO SLOW FEEDS NEVER BLOCK $A^*$}}\par
+		\vspace{5pt}
+		
+		\fontsize{6.9pt}{8.6pt}\selectfont
+		\setlength{\tabcolsep}{4pt}
+		\begin{tabularx}{\linewidth}{@{}L{2.35cm} Y L{3.15cm} L{2.15cm}@{}}
+			\toprule
+			\textbf{Data Layer} & \textbf{Data Components (Updated for v2.0)} & \textbf{Storage / Update Strategy} & \textbf{Consumed By} \\
+			\midrule
+			\textbf{1. Static} \newline \textit{(Immutable)} &
+			OSM street graph $G_{\text{base}}=(V,E)$, DEM elevation $z(e)$, canal basin mask $I_{\text{basin}}(e)$, \textbf{OSM underpass tags (\texttt{tunnel}, \texttt{layer < 0})}, and \textbf{fixed transfer hubs $V_{\text{hub}}$}. &
+			Loaded once into RAM at startup ($O(|V|+|E|)$) &
+			\texttt{M2, M5, M11} \\
+			\addlinespace[4.5pt]
+			\textbf{2. Slow-Dynamic} \newline \textit{(Hourly / Daily)} &
+			UTide harmonic tide curve $H_{\text{tide}}(t)$, pre-computed base signal-delay table $D_{\text{base}}[v]$, and time-of-day traffic profiles $C_{\text{edge}}(t), C_{\text{queue}}(t)$. &
+			Cached in memory; refreshed hourly/daily &
+			\texttt{M3, M4, M7, M11} \\
+			\addlinespace[4.5pt]
+			\textbf{3. Fast-Dynamic} \newline \textit{(Minute-Level)} &
+			Radar rainfall $R_{\text{total}}$, consensus-filtered crowd reports (Noisy-OR), official RSS flood news, and live water rise rate $\frac{dH}{dt}$. &
+			Hot-patched into sparse $\Delta_{\text{overlay}}$ via copy-on-write snapshot ($<1\text{ ms}$) &
+			\texttt{M4, M6, M12} \\
+			\addlinespace[4.5pt]
+			\textbf{4. Per-Request} \newline \textit{(Runtime Query)} &
+			Origin/Destination, \texttt{vehicle\_class} $\to H_{\text{safe}}$, departure time $t_0$ (or window $\Delta T$), risk factor $\alpha \in [0.20, 1]$, and live GPS position. &
+			Evaluated on-the-fly per query; never mutates base graph &
+			\texttt{M1, M7, M8, M11, M12} \\
+			\bottomrule
+		\end{tabularx}
+	\end{frame}
+	
+	% ============================================================================
+	% SLIDE 13: Pillar 1 - Core Split & Isolation (OPEN COLUMNS, NO UNEVEN BOXES)
+	% ============================================================================
+	\begin{frame}[t, fragile]
+		\frametitle{Pillar 1 $\cdot$ Core Split \& Isolation}
+		\framesubtitle{\coursebadge{DECOMP 4 / 4}}
+		
+		{\fontsize{7.8pt}{9.4pt}\selectfont\bfseries\textcolor{textMuted}{DECOMPOSING URBAN FLOOD NAVIGATION INTO 3 ORTHOGONAL SUB-PROBLEMS}}\par
+		\vspace{6pt}
+		
+		\begin{columns}[T, onlytextwidth]
+			\begin{column}{0.31\textwidth}
+				\colhead{1. STATIC GRAPH SEARCH}
+				\fontsize{7.1pt}{9.0pt}\selectfont
+				\begin{itemize}
+					\setlength{\itemsep}{3.5pt}
+					\item \textbf{Base Topology:} Models OSM street geometry, edge lengths, and free-flow speeds $V_{\text{base}}(e)$.
+					\item \textbf{Topography \& Hubs:} Attaches DEM elevation $z(e)$, basin mask, underpass flags, and hubs $V_{\text{hub}}$.
+					\item \textbf{Isolation:} Fully decoupled from live weather or traffic.
+				\end{itemize}
+			\end{column}%
+			\hfill
+			\begin{column}{0.32\textwidth}
+				\colhead{2. PHYSICAL IMPEDANCE}
+				\fontsize{7.1pt}{9.0pt}\selectfont
+				\begin{itemize}
+					\setlength{\itemsep}{3.5pt}
+					\item \textbf{Intersection Wait ($T_{\text{signal}}$):} Models discrete red-light stops ($V=0$) with $D_{\text{base}}[v]$ and $C_{\text{queue}}(t)$.
+					\item \textbf{Rolling Transit ($T_{\text{transit}}$):} Models cruising deceleration from $C_{\text{edge}}(t)$ and water drag $\Phi_{\text{water}}$ ($V>0$).
+					\item \textbf{Clarity:} Eliminates double-counting between signals and drag.
+				\end{itemize}
+			\end{column}%
+			\hfill
+			\begin{column}{0.31\textwidth}
+				\colhead{3. DYNAMIC SYNTHESIS}
+				\fontsize{7.1pt}{9.0pt}\selectfont
+				\begin{itemize}
+					\setlength{\itemsep}{3.5pt}
+					\item \textbf{Time-Dependent Weight:} Evaluates $W_{\text{eff}}(e, t)$ at estimated edge arrival $t_{\text{arr}} = t_0 + g(u)$.
+					\item \textbf{Safety \& Priority:} Enforces Hard Gate ($+\infty$) and $\alpha \in [0.20, 1]$.
+					\item \textbf{Resilience:} Orchestrates $t_0$ scan, $V_{\text{hub}}$ transfer, and PoNR alerts.
+				\end{itemize}
+			\end{column}
+		\end{columns}
+		
+		\vspace{10pt}
+		\begin{minicard}[top=4.5pt, bottom=4.5pt, left=7pt, right=7pt, colframe=accentGoldDark]
+			\fontsize{7.0pt}{8.8pt}\selectfont
+			\textbf{\textcolor{primaryDark}{Object-Oriented Separation (Vehicle vs. Environment --- QD 3A):}} Modules \texttt{M4--M6} store only vehicle-agnostic physical water depth $H_{\text{water}}(e,t)$ in a single $O(|E|)$ overlay. Vehicle limits ($H_{\text{safe}}$) apply strictly at request time (\texttt{M7, M11, M12}), avoiding $O(k \cdot |E|)$ graph duplication across $k$ vehicle classes.
+		\end{minicard}
+	\end{frame}
+	
+	% ============================================================================
+	% SLIDE 14: Pillar 2 - Pattern Recognition (P1 - P2)
+	% ============================================================================
+	\begin{frame}[t, fragile]
+		\frametitle{Pillar 2 $\cdot$ Pattern Recognition (P1--P2)}
+		\framesubtitle{\coursebadge{PATTERNS 1 / 4}}
+		
+		{\fontsize{7.8pt}{9.4pt}\selectfont\bfseries\textcolor{textMuted}{OBSERVABLE RECURRING PATTERNS $\longrightarrow$ DECOMPOSITION \& SOLUTION LINKAGE}}\par
+		\vspace{5pt}
+		
+		\begin{columns}[T, onlytextwidth]
+			\begin{column}{0.485\textwidth}
+				\begin{cardbox}[top=5.5pt, bottom=5.5pt, left=7pt, right=7pt]
+					{\fontsize{8pt}{9.6pt}\selectfont\bfseries\textcolor{primaryDark}{P1 $\cdot$ Tidal \& Rush-Hour Periodicity}}\par
+					\vspace{1.5pt}
+					{\scriptsize\textcolor{accentGoldDark}{\textbf{Technique: Trend \& Sequence Analysis (QD 1, 7B, 9, 17)}}}\par
+					\cardrule
+					\fontsize{7.1pt}{9.0pt}\selectfont
+					\textbf{Real-World Pattern:} Saigon River water levels follow recurring semi-diurnal astronomical tidal cycles (with a consistent 2--3\,h inland phase lag at Phu An and seasonal baseline peaks in lunar months 9--12), while urban traffic density surges repeat daily in fixed morning and evening rush windows.\par
+					\vspace{4.5pt}
+					$\implies$ \textbf{Triggers Decomposition:} Isolates the \textit{Slow-Dynamic Layer} (Layer 2) from static topology.\par
+					\vspace{4pt}
+					$\implies$ \textbf{Applied to Solution:} UTide harmonic forecast $H_{\text{tide}}(t)$, time-varying edge speed multiplier $C_{\text{edge}}(t)$, Time-Dependent $A^*$ at $t_{\text{arr}}$, and 9-slot Departure-Time search.
+				\end{cardbox}
+			\end{column}%
+			\hfill
+			\begin{column}{0.485\textwidth}
+				\begin{cardbox}[top=5.5pt, bottom=5.5pt, left=7pt, right=7pt]
+					{\fontsize{8pt}{9.6pt}\selectfont\bfseries\textcolor{primaryDark}{P2 $\cdot$ Vehicle-Dependent Flood Clearance}}\par
+					\vspace{1.5pt}
+					{\scriptsize\textcolor{accentGoldDark}{\textbf{Technique: Feature Extraction \& Grouping (QD 3A--3C, 7A)}}}\par
+					\cardrule
+					\fontsize{7.1pt}{9.0pt}\selectfont
+					\textbf{Real-World Pattern:} The exact same 25\,cm flood stalls low-intake scooters yet remains passable for high-clearance SUVs; thin puddles ($<5\text{ cm}$) cause negligible drag, drivers decelerate progressively as water nears intake height, and crossing intake height triggers abrupt binary engine failure.\par
+					\vspace{4.5pt}
+					$\implies$ \textbf{Triggers Decomposition:} \textit{Object-Oriented / Data-Driven Decomposition} separating road depth $H_{\text{water}}$ from vehicle limit $H_{\text{safe}}$.\par
+					\vspace{4pt}
+					$\implies$ \textbf{Applied to Solution:} 4 vehicle clearance tiers ($H_{\text{safe}}$), piecewise drag $\Phi_{\text{water}}$, and Hard Safety Gate ($+\infty$).
+				\end{cardbox}
+			\end{column}
+		\end{columns}
+	\end{frame}
+	
+	% ============================================================================
+	% SLIDE 15: Pillar 2 - Pattern Recognition (P3 - P4)
+	% ============================================================================
+	\begin{frame}[t, fragile]
+		\frametitle{Pillar 2 $\cdot$ Pattern Recognition (P3--P4)}
+		\framesubtitle{\coursebadge{PATTERNS 2 / 4}}
+		
+		{\fontsize{7.8pt}{9.4pt}\selectfont\bfseries\textcolor{textMuted}{TRAFFIC SIGNAL \& HYDROLOGICAL PATTERNS $\longrightarrow$ DECOMPOSITION \& SOLUTION}}\par
+		\vspace{5pt}
+		
+		\begin{columns}[T, onlytextwidth]
+			\begin{column}{0.485\textwidth}
+				\begin{cardbox}[top=5.5pt, bottom=5.5pt, left=7pt, right=7pt]
+					{\fontsize{8pt}{9.6pt}\selectfont\bfseries\textcolor{primaryDark}{P3 $\cdot$ Discrete Red-Light Stops ($V=0$) \& Cycles}}\par
+					\vspace{1.5pt}
+					{\scriptsize\textcolor{accentGoldDark}{\textbf{Technique: Trend/Sequence + Feature Extraction (QD 2, 6, 8)}}}\par
+					\cardrule
+					\fontsize{7.1pt}{9.0pt}\selectfont
+					\textbf{Real-World Pattern:} Vehicles repeatedly come to a complete halt ($V=0$) at signalized intersections rather than slowing uniformly along road length; signal cycle lengths $(R_v, G_v)$ remain stable by road tier across independent trips, while rush-hour queues and manual CSGT control lengthen stops.\par
+					\vspace{4.5pt}
+					$\implies$ \textbf{Triggers Decomposition:} \textit{Structural Decomposition} ($T_{\text{travel}} = T_{\text{transit}} + T_{\text{signal}}$) and \textit{Temporal Decomposition} (static $D_{\text{base}}[v]$ vs. dynamic $C_{\text{queue}}(t)$).\par
+					\vspace{4pt}
+					$\implies$ \textbf{Applied to Solution:} Uniform-arrival expected red-wait + $O(1)$ memoized lookup table.
+				\end{cardbox}
+			\end{column}%
+			\hfill
+			\begin{column}{0.485\textwidth}
+				\begin{cardbox}[top=5.5pt, bottom=5.5pt, left=7pt, right=7pt]
+					{\fontsize{8pt}{9.6pt}\selectfont\bfseries\textcolor{primaryDark}{P4 $\cdot$ Canal-Basin, Rain \& Underpass Ponding}}\par
+					\vspace{1.5pt}
+					{\scriptsize\textcolor{accentGoldDark}{\textbf{Technique: Feature Extraction + Trend/Sequence (QD 10, 12)}}}\par
+					\cardrule
+					\fontsize{7.1pt}{9.0pt}\selectfont
+					\textbf{Real-World Pattern:} Tidal overflow recurs strictly on low-lying canal-adjacent segments, inland ponding emerges only when rainfall intensity exceeds local sewer capacity $C_{\text{drain}}$, and sunken underpasses repeatedly form stormwater basins faster than coarse DEM or user reports capture.\par
+					\vspace{4.5pt}
+					$\implies$ \textbf{Triggers Decomposition:} \textit{Functional / Structural Decomposition} splitting $H_{\text{water}}$ into tidal overflow and excess rainfall ponding.\par
+					\vspace{4pt}
+					$\implies$ \textbf{Applied to Solution:} Canal basin mask $I_{\text{basin}}(e)$, additive $H_{\text{water}}(e,t)$, and static OSM underpass tags.
+				\end{cardbox}
+			\end{column}
+		\end{columns}
+	\end{frame}
+	
+	% ============================================================================
+	% SLIDE 16: Pillar 2 - Pattern Recognition (P5 - P6)
+	% ============================================================================
+	\begin{frame}[t, fragile]
+		\frametitle{Pillar 2 $\cdot$ Pattern Recognition (P5--P6)}
+		\framesubtitle{\coursebadge{PATTERNS 3 / 4}}
+		
+		{\fontsize{7.8pt}{9.4pt}\selectfont\bfseries\textcolor{textMuted}{SPATIAL SPARSITY, OUTAGE \& CONSENSUS PATTERNS $\longrightarrow$ SOLUTION}}\par
+		\vspace{5pt}
+		
+		\begin{columns}[T, onlytextwidth]
+			\begin{column}{0.485\textwidth}
+				\begin{cardbox}[top=5.5pt, bottom=5.5pt, left=7pt, right=7pt]
+					{\fontsize{8pt}{9.6pt}\selectfont\bfseries\textcolor{primaryDark}{P5 $\cdot$ Spatial Sparsity \& Storm Dropouts}}\par
+					\vspace{1.5pt}
+					{\scriptsize\textcolor{accentGoldDark}{\textbf{Technique: Feature Extraction + Trend/Sequence (QD 11, 13)}}}\par
+					\cardrule
+					\fontsize{7.1pt}{9.0pt}\selectfont
+					\textbf{Real-World Pattern:} At any moment, the vast majority of the $21{,}928$ urban road edges remain dry while only a sparse subset of low-lying links flood temporarily; meanwhile, sensor/weather API outages cluster precisely during severe storms when flood hazard is highest.\par
+					\vspace{4.5pt}
+					$\implies$ \textbf{Triggers Decomposition:} \textit{Data-Driven \& Temporal Decomposition} separating immutable $G_{\text{base}}$ from ephemeral $\Delta_{\text{overlay}}$.\par
+					\vspace{4pt}
+					$\implies$ \textbf{Applied to Solution:} $<1\text{ ms}$ Copy-on-Write Delta Overlay + Fail-Closed policy (missing inputs never assume dry $H_{\text{water}}=0$).
+				\end{cardbox}
+			\end{column}%
+			\hfill
+			\begin{column}{0.485\textwidth}
+				\begin{cardbox}[top=5.5pt, bottom=5.5pt, left=7pt, right=7pt]
+					{\fontsize{8pt}{9.6pt}\selectfont\bfseries\textcolor{primaryDark}{P6 $\cdot$ Crowd Consensus vs. Official Feeds}}\par
+					\vspace{1.5pt}
+					{\scriptsize\textcolor{accentGoldDark}{\textbf{Technique: Grouping \& Classification (QD 14)}}}\par
+					\cardrule
+					\fontsize{7.1pt}{9.0pt}\selectfont
+					\textbf{Real-World Pattern:} Authentic flood events trigger spatially and temporally clustered reports from multiple independent commuters within minutes, whereas fake posts or GPS glitches appear isolated; incoming streams separate cleanly into vetted official feeds vs. noisy crowd reports.\par
+					\vspace{4.5pt}
+					$\implies$ \textbf{Triggers Decomposition:} Dual-track validation pipeline inside \texttt{M4} (Official Bypass vs. Crowd Filter).\par
+					\vspace{4pt}
+					$\implies$ \textbf{Applied to Solution:} Official Bypass ($p=0.99$, RSS) + Spatio-Temporal Clustering ($K \ge 2, d \le 50\text{ m}, \Delta t \le 300\text{ s}$) + Noisy-OR fusion.
+				\end{cardbox}
+			\end{column}
+		\end{columns}
+	\end{frame}
+	
+	% ============================================================================
+	% SLIDE 17: Pillar 2 - Pattern Recognition (P7 - P8)
+	% ============================================================================
+	\begin{frame}[t, fragile]
+		\frametitle{Pillar 2 $\cdot$ Pattern Recognition (P7--P8)}
+		\framesubtitle{\coursebadge{PATTERNS 4 / 4}}
+		
+		{\fontsize{7.8pt}{9.4pt}\selectfont\bfseries\textcolor{textMuted}{LANGUAGE, BEHAVIORAL \& MULTIMODAL PATTERNS $\longrightarrow$ SOLUTION}}\par
+		\vspace{5pt}
+		
+		\begin{columns}[T, onlytextwidth]
+			\begin{column}{0.485\textwidth}
+				\begin{cardbox}[top=5.5pt, bottom=5.5pt, left=7pt, right=7pt]
+					{\fontsize{8pt}{9.6pt}\selectfont\bfseries\textcolor{primaryDark}{P7 $\cdot$ Invariant Entity Frame in Language}}\par
+					\vspace{1.5pt}
+					{\scriptsize\textcolor{accentGoldDark}{\textbf{Technique: Feature Extraction + Template Matching (QD 16)}}}\par
+					\cardrule
+					\fontsize{7.1pt}{9.0pt}\selectfont
+					\textbf{Real-World Pattern:} Although commuters phrase route requests and flood reports in diverse colloquial Vietnamese (e.g., ``half-wheel deep'', ``5pm Vision''), every query maps to a fixed core entity frame (origin, destination, time, vehicle, urgency) with recurring keyword templates.\par
+					\vspace{4.5pt}
+					$\implies$ \textbf{Triggers Decomposition:} \textit{Functional Decomposition} decoupling non-deterministic language parsing from deterministic routing.\par
+					\vspace{4pt}
+					$\implies$ \textbf{Applied to Solution:} LLM Semantic Parser + 0.2\,s offline Regex fallback + strict Guardrails (never letting LLM emit $H_{\text{safe}}$).
+				\end{cardbox}
+			\end{column}%
+			\hfill
+			\begin{column}{0.485\textwidth}
+				\begin{cardbox}[top=5.5pt, bottom=5.5pt, left=7pt, right=7pt]
+					{\fontsize{8pt}{9.6pt}\selectfont\bfseries\textcolor{primaryDark}{P8 $\cdot$ Risk Appetite \& Transit Resilience}}\par
+					\vspace{1.5pt}
+					{\scriptsize\textcolor{accentGoldDark}{\textbf{Technique: Grouping + Trend/Sequence (QD 4, 5, 15, 18)}}}\par
+					\cardrule
+					\fontsize{7.1pt}{9.0pt}\selectfont
+					\textbf{Real-World Pattern:} Daily commuters repeat habitual corridors and split across distinct risk preferences (protective vs. urgent) in shallow water; when low-clearance motorbikes are isolated, elevated Metro/high-floor buses still cross flood corridors, and water rise exhibits continuous inertia.\par
+					\vspace{4.5pt}
+					$\implies$ \textbf{Triggers Decomposition:} Separates personal-vehicle leg from transit leg via hub layer $V_{\text{hub}}$.\par
+					\vspace{4pt}
+					$\implies$ \textbf{Applied to Solution:} 3 $\alpha$-modes, $k \le 2$ alternatives, 3-tier PoNR alerts, and 2-leg $V_{\text{hub}}$ transfer.
+				\end{cardbox}
+			\end{column}
+		\end{columns}
+	\end{frame}
+	
+	% ============================================================================
+	% SLIDE 18: 4-Pillar Linkage Map (P1 - P4)
+	% ============================================================================
+	\begin{frame}[t, fragile]
+		\frametitle{4-Pillar Linkage Map (P1--P4)}
+		\framesubtitle{\coursebadge{LINKAGE 1 / 2}}
+		
+		{\fontsize{7.8pt}{9.4pt}\selectfont\bfseries\textcolor{textMuted}{TRACEABLE LINKAGE: PATTERN $\longrightarrow$ DECOMPOSITION $\longrightarrow$ ABSTRACTION $\longrightarrow$ ALGORITHM}}\par
+		\vspace{5pt}
+		
+		\fontsize{7.0pt}{8.8pt}\selectfont
+		\setlength{\tabcolsep}{4pt}
+		\begin{tabularx}{\linewidth}{@{}L{2.65cm} L{2.75cm} L{3.0cm} Y L{1.3cm}@{}}
+			\toprule
+			\textbf{Real-World Pattern} & \textbf{Decomposition Generated} & \textbf{Abstraction Model} & \textbf{Algorithmic Design} & \textbf{QDs} \\
+			\midrule
+			\textbf{P1} Tidal \& rush-hour periodicity &
+			Slow-Dynamic Layer (Layer 2) &
+			$H_{\text{tide}}(t)$, $C_{\text{edge}}(t)$, search pair $(P, t_0)$ &
+			UTide harmonics, TD-$A^*$ at $t_{\text{arr}}$, 9-slot $t_0$ scan &
+			1, 7B, 9, 17 \\
+			\addlinespace[6pt]
+			\textbf{P2} Vehicle flood clearance limits &
+			Object-Oriented ($H_{\text{safe}}$ vs. $H_{\text{water}}$) &
+			4 tiers $H_{\text{safe}}$, piecewise drag $\Phi_{\text{water}} \ge 1$ &
+			Piecewise $\Phi_{\text{water}}$, Hard Gate ($H \ge H_{\text{safe}} \Rightarrow +\infty$) &
+			3A--3C, 7A \\
+			\addlinespace[6pt]
+			\textbf{P3} Discrete red-light stops ($V=0$) &
+			Structural ($T_{\text{tr}}+T_{\text{sig}}$); Temporal ($D_{\text{base}}$) &
+			Node table $D_{\text{base}}[v]$, queue factor $C_{\text{queue}}(t)$ &
+			Uniform-arrival red-wait + $O(1)$ memoization &
+			2, 6, 8 \\
+			\addlinespace[6pt]
+			\textbf{P4} Canal, rain \& underpass ponding &
+			Functional (Tide + Rain terms) &
+			DEM $z(e)$, basin $I_{\text{basin}}(e)$, OSM tags $\mathcal{T}(e)$ &
+			Additive $H_{\text{water}}(e,t)$, static tunnel tag scan &
+			10, 12 \\
+			\bottomrule
+		\end{tabularx}
+	\end{frame}
+	
+	% ============================================================================
+	% SLIDE 19: 4-Pillar Linkage Map (P5 - P8)
+	% ============================================================================
+	\begin{frame}[t, fragile]
+		\frametitle{4-Pillar Linkage Map (P5--P8)}
+		\framesubtitle{\coursebadge{LINKAGE 2 / 2}}
+		
+		{\fontsize{7.8pt}{9.4pt}\selectfont\bfseries\textcolor{textMuted}{TRACEABLE LINKAGE: PATTERN $\longrightarrow$ DECOMPOSITION $\longrightarrow$ ABSTRACTION $\longrightarrow$ ALGORITHM}}\par
+		\vspace{5pt}
+		
+		\fontsize{7.0pt}{8.8pt}\selectfont
+		\setlength{\tabcolsep}{4pt}
+		\begin{tabularx}{\linewidth}{@{}L{2.65cm} L{2.75cm} L{3.0cm} Y L{1.3cm}@{}}
+			\toprule
+			\textbf{Real-World Pattern} & \textbf{Decomposition Generated} & \textbf{Abstraction Model} & \textbf{Algorithmic Design} & \textbf{QDs} \\
+			\midrule
+			\textbf{P5} Sparse floods \& storm dropouts &
+			Data-Driven ($G_{\text{base}} + \Delta_{\text{overlay}}$) &
+			Sparse hash map + \texttt{DEGRADED\_DATA} status &
+			Copy-on-Write snapshot ($<1\text{ ms}$), Fail-Closed policy &
+			11, 13 \\
+			\addlinespace[6pt]
+			\textbf{P6} Crowd consensus vs. official feeds &
+			Dual-track ingestion (\texttt{M4}) &
+			\texttt{HazardReport} with base confidence $p_i$ &
+			Official bypass + $(K\ge 2, 50\text{ m}, 300\text{ s})$ Noisy-OR &
+			14 \\
+			\addlinespace[6pt]
+			\textbf{P7} Invariant NL entity frame &
+			Functional (Parser vs. Core) &
+			Typed JSON schema (never emitting $H_{\text{safe}}$) &
+			LLM parser + 0.2\,s Regex fallback + Guardrails &
+			16 \\
+			\addlinespace[6pt]
+			\textbf{P8} Risk appetite \& transit resilience &
+			Multimodal hub layer $V_{\text{hub}}$ &
+			$\alpha \in [0.20, 1]$, Overlap, rise rate $dH/dt$ &
+			3 $\alpha$-modes, $k\le 2$ alt., 2-leg $V_{\text{hub}}$, PoNR alert &
+			4, 5, 15, 18 \\
+			\bottomrule
+		\end{tabularx}
+	\end{frame}
+	
+	% ============================================================================
+	% SLIDE 20: Worked Trace & 6 Reasoning Modes
+	% ============================================================================
+	\begin{frame}[t, fragile]
+		\frametitle{Worked Trace \& 6 Reasoning Modes}
+		\framesubtitle{\coursebadge{6 MODES}}
+		
+		\begin{columns}[T, onlytextwidth]
+			\begin{column}{0.43\textwidth}
+				\colhead{WORKED TRACE (P3: RED LIGHTS)}
+				\fontsize{7.1pt}{9.1pt}\selectfont
+				\begin{itemize}
+					\setlength{\itemsep}{4.5pt}
+					\item \textbf{1. Observation / Pattern:} Vehicles repeatedly halt ($V=0$) at fixed-cycle intersections ($60\text{--}90\text{ s}$), independent of road length.
+					\item \textbf{2. Decomposition:} \textit{Structural} split ($T_{\text{travel}} = T_{\text{transit}} + T_{\text{signal}}$) + \textit{Temporal} split (static $D_{\text{base}}[v]$ vs. dynamic $C_{\text{queue}}(t)$).
+					\item \textbf{3. Abstraction:} Node cycle $(R_v, G_v) \to D_{\text{base}}[v] \in \mathbb{R}_{\ge 0}$ and queue multiplier $C_{\text{queue}}(t) \in [0.4, 1.0]$.
+					\item \textbf{4. Algorithm \& Impact:} $O(1)$ hash lookup cuts $p_{50}$ by $\mathbf{3.25\text{ ms}}$ and drops S2 MAPE from $\mathbf{52.9\% \to 11.6\%}$.
+				\end{itemize}
+			\end{column}%
+			\hfill
+			\begin{column}{0.535\textwidth}
+				\colhead{ALL 6 REASONING MODES DEPLOYED (SLIDE 02)}
+				\fontsize{7.0pt}{8.9pt}\selectfont
+				\begin{itemize}
+					\setlength{\itemsep}{3.5pt}
+					\item \textbf{1. Inductive:} Generalizes field observations into 8 recurring patterns and 4 standardized vehicle clearance tiers.
+					\item \textbf{2. Abductive:} Diagnoses root cause of high V1/V2 MAPE ($46\text{--}53\%$) as omitted $V=0$ signal halts (QD 6); infers real incidents from clustered reports (QD 14).
+					\item \textbf{3. Deductive:} Proves Haversine heuristic consistency, $\alpha \ge 0.20$ non-degeneracy, and Hard-Gate model invariant $\mathcal{I}_1$.
+					\item \textbf{4. Probabilistic:} Uniform-arrival expected red-wait (QD 8) and independent-evidence Noisy-OR fusion (QD 14).
+					\item \textbf{5. Deontic:} Mandatory safety rules --- Hard Gate $+\infty$ (QD 3C), Fail-Closed (QD 11), AI boundary (QD 16), PoNR buffer (QD 18).
+					\item \textbf{6. Spatial \& Temporal:} Dynamic evaluation at $t_{\text{arr}} = t_0 + g(u)$, UTide tidal phase, and 9-slot $t_0$ window search.
+				\end{itemize}
+			\end{column}
+		\end{columns}
+	\end{frame}
+	
+	% ============================================================================
+	% SLIDE 21: Pillar 3 - Graph & Two-Tier Gating (OPEN 2 COLUMNS)
+	% ============================================================================
+	\begin{frame}[t, fragile]
+		\frametitle{Pillar 3 $\cdot$ Graph \& Two-Tier Gating}
+		\framesubtitle{\coursebadge{ABSTRACTION}}
+		
+		\begin{columns}[T, onlytextwidth]
+			\begin{column}{0.475\textwidth}
+				\colhead{TIME-DEPENDENT DIRECTED MULTIGRAPH}
+				{\small
+					\[
+					G = \big(V, E, W_{\text{eff}}(e, t)\big), \quad t_{\text{arr}}(u) = t_0 + g(u)
+					\]
+				}
+				\vspace{2pt}
+				\fontsize{7.1pt}{9.0pt}\selectfont
+				\begin{itemize}
+					\setlength{\itemsep}{3.5pt}
+					\item \textbf{Vertices $V$ ($9{,}654$):} Junctions storing $(R_v, G_v)$ and memoized $D_{\text{base}}[v]$ for $v \in V_{\text{signal}}$, plus transfer hub subset $V_{\text{hub}}$.
+					\item \textbf{Edges $E$ ($21{,}928$):} Directed segments storing length $L(e)$, free-flow $V_{\text{base}}(e)$, DEM elevation $z(e)$, basin mask $I_{\text{basin}}(e)$, and OSM tag set $\mathcal{T}(e)$.
+					\item \textbf{Vehicle Clearance Tiers (QD 3B --- Design Assumptions):}
+				\end{itemize}
+				\vspace{2pt}
+				\centering
+				\fontsize{6.8pt}{8.2pt}\selectfont
+				\begin{tabular}{@{}lcccc@{}}
+					\toprule
+					\textbf{Class} & Scooter & Sedan & Manual Moto & SUV \\
+					\midrule
+					$H_{\text{safe}}$ & $0.20\text{ m}$ & $0.25\text{ m}$ & $0.30\text{ m}$ & $0.50\text{ m}$ \\
+					\bottomrule
+				\end{tabular}
+			\end{column}%
+			\hfill
+			\begin{column}{0.495\textwidth}
+				\colhead{TWO-TIER GATING \& NON-DEGENERACY ($\alpha_{\min}$)}
+				{\fontsize{6.9pt}{8.4pt}\selectfont
+					\[
+					W_{\text{eff}}(e, t) = \begin{cases}
+						+\infty, & H_{\text{water}} \ge H_{\text{safe}} \\[3pt]
+						\alpha\, T_{\text{travel}} + (1-\alpha)\,\text{RiskPenalty}, & H_{\text{water}} < H_{\text{safe}}
+					\end{cases}
+					\]
+				}
+				\vspace{2pt}
+				\fontsize{7.1pt}{9.0pt}\selectfont
+				\begin{itemize}
+					\setlength{\itemsep}{3.5pt}
+					\item \textbf{Tier 1 --- Hard Safety Gate (QD 3C):} Prunes any edge with $H_{\text{water}} \ge H_{\text{safe}}$ during relaxation (never pushed to heap), ensuring model invariant $\mathcal{I}_1$ ($0\%$ breach vs. $56\%$ in V2).
+					\item \textbf{Tier 2 --- Elastic Space (QD 5):} $\text{RiskPenalty}(e,t)$ in seconds ($0$ when $H_{\text{water}} < 0.05\text{ m}$; models wear/splash distinct from $\Phi_{\text{water}}$).
+					\item \textbf{Why $\alpha \in [0.20, 1.0]$ (Deductive Proof):} $\alpha = 0$ collapses dry-edge cost and $h(u)$ to $0$, permitting arbitrary dry detours. Bounding $\alpha \ge 0.20$ keeps dry edges strictly positive and $h(u)$ consistent.
+				\end{itemize}
+			\end{column}
+		\end{columns}
+	\end{frame}
+	
+% ============================================================================
+% SLIDE 22: Pillar 3 - Hydrodynamics & Water Drag (FIXED)
+% ============================================================================
+\begin{frame}[t, fragile]
+	\frametitle{Pillar 3 $\cdot$ Hydrodynamics \& Water Drag}
+	\framesubtitle{\coursebadge{PHYSICS 1 / 2}}
+	
+	\begin{columns}[T, onlytextwidth]
+		\begin{column}{0.48\textwidth}
+			\colhead{DECOUPLED ROLLING VELOCITY (QD 6, 7A, 7B)}
+			\centering
+			\begin{tikzpicture}[>=stealth, font=\scriptsize, node distance=0.14cm, every node/.style={transform shape}]
+				\tikzset{
+					flowstep/.style={
+						draw=primaryDark!30, fill=white, rounded corners=3pt, thick,
+						text width=0.95\linewidth, inner sep=4pt, align=left
+					},
+					flowarrow/.style={->, thick, accentGoldDark}
+				}
+				\node[flowstep] (S1) {
+					\textbf{\textcolor{primaryDark}{1. Free-Flow Base Velocity}}\hfill\textcolor{accentGoldDark}{\textbf{$V_{\text{base}}(e)$}}\par
+					{\scriptsize OSM \texttt{maxspeed} / functional road tier (no signal stopping baked in)}
+				};
+				\node[flowstep, below=of S1] (S2) {
+					\textbf{\textcolor{primaryDark}{2. Edge Speed Multiplier}}\hfill\textcolor{accentGoldDark}{\textbf{$C_{\text{edge}}(t) \in [0.4, 1.0]$}}\par
+					{\scriptsize Time-of-day rolling congestion factor (decoupled from $C_{\text{queue}}(t)$)}
+				};
+				\node[flowstep, below=of S2] (S3) {
+					\textbf{\textcolor{primaryDark}{3. Piecewise Water Impedance}}\hfill\textcolor{accentGoldDark}{\textbf{$\Phi_{\text{water}}(e, t) \ge 1.0$}}\par
+					{\scriptsize Scaled by remaining vehicle clearance $(H_{\text{safe}} - 0.05\text{ m})$}
+				};
+				\draw[flowarrow] (S1.south) -- (S2.north);
+				\draw[flowarrow] (S2.south) -- (S3.north);
+			\end{tikzpicture}
+			
+			\vspace{5pt}
+			\begin{minicard}[top=4pt, bottom=4pt, left=6pt, right=6pt]
+				\centering
+				{\fontsize{7.1pt}{8.6pt}\selectfont
+					$V_{\text{real}}(e,t) = \dfrac{V_{\text{base}}(e) \cdot C_{\text{edge}}(t)}{\Phi_{\text{water}}(e,t)}$\par
+					\vspace{4pt}
+					$T_{\text{transit}}(e,t) = \dfrac{\text{Length}(e)}{V_{\text{real}}(e,t)}$
+				}
+			\end{minicard}
+		\end{column}%
+		\hfill
+		\begin{column}{0.485\textwidth}
+			\colhead{PIECEWISE IMPEDANCE $\Phi_{\text{water}}$ (QD 7A)}
+			{\fontsize{6.9pt}{8.6pt}\selectfont
+				\[
+				\Phi_{\text{water}}(e,t) = \begin{cases}
+					1.0, &\! H_{\text{water}} < 0.05\text{ m} \\[4pt]
+					1 + 2.0\,\dfrac{H_{\text{water}} - 0.05}{H_{\text{safe}} - 0.05}, &\! 0.05 \le H_{\text{water}} < H_{\text{safe}} \\[6pt]
+					+\infty, &\! H_{\text{water}} \ge H_{\text{safe}}
+				\end{cases}
+				\]
+			}
+			\vspace{5pt}
+			\fontsize{7.1pt}{9.1pt}\selectfont
+			\begin{itemize}
+				\setlength{\itemsep}{4pt}
+				\item \textbf{Boundary Continuity:} At $H_{\text{water}} = 0.05\text{ m}$, $\Phi_{\text{water}} = 1.0$, avoiding artificial penalties on damp roads.
+				\item \textbf{Monotonic Deceleration:} Rises smoothly to $\Phi_{\text{water}} \to 3.0$ ($V_{\text{real}} \approx \frac{1}{3} V_{\text{base}}$) just before the $+\infty$ cutoff.
+				\item \textbf{Congestion Floor (QD 7B):} $C_{\text{edge}}(t) \ge 0.4$ ($\approx 12\text{ km/h}$ for $V_{\text{base}}=30\text{ km/h}$) guarantees $V_{\text{real}} > 0$ and avoids division by zero.
+			\end{itemize}
+		\end{column}
+	\end{columns}
+\end{frame}
+	
+	% ============================================================================
+	% SLIDE 23: Pillar 3 - Signals & Compound Floods (FIXED: OPEN 2 COLUMNS)
+	% ============================================================================
+	\begin{frame}[t, fragile]
+		\frametitle{Pillar 3 $\cdot$ Signals \& Compound Floods}
+		\framesubtitle{\coursebadge{PHYSICS 2 / 2}}
+		
+		\begin{columns}[T, onlytextwidth]
+			\begin{column}{0.465\textwidth}
+				\colhead{SIGNAL DELAY MODEL (QD 2, 8)}
+				{\fontsize{7.6pt}{9.2pt}\selectfont
+					\[
+					T_{\text{signal}}(v, t_{\text{arr}}) = \underbrace{\frac{R_v^2}{2(R_v + G_v)}}_{D_{\text{base}}[v]\; O(1)\text{ cache}} \cdot \frac{1}{C_{\text{queue}}(t_{\text{arr}})}
+					\]
+				}
+				\vspace{4pt}
+				\fontsize{7.1pt}{9.0pt}\selectfont
+				\begin{itemize}
+					\setlength{\itemsep}{4pt}
+					\item \textbf{Probabilistic Derivation:} Under uniform arrival over cycle $C = R_v + G_v$, $P(\text{red}) = \frac{R_v}{C}$ and mean wait $= \frac{R_v}{2}$ (low-flow $y \to 0$ limit of Webster 1958).
+					\item \textbf{Graceful Degradation:} Remains robust under manual CSGT traffic control where live SPaT feeds break completely.
+					\item \textbf{Decoupled Queue Scaling:} $C_{\text{queue}}(t) = 0.4$ scales peak wait $2.5\times$ (e.g., $15\text{ s} \to 37.5\text{ s}$ for $R_v=G_v=60\text{ s}$), calibrated independently from $C_{\text{edge}}(t)$.
+				\end{itemize}
+			\end{column}%
+			\hfill
+			\begin{column}{0.50\textwidth}
+				\colhead{COMPOUND TIDE + RAIN DEPTH (QD 9--11)}
+				{\fontsize{6.9pt}{8.5pt}\selectfont
+					\begin{align*}
+						H_{\text{water}}(e,t) &= I_{\text{basin}}(e)\,\max\!\big(0, H_{\text{tide}}(t) + \text{offset} - z(e)\big) \\
+						&\quad + \frac{\max\!\big(0, R_{\text{total}}(e,t) - C_{\text{drain}}(e)\Delta t\big)\cdot\text{ratio}}{1000}
+					\end{align*}
+				}
+				\vspace{3pt}
+				\fontsize{7.1pt}{9.0pt}\selectfont
+				\begin{itemize}
+					\setlength{\itemsep}{4pt}
+					\item \textbf{UTide Harmonic Forecast (QD 9):} Fits 4 major constituents $(M_2, S_2, K_1, O_1)$ over a 30-day rolling gauge window (gaps $\le 3\text{ h}$) to predict continuous $H_{\text{tide}}(t)$ for future departures.
+					\item \textbf{Basin Masking (QD 10):} $I_{\text{basin}}(e) \in \{0,1\}$ restricts tidal overflow to canal corridors; rain term activates only above $C_{\text{drain}}\Delta t$.
+					\item \textbf{Fail-Closed Policy (QD 11):} Missing gauge/radar inputs never reset $H_{\text{water}}=0$; retains last overlay and flags \texttt{DEGRADED\_DATA}.
+				\end{itemize}
+			\end{column}
+		\end{columns}
+	\end{frame}
+	
+	% ============================================================================
+	% SLIDE 24: Pillar 4 - Routing Algorithm (FIXED: OPEN COLUMNS & TABULARX)
+	% ============================================================================
+	\begin{frame}[t, fragile]
+		\frametitle{Pillar 4 $\cdot$ Routing Algorithm (I1 $\to$ I4)}
+		\framesubtitle{\coursebadge{ALGORITHM}}
+		
+		\begin{columns}[T, onlytextwidth]
+			\begin{column}{0.495\textwidth}
+				\colhead{BENCHMARK: BINH THANH (9,654 NODES)}
+				\fontsize{6.8pt}{8.4pt}\selectfont
+				\setlength{\tabcolsep}{3.2pt}
+				\begin{tabularx}{\linewidth}{@{}Yccc@{}}
+					\toprule
+					\textbf{Iteration} & \textbf{p50} & \textbf{p95} & \textbf{Nodes} \\
+					\midrule
+					\textbf{I1 $\cdot$ NetworkX Static*} & 3.00 ms & 6.87 ms & N/A \\
+					\textbf{I2 $\cdot$ Early-Stop Dijkstra} & 19.69 ms & 37.58 ms & 5,011 \\
+					\textbf{I3 $\cdot$ Time-Dependent $A^*$} & 16.01 ms & 40.68 ms & 3,760 \\
+					\textbf{I4 $\cdot$ TD-$A^*$ + Memoization} & \textbf{12.76 ms} & \textbf{28.45 ms} & \textbf{3,760} \\
+					\bottomrule
+				\end{tabularx}\par
+				\vspace{2pt}
+				{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{textMuted}{*I1 ignores dynamic flood depth \& discrete intersection signal delays.}}\par
+				
+				\vspace{8pt}
+				\colhead{CONSISTENT HEURISTIC \& FIFO (QD 1)}
+				{\fontsize{7.2pt}{8.6pt}\selectfont
+					\[
+					f(u) = g(u) + h(u), \qquad h(u) = \alpha \cdot \frac{d_{\text{haversine}}(u, B)}{V_{\max}}
+					\]
+				}
+				\fontsize{6.9pt}{8.6pt}\selectfont
+				\begin{itemize}
+					\setlength{\itemsep}{2.5pt}
+					\item Since $L(e) \ge d_{\text{haversine}}(u,v)$, $V_{\max} \ge V_{\text{real}}$, and $\alpha \ge 0.20$, $h(u)$ is strictly \textbf{consistent} ($h(u) \le W_{\text{eff}} + h(v)$).
+					\item Optimality requires FIFO; step-wise $C_{\text{edge}}(t)$ is an engineering approximation to be smoothed piecewise-linearly.
+				\end{itemize}
+			\end{column}%
+			\hfill
+			\begin{column}{0.47\textwidth}
+				\colhead{PATTERN-DRIVEN OPTIMIZATIONS}
+				\fontsize{7.0pt}{8.8pt}\selectfont
+				\begin{itemize}
+					\setlength{\itemsep}{4.5pt}
+					\item \textbf{25\% Search Pruning (I2 $\to$ I3):} Haversine lower bound cuts expansions from $5{,}011 \to 3{,}760$ nodes while allowing canal/flood detours.
+					\item \textbf{$O(1)$ Memoization (I3 $\to$ I4, QD 2):} Pre-computing $D_{\text{base}}[v]$ removes repeated node-attribute parsing inside $A^*$, dropping $p_{50}$ by \textbf{3.25\,ms} to \textbf{12.76\,ms} ($p_{95} = 28.45\text{ ms} < 50\text{ ms}$ SLA).
+					\item \textbf{Bounded Penalty Alternatives (QD 4):} Multiplies prior-path edges by $\text{penalty} > 1$ (keeping Hard Gate $+\infty$) to generate $k \le 2$ diverse corridors:
+				\end{itemize}
+				{\fontsize{6.9pt}{8.3pt}\selectfont
+					\[
+					\text{Overlap}(A,B) = \frac{\sum_{e \in A \cap B} L_e}{\min(L_A, L_B)} < 70\%, \quad \text{ETA}_{\text{pure}} \le 1.5\times
+					\]
+				}
+				\centering{\fontsize{6.8pt}{8.2pt}\selectfont verified by \texttt{verify\_route()} on raw unpenalized weights.}
+			\end{column}
+		\end{columns}
+	\end{frame}
+	
+	% ============================================================================
+	% SLIDE 25: Chart - Algorithm Latency Comparison
+	% ============================================================================
+	\begin{frame}[t, fragile]
+		\frametitle{Algorithm Latency Comparison (I1 $\to$ I4)}
+		\framesubtitle{\coursebadge{BENCHMARK}}
+		
+		\centering
+		{\fontsize{8pt}{9.6pt}\selectfont\bfseries\textcolor{textMuted}{QUERY LATENCY ACROSS ITERATIONS I1 $\rightarrow$ I4 (p50 / p95 IN MILLISECONDS)}}\par
+		\vspace{3pt}
+		\begin{tikzpicture}
+			\begin{axis}[
+				ybar, width=0.80\linewidth, height=5.05cm,
+				bar width=14pt, ymin=0, ymax=55,
+				symbolic x coords={I1, I2, I3, I4}, xtick=data,
+				xticklabels={I1 (Static), I2 (Dijkstra), I3 (TD-$A^*$), I4 (Memoized $A^*$)},
+				ylabel={Latency (ms)}, ylabel style={font=\scriptsize},
+				tick label style={font=\scriptsize},
+				nodes near coords, nodes near coords style={font=\fontsize{6.5pt}{7.5pt}\selectfont, rotate=90, anchor=west},
+				legend style={font=\scriptsize, at={(0.5,1.02)}, anchor=south, legend columns=2, draw=none},
+				area legend, enlarge x limits=0.18, axis lines*=left, ymajorgrids, grid style={dividerLine}
+				]
+				\addplot[fill=pathWet, draw=none] coordinates {(I1,3.00) (I2,19.69) (I3,16.01) (I4,12.76)};
+				\addplot[fill=primaryDark!65, draw=none] coordinates {(I1,6.87) (I2,37.58) (I3,40.68) (I4,28.45)};
+				\draw[hazardRed, dashed, thick] (axis cs:I1,50) -- (axis cs:I4,50);
+				\legend{p50 Latency, p95 Latency}
+			\end{axis}
+		\end{tikzpicture}\par
+		\vspace{2pt}
+		{\fontsize{6.8pt}{8.2pt}\selectfont\textcolor{textMuted}{Compiled Time-Dependent $A^*$ (I4) achieves $p_{50} = 12.76\text{ ms}$ and $p_{95} = 28.45\text{ ms}$ --- well below the $50\text{ ms}$ real-time SLA (red dashed line).}}
+	\end{frame}
+	
+	% ============================================================================
+	% SLIDE 26: Parameter Sensitivity (alpha* Transition)
+	% ============================================================================
+	\begin{frame}[t, fragile]
+		\frametitle{Parameter Sensitivity ($\alpha^*$ Transition)}
+		\framesubtitle{\coursebadge{QD 5 $\cdot$ PART 1}}
+		
+		\begin{columns}[T, onlytextwidth]
+			\begin{column}{0.48\textwidth}
+				\colhead{ILLUSTRATIVE BOTTLENECK SCENARIO}
+				\begin{columns}[c, onlytextwidth]
+					\begin{column}{0.48\textwidth}
+						\begin{minicard}[top=3pt, bottom=3pt]
+							\centering
+							{\scriptsize\textbf{Vision Scooter}}\par
+							{\footnotesize $H_{\text{safe}} = 0.20\text{ m}$}
+						\end{minicard}
+					\end{column}
+					\begin{column}{0.48\textwidth}
+						\begin{minicard}[top=3pt, bottom=3pt]
+							\centering
+							{\scriptsize\textbf{Fortuner SUV}}\par
+							{\footnotesize $H_{\text{safe}} = 0.50\text{ m}$}
+						\end{minicard}
+					\end{column}
+				\end{columns}
+				
+				\vspace{8pt}
+				\centering
+				\begin{tikzpicture}[>=stealth, font=\tiny, scale=0.86, every node/.style={transform shape}]
+					\node[draw=primaryDark, thick, rounded corners=2pt, fill=white, inner sep=3pt] (O) at (0, 0) {\textbf{Origin O}};
+					\node[draw=pathWet, thick, rounded corners=2pt, fill=cardBg, inner sep=3pt] (Wet) at (2.8, 0.72) {\textbf{Shallow Flood $e_{\text{wet}}$}};
+					\node[draw=pathDry, thick, rounded corners=2pt, fill=cardBg, inner sep=3pt] (Dry) at (2.8, -0.72) {\textbf{Dry Detour $e_{\text{dry}}$}};
+					\node[draw=primaryDark, thick, rounded corners=2pt, fill=white, inner sep=3pt] (D) at (5.6, 0) {\textbf{Dest D}};
+					
+					\draw[->, thick, pathWet] (O) -- (Wet) node[midway, above=1.5pt, sloped] {$1.2\text{ km}, 30\text{ km/h}$};
+					\draw[->, thick, pathWet] (Wet) -- (D) node[midway, above=1.5pt, sloped] {$15\text{ cm}, 1\times\text{Signal}$};
+					\draw[->, thick, pathDry] (O) -- (Dry) node[midway, below=1.5pt, sloped] {$2.8\text{ km}, 40\text{ km/h}$};
+					\draw[->, thick, pathDry] (Dry) -- (D) node[midway, below=1.5pt, sloped] {$\text{Dry}, 3\times\text{Signals}$};
+				\end{tikzpicture}
+				
+				\vspace{7pt}
+				\raggedright
+				\fontsize{7.0pt}{8.8pt}\selectfont
+				\textbf{Calibration Method:} Deterministic parameter sweep ($N=1{,}000$ samples) and exact bisection identify the exact switching point $\alpha^*$ where optimal path shifts from dry detour ($P_{\text{dry}}$) to shallow wading ($P_{\text{wet}}$).
+			\end{column}%
+			\hfill
+			\begin{column}{0.485\textwidth}
+				\colhead{SWITCHING THRESHOLD \& FINDINGS}
+				{\fontsize{7.6pt}{9.2pt}\selectfont
+					\[
+					\alpha^* = \frac{R_1 - R_2}{(R_1 - R_2) + (T_2 - T_1)}
+					\]
+				}
+				\centering{\scriptsize\textcolor{textMuted}{for two competing paths $(T_1, R_1)$ and $(T_2, R_2)$}}\par
+				\raggedright
+				\vspace{5pt}
+				\fontsize{7.1pt}{9.0pt}\selectfont
+				\begin{itemize}
+					\setlength{\itemsep}{4.5pt}
+					\item \textbf{Vision Scooter ($H_{\text{safe}} = 0.20\text{ m}$):}\\
+					No switch $\alpha^*$ in $[0.20, 1] \implies \mathbf{100\%}$ \textbf{Dry Detour} ($P_{\text{dry}}$). Heavy drag ($\Phi=2.33$) makes $P_{\text{wet}}$ slower ($366\text{ s} > 342\text{ s}$), so zero wading $\forall \alpha$.
+					\item \textbf{Fortuner SUV ($H_{\text{safe}} = 0.50\text{ m}$):}\\
+					Bifurcation at $\mathbf{\alpha^* \approx 0.55}$:
+					\begin{itemize}
+						\setlength{\itemsep}{2.5pt}
+						\fontsize{6.9pt}{8.6pt}\selectfont
+						\item $\alpha < 0.55$: Chooses dry detour (avoids water wear).
+						\item $\alpha \ge 0.55$: Wades 15\,cm $P_{\text{wet}}$ (saves $1.7\text{ min}$).
+					\end{itemize}
+				\end{itemize}
+			\end{column}
+		\end{columns}
+	\end{frame}
+	
+	% ============================================================================
+	% SLIDE 27: Multi-Profile alpha Modes & Delivery
+	% ============================================================================
+	\begin{frame}[t, fragile]
+		\frametitle{Multi-Profile $\alpha$ Modes \& Delivery}
+		\framesubtitle{\coursebadge{QD 5 $\cdot$ PART 2}}
+		
+		\begin{columns}[T, onlytextwidth]
+			\begin{column}{0.525\textwidth}
+				\colhead{3 FIXED UX PRESETS ($\alpha \in [0.20, 1.0]$)}
+				\fontsize{7.0pt}{8.8pt}\selectfont
+				Because $\alpha^*$ varies per OD pair and flood depth (0.55 is illustrative for the bottleneck scenario), the UI offers 3 intuitive fixed presets bounded away from $\alpha = 0$:\par
+				\vspace{5pt}
+				\setlength{\tabcolsep}{3.5pt}
+				\begin{tabularx}{\linewidth}{@{}l c l Y@{}}
+					\toprule
+					\textbf{UX Mode} & $\mathbf{\alpha}$ & \textbf{Spectrum} & \textbf{Routing Behavior} \\
+					\midrule
+					\textbf{Safe} & \textbf{0.30} & \textcolor{pathDry}{\textbf{Green}} & Strongly favors dry detours; avoids shallow wading \\
+					\addlinespace[4pt]
+					\textbf{Balanced} & \textbf{0.60} & \textcolor{accentGoldDark}{\textbf{Amber}} & Clears 0.55 boundary noise; permits mild wading if detour is very long \\
+					\addlinespace[4pt]
+					\textbf{Urgent} & \textbf{0.85} & \textcolor{hazardRed}{\textbf{Red}} & Minimizes pure clock ETA while strictly holding $H_{\text{water}} < H_{\text{safe}}$ \\
+					\bottomrule
+				\end{tabularx}
+			\end{column}%
+			\hfill
+			\begin{column}{0.44\textwidth}
+				\colhead{DELIVERY \& HEURISTIC TRADE-OFFS}
+				\fontsize{7.1pt}{9.1pt}\selectfont
+				\begin{itemize}
+					\setlength{\itemsep}{4.5pt}
+					\item \textbf{Pure ETA Verification:} Calls \texttt{verify\_route()} to display true clock time ($T_{\text{transit}} + T_{\text{signal}}$ in seconds), never artificial penalized objective units $W_{\text{eff}}$.
+					\item \textbf{Multi-Route Visual Spectrum:} Renders primary + up to 2 alternatives along an intuitive \textcolor{pathDry}{\textbf{Green}} $\to$ \textcolor{accentGoldDark}{\textbf{Amber}} $\to$ \textcolor{hazardRed}{\textbf{Red}} risk gradient.
+					\item \textbf{Heuristic Pruning Trade-Off:} Smaller $\alpha$ (e.g., $0.30$) weakens $h(u) = \alpha \frac{d_{\text{haversine}}}{V_{\max}}$ and expands more nodes, while $\alpha_{\min}=0.20$ guarantees non-degeneracy.
+				\end{itemize}
+			\end{column}
+		\end{columns}
+	\end{frame}
+	
+	% ============================================================================
+	% SLIDE 28: Real-Time Pipeline - Overlay & Noisy-OR (OPEN 2 COLUMNS)
+	% ============================================================================
+	\begin{frame}[t, fragile]
+		\frametitle{Real-Time Pipeline: Overlay \& Noisy-OR}
+		\framesubtitle{\coursebadge{QD 11--14}}
+		
+		\begin{columns}[T, onlytextwidth]
+			\begin{column}{0.48\textwidth}
+				\colhead{IN-MEMORY DELTA OVERLAY (QD 11--13)}
+				\fontsize{7.1pt}{9.0pt}\selectfont
+				\begin{itemize}
+					\setlength{\itemsep}{4pt}
+					\item \textbf{No Full Graph Rebuilds:} Avoids $15\text{--}30\text{ s}$ CPU freeze by storing only affected edges in sparse map $\Delta_{\text{overlay}}$ ($<500\text{ KB}$ RAM): $\texttt{EdgeID} \to \{H_{\text{peak}}, t_{\text{report}}, \text{TTL}, \text{flags}\}$.
+					\item \textbf{Copy-on-Write Snapshot ($<1\text{ ms}$):} Atomic pointer swap keeps concurrent $A^*$ reads consistent; $O(1)$ lookup with conservative merge $H_{\text{water}} = \max(H_{\text{model}}, H_{\text{overlay}})$.
+					\item \textbf{Fail-Closed + OSM Underpasses:} TTL auto-evicts only in \texttt{OK} state (retains overlay in \texttt{DEGRADED\_DATA}); static $(\texttt{tunnel} \lor \texttt{layer}<0)$ flag warns early on rain (excluding \texttt{building\_passage} \& \texttt{culvert}).
+				\end{itemize}
+			\end{column}%
+			\hfill
+			\begin{column}{0.485\textwidth}
+				\colhead{DUAL-TRACK NOISY-OR FILTER (QD 14)}
+				\fontsize{7.1pt}{9.0pt}\selectfont
+				\begin{itemize}
+					\setlength{\itemsep}{3.5pt}
+					\item \textbf{Official Bypass ($p=0.99$):} Vetted police/VOV/press RSS (\texttt{feedparser}) writes directly after OSM street verification.
+					\item \textbf{Crowd Consensus Clustering:} Groups distinct accounts within Haversine $d \le 50\text{ m}$ and $\Delta t \le 300\text{ s}$, requiring $K \ge 2$:
+				\end{itemize}
+				{\fontsize{7.4pt}{8.8pt}\selectfont
+					\[
+					P_{\text{event}} = 1 - \prod_{i=1}^{K} (1 - p_i) \ge \tau_{\text{conf}} \; (0.80)
+					\]
+				}
+				\vspace{2pt}
+				\fontsize{7.1pt}{9.0pt}\selectfont
+				\begin{itemize}
+					\item \textbf{Probabilistic Gain:} Two independent reports ($p=0.6$) lift confidence to $P_{\text{event}} = 0.84$ (false-alarm $0.16$), while isolated spam ($K=1$) is blocked before reaching routing.
+				\end{itemize}
+			\end{column}
+		\end{columns}
+	\end{frame}
+	
+	% ============================================================================
+	% SLIDE 29: AI Semantic Parser & Guardrails (OPEN 2 COLUMNS)
+	% ============================================================================
+	\begin{frame}[t, fragile]
+		\frametitle{AI Semantic Parser \& Guardrails}
+		\framesubtitle{\coursebadge{QD 16}}
+		
+		{\fontsize{7.8pt}{9.4pt}\selectfont\bfseries\textcolor{textMuted}{``AI IS ONE COMPUTATIONAL COMPONENT, NOT THE ARCHITECTURE''}}\par
+		\vspace{6pt}
+		
+		\begin{columns}[T, onlytextwidth]
+			\begin{column}{0.48\textwidth}
+				\colhead{STRICT BOUNDARY \& TYPED JSON SCHEMAS}
+				\fontsize{7.1pt}{9.1pt}\selectfont
+				\begin{itemize}
+					\setlength{\itemsep}{4.5pt}
+					\item \textbf{Why Reject End-to-End LLM Routing?} High latency/token cost, street hallucination, and inability to verify optimality or physical safety constraints.
+					\item \textbf{User Query Schema (LLM extracts only):}\\
+					\texttt{\scriptsize\{origin, destination, departure\_time, vehicle\_class, alpha\}}
+					\item \textbf{RSS / Crowd Hazard Schema:}\\
+					\texttt{\scriptsize\{street\_name, estimated\_depth\_cm, severity, source\_type\}}
+					\item \textbf{Zero AI Control Over $H_{\text{safe}}$:} LLM \textbf{never} generates $H_{\text{safe}}$, preventing prompt injection or hallucinated vehicle tolerances.
+				\end{itemize}
+			\end{column}%
+			\hfill
+			\begin{column}{0.485\textwidth}
+				\colhead{DEFENSE-IN-DEPTH (GUARDRAILS + FALLBACK)}
+				\fontsize{7.1pt}{9.1pt}\selectfont
+				\begin{itemize}
+					\setlength{\itemsep}{4.5pt}
+					\item \textbf{Step 1 --- Semantic Extraction:} Calls LLM with \texttt{response\_mime\_type="application/json"} on queries and keyword-filtered RSS articles (VnExpress, Tuoi Tre, Thanh Nien).
+					\item \textbf{Step 2 --- Offline Regex Fallback (0.2\,s):} Automatically handles common Vietnamese vehicle, time, and depth templates locally if the LLM API times out or mobile signal drops.
+					\item \textbf{Step 3 --- Deterministic Guardrails:} Enforces strict data types, clamps $\alpha \in [0.20, 1]$, maps \texttt{vehicle\_class} $\to H_{\text{safe}}$ via QD 3B table, and verifies street names against the OSM index before touching $A^*$ or $\Delta_{\text{overlay}}$.
+				\end{itemize}
+			\end{column}
+		\end{columns}
+	\end{frame}
+	
+	% ============================================================================
+	% SLIDE 30: SmartRoute v2.0 - Departure & V_hub (OPEN 2 COLUMNS)
+	% ============================================================================
+	\begin{frame}[t, fragile]
+		\frametitle{SmartRoute v2.0: Departure \& $V_{\text{hub}}$}
+		\framesubtitle{\coursebadge{QD 17 \& 18}}
+		
+		\begin{columns}[T, onlytextwidth]
+			\begin{column}{0.48\textwidth}
+				\colhead{1. DEPARTURE-TIME OPTIMIZATION (QD 17)}
+				\fontsize{7.1pt}{9.0pt}\selectfont
+				\begin{itemize}
+					\setlength{\itemsep}{4pt}
+					\item \textbf{Search Space Expansion:} Promotes $t_0$ from fixed constant to decision variable $(P, t_0)$ across $[t_{\text{now}}, t_{\text{now}} + 120\text{ min}]$.
+					\item \textbf{9-Slot Discrete Scan:} Evaluates $t_0 = t_{\text{now}} + k \cdot 15\text{ min}$ ($k=0\dots 8$) combining UTide $H_{\text{tide}}(t)$ and traffic profiles $C_{\text{edge}}(t), C_{\text{queue}}(t)$ ($9$ independent $A^*$ runs).
+					\item \textbf{Transparent Metrics:} Compares arrival clock $t_{\text{arrival}} = t_0 + \text{ETA}(P, t_0)$, rolling ETA, waiting time, and floods avoided.
+					\item \textbf{Real Impact:} Departing at 17:30 instead of 17:00 drops trip from 55\,min (2 floods, arrives 17:55) to 22\,min dry (arrives 17:52 --- arriving earlier while dry).
+				\end{itemize}
+			\end{column}%
+			\hfill
+			\begin{column}{0.485\textwidth}
+				\colhead{2. MULTIMODAL HUB TRANSFER $V_{\text{hub}}$ (QD 18)}
+				\fontsize{7.1pt}{9.0pt}\selectfont
+				\begin{itemize}
+					\setlength{\itemsep}{3.5pt}
+					\item \textbf{Target Problem:} In wide-flood scenario S3, $\sim 9\%$ of scooter trips are completely isolated (\texttt{NO\_SAFE\_ROUTE}).
+					\item \textbf{Multilayer Hub Graph:} Adds 5--10 high-ground hubs $V_{\text{hub}}$ (dry parking, Metro/bus hubs: Hang Xanh, Tan Cang, Van Thanh) with transfer edge cost $T_{\text{transfer}}(v_{\text{hub}})$.
+					\item \textbf{Global 2-Leg Optimization:} Evaluates all feasible hubs $v_{\text{hub}} \in V_{\text{hub}}$ (non-greedy) to minimize total cost:
+				\end{itemize}
+				{\fontsize{6.8pt}{8.2pt}\selectfont
+					\[
+					A^*(A \!\to\! v_{\text{hub}}, H_{\text{user}}) + T_{\text{transfer}}(v_{\text{hub}}) + A^*(v_{\text{hub}} \!\to\! B, H_{\text{transit}})
+					\]
+				}
+				\vspace{2pt}
+				\fontsize{7.0pt}{8.8pt}\selectfont
+				where $H_{\text{transit}} = 0.50\text{ m}$ (high-floor bus/SUV) or elevated Metro.
+			\end{column}
+		\end{columns}
+	\end{frame}
+	
+	% ============================================================================
+	% SLIDE 31: SmartRoute v2.0 - 3-Tier Alerts & PoNR (OPEN 2 COLUMNS)
+	% ============================================================================
+	\begin{frame}[t, fragile]
+		\frametitle{SmartRoute v2.0: 3-Tier Alerts \& PoNR}
+		\framesubtitle{\coursebadge{QD 15 \& 18}}
+		
+		\begin{columns}[T, onlytextwidth]
+			\begin{column}{0.48\textwidth}
+				\colhead{1. 3-TIER MULTI-CHANNEL ALERTS (QD 15)}
+				\fontsize{7.0pt}{8.9pt}\selectfont
+				Triggers using both remaining distance $d_{\text{rem}}$ and time-to-hazard $\tau_{\text{arr}}$ (fixed $100\text{ m}$ gives only $\approx 9\text{ s}$ at $40\text{ km/h}$):\par
+				\vspace{4pt}
+				\begin{itemize}
+					\setlength{\itemsep}{4pt}
+					\item \textbf{Tier 1 --- \texttt{INFO} ($H_{\text{water}} < 0.05\text{ m}$):}\\
+					Non-intrusive map \texttt{POPUP} for situational awareness.
+					\item \textbf{Tier 2 --- \texttt{WARNING} ($0.05 \le H_{\text{water}} < H_{\text{safe}}$):}\\
+					\texttt{POPUP} + hands-free Vietnamese TTS (\texttt{SOUND} via \texttt{window.speechSynthesis}) advising reduced speed.
+					\item \textbf{Tier 3 --- \texttt{CRITICAL} ($H_{\text{water}} \ge H_{\text{safe}}$ or \texttt{CLOSED}):}\\
+					Urgent \texttt{SOUND} + \texttt{VIBRATION} (\texttt{navigator.vibrate} on Android; \texttt{Web Audio Beep} + highlight on iOS Safari) + \texttt{POPUP} demanding immediate turn/detour.
+				\end{itemize}
+			\end{column}%
+			\hfill
+			\begin{column}{0.485\textwidth}
+				\colhead[hazardRed]{2. PREDICTIVE POINT OF NO RETURN (QD 18)}
+				\fontsize{7.0pt}{8.9pt}\selectfont
+				\textbf{Preventive Safety Buffer at Last Escape Junction:}\par
+				When live $\Delta_{\text{overlay}}$ updates detect rising water ($\frac{dH}{dt} > 0$) in a low-lying segment ahead, compute time to breach:
+				{\fontsize{7.4pt}{8.8pt}\selectfont
+					\[
+					t_{\text{exceed}} = \frac{H_{\text{safe}} - H_{\text{water}}}{dH/dt} \qquad \left(\text{only when } \frac{dH}{dt} > 0\right)
+					\]
+				}
+				\vspace{2pt}
+				\begin{itemize}
+					\setlength{\itemsep}{4pt}
+					\item \textbf{Trigger Rule:} Compare predicted crossing time $t_{\text{cross}}$ against $t_{\text{exceed}}$ minus safety buffer $t_{\text{buffer}} > 0$: if $\mathbf{t_{\text{cross}} \ge t_{\text{exceed}} - t_{\text{buffer}}}$, immediately fire \textbf{CRITICAL Escape Turn!}
+					\item \textbf{Deontic Rationale:} Intervening at the \textit{last junction before the dip} preserves an escape route and buffers linear $dH/dt$ extrapolation noise.
+				\end{itemize}
+			\end{column}
+		\end{columns}
+	\end{frame}
+	
+	% ============================================================================
+	% SLIDE 32: Design Decision Matrix (QD 1 - QD 5)
+	% ============================================================================
+	\begin{frame}[t, fragile]
+		\frametitle{Design Decision Matrix (QD 1--QD 5)}
+		\framesubtitle{\coursebadge{TRACE 1 / 4}}
+		
+		\fontsize{6.9pt}{8.5pt}\selectfont
+		\setlength{\tabcolsep}{3.5pt}
+		\begin{tabularx}{\linewidth}{@{}L{1.2cm} L{3.3cm} L{2.85cm} Y L{2.15cm}@{}}
+			\toprule
+			\textbf{QD} & \textbf{Selected Design Decision} & \textbf{Rejected Alternative(s)} & \textbf{Core Mechanism / CT Justification} & \textbf{Reasoning Mode} \\
+			\midrule
+			\textbf{QD 1} & Time-Dependent $A^*$ at $t_{\text{arr}}$ & Static Dijkstra, CH, RL & Consistent Haversine $h(u)$; cuts $25\%$ nodes ($5{,}011 \to 3{,}760$) & Spatial/Temp, Deductive \\
+			\addlinespace[4.5pt]
+			\textbf{QD 2} & Memoized Signal Hash $D_{\text{base}}[v]$ & On-the-fly node lookup & $O(1)$ lookup cuts $p_{50}$ from $16.01 \to 12.76\text{ ms}$ (Temporal Decomp.) & Inductive, Deductive \\
+			\addlinespace[4.5pt]
+			\textbf{QD 3A--C} & Vehicle $H_{\text{safe}}$ Tiers + Hard Gate $+\infty$ & Single flood flag; Soft penalty & Decouples $H_{\text{safe}}$ vs. $H_{\text{water}}$ ($O(|E|)$); $0\%$ breach ($\mathcal{I}_1$) vs. $56\%$ V2 & Deontic, Deductive \\
+			\addlinespace[4.5pt]
+			\textbf{QD 4} & Proactive Alerts + $k \le 2$ Alternatives & Single passive route & Opt-in local habitual alerts; Bounded Penalty ($\text{Overlap}<70\%$) + verify & Inductive, Deductive \\
+			\addlinespace[4.5pt]
+			\textbf{QD 5} & Multi-Mode $\alpha \in [0.20, 1]$ (0.30/0.60/0.85) & Single fixed time weight & Non-degenerate $\alpha_{\min}=0.20$; exact $\alpha^*$ bisection; Green$\to$Red UX & Inductive, Deductive \\
+			\bottomrule
+		\end{tabularx}
+	\end{frame}
+	
+	% ============================================================================
+	% SLIDE 33: Design Decision Matrix (QD 6 - QD 10)
+	% ============================================================================
+	\begin{frame}[t, fragile]
+		\frametitle{Design Decision Matrix (QD 6--QD 10)}
+		\framesubtitle{\coursebadge{TRACE 2 / 4}}
+		
+		\fontsize{6.9pt}{8.5pt}\selectfont
+		\setlength{\tabcolsep}{3.5pt}
+		\begin{tabularx}{\linewidth}{@{}L{1.2cm} L{3.3cm} L{2.85cm} Y L{2.15cm}@{}}
+			\toprule
+			\textbf{QD} & \textbf{Selected Design Decision} & \textbf{Rejected Alternative(s)} & \textbf{Core Mechanism / CT Justification} & \textbf{Reasoning Mode} \\
+			\midrule
+			\textbf{QD 6} & Decoupled $T_{\text{travel}} = T_{\text{transit}} + T_{\text{signal}}$ & Smoothed $L / V_{\text{avg}}$ (V1/V2) & Structural Decomp.; drops S2 MAPE from $52.9\%$ to $11.59\%$ & Abductive, Deductive \\
+			\addlinespace[4.5pt]
+			\textbf{QD 7A--B} & Piecewise $\Phi_{\text{water}}$ + $C_{\text{edge}}(t) \in [0.4, 1]$ & Constant drag; static $V_{\text{base}}$ & Continuous at $0.05\text{ m}$; scaled by $(H_{\text{safe}}-0.05)$; separate from $C_{\text{queue}}$ & Inductive, Deductive \\
+			\addlinespace[4.5pt]
+			\textbf{QD 8} & Uniform Red-Wait (Reduced Webster) & Live camera SPaT sync & Graceful degradation under manual CSGT control; $2.5\times$ peak queue & Probabilistic, Deductive \\
+			\addlinespace[4.5pt]
+			\textbf{QD 9} & UTide Harmonic Tide ($M_2, S_2, K_1, O_1$) & Static table / linear interp. & 30-day rolling gauge fit resolves lunar/solar phase for future $t_0$ & Inductive, Spatial/Temp \\
+			\addlinespace[4.5pt]
+			\textbf{QD 10} & Compound Tide + Rain $H_{\text{water}}(e,t)$ & Max(tide, rain) separately & Functional Decomp.: basin mask $I_{\text{basin}}$ + rain above $C_{\text{drain}}\Delta t$ & Inductive, Spatial/Temp \\
+			\bottomrule
+		\end{tabularx}
+	\end{frame}
+	
+	% ============================================================================
+	% SLIDE 34: Design Decision Matrix (QD 11 - QD 14)
+	% ============================================================================
+	\begin{frame}[t, fragile]
+		\frametitle{Design Decision Matrix (QD 11--QD 14)}
+		\framesubtitle{\coursebadge{TRACE 3 / 4}}
+		
+		\fontsize{7.1pt}{8.9pt}\selectfont
+		\setlength{\tabcolsep}{3.8pt}
+		\begin{tabularx}{\linewidth}{@{}L{1.2cm} L{3.35cm} L{2.9cm} Y L{2.2cm}@{}}
+			\toprule
+			\textbf{QD} & \textbf{Selected Design Decision} & \textbf{Rejected Alternative(s)} & \textbf{Core Mechanism / CT Justification} & \textbf{Reasoning Mode} \\
+			\midrule
+			\textbf{QD 11} & Fail-Closed Data Policy (\texttt{DEGRADED}) & Fail-Open ($H_{\text{water}}=0$) & Missing sensor inputs never assume dry road; preserves last overlay & Deontic \\
+			\addlinespace[6.5pt]
+			\textbf{QD 12} & Static OSM Underpass Tags & DEM \& crowd reports only & Flags $(\texttt{tunnel} \lor \texttt{layer}<0)$ at build time for early rain context alert & Spatial, Deductive \\
+			\addlinespace[6.5pt]
+			\textbf{QD 13} & In-Memory Copy-on-Write $\Delta_{\text{overlay}}$ & Full graph rebuild (15--30\,s) & Data-Driven Decomp. on sparse floods; $<1\text{ ms}$ atomic swap, $<500\text{ KB}$ & Inductive, Deductive \\
+			\addlinespace[6.5pt]
+			\textbf{QD 14} & Official Bypass + Crowd Noisy-OR & Trust every single report & $(K\ge 2, 50\text{ m}, 300\text{ s})$ clustering lifts confidence \& blocks isolated spam & Abductive, Probabilistic \\
+			\bottomrule
+		\end{tabularx}
+	\end{frame}
+	
+	% ============================================================================
+	% SLIDE 35: Design Decision Matrix (QD 15 - QD 18)
+	% ============================================================================
+	\begin{frame}[t, fragile]
+		\frametitle{Design Decision Matrix (QD 15--QD 18)}
+		\framesubtitle{\coursebadge{TRACE 4 / 4}}
+		
+		\fontsize{7.1pt}{8.9pt}\selectfont
+		\setlength{\tabcolsep}{3.8pt}
+		\begin{tabularx}{\linewidth}{@{}L{1.2cm} L{3.35cm} L{2.9cm} Y L{2.2cm}@{}}
+			\toprule
+			\textbf{QD} & \textbf{Selected Design Decision} & \textbf{Rejected Alternative(s)} & \textbf{Core Mechanism / CT Justification} & \textbf{Reasoning Mode} \\
+			\midrule
+			\textbf{QD 15} & 3-Tier Proximity \& Hands-Free Alerts & Single passive map icon & Combines $d_{\text{rem}}$ \& $\tau_{\text{arr}}$; voice/vibrate/iOS Web Audio escalation & Deontic, Spatial/Temp \\
+			\addlinespace[6.5pt]
+			\textbf{QD 16} & LLM Parser + 0.2\,s Regex + Guardrails & End-to-End LLM routing & Functional Decomp.; deterministic $H_{\text{safe}}$ lookup blocks prompt injection & Deontic, Deductive \\
+			\addlinespace[6.5pt]
+			\textbf{QD 17} & 9-Slot Departure-Time Optimization & Fixed departure at $t_{\text{now}}$ & Optimizes $(P, t_0)$ across 2\,h window ($\delta=15\text{ min}$) via UTide + traffic & Spatial/Temporal \\
+			\addlinespace[6.5pt]
+			\textbf{QD 18} & Multimodal $V_{\text{hub}}$ + Point of No Return & Stop at \texttt{NO\_SAFE\_ROUTE} & 2-leg hub transfer unlocks $\sim 9\%$ isolated trips; $dH/dt$ escape buffer & Spatial/Temp, Deontic \\
+			\bottomrule
+		\end{tabularx}
+	\end{frame}
+	
+	% ============================================================================
+	% SLIDE 36: Model Evolution Benchmark (FIXED: TABULARX + OPEN COLUMNS)
+	% ============================================================================
+	\begin{frame}[t, fragile]
+		\frametitle{Model Evolution Benchmark (V1 $\to$ V3)}
+		\framesubtitle{\coursebadge{EVALUATION}}
+		
+		{\fontsize{7.8pt}{9.4pt}\selectfont\bfseries\textcolor{textMuted}{DISCIPLINED ITERATIVE EVALUATION (SCENARIOS S2 PEAK FLOOD \& S3 WIDE FLOOD)}}\par
+		\vspace{4pt}
+		
+		\fontsize{6.9pt}{8.5pt}\selectfont
+		\setlength{\tabcolsep}{4pt}
+		\begin{tabularx}{\linewidth}{@{}L{2.85cm} c c c Y@{}}
+			\toprule
+			\textbf{Model Version} & \textbf{Safe Rate} & \textbf{$H_{\text{safe}}$ Breach} & \textbf{ETA MAPE (S2)} & \textbf{Architectural Mechanism} \\
+			\midrule
+			\textbf{V1 $\cdot$ Smoothed Speed} & 33.0\% & 67\% & 52.88\% & Static length / smoothed speed; ignores floods \& signals \\
+			\textbf{V2 $\cdot$ Soft Penalty Only} & 44.0\% & 56\% & 46\%--53\% & Finite flood penalty on smoothed speed; no hard gate \\
+			\textbf{V3 $\cdot$ SmartRoute Core} & \textbf{91.0\%*} & \textbf{0\% (model $\mathcal{I}_1$)} & \textbf{11.59\%} & \textbf{Hard Gate ($+\infty$) + Decoupled $T_{\text{transit}} + T_{\text{signal}}$} \\
+			\bottomrule
+		\end{tabularx}\par
+		\vspace{2pt}
+		{\fontsize{6.2pt}{7.4pt}\selectfont\textcolor{textMuted}{*Remaining $\sim 9\%$ trips in severe wide-flood scenario S3 safely halt (\texttt{NO\_SAFE\_ROUTE}) in V3, then unlocked via v2.0 $V_{\text{hub}}$ transfer (QD 18).}}
+		
+		\vspace{10pt}
+		
+		\begin{columns}[T, onlytextwidth]
+			\begin{column}{0.48\textwidth}
+				\colhead[hazardRed]{FAILURE MODES IN V1 \& V2}
+				\fontsize{7.1pt}{9.0pt}\selectfont
+				\begin{itemize}
+					\setlength{\itemsep}{3.5pt}
+					\item \textbf{Unbounded Soft-Penalty Failure:} Any finite penalty in V2 is defeated when detours are long, sending $56\%$ of simulated trips into $H_{\text{water}} \ge H_{\text{safe}}$.
+					\item \textbf{Severe ETA Distortion:} Conflating discrete red-light halts ($V=0$) with rolling velocity yields $46\%\text{--}53\%$ MAPE in peak-hour scenario S2.
+				\end{itemize}
+			\end{column}%
+			\hfill
+			\begin{column}{0.485\textwidth}
+				\colhead[pathDry]{V3 + v2.0 ARCHITECTURAL BREAKTHROUGH}
+				\fontsize{7.1pt}{9.0pt}\selectfont
+				\begin{itemize}
+					\setlength{\itemsep}{3.5pt}
+					\item \textbf{Strict Safety Invariant ($\mathcal{I}_1$):} Hard Safety Gate enforces $0\%$ model breach across all runs (real-world safety remains bounded by input depth accuracy).
+					\item \textbf{4.5$\times$ Lower ETA Error:} Structural decoupling ($T_{\text{transit}} + T_{\text{signal}}$) cuts S2 MAPE from $52.88\%$ down to $11.59\%$.
+				\end{itemize}
+			\end{column}
+		\end{columns}
+	\end{frame}
+	
+	% ============================================================================
+	% SLIDE 37: Model Evolution Chart (V1 -> V3)
+	% ============================================================================
+	\begin{frame}[t, fragile]
+		\frametitle{Model Evolution Chart (V1 $\to$ V3)}
+		\framesubtitle{\coursebadge{BENCHMARK}}
+		
+		\centering
+		{\fontsize{8pt}{9.6pt}\selectfont\bfseries\textcolor{textMuted}{SAFE COMPLETION RATE, $H_{\text{safe}}$ BREACH \& ETA MAPE ACROSS V1 $\rightarrow$ V3}}\par
+		\vspace{3pt}
+		\begin{tikzpicture}
+			\begin{axis}[
+				ybar, width=0.78\linewidth, height=5.05cm,
+				bar width=14pt, ymin=0, ymax=108,
+				symbolic x coords={V1, V2, V3}, xtick=data,
+				xticklabels={V1 (Baseline), V2 (Soft Penalty), V3 (Hard Gate + Decoupled)},
+				ylabel={Percentage (\%)}, ylabel style={font=\scriptsize},
+				tick label style={font=\scriptsize},
+				nodes near coords, nodes near coords style={font=\fontsize{6.5pt}{7.5pt}\selectfont, rotate=90, anchor=west},
+				legend style={font=\scriptsize, at={(0.5,1.02)}, anchor=south, legend columns=3, draw=none},
+				area legend, enlarge x limits=0.22, axis lines*=left, ymajorgrids, grid style={dividerLine}
+				]
+				\addplot[fill=pathDry, draw=none] coordinates {(V1,33) (V2,44) (V3,91)};
+				\addplot[fill=hazardRed, draw=none] coordinates {(V1,67) (V2,56) (V3,0)};
+				\addplot[fill=accentGold, draw=none] coordinates {(V1,52.88) (V2,49.50) (V3,11.59)};
+				\legend{Safe Route Rate, Model $H_{\text{safe}}$ Breach, ETA MAPE (S2)}
+			\end{axis}
+		\end{tikzpicture}\par
+		\vspace{2pt}
+		{\fontsize{6.6pt}{8.0pt}\selectfont\textcolor{textMuted}{Note: V2 MAPE plotted at midpoint $49.5\%$ of observed $46\%\text{--}53\%$ range; remaining $9\%$ in V3 are safely halted (\texttt{NO\_SAFE\_ROUTE}).}}
+	\end{frame}
+	
+	% ============================================================================
+	% SLIDE 38: Validation Protocol & Limitations (OPEN 2 COLUMNS)
+	% ============================================================================
+	\begin{frame}[t, fragile]
+		\frametitle{Validation Protocol \& Limitations}
+		\framesubtitle{\coursebadge{HONEST AUDIT}}
+		
+		\begin{columns}[T, onlytextwidth]
+			\begin{column}{0.48\textwidth}
+				\colhead{GROUND-TRUTH EVALUATION PROTOCOL}
+				\fontsize{7.0pt}{8.8pt}\selectfont
+				\begin{itemize}
+					\setlength{\itemsep}{3.5pt}
+					\item \textbf{Google Maps Ground Truth (7 Binh Thanh Corridors):} Team-collected ETA logs with screenshots across Morning / Noon / Evening on Dien Bien Phu, Xo Viet Nghe Tinh, Nguyen Gia Tri (D2), Dinh Bo Linh, QL13, Thanh Da, and Phan Dang Luu.
+					\item \textbf{v2.0 Benchmark Metrics (\texttt{tests/evaluation\_results/}):}
+					\begin{itemize}
+						\setlength{\itemsep}{2.5pt}
+						\fontsize{6.8pt}{8.5pt}\selectfont
+						\item \textbf{QD 17 (Departure-Time):} Avg. ETA reduction, floods avoided, and total 9-slot scan latency ($9 \times 12.8\text{ ms} \approx 115\text{ ms}$).
+						\item \textbf{QD 18 ($V_{\text{hub}}$ Transfer):} Recovery of $\sim 9\%$ isolated S3 trips ($91\% \to$ target $\sim 100\%$ safe completion).
+						\item \textbf{QD 16 (Parser + Guardrails):} Schema match rate \& verified \textbf{0.2\,s} offline Regex fallback.
+						\item \textbf{QD 2 (\texttt{cProfile}):} Quantifying lookup savings behind the $3.25\text{ ms}$ $p_{50}$ drop.
+					\end{itemize}
+				\end{itemize}
+			\end{column}%
+			\hfill
+			\begin{column}{0.485\textwidth}
+				\colhead{TRANSPARENT LIMITATIONS \& NEXT STEPS}
+				\fontsize{7.0pt}{8.8pt}\selectfont
+				\begin{itemize}
+					\setlength{\itemsep}{3.5pt}
+					\item \textbf{1. Uncalibrated Design Assumptions:} Vehicle $H_{\text{safe}}$ tiers, drag slope $2.0$ in $\Phi_{\text{water}}$, road-tier cycles $(R_v, G_v)$, hydrological \texttt{offset}/\texttt{ratio}, and $\tau_{\text{conf}}$ require field calibration \& sensitivity testing.
+					\item \textbf{2. DEM Resolution \& Datum Offset:} Public DEM vertical error vs. Hon Dau tidal datum limits $H_{\text{water}}$ precision; v1 additive rain/tide model does not yet couple $C_{\text{drain}}(H_{\text{tide}})$ or post-rain recession.
+					\item \textbf{3. Step-Wise FIFO Approximation:} Discrete time-slot $C_{\text{edge}}(t)$ can locally violate FIFO at rush-hour boundaries $\implies$ upgrade to bounded-slope piecewise-linear profiles by road class.
+					\item \textbf{4. Mobile Browser \& Open-Data Limits:} iOS Safari restricts background audio and \texttt{navigator.vibrate} (handled via Web Audio Beep); live SPaT feeds remain closed in HCMC.
+				\end{itemize}
+			\end{column}
+		\end{columns}
+	\end{frame}
+	
+	% ============================================================================
+	% SLIDE 39: Team Contributions (Part 1 / 2)
+	% ============================================================================
+	\begin{frame}[t, fragile]
+		\frametitle{Team Contributions (Part 1 / 2)}
+		\framesubtitle{\coursebadge{GROUP 06}}
+		
+		{\fontsize{7.8pt}{9.4pt}\selectfont\bfseries\textcolor{textMuted}{TASK ALLOCATION \& TECHNICAL CONTRIBUTIONS (MEMBERS 1--4)}}\par
+		\vspace{5pt}
+		
+		\fontsize{7.1pt}{8.9pt}\selectfont
+		\setlength{\tabcolsep}{4pt}
+		\begin{tabularx}{\linewidth}{@{}L{3.2cm} L{2.4cm} Y@{}}
+			\toprule
+			\textbf{Member (Student ID)} & \textbf{Role \& Modules} & \textbf{Core Technical Contributions (Design, Code \& v2.0)} \\
+			\midrule
+			\textbf{Do Viet Hoang Long} \newline (25125024) &
+			Team Leader; \newline \texttt{M9}, UI &
+			Problem framing (``WHAT'' \& Google Maps blind spots); Streamlit + Folium demo UI, full pipeline integration, v2.0 UI (AI input, Departure chart, RSS, PoNR sim), GMaps data lead. \\
+			\addlinespace[5.5pt]
+			\textbf{Nguyen Thai Bao} \newline (25125051) &
+			Core Routing; \newline \texttt{M2, M8, M11} &
+			Binh Thanh OSM graph extraction; TD-$A^*$/Dijkstra, heuristic consistency \& alternatives; v2.0 Departure-Time scan (QD 17) \& 2-leg $V_{\text{hub}}$ transfer (QD 18). \\
+			\addlinespace[5.5pt]
+			\textbf{Pham Tien Dung} \newline (25125041) &
+			Hydrology; \newline \texttt{M5, M7} &
+			Formal I/O, Non-goals \& KPIs; UTide harmonic tide + compound $H_{\text{water}}(e,t)$ on DEM, dynamic cost function; water rise rate $dH/dt$ \& safety buffer for PoNR. \\
+			\addlinespace[5.5pt]
+			\textbf{Le Quang Nguyen Phuc} \newline (25125070) &
+			AI \& Feeds; \newline \texttt{M1, M4} &
+			Telemetry vs. CCTV trade-off; LLM Semantic Parser + 0.2\,s Regex fallback + Guardrails (QD 16); RSS news ingestion (\texttt{feedparser}) \& demo fallback articles. \\
+			\bottomrule
+		\end{tabularx}
+	\end{frame}
+	
+	% ============================================================================
+	% SLIDE 40: Team Contributions (Part 2 / 2)
+	% ============================================================================
+	\begin{frame}[t, fragile]
+		\frametitle{Team Contributions (Part 2 / 2)}
+		\framesubtitle{\coursebadge{GROUP 06}}
+		
+		{\fontsize{7.8pt}{9.4pt}\selectfont\bfseries\textcolor{textMuted}{TASK ALLOCATION \& TECHNICAL CONTRIBUTIONS (MEMBERS 5--7)}}\par
+		\vspace{5pt}
+		
+		\fontsize{7.2pt}{9.1pt}\selectfont
+		\setlength{\tabcolsep}{4pt}
+		\begin{tabularx}{\linewidth}{@{}L{3.2cm} L{2.4cm} Y@{}}
+			\toprule
+			\textbf{Member (Student ID)} & \textbf{Role \& Modules} & \textbf{Core Technical Contributions (Design, Code \& v2.0)} \\
+			\midrule
+			\textbf{Pham Trung Duy} \newline (25125010) &
+			Consensus; \newline \texttt{M4, M6, M7} &
+			Graph abstraction \& $H_{\text{safe}}$ table; Spatio-Temporal Noisy-OR filter ($K\ge 2, 50\text{ m}, 300\text{ s}$) \& copy-on-write $\Delta_{\text{overlay}}$; Formal Schema \& Data Types. \\
+			\addlinespace[7pt]
+			\textbf{Tran Duc Toan} \newline (25125091) &
+			Signals \& Alerts; \newline \texttt{M3, M12} &
+			Uniform red-wait model (reduced Webster) + $D_{\text{base}}[v]$ memoization; 3-tier proximity \& PoNR alert engine with HTML5 Web APIs (VN TTS, vibrate / iOS beep). \\
+			\addlinespace[7pt]
+			\textbf{Dang Thanh Toan} \newline (25125090) &
+			CT \& Eval; \newline \texttt{M10} &
+			12-module \& 4-layer decomposition, Pattern linkage, Report--Slide alignment; S2/S3 scenarios, Google Maps MAPE script \& v2.0 quantitative benchmarks. \\
+			\bottomrule
+		\end{tabularx}
+	\end{frame}
+	
+	% ============================================================================
+	% SLIDE 41: 5-Minute Live Demo Execution Plan
+	% ============================================================================
+	\begin{frame}[t, fragile]
+		\frametitle{5-Minute Live Demo Execution Plan}
+		\framesubtitle{\coursebadge{LIVE DEMO}}
+		
+		{\fontsize{7.8pt}{9.4pt}\selectfont\bfseries\textcolor{textMuted}{END-TO-END LIVE SYSTEM DEMONSTRATION (STRICTLY 5 MINUTES)}}\par
+		\vspace{6pt}
+		
+		\begin{columns}[T, onlytextwidth]
+			\begin{column}{0.31\textwidth}
+				\colhead{STEP 1 $\cdot$ MINUTE 1}
+				{\scriptsize\textcolor{accentGoldDark}{\textbf{AI Query Parser + Guardrails}}}\par
+				\vspace{3pt}
+				\fontsize{7.2pt}{9.1pt}\selectfont
+				\begin{itemize}
+					\setlength{\itemsep}{4pt}
+					\item Enter a natural Vietnamese request (e.g., 17:00 Honda Vision from Hang Xanh to Saigon Bridge).
+					\item Inspect structured JSON output and verify deterministic $H_{\text{safe}} = 0.20\text{ m}$ lookup (no LLM control over safety limits).
+				\end{itemize}
+			\end{column}%
+			\hfill
+			\begin{column}{0.315\textwidth}
+				\colhead{STEP 2 $\cdot$ MINUTES 2--3}
+				{\scriptsize\textcolor{accentGoldDark}{\textbf{Core Routing \& $\alpha$-Modes}}}\par
+				\vspace{3pt}
+				\fontsize{7.2pt}{9.1pt}\selectfont
+				\begin{itemize}
+					\setlength{\itemsep}{4pt}
+					\item Contrast Baseline (enters $>20\text{ cm}$ flood) vs. SmartRoute Hard Gate detour.
+					\item Toggle \textbf{Safe (0.30)}, \textbf{Balanced (0.60)}, and \textbf{Urgent (0.85)} modes to show transparent ETA breakdown ($T_{\text{transit}} + T_{\text{signal}}$) and $k\le 2$ alternatives.
+				\end{itemize}
+			\end{column}%
+			\hfill
+			\begin{column}{0.315\textwidth}
+				\colhead{STEP 3 $\cdot$ MINUTES 4--5}
+				{\scriptsize\textcolor{accentGoldDark}{\textbf{v2.0 Resilience Capabilities}}}\par
+				\vspace{3pt}
+				\fontsize{7.2pt}{9.1pt}\selectfont
+				\begin{itemize}
+					\setlength{\itemsep}{4pt}
+					\item Open the \textbf{Departure-Time Chart} (17:00 flooded vs. 17:30 dry \& faster).
+					\item Trigger RSS flood / sudden rain to fire the \textbf{Point-of-No-Return} escape voice alert, and show 2-leg \textbf{$V_{\text{hub}}$} recovery on an isolated trip.
+				\end{itemize}
+			\end{column}
+		\end{columns}
+		
+		\vspace{10pt}
+		\begin{minicard}[top=4.5pt, bottom=4.5pt, left=7pt, right=7pt, colframe=accentGoldDark]
+			\centering
+			{\fontsize{8.2pt}{10pt}\selectfont\bfseries\textcolor{primaryDark}{Thank You for Listening! --- Ready for Live Demo \& Q\&A}}
+		\end{minicard}
+	\end{frame}
+	
+\end{document}

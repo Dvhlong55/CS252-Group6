@@ -3,6 +3,8 @@
 from collections import defaultdict
 from dataclasses import asdict
 
+from shapely.geometry import Point, shape
+
 from .area_config import fingerprint
 from .forecast import validate_rain_source
 from .water_depth import calculate_h_water
@@ -13,19 +15,13 @@ HYDRO_FIELDS = ("basin_connected", "drainage_capacity_mm_h", "tide_to_road_offse
 
 def _edge_midpoint_lonlat(edge):
     geom = edge.get("geometry")
-    if not isinstance(geom, dict):
+    if not isinstance(geom, dict) or geom.get("type") not in ("LineString", "MultiLineString"):
         return None
-    coords = geom.get("coordinates")
-    if not coords:
+    if not geom.get("coordinates"):
         return None
-    if geom.get("type") == "LineString" and isinstance(coords[0], (list, tuple)):
-        pt = coords[len(coords) // 2]
-        return float(pt[0]), float(pt[1])
-    if geom.get("type") == "MultiLineString" and coords[0]:
-        line = coords[0]
-        pt = line[len(line) // 2]
-        return float(pt[0]), float(pt[1])
-    return None
+    # The middle vertex can put opposite directions of one road on different sides of a levee.
+    point = shape(geom).interpolate(0.5, normalized=True)
+    return None if point.is_empty else (point.x, point.y)
 
 
 def match_subregion_overrides(config, edge=None, *, lon=None, lat=None):
@@ -49,10 +45,9 @@ def match_subregion_overrides(config, edge=None, *, lon=None, lat=None):
                 continue
         poly = entry.get("polygon")
         if poly is not None:
-            from shapely.geometry import Point, shape as _shape
             if pt is None:
                 pt = Point(lon, lat)
-            if not _shape(poly).covers(pt):
+            if not shape(poly).covers(pt):
                 continue
         matches.append((entry["id"], entry["parameters"]))
     return matches

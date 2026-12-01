@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from types import SimpleNamespace
 from urllib.parse import urlencode
@@ -175,8 +176,34 @@ def test_m5_flood_map_changes_with_selected_time(srv):
     assert peak["summary"]["max_depth_cm"] > low["summary"]["max_depth_cm"]
 
 
+def test_vinhomes_embankment_blocks_tide_but_allows_rain_ponding(srv):
+    at = datetime(2026, 12, 1, 0, 28, tzinfo=timezone.utc)  # 07:28 in Bình Thạnh
+    base = srv._get_m5_base_forecaster("binh_thanh")
+    hours = [at.replace(minute=0) + timedelta(hours=h) for h in range(-5, 3)]
+    dry = base.with_rain_series(dict.fromkeys(hours, 0.0), as_of=at)
+    villas = "4947173922:4947173924:0"  # FABDEM 0.98 m, previously 60.4 cm of tidal depth
+    # Both directions of a road inside the bounding box but outside the protected polygon.
+    outside = ("6859224524:10139212019:0", "10139212019:6859224524:0")
+    for tide_m in (0.694, 1.299):
+        fc = dry.with_tide_residual_anchor(at, tide_m)
+        depths, valid = fc.depth_arrays_at(at)
+        for eid in (villas, *outside):
+            expected = 0.0 if eid == villas else max(0.0, tide_m + 0.89 - 1.83)
+            idx = fc.edge_ids.index(eid)
+            assert valid[idx]
+            assert depths[idx] == pytest.approx(expected, abs=1e-6)
+            assert fc.predict_edge(eid, at).tidal_depth_m == pytest.approx(expected, abs=1e-6)
+
+    wet = base.with_rain_series(dict.fromkeys(hours, 70.0), as_of=at).with_tide_residual_anchor(at, 0.694)
+    prediction = wet.predict_edge(villas, at)
+    assert prediction.tidal_depth_m == 0.0
+    assert prediction.rain_ponding_m > 0.0
+    depths, valid = wet.depth_arrays_at(at)
+    idx = wet.edge_ids.index(villas)
+    assert valid[idx] and depths[idx] == pytest.approx(prediction.rain_ponding_m)
+
+
 def test_m5_live_weather_forecast_auto_mode_and_hhmm_clamping(srv, monkeypatch, tmp_path):
-    from datetime import datetime, timedelta, timezone
     from src.flood_predictor.area_config import resolve_area_forecast_location
     from src.flood_predictor.forecast import capture_rain
 

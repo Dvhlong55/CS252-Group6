@@ -3090,6 +3090,7 @@ class RuntimeResources:
             tier_key,
             eff_scen,
             accept=accepts_fallback if blocked_points or is_blocked else None,
+            allow_live=self.settings.allow_live_network,
         )
         if fb.route is None or not accepts_fallback(fb.route["coords"]):
             return {

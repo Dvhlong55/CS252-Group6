@@ -268,6 +268,7 @@ def fallback_route(
     scen: str,
     *,
     live: Callable[..., dict | None] = fetch_osrm_live,
+    allow_live: bool = True,
     accept: Callable[[Sequence[Coord]], bool] | None = None,
 ) -> FallbackResult:
     """Second and third layers of the chain (called only when A* is unusable)."""
@@ -279,6 +280,9 @@ def fallback_route(
         alternate = matrix.get(f"{orig_key}_{dest_key}_{tier}_{other}")
         if alternate and is_continuous(alternate.get("coords", [])) and accept(alternate["coords"]):
             return FallbackResult("osrm_precomputed", alternate)
+    if not allow_live:
+        return FallbackResult("unavailable", None)
+    if accept is not None:
         online = live(origin, destination, avoid_flood=(scen == "flood"), accept=accept)
     else:
         online = live(origin, destination, avoid_flood=(scen == "flood"))

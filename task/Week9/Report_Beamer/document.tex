@@ -87,7 +87,7 @@
 	
 	\textbf{Given:}
 	\begin{itemize}[leftmargin=*]
-		\item \textbf{Urban Road Network Graph:} A time-dependent directed multigraph $G = (V, E, W_{\text{eff}}(t))$ representing the Binh Thanh District pilot road network, where:
+		\item \textbf{Urban Road Network Graph:} A time-dependent directed multigraph $G = (V, E, W_{\text{eff}}(t))$ representing the road network of Ho Chi Minh City (all measurements in this report were taken on the Binh Thanh District pilot graph), where:
 		\begin{itemize}
 			\item Each vertex $v \in V$ is a road junction optionally tagged as a signalized intersection ($\mathbb{I}_{\text{signal}}(v) \in \{0, 1\}$) with nominal signal cycle $(R_v, G_v)$, or as a multi-modal transfer hub $v \in V_{\text{hub}} \subset V$ with transfer cost $T_{\text{transfer}}(v)$.
 			\item Each directed edge $e = (u, v) \in E$ is a road segment characterized by physical length $L_e > 0$, free-flow base speed $V_{\text{base}}(e)$, terrain elevation $z(e)$, tidal basin indicator $I_{\text{basin}}(e) \in \{0, 1\}$, and structural OSM tags $\mathcal{T}(e)$.
@@ -141,7 +141,7 @@
 			\textbf{1. User Query} \newline \textit{(M1)} &
 			Natural-language text or structured JSON: \texttt{\{origin, \allowbreak destination, \allowbreak departure\_time, \allowbreak vehicle\_class, \allowbreak alpha\}} &
 			\texttt{str} $\rightarrow$ \texttt{dict} of \texttt{Tuple[float, float]}, \texttt{datetime}, \texttt{Enum}, \texttt{float} &
-			Coordinates $(\text{lat}, \text{lon})$ in Binh Thanh; $t_0$ (ISO-8601); \texttt{vehicle\_class} $\in \{\texttt{scooter}, \allowbreak \texttt{sedan}, \allowbreak \texttt{manual\_moto}, \allowbreak \texttt{suv}\}$ deterministically mapped to $H_{\text{safe}} \in \{0.20, 0.25, 0.30, 0.50\}\text{ m}$; $\alpha \in [0.20, 1.0]$. \\
+			Coordinates $(\text{lat}, \text{lon})$ in Ho Chi Minh City; $t_0$ (ISO-8601); \texttt{vehicle\_class} $\in \{\texttt{scooter}, \allowbreak \texttt{sedan}, \allowbreak \texttt{manual\_moto}, \allowbreak \texttt{suv}\}$ deterministically mapped to $H_{\text{safe}} \in \{0.20, 0.25, 0.30, 0.50\}\text{ m}$; $\alpha \in [0.20, 1.0]$. \\
 			\addlinespace[3pt]
 			
 			\textbf{2. Static Infrastructure Graph} \newline \textit{(M2)} &
@@ -207,7 +207,7 @@
 	
 	\subsection{System Boundaries \& Non-Goals}
 	
-	\textbf{In-Scope:} The system is designed and piloted on the urban road network of Binh Thanh District, Ho Chi Minh City ($9{,}654$ nodes, $21{,}928$ directed edges), serving commuters across 4 personal motorized vehicle classes (scooter, sedan, manual motorbike, SUV) with a fallback multi-modal transfer mechanism via $5\text{--}10$ fixed transfer hubs $V_{\text{hub}}$ when all personal-vehicle corridors are isolated by severe flooding.
+	\textbf{In-Scope:} The system is designed for the urban road network of Ho Chi Minh City and piloted on Binh Thanh District; all benchmark figures were measured on the Binh Thanh pilot graph ($9{,}654$ nodes, $21{,}928$ directed edges), not on the full city graph. It serves commuters across 4 personal motorized vehicle classes (scooter, sedan, manual motorbike, SUV) with a fallback multi-modal transfer mechanism via $5\text{--}10$ fixed transfer hubs $V_{\text{hub}}$ when all personal-vehicle corridors are isolated by severe flooding.
 	
 	\medskip
 	\noindent\textbf{Non-Goals:} To maintain computational depth and clear architectural scope, SmartRoute explicitly excludes:

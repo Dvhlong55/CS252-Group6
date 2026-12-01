@@ -86,8 +86,13 @@ class SpatialHazardMatcher:
 
         norm_street = remove_accents(street_name) if street_name else ""
 
-        # Iterate through graph edges
-        for u, v, k, data in graph.edges(keys=True, data=True):
+        # Iterate through graph edges (supports both MultiGraph and simple DiGraph/Graph)
+        edge_iter = (
+            graph.edges(keys=True, data=True)
+            if hasattr(graph, "is_multigraph") and graph.is_multigraph()
+            else ((u, v, 0, d) for u, v, d in graph.edges(data=True))
+        )
+        for u, v, k, data in edge_iter:
             try:
                 u_lat, u_lon = self._get_node_coords(graph, u)
                 v_lat, v_lon = self._get_node_coords(graph, v)
@@ -142,8 +147,11 @@ class SpatialHazardMatcher:
                     # Road is an alley, but query asked for main street
                     name_bonus = -25.0
                 elif is_alley_edge and report_wants_alley:
-                    name_bonus = 50.0
-                    name_matched = True
+                    if norm_street in norm_edge_name or norm_edge_name in norm_street:
+                        name_bonus = 50.0
+                        name_matched = True
+                    else:
+                        name_bonus = 10.0
                 elif norm_street in norm_edge_name or norm_edge_name in norm_street:
                     name_bonus = 30.0
                     name_matched = True
@@ -182,7 +190,7 @@ class SpatialHazardMatcher:
         # If coordinates are missing, attempt lookup via BinhThanhStreetResolver
         if lat is None or lon is None:
             if street:
-                resolved = self.resolver.resolve_street(street)
+                resolved = self.resolver.resolve(street)
                 if resolved:
                     lat = resolved.latitude
                     lon = resolved.longitude
@@ -220,7 +228,7 @@ class SpatialHazardMatcher:
             depth_m=depth_m,
             severity=report.severity.value,
             t_report=t_report,
-            decay_rate=0.018,
+            decay_rate=0.0003,
             confidence=match.confidence,
         )
         return match.edge

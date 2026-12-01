@@ -170,9 +170,13 @@ class LLMHazardParser:
         h_type = HazardType.from_string(h_type_raw)
         depth_val = float(extracted.get("depth_m", 0.0))
 
-        # Evaluate severity using consolidated helper
+        # Preserve valid LLM-assigned severity; fall back to deterministic calculation when absent.
         norm_content = remove_accents(clean_text)
-        sev_val = calculate_severity(h_type, depth_val, norm_content)
+        raw_sev = str(extracted.get("severity", "") or "").strip().upper()
+        if raw_sev in SeverityLevel._value2member_map_:
+            sev_val = SeverityLevel(raw_sev)
+        else:
+            sev_val = calculate_severity(h_type, depth_val, norm_content)
 
         return ParsedHazardReport(
             street_name=resolved_loc.canonical_name,
@@ -205,11 +209,14 @@ class LLMHazardParser:
 
     def _extract_with_llm(self, text: str) -> dict[str, Any]:
         """Dispatch structured completion to Gemini or OpenAI compatible endpoints."""
-        is_openai = (
-            self.provider == "openai"
-            or os.getenv("OPENAI_API_KEY")
-            or (self.api_key and self.api_key.startswith("sk-"))
-        )
+        if self.provider == "gemini":
+            is_openai = False
+        elif self.provider == "openai":
+            is_openai = True
+        elif self.api_key:
+            is_openai = self.api_key.startswith("sk-")
+        else:
+            is_openai = bool(os.getenv("OPENAI_API_KEY")) and not bool(os.getenv("GEMINI_API_KEY"))
 
         if is_openai:
             return self._extract_with_openai(text)
@@ -292,6 +299,12 @@ class LLMHazardParser:
 
         # 1. Detect Hazard Type strictly (no blind flood default)
         h_type = "NONE"
+        negated_flood = bool(
+            re.search(
+                r"\b(?:het ngap|khong ngap|ko ngap|k ngap|kho rao|nuoc da rut|da rut het|het lut)\b",
+                norm,
+            )
+        )
         if re.search(r"\b(?:o ga|o voi|sut lun|ho sau|mat duong hu)\b", norm):
             h_type = "POTHOLE"
         elif re.search(
@@ -300,9 +313,12 @@ class LLMHazardParser:
             h_type = "CONSTRUCTION"
         elif re.search(r"\b(?:tai nan|va cham|lat xe|nga xe)\b", norm):
             h_type = "ACCIDENT"
-        elif re.search(r"\b(?:lụt|lũ)\b", text, re.IGNORECASE) or re.search(
-            r"\b(?:ngap|trieu cuong|nuoc dang|lut|lut bo|nuoc tran|chet may|nua banh)\b",
-            norm,
+        elif not negated_flood and (
+            re.search(r"\b(?:lụt|lũ)\b", text, re.IGNORECASE)
+            or re.search(
+                r"\b(?:ngap|trieu cuong|nuoc dang|lut|lut bo|nuoc tran|chet may|nua banh)\b",
+                norm,
+            )
         ):
             h_type = "FLOOD"
 
@@ -317,17 +333,19 @@ class LLMHazardParser:
                 "confidence": 0.0,
             }
 
-        # 2. Detect Water Depth (in metres)
+        # 2. Detect Water Depth (in metres); support Vietnamese decimal comma (e.g. "0,5m")
         depth_m = 0.0
         if h_type == "FLOOD":
+            norm_dec = re.sub(r"(\d),(\d)", r"\1.\2", norm)
             cm_match = re.search(
-                r"(\d+(?:\.\d+)?)\s*(?:cm|xang\s*ti|centimet|phan)", norm
+                r"(\d+(?:\.\d+)?)\s*(?:cm|xang\s*ti|centimet|phan)", norm_dec
             )
             m_match = re.search(
-                r"(\d+(?:\.\d+)?)\s*(?:m|met|meter)(?:\s|$)", norm
+                r"(\d+(?:\.\d+)?)\s*(?:m|met|meter)(?:\s|$)", norm_dec
             )
             raw_num_match = re.search(
-                r"(?:ngap|lut|sau)\s*(\d+(?:\.\d+)?)", norm
+                r"(?:ngap|lut|sau)\s*(\d+(?:\.\d+)?)(?!\s*(?:chieu|lan|duong|doan|tuyen|xe|gio|tieng|phut|ngay))",
+                norm_dec,
             )
 
             if cm_match:
@@ -408,18 +426,13 @@ def parse_hazard_input(
     keyword (e.g., 'Trời mưa to quá') within < 0.2 seconds.
     """
     active_parser = parser if parser is not None else _DEFAULT_PARSER
-    if parser is not None:
-        report = active_parser.parse(
-            text, lat=lat, lon=lon, use_geocoder=use_geocoder
-        )
-    else:
-        report = active_parser.parse(
-            text,
-            offline_only=not use_llm,
-            lat=lat,
-            lon=lon,
-            use_geocoder=use_geocoder,
-        )
+    report = active_parser.parse(
+        text,
+        offline_only=not use_llm,
+        lat=lat,
+        lon=lon,
+        use_geocoder=use_geocoder,
+    )
 
     if (
         report.confidence <= 0.0

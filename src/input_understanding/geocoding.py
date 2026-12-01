@@ -126,19 +126,21 @@ class PhotonGeocoder:
 
     def _fetch(self, url):
         global _LAST_REQUEST
-        # One request at a time, at most one per second within this process.
+        # Reserve the next rate-limit slot under lock without holding it across blocking HTTP I/O.
         with _REQUEST_LOCK:
-            delay = 1.1 - (time.monotonic() - _LAST_REQUEST)
-            if delay > 0:
-                time.sleep(delay)
-            _LAST_REQUEST = time.monotonic()
-            try:
-                with self.opener(Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/json"}), timeout=self.timeout) as response:
-                    return json.load(response)
-            except HTTPError as exc:
-                raise GeocodingError(f"Geocoder HTTP {exc.code}; try again later or configure PHOTON_ENDPOINT") from exc
-            except (URLError, TimeoutError, ConnectionError, ValueError) as exc:
-                raise GeocodingError(f"Geocoder request failed: {exc}") from exc
+            now = time.monotonic()
+            next_allowed = max(now, _LAST_REQUEST + 1.1)
+            delay = next_allowed - now
+            _LAST_REQUEST = next_allowed
+        if delay > 0:
+            time.sleep(delay)
+        try:
+            with self.opener(Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/json"}), timeout=self.timeout) as response:
+                return json.load(response)
+        except HTTPError as exc:
+            raise GeocodingError(f"Geocoder HTTP {exc.code}; try again later or configure PHOTON_ENDPOINT") from exc
+        except (URLError, TimeoutError, ConnectionError, ValueError) as exc:
+            raise GeocodingError(f"Geocoder request failed: {exc}") from exc
 
     def geocode(self, address, *, candidate_id=None):
         original, query = prepare_address(address)

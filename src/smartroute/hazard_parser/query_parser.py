@@ -209,6 +209,7 @@ class UserQueryGuardrails:
             warnings.append("Potential prompt injection detected and neutralized.")
             guardrails_passed = False
             parsed_data["raw_query"] = sanitized_query
+            raw_query = sanitized_query
 
         h_safe = parsed_data.get("H_safe")
         try:
@@ -218,7 +219,11 @@ class UserQueryGuardrails:
             h_safe_float = DEFAULT_H_SAFE
             guardrails_passed = False
 
-        if h_safe_float < 0.05:
+        if h_safe_float != h_safe_float:  # NaN
+            warnings.append(f"H_safe is NaN, defaulting to {DEFAULT_H_SAFE}")
+            h_safe_float = DEFAULT_H_SAFE
+            guardrails_passed = False
+        elif h_safe_float < 0.05:
             warnings.append(f"H_safe {h_safe_float} below minimum 0.05m. Clamped.")
             h_safe_float = 0.05
             guardrails_passed = False
@@ -429,28 +434,29 @@ class UserQueryParser:
 
     def _extract_departure_time(self, text: str, ref_time: datetime) -> str:
         lower_text = text.lower()
+        norm_text = remove_accents(lower_text)
 
-        if "bây giờ" in lower_text or "ngay bây giờ" in lower_text or "bay gio" in lower_text:
+        if "bay gio" in norm_text or "ngay bay gio" in norm_text:
             return ref_time.strftime("%H:%M")
 
-        match_delta = re.search(r"(\d+)\s*(phút|p|tiếng|h|giờ)\s*(nữa|sau)", lower_text)
+        match_delta = re.search(r"(\d+)\s*(phut|p|tieng|h|gio)\s*(nua|sau)", norm_text)
         if match_delta:
             val = int(match_delta.group(1))
             unit = match_delta.group(2)
-            if unit in ["phút", "p"]:
+            if unit in ["phut", "p"]:
                 delta = timedelta(minutes=val)
             else:
                 delta = timedelta(hours=val)
             new_time = ref_time + delta
             return new_time.strftime("%H:%M")
 
-        if "nửa tiếng nữa" in lower_text or "nua tieng nua" in lower_text:
+        if "nua tieng nua" in norm_text:
             new_time = ref_time + timedelta(minutes=30)
             return new_time.strftime("%H:%M")
 
         match_time_vn = re.search(
-            r"(?<!\d)(\d{1,2})(?:h(\d{2})?|:(\d{2})|\s*giờ(?:\s*(\d{2}))?)\s*(sáng|trưa|chiều|tối)?",
-            lower_text,
+            r"(?<!\d)(?<!so\s)(\d{1,2})(?:h(\d{2})?(?!\s*/|[a-z])|:(\d{2})|\s*gio(?:\s*(\d{2}))?)\s*(sang|trua|chieu|toi)?",
+            norm_text,
         )
         if match_time_vn:
             hour_str = match_time_vn.group(1)
@@ -461,11 +467,11 @@ class UserQueryParser:
                 hour = int(hour_str)
                 minute = int(minute_str)
 
-                if period in ["chiều", "tối"] and hour < 12:
+                if period in ["chieu", "toi"] and hour < 12:
                     hour += 12
-                elif period == "trưa" and hour == 12:
+                elif period == "trua" and hour == 12:
                     pass
-                elif period == "sáng" and hour == 12:
+                elif period == "sang" and hour == 12:
                     hour = 0
 
                 if 0 <= hour <= 23 and 0 <= minute <= 59:
@@ -483,7 +489,10 @@ class UserQueryParser:
         vehicle_raw = None
         h_safe_override = None
 
-        match_clearance = re.search(r"(?:gam cao|chiu ngap|ngap)\s*(\d+(?:\.\d+)?)\s*(cm|m|met|phan)", norm_text)
+        match_clearance = re.search(
+            r"(?:gam cao|chiu ngap|loi nuoc|qua duoc|h_safe(?:\s*=)?)\s*(\d+(?:\.\d+)?)\s*(cm|m|met|phan)",
+            norm_text,
+        )
         if match_clearance:
             val = float(match_clearance.group(1))
             unit = match_clearance.group(2)
@@ -532,21 +541,21 @@ class UserQueryParser:
         destination: Optional[str] = None
 
         patterns = [
-            r"từ\s+(?P<orig>.+?)\s+(?:đến|tới|qua|đi|về|sang)\s+(?P<dest>.+)",
-            r"đi từ\s+(?P<orig>.+?)\s+(?:đến|tới|qua|đi|về|sang)\s+(?P<dest>.+)",
+            r"(?:từ|tu)\s+(?P<orig>.+?)\s+(?:đến|den|tới|toi|qua|đi|di|về|ve|sang)\s+(?P<dest>.+)",
+            r"(?:đi|di)\s+(?:từ|tu)\s+(?P<orig>.+?)\s+(?:đến|den|tới|toi|qua|đi|di|về|ve|sang)\s+(?P<dest>.+)",
             r"(?P<orig>.+?)\s*->\s*(?P<dest>.+)",
-            r"đi\s+(?P<dest>.+?)\s+từ\s+(?P<orig>.+)",
+            r"(?:đi|di)\s+(?P<dest>.+?)\s+(?:từ|tu)\s+(?P<orig>.+)",
         ]
 
         # Drop only the time phrase, so "Tầm 17h00 chạy xe ... từ A qua B" keeps A and B.
         cleaned = re.sub(
-            r"(?:\b(?:vào lúc|vao luc|lúc|tầm|khoảng|bây giờ|bay giờ|hôm nay|ngày mai)\s*)?"
-            r"\d{1,2}\s*(?:h|:|giờ)\s*(?:\d{2})?(?:\s*(?:sáng|chiều|tối))?",
+            r"(?:\b(?:vào lúc|vao luc|lúc|luc|tầm|tam|khoảng|khoang|bây giờ|bay gio|hôm nay|hom nay|ngày mai|ngay mai)\s*)?"
+            r"\d{1,2}\s*(?:h|:|giờ|gio)\s*(?:\d{2})?(?:\s*(?:sáng|sang|trưa|trua|chiều|chieu|tối|toi))?",
             " ",
             text,
             flags=re.IGNORECASE,
         )
-        cleaned = re.sub(r"\b(?:bây giờ|bay giờ|hôm nay|ngày mai)\b", " ", cleaned, flags=re.IGNORECASE)
+        cleaned = re.sub(r"\b(?:bây giờ|bay gio|hôm nay|hom nay|ngày mai|ngay mai)\b", " ", cleaned, flags=re.IGNORECASE)
 
         for pat in patterns:
             match = re.search(pat, cleaned, re.IGNORECASE)
@@ -558,7 +567,7 @@ class UserQueryParser:
 
         if not destination and not origin:
             single_dest_patterns = [
-                r"(?:đến|tới|đi)\s+(?P<dest>.+)",
+                r"(?:đến|den|tới|toi|đi|di)\s+(?P<dest>.+)",
             ]
             for pat in single_dest_patterns:
                 match = re.search(pat, cleaned, re.IGNORECASE)
@@ -592,12 +601,15 @@ class UserQueryParser:
 
         norm = remove_accents(loc_str.lower())
         for alias_key, canonical in BINH_THANH_ALIASES.items():
-            if alias_key in norm:
+            if len(alias_key) <= 3:
+                if re.search(rf"\b{re.escape(alias_key)}\b", norm):
+                    return canonical
+            elif alias_key in norm:
                 return canonical
 
         resolved_street = self.street_resolver.resolve(loc_str)
         if resolved_street:
-            return resolved_street
+            return getattr(resolved_street, "canonical_name", str(resolved_street))
 
         return loc_str.strip()
 

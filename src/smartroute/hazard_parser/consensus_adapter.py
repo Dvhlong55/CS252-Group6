@@ -9,6 +9,7 @@ Provides the unified pipeline connecting:
 from __future__ import annotations
 
 import math
+import threading
 import time
 from collections.abc import Callable
 from typing import Any
@@ -169,32 +170,48 @@ class ConsensusBridge:
             self.duy_filter = MockDuyConsensusFilter().evaluate
         self.pending_reports: list[ParsedHazardReport] = []
         self.verified_reports: list[ParsedHazardReport] = []
+        self._lock = threading.Lock()
+        self._max_history = 1000
 
     def ingest_report(
         self, report: ParsedHazardReport | dict[str, Any]
     ) -> tuple[bool, ParsedHazardReport]:
         """Process incoming parsed report through Duy's filter and commit if verified."""
         coerced = _coerce_report(report)
-        history_pool = self.pending_reports + self.verified_reports
-        res = self.duy_filter(coerced, history_pool)
-        if len(res) == 3:
-            is_verified, prob, agg_depth = res
-        else:
-            is_verified, prob = res
-            agg_depth = coerced.depth_m
+        with self._lock:
+            history_pool = self.pending_reports + self.verified_reports
+            res = self.duy_filter(coerced, history_pool)
+            if len(res) == 3:
+                is_verified, prob, agg_depth = res
+            else:
+                is_verified, prob = res
+                agg_depth = coerced.depth_m
 
-        if is_verified:
-            coerced.verified = True
-            coerced.confidence = prob
-            coerced.depth_m = agg_depth
-            self.verified_reports.append(coerced)
-            # Commit to live overlay
-            self.overlay.register_hazard(coerced)
-            return True, coerced
+            if is_verified:
+                coerced.verified = True
+                coerced.confidence = prob
+                coerced.depth_m = agg_depth
+                # Remove corroborated pending entries for the same street/hazard type
+                self.pending_reports = [
+                    p
+                    for p in self.pending_reports
+                    if not (
+                        p.hazard_type == coerced.hazard_type
+                        and p.street_name == coerced.street_name
+                    )
+                ]
+                self.verified_reports.append(coerced)
+                if len(self.verified_reports) > self._max_history:
+                    self.verified_reports = self.verified_reports[-self._max_history :]
+                # Commit to live overlay
+                self.overlay.register_hazard(coerced)
+                return True, coerced
 
-        # Keep in pending history for future correlation within rolling window
-        self.pending_reports.append(coerced)
-        return False, coerced
+            # Keep in pending history for future correlation within rolling window
+            self.pending_reports.append(coerced)
+            if len(self.pending_reports) > self._max_history:
+                self.pending_reports = self.pending_reports[-self._max_history :]
+            return False, coerced
 
 
 # Compatibility aliases

@@ -59,10 +59,18 @@ def looks_vietnamese_ascii(text: str) -> bool:
     return bool(_VIETNAMESE_ASCII_REGEX.search(text))
 
 
-@lru_cache(maxsize=256)
+_TRANSLATE_CACHE: dict[tuple[str, str, str], tuple[str, str]] = {}
+_TRANSLATE_CACHE_MAX = 256
+
+
 def _cached_google_translate(
     text: str, dest: str, src: str, timeout_s: float
 ) -> tuple[str, str, str | None]:
+    cache_key = (text, dest, src)
+    cached = _TRANSLATE_CACHE.get(cache_key)
+    if cached is not None:
+        return cached[0], cached[1], None
+
     encoded_text = urllib.parse.quote(text)
     url = (
         f"https://translate.googleapis.com/translate_a/single"
@@ -82,7 +90,7 @@ def _cached_google_translate(
 
     try:
         with urllib.request.urlopen(req, timeout=timeout_s) as response:
-            raw_data = response.read().decode("utf-8")
+            raw_data = response.read(512_000).decode("utf-8")
             parsed = json.loads(raw_data)
 
             translated_sentences = []
@@ -104,9 +112,16 @@ def _cached_google_translate(
             ):
                 detected_lang = parsed[2]
 
+            if len(_TRANSLATE_CACHE) >= _TRANSLATE_CACHE_MAX:
+                _TRANSLATE_CACHE.pop(next(iter(_TRANSLATE_CACHE)), None)
+            _TRANSLATE_CACHE[cache_key] = (translated_text, detected_lang)
             return translated_text, detected_lang, None
     except Exception as exc:
+        # Never cache transient network errors permanently
         return text, src, str(exc)
+
+
+_cached_google_translate.cache_clear = _TRANSLATE_CACHE.clear  # type: ignore[attr-defined]
 
 
 def translate_text(

@@ -189,21 +189,20 @@ class InMemoryDeltaOverlay:
         elif report.hazard_type == HazardType.ACCIDENT:
             flags_set.add("ACCIDENT")
 
-        hazard_state = HazardState(
-            depth_m=report.depth_m,
-            flags=frozenset(flags_set),
-            t_report=now,
-            hazard_type=report.hazard_type.value,
-            severity=report.severity.value,
-            street_name=report.street_name,
-            peak_depth_m=report.depth_m,
-            decay_lambda=self.default_decay_lambda_per_s,
-            safety_hold=self._safety_hold,
-        )
-
         edges_to_update = list(custom_edges or report.edge_ids)
 
         with self._lock:
+            hazard_state = HazardState(
+                depth_m=report.depth_m,
+                flags=frozenset(flags_set),
+                t_report=now,
+                hazard_type=report.hazard_type.value,
+                severity=report.severity.value,
+                street_name=report.street_name,
+                peak_depth_m=report.depth_m,
+                decay_lambda=self.default_decay_lambda_per_s,
+                safety_hold=self._safety_hold,
+            )
             edges, streets, expiry, street_expiry = (dict(t) for t in self._tables)
             streets[report.street_name] = hazard_state
             street_expiry[report.street_name] = expires_at
@@ -211,7 +210,7 @@ class InMemoryDeltaOverlay:
                 edges[edge] = hazard_state
                 expiry[edge] = expires_at
             self._swap(edges, streets, expiry, street_expiry)
-            self._last_update_ts = now
+            self._last_update_ts = max(self._last_update_ts, now)
 
         return len(edges_to_update)
 
@@ -247,24 +246,23 @@ class InMemoryDeltaOverlay:
         elif "ACCIDENT" in norm_type:
             flags_set.add("ACCIDENT")
 
-        hazard_state = HazardState(
-            depth_m=depth_m,
-            flags=frozenset(flags_set),
-            t_report=now,
-            hazard_type=norm_type,
-            severity=(severity or "MEDIUM").upper(),
-            street_name=f"Edge {edge}",
-            peak_depth_m=depth_m,
-            decay_lambda=decay_rate if decay_rate is not None else self.default_decay_lambda_per_s,
-            safety_hold=self._safety_hold,
-        )
-
         with self._lock:
+            hazard_state = HazardState(
+                depth_m=depth_m,
+                flags=frozenset(flags_set),
+                t_report=now,
+                hazard_type=norm_type,
+                severity=(severity or "MEDIUM").upper(),
+                street_name=f"Edge {edge}",
+                peak_depth_m=depth_m,
+                decay_lambda=decay_rate if decay_rate is not None else self.default_decay_lambda_per_s,
+                safety_hold=self._safety_hold,
+            )
             edges, streets, expiry, street_expiry = (dict(t) for t in self._tables)
             edges[edge] = hazard_state
             expiry[edge] = expires_at
             self._swap(edges, streets, expiry, street_expiry)
-            self._last_update_ts = now
+            self._last_update_ts = max(self._last_update_ts, now)
 
     def _evaluate_decay(
         self, base_state: HazardState, t: float
@@ -337,6 +335,8 @@ class InMemoryDeltaOverlay:
         self, state: HazardState, expires_at: float, query_t: float
     ) -> bool:
         """Unified expiration/dissipation check shared by get, get_by_street, and purge_stale."""
+        if not math.isfinite(state.depth_m) or state.depth_m < 0:
+            return False
         if self._is_persistent_closure(state):
             return False
         if query_t > expires_at:
@@ -344,8 +344,12 @@ class InMemoryDeltaOverlay:
             # (or a safety hold is on) the last known hazard is kept (fail-closed).
             return not (self._data_degraded or self._safety_hold)
         if state.is_flood and not self._safety_hold:
+            effective_lambda = (
+                0.0 if self.default_decay_lambda_per_s == 0.0 else state.decay_lambda
+            )
+            peak_depth = state.peak_depth_m if state.peak_depth_m > 0 else state.depth_m
             delta_t = max(0.0, query_t - state.t_report)
-            depth = state.peak_depth_m * math.exp(-state.decay_lambda * delta_t)
+            depth = peak_depth * math.exp(-effective_lambda * delta_t)
             if depth < 0.05:
                 return True
         return False
@@ -433,14 +437,21 @@ class InMemoryDeltaOverlay:
             return (now - self._last_update_ts) > self.stale_threshold_s
 
     def all_active_hazards(self, now: float | None = None) -> list[HazardState]:
-        """Return list of all current active unique hazard states."""
+        """Return list of all current active unique hazard states (street + edge tables)."""
         query_t = now if now is not None else time.time()
         results: list[HazardState] = []
-        with self._lock:
-            for street in list(self._street_table.keys()):
-                state = self.get_by_street(street, query_t)
-                if state:
-                    results.append(state)
+        seen_streets: set[str] = set()
+        edges, streets, _, _ = self._tables
+        for street in list(streets.keys()):
+            state = self.get_by_street(street, query_t)
+            if state:
+                results.append(state)
+                seen_streets.add(state.street_name)
+        for edge in list(edges.keys()):
+            state = self.get(edge, query_t)
+            if state and state.street_name not in seen_streets:
+                results.append(state)
+                seen_streets.add(state.street_name)
         return results
 
     def clear(self) -> None:

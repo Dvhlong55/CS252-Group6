@@ -48,10 +48,20 @@ class FirebaseHazardStore:
         timeout_s: float = 5.0,
     ) -> None:
         import os
-        self._db_url = (db_url or os.getenv("FIREBASE_DB_URL", "")).strip().rstrip("/")
+        raw_url = (db_url or os.getenv("FIREBASE_DB_URL", "")).strip().rstrip("/")
+        if raw_url and not raw_url.lower().startswith(("https://", "http://")):
+            raise ValueError(f"Unsupported Firebase DB URL scheme: {raw_url!r}")
+        self._db_url = raw_url
         self._auth_token = (auth_token or os.getenv("FIREBASE_AUTH_TOKEN", "")).strip()
         self._namespace = namespace.strip().strip("/")
         self._timeout_s = float(timeout_s)
+
+    def _redact_error(self, exc: Exception) -> str:
+        msg = str(exc)
+        if self._auth_token:
+            msg = msg.replace(self._auth_token, "[REDACTED]")
+        msg = re.sub(r"([?&]auth=)[^&\s\"']+", r"\1[REDACTED]", msg)
+        return msg
 
     @property
     def is_configured(self) -> bool:
@@ -76,10 +86,18 @@ class FirebaseHazardStore:
         return f"{clean_street}_{lat_str}_{lon_str}"
 
     def save_hazard(self, hazard: Dict[str, Any]) -> Dict[str, Any]:
-        street = str(hazard.get("street", "unknown"))
+        street = str(hazard.get("street") or hazard.get("street_name") or "unknown")
+        coords = hazard.get("coordinates")
         try:
-            lat = float(hazard.get("lat", 0.0))
-            lon = float(hazard.get("lon", 0.0))
+            if hazard.get("lat") is not None and hazard.get("lon") is not None:
+                lat = float(hazard["lat"])
+                lon = float(hazard["lon"])
+            elif isinstance(coords, (list, tuple)) and len(coords) >= 2 and coords[0] is not None and coords[1] is not None:
+                lat = float(coords[0])
+                lon = float(coords[1])
+            else:
+                lat = float(hazard.get("latitude", 0.0) or 0.0)
+                lon = float(hazard.get("longitude", 0.0) or 0.0)
         except (ValueError, TypeError):
             lat, lon = 0.0, 0.0
 
@@ -134,7 +152,7 @@ class FirebaseHazardStore:
                 "saved": False,
                 "mode": "firebase_rtdb",
                 "hazard_id": hid,
-                "error": str(exc)
+                "error": self._redact_error(exc)
             }
 
     def load_active_hazards(
@@ -208,13 +226,16 @@ class FirebaseHazardStore:
                 "connected": False,
                 "hazards": [],
                 "expired_skipped": 0,
-                "error": str(exc)
+                "error": self._redact_error(exc)
             }
 
     def delete_hazard(self, hazard_id: str) -> bool:
         if not self.is_configured:
             return False
-        url = self._build_url(f"/{hazard_id}")
+        clean_id = str(hazard_id or "").strip()
+        if not clean_id or not re.fullmatch(r"[A-Za-z0-9_-]+", clean_id):
+            return False
+        url = self._build_url(f"/{clean_id}")
         try:
             req = urllib.request.Request(url, method="DELETE")
             with urllib.request.urlopen(req, timeout=self._timeout_s) as resp:

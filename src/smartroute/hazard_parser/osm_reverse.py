@@ -109,10 +109,15 @@ class OSMReverseGeocoder:
                 return self._cache[key]
 
             if self._last_request > 0.0 and self.min_interval_s > 0.0:
-                elapsed = time.monotonic() - self._last_request
-                if elapsed < self.min_interval_s:
-                    sleep_for = self.min_interval_s - elapsed
-            self._last_request = time.monotonic()
+                now_m = time.monotonic()
+                next_slot = self._last_request + self.min_interval_s
+                if next_slot > now_m:
+                    sleep_for = next_slot - now_m
+                    self._last_request = next_slot
+                else:
+                    self._last_request = now_m
+            else:
+                self._last_request = time.monotonic()
 
         if sleep_for > 0.0:
             time.sleep(sleep_for)

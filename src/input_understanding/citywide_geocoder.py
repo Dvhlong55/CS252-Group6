@@ -5,6 +5,7 @@ import time
 import threading
 import urllib.parse
 import urllib.request
+from collections import OrderedDict
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
@@ -15,7 +16,7 @@ _SEARCH_CACHE_TTL = 600.0
 _SEARCH_CACHE_MAX = 512
 _PLACE_CACHE_TTL = 3600.0
 
-_SEARCH_CACHE: Dict[str, Tuple[float, Dict[str, Any]]] = {}
+_SEARCH_CACHE: "OrderedDict[str, Tuple[float, Dict[str, Any]]]" = OrderedDict()
 _PLACE_CACHE: Dict[str, Tuple[float, Dict[str, Any]]] = {}
 _WIKIDATA_CACHE: Dict[str, Tuple[float, Optional[str]]] = {}
 _CACHE_LOCK = threading.RLock()
@@ -153,11 +154,17 @@ def _token_overlap_score(query_tokens: set, result: Dict[str, Any]) -> float:
     return len(query_tokens & result_tokens) / len(query_tokens)
 
 
+def _strip_vi_accents(text: str) -> str:
+    import unicodedata
+    nfkd = unicodedata.normalize("NFKD", str(text or "").replace("đ", "d").replace("Đ", "D"))
+    return "".join(ch for ch in nfkd if not unicodedata.combining(ch)).lower()
+
+
 def _is_hcmc_item(item: Dict[str, Any]) -> bool:
     if not isinstance(item, dict):
         return False
-    text = _normalize_text(item.get("display", "") + " " + item.get("address", ""))
-    if "ho chi minh" in text:
+    text = _strip_vi_accents(_normalize_text(item.get("display", "") + " " + item.get("address", "")))
+    if "ho chi minh" in text or "tp hcm" in text or "tphcm" in text:
         return True
     boundaries = item.get("boundaries", [])
     if isinstance(boundaries, list):
@@ -166,7 +173,7 @@ def _is_hcmc_item(item: Dict[str, Any]) -> bool:
                 continue
             if b.get("id") == 12:
                 return True
-            if "ho chi minh" in _normalize_text(b.get("full_name", "")):
+            if "ho chi minh" in _strip_vi_accents(_normalize_text(b.get("full_name", ""))):
                 return True
     return False
 

@@ -181,6 +181,11 @@ def verify_rss_article_with_llm(
         if m:
             parsed = json.loads(m.group(0))
             if "is_active_hcmc_hazard" in parsed:
+                raw_flag = parsed["is_active_hcmc_hazard"]
+                if isinstance(raw_flag, str):
+                    parsed["is_active_hcmc_hazard"] = raw_flag.strip().lower() in ("true", "1", "yes")
+                else:
+                    parsed["is_active_hcmc_hazard"] = bool(raw_flag)
                 return parsed
     except Exception as exc:
         logger.debug("Optional LLM RSS verifier unavailable (%s); using deterministic filter.", exc)
@@ -198,7 +203,7 @@ def _build_fallback_hazards(fetched_at: str, use_llm: bool) -> List[Dict[str, An
                 "source": item["source"],
                 "title": item["title"],
                 "link": item["link"],
-                "published": fetched_at,
+                "published": item.get("published", fetched_at),
                 "is_fallback": True,
                 "parsed": parsed,
                 "trust_weight": 0.90,

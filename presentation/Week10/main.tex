@@ -441,13 +441,13 @@
                 \begin{tabular}{l|c|c|c}
                     \textbf{Iteration} & \textbf{p50} & \textbf{p95} & \textbf{Nodes} \\
                     \hline
-                    \textbf{I1 $\cdot$ NetworkX Static*} & 3.00 ms & 6.87 ms & N/A \\
-                    \textbf{I2 $\cdot$ Dynamic Dijkstra} & 19.69 ms & 37.58 ms & 5,011 \\
-                    \textbf{I3 $\cdot$ Time-Dependent A*} & 16.01 ms & 40.68 ms & 3,760 \\
-                    \textbf{I4 $\cdot$ A* Compiled ($O(1)$)} & \textbf{12.76 ms} & \textbf{28.45 ms} & \textbf{3,760} \\
+                    \textbf{I1 $\cdot$ NetworkX Static*} & 5.0 ms & 10.3 ms & N/A \\
+                    \textbf{I2 $\cdot$ Dynamic Dijkstra} & 32.3 ms & 78.1 ms & 5,084 \\
+                    \textbf{I3 $\cdot$ Time-Dependent A*} & 25.0 ms & 53.7 ms & 3,830 \\
+                    \textbf{I4 $\cdot$ A* Compiled ($O(1)$)} & \textbf{22.2 ms} & \textbf{46.9 ms} & \textbf{3,830} \\
                 \end{tabular}\par
                 \vspace{2pt}
-                {\fontsize{5.9pt}{7.0pt}\selectfont\textcolor{textMuted}{*I1: static baseline (ignores flood depth \& signals).}}
+                {\fontsize{5.9pt}{7.0pt}\selectfont\textcolor{textMuted}{*I1: static baseline (ignores flood depth \& signals). Simulation (seed 42), 50 OD pairs, static overlay; p95 $<$ 50 ms: among flood/signal-aware methods only I4 (I1 static baseline: 10.3 ms).}}
             \end{minicard}
         \end{column}
         
@@ -459,9 +459,9 @@
                 {\fontsize{7.8pt}{9.5pt}\selectfont\bfseries\textcolor{primaryDark}{OPTIMIZATION HIGHLIGHTS}}\par
                 \vspace{2pt}
                 \fontsize{7.0pt}{8.5pt}\selectfont
-                $\bullet$ \textbf{25\% Node Pruning:} Admissible Euclidean heuristic cuts search space from 5,011 to 3,760 nodes.\par
+                $\bullet$ \textbf{24.7\% Node Pruning:} Admissible Euclidean heuristic cuts search space from 5,084 to 3,830 nodes.\par
                 \vspace{2.5pt}
-                $\bullet$ \textbf{$O(1)$ Table Caching in I4:} Pre-computed Webster delay drops p50 latency to \textbf{12.8 ms} (p95 \textbf{28.5 ms}).\par
+                $\bullet$ \textbf{Snapshot Compilation in I4:} Pre-compiling all edge costs (\texttt{compile\_snapshot}) drops p50 25.0 $\to$ \textbf{22.2 ms} (p95 53.7 $\to$ \textbf{46.9 ms}); the $D_{base}$ memo table alone gives no measurable gain.\par
                 \vspace{2.5pt}
                 $\bullet$ \textbf{FIFO Consistency:} Non-overtaking arrival time guarantees optimal time-dependent $A^*$ search.
             \end{cardbox}
@@ -481,7 +481,7 @@
     \begin{tikzpicture}
                 \begin{axis}[
                     ybar, width=0.78\linewidth, height=5.6cm,
-                    bar width=13pt, ymin=0, ymax=48,
+                    bar width=13pt, ymin=0, ymax=95,
                     symbolic x coords={I1, I2, I3, I4}, xtick=data,
                     ylabel={ms}, ylabel style={font=\tiny},
                     tick label style={font=\scriptsize},
@@ -489,11 +489,12 @@
                     legend style={font=\scriptsize, at={(0.5,1.02)}, anchor=south, legend columns=2, draw=none},
                     area legend, enlarge x limits=0.18, axis lines*=left, ymajorgrids, grid style={dividerLine}
                 ]
-                    \addplot[fill=pathWet, draw=none] coordinates {(I1,3.00) (I2,19.69) (I3,16.01) (I4,12.76)};
-                    \addplot[fill=primaryDark!60, draw=none] coordinates {(I1,6.87) (I2,37.58) (I3,40.68) (I4,28.45)};
+                    \addplot[fill=pathWet, draw=none] coordinates {(I1,5.0) (I2,32.3) (I3,25.0) (I4,22.2)};
+                    \addplot[fill=primaryDark!60, draw=none] coordinates {(I1,10.3) (I2,78.1) (I3,53.7) (I4,46.9)};
                     \legend{p50, p95}
                 \end{axis}
-            \end{tikzpicture}
+            \end{tikzpicture}\par
+    {\tiny\textcolor{textMuted}{Simulation (seed 42), 50 OD pairs, static overlay. p95 $<$ 50 ms among flood/signal-aware methods only for I4 (compiled snapshot, benchmark path); real \texttt{plan\_route} TD-A* p95 = 53.7 ms; if the overlay changes every query, p95 $>$ 50 ms for every method.}}
 \end{frame}
 
 % ============================================================================
@@ -649,12 +650,12 @@
         \begin{tabular}{l|c|c|c|l}
             \textbf{Model Version} & \textbf{Safe Rate} & \textbf{Hydrolock} & \textbf{ETA MAPE} & \textbf{Architectural Mechanism} \\
             \hline
-            \textbf{V1 $\cdot$ Static Shortest} & 33.0\% & 67 / 100 & 52.88\% & Dijkstra on static length; ignores water \\
-            \textbf{V2 $\cdot$ Heuristic Delay} & 44.0\% & 56 / 100 & 46.02\% & Monolithic average speed; ignores water depth \\
-            \textbf{V3 $\cdot$ SmartRoute (Ours)} & \textbf{91.0\%*} & \textbf{0 / 100 (0\%)} & \textbf{11.59\%} & \textbf{Decoupled $T_{tr} + T_{sig}$ + Hard Safety Gate} \\
+            \textbf{V1 $\cdot$ Static Shortest} & 30.0\% & 64 / 100 & 53.3\% & Dijkstra on static length; ignores water \\
+            \textbf{V2 $\cdot$ Heuristic Delay} & 42.0\% & 52 / 100 & 45.9\% & Monolithic average speed; ignores water depth \\
+            \textbf{V3 $\cdot$ SmartRoute (Ours)} & \textbf{85.0\%*} & \textbf{0 / 100 (0\%)} & \textbf{11.75\%} & \textbf{Decoupled $T_{tr} + T_{sig}$ + Hard Safety Gate} \\
         \end{tabular}\par
         \vspace{2pt}
-        {\fontsize{5.8pt}{6.9pt}\selectfont\textcolor{textMuted}{*Remaining $9.0\%$ ($9/100$ trips) safely halted (\texttt{NO\_SAFE\_ROUTE}) when all paths exceed $H_{safe}$.}}
+        {\fontsize{5.8pt}{6.9pt}\selectfont\textcolor{textMuted}{*Remaining $15.0\%$ ($15/100$ trips) safely halted (\texttt{NO\_SAFE\_ROUTE}) when all paths exceed $H_{safe}$ (V1/V2: 6\%); V\_hub transfer rescues 6 trips (85\% $\to$ 91\%). Simulation (seed 42, T-base truth), not field data.}}
     \end{minicard}
     
     \vspace{4pt}
@@ -665,9 +666,9 @@
                 {\fontsize{7.8pt}{9.5pt}\selectfont\bfseries\textcolor{primaryDark}{FAILURE MODES IN V1 \& V2}}\par
                 \vspace{2pt}
                 \fontsize{7.0pt}{8.5pt}\selectfont
-                $\bullet$ \textbf{Severe Vehicle Damage:} $56\%\text{--}67\%$ of trips enter lethal flood depths ($H \ge H_{safe}$), causing complete engine stall.\par
+                $\bullet$ \textbf{Severe Vehicle Damage:} $52\%\text{--}64\%$ of trips enter lethal flood depths ($H \ge H_{safe}$), causing complete engine stall.\par
                 \vspace{2pt}
-                $\bullet$ \textbf{Massive Timing Error:} $46\%\text{--}53\%$ MAPE due to conflating red-light stops with fluid hydrodynamic resistance.
+                $\bullet$ \textbf{Massive Timing Error:} $45.9\%\text{--}53.3\%$ MAPE due to conflating red-light stops with fluid hydrodynamic resistance.
             \end{cardbox}
         \end{column}
         \hfill
@@ -678,7 +679,7 @@
                 \fontsize{7.0pt}{8.5pt}\selectfont
                 $\bullet$ \textbf{Zero Hydrolock (0\%):} Absolute structural cutoff via Hard Safety Gate protects vehicle mechanics.\par
                 \vspace{2pt}
-                $\bullet$ \textbf{4.5$\times$ Lower ETA Error:} Decoupled time attribution drops MAPE to $11.59\%$, yielding realistic arrival forecasts.
+                $\bullet$ \textbf{4.5$\times$ Lower ETA Error:} Decoupled time attribution drops MAPE to $11.75\%$ (simulation, seed 42), yielding realistic arrival forecasts.
             \end{cardbox}
         \end{column}
     \end{columns}
@@ -704,9 +705,9 @@
                     legend style={font=\scriptsize, at={(0.5,1.02)}, anchor=south, legend columns=3, draw=none},
                     area legend, enlarge x limits=0.25, axis lines*=left, ymajorgrids, grid style={dividerLine}
                 ]
-                    \addplot[fill=pathDry, draw=none] coordinates {(V1,33) (V2,44) (V3,91)};
-                    \addplot[fill=hazardRed, draw=none] coordinates {(V1,67) (V2,56) (V3,0)};
-                    \addplot[fill=accentGold, draw=none] coordinates {(V1,52.88) (V2,46.02) (V3,11.59)};
+                    \addplot[fill=pathDry, draw=none] coordinates {(V1,30) (V2,42) (V3,85)};
+                    \addplot[fill=hazardRed, draw=none] coordinates {(V1,64) (V2,52) (V3,0)};
+                    \addplot[fill=accentGold, draw=none] coordinates {(V1,53.3) (V2,45.9) (V3,11.75)};
                     \legend{Safe rate, Hydrolock, ETA MAPE}
                 \end{axis}
             \end{tikzpicture}
@@ -735,8 +736,8 @@
                 \fontsize{6.5pt}{7.8pt}\selectfont
                 \begin{itemize}
                     \setlength{\itemsep}{1.5pt}
-                    \item \textbf{Normal Dry Trips:} $\text{MAPE} < 8\%$ against ground-truth driving time.
-                    \item \textbf{Severe Flood (S2):} $11.59\%$ error (down from $52.9\%$ in V1 baseline).
+                    \item \textbf{Normal Dry Trips (S1):} $12.0\%$ MAPE vs. simulated truth; $< 8\%$ target not yet met.
+                    \item \textbf{Severe Flood (S2):} $11.75\%$ error (down from $53.3\%$ in V1 baseline); simulation (seed 42), not field data.
                     \item \textbf{Core Driver:} Decoupled time attribution ($T_{transit} + T_{signal}$) isolates flood drag from light waits.
                 \end{itemize}
             \end{cardbox}
@@ -758,7 +759,7 @@
                 \begin{itemize}
                     \setlength{\itemsep}{1.5pt}
                     \item \textbf{Hard Safety Gate:} Structural barrier ($H \ge H_{safe} \Rightarrow +\infty$) prevents lethal immersion.
-                    \item \textbf{Zero Hydrolock:} $0\%$ stalled trips across 100 runs (eliminates all 67 failures of V1).
+                    \item \textbf{Zero Hydrolock:} $0\%$ stalled trips across 100 runs (eliminates all 64 failures of V1; simulation, seed 42).
                     \item \textbf{Vehicle Specificity:} Allows safe SUV wading while strictly detouring low-clearance scooters.
                 \end{itemize}
             \end{cardbox}
@@ -771,17 +772,17 @@
             \begin{cardbox}[top=3pt, bottom=3pt, left=5pt, right=5pt]
                 {\fontsize{7.5pt}{9.0pt}\selectfont\bfseries\textcolor{primaryDark}{OPTIMIZATION EFFICIENCY}}\par
                 \vspace{1pt}
-                {\fontsize{15pt}{17pt}\selectfont\bfseries\textcolor{primaryDark}{20\% SAVINGS}}\par
+                {\fontsize{15pt}{17pt}\selectfont\bfseries\textcolor{primaryDark}{6.4\% SAVINGS}}\par
                 \vspace{1pt}
-                {\tiny Query Latency: $\mathbf{12.8\text{ ms}}$ (p95 = $28.5\text{ ms}$)}\par
+                {\tiny Compiled snapshot (I4): $\mathbf{22.2\text{ ms}}$ p50 (p95 = $46.9\text{ ms}$)}\par
                 \vspace{1.5pt}
                 \cardrule
                 \fontsize{6.5pt}{7.8pt}\selectfont
                 \begin{itemize}
                     \setlength{\itemsep}{1.5pt}
-                    \item \textbf{Peak Rush Savings:} Up to $20\%$ travel time saved vs. static shortest-path Dijkstra.
-                    \item \textbf{Heuristic Pruning:} Admissible Euclidean heuristic cuts $25\%$ of graph expansions.
-                    \item \textbf{Real-Time SLA:} $12.8\text{ ms}$ p50 (and $28.5\text{ ms}$ p95) stay well under the $50\text{ ms}$ SLA.
+                    \item \textbf{Travel-Time Savings:} $6.4\%$ mean saved vs. V1 static shortest path over S1--S3 (simulation, seed 42); $15\text{--}25\%$ target not met.
+                    \item \textbf{Heuristic Pruning:} Admissible Euclidean heuristic cuts $24.7\%$ of node expansions.
+                    \item \textbf{Real-Time SLA:} p50 $< 50\text{ ms}$ for all methods; p95 $< 50\text{ ms}$ only on the benchmark path I4 \texttt{compile\_snapshot} ($46.9\text{ ms}$). Real \texttt{plan\_route} TD-A*: p95 $53.7\text{ ms}$; per-query overlay changes: p95 $> 50\text{ ms}$ for every method.
                 \end{itemize}
             \end{cardbox}
         \end{column}

@@ -70,7 +70,7 @@ def load_config(path: Path | None = None) -> dict[str, Any]:
     """Load routing assumptions (metres, seconds, km/h as labelled)."""
     cfg_path = path or Path(__file__).with_name("routing_config.yaml")
     if yaml is not None and cfg_path.exists():
-        with cfg_path.open() as stream:
+        with cfg_path.open(encoding="utf-8") as stream:
             result: dict[str, Any] = yaml.safe_load(stream)
     else:
         import copy

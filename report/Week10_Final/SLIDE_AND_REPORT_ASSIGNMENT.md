@@ -61,7 +61,7 @@
 
 ### 7. ĐẶNG THANH TOÀN (`25125090`) — *Data Lead, Google Form Survey & Statistical Evaluation (`SECTION_5`)*
 - **Lo toàn bộ khâu dữ liệu, Google Form & xử lý số liệu thống kê**, bắt buộc xuất đầy đủ **5 Bảng + Biểu đồ thống kê trực quan** cho cả Report và Slide:
-  1. **Bảng & Biểu đồ 1 — Algorithm Latency ($I_1 \to I_4$):** p50, p95, Nodes Expanded (chứng minh giảm 25% đỉnh mở rộng & đạt `< 50 ms` SLA).
+  1. **Bảng & Biểu đồ 1 — Algorithm Latency ($I_1 \to I_4$):** p50, p95, Nodes Expanded (cắt tỉa 24.7% đỉnh mở rộng, T1; p95 `< 50 ms` chỉ đạt với I4 `compile_snapshot` = 46.9 ms, còn `plan_route`/TD-A* p95 = 53.7 ms; mô phỏng seed 42).
   2. **Bảng & Biểu đồ 2 — Model Evolution ($V_1 \to V_3$, Scenario S2):** Safe Rate, Hydrolock (%), `NO_SAFE_ROUTE` (%), ETA MAPE.
   3. **Bảng & Biểu đồ 3 — Đối sánh Google Maps Ground Truth:** Tính sai số MAPE trên đường khô (S1) & tỷ lệ tránh điểm ngập trên đường mưa (S2) từ `data/gmaps_ground_truth/gmaps_trips.csv` (kẹp kèm 1–2 ảnh chụp màn hình đối chứng).
   4. **Bảng & Biểu đồ 4 — Hiệu quả Departure-Time Advisor:** So sánh ETA & số điểm ngập giữa giờ cao điểm/triều đỉnh vs. giờ khuyến nghị tối ưu.

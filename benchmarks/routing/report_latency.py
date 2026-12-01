@@ -59,6 +59,11 @@ def ram_gib() -> float | None:
             return None
 
 
+def machine_line(cpu: str, ram: float | None, python: str) -> str:
+    ram_txt = f"{ram:.0f} GiB RAM" if ram is not None else "RAM unknown"
+    return f"Machine: {cpu}, {ram_txt}, Python {python}. "
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--pairs", type=int, default=200)
@@ -116,7 +121,7 @@ def main() -> None:
     header = "| " + " | ".join(rows[0]) + " |\n|" + "---|" * len(rows[0]) + "\n"
     body = "".join("| " + " | ".join(str(v) for v in r.values()) + " |\n" for r in rows)
     note = (
-        f"\nMachine: {cpu_name()}, {ram:.0f} GiB RAM, Python {platform.python_version()}. "
+        "\n" + machine_line(cpu_name(), ram, platform.python_version()) +
         f"Graph: {graph.number_of_nodes():,} nodes, {graph.number_of_edges():,} edges. "
         f"{len(pairs)} seeded OD pairs (seed {args.seed}) from the scooter public core, "
         f"depart 2026-11-21 17:30 ICT, no flood overlay; each pair timed {args.repeats} times, "

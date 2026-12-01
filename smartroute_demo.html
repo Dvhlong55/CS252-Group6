@@ -3530,8 +3530,29 @@ svg.leaflet-image-layer.leaflet-interactive path {
     }
 
     function applyFloodMapPayload(data, errorMessage = '') {
-      currentM5FloodMap = data && data.status === 'OK' ? data : null;
+      // QĐ11: a failed or stale flood-map refresh must never read as "roads are dry".
+      // Keep the last known flood layer and raise the DEGRADED_DATA banner instead.
+      const ok = Boolean(data && data.status === 'OK');
+      const wf = ok ? (data.weather_forecast || {}) : {};
+      const degraded = !ok || wf.stale === true || ['STALE', 'UNAVAILABLE'].includes(String(wf.freshness || '').toUpperCase());
+      if (ok) currentM5FloodMap = data;
       drawM5FloodMap(currentM5FloodMap);
+      const floodDegNotice = document.getElementById('degradedNotice');
+      if (floodDegNotice) {
+        if (degraded) {
+          const why = !ok ? (errorMessage || 'không tải được bản đồ ngập') : 'dự báo thời tiết/triều đã cũ';
+          const kept = currentM5FloodMap ? 'đang giữ lớp ngập gần nhất' : 'chưa có lớp ngập nào';
+          const degTextVi = `Cảnh báo DEGRADED_DATA: ${why} — ${kept}; không coi đường là khô, cần kiểm tra thực tế.`;
+          floodDegNotice.dataset.viText = degTextVi;
+          floodDegNotice.textContent = degTextVi;
+          if (currentLang === 'en' && typeof translateDynamicNode === 'function') translateDynamicNode(floodDegNotice, degTextVi);
+          floodDegNotice.hidden = false;
+        } else if ((floodDegNotice.dataset.viText || '').includes('không coi đường là khô, cần kiểm tra thực tế')) {
+          floodDegNotice.textContent = '';
+          floodDegNotice.dataset.viText = '';
+          floodDegNotice.hidden = true;
+        }
+      }
       const badge = document.getElementById('floodCountBadge');
       if (badge) badge.textContent = String(currentM5FloodMap?.summary?.flooded_named_streets ?? '—');
       const modal = document.getElementById('floodOverviewModal');

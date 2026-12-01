@@ -149,6 +149,14 @@
     }
   }
 
+  // QĐ11: a failed flood-map refresh must never read as "roads are dry".
+  // Keep whatever flood layer is already drawn and flag the data as degraded.
+  function reportFloodMapFailure(reason) {
+    renderProvenance(null);
+    const kept = currentFloodData ? 'đang giữ lớp ngập gần nhất' : 'chưa có lớp ngập nào';
+    showToast(`⚠️ DEGRADED_DATA: ${reason} — ${kept}; không coi đường là khô.`);
+  }
+
   function enterFloodOnlyMode({ pan = false } = {}) {
     routeList = [];
     const breakdownEl = document.getElementById('routeBreakdownCard');
@@ -192,10 +200,15 @@
     try {
       const resp = await fetch('/api/v1/flood-map?' + floodParams.toString(), { credentials: 'include' });
       if (reqId !== floodReqId) return null;
-      if (!resp.ok) return null;
+      if (!resp.ok) {
+        reportFloodMapFailure(`máy chủ trả về HTTP ${resp.status}`);
+        return null;
+      }
       const fmap = await resp.json();
       if (reqId !== floodReqId) return null;
-      if (fmap && fmap.status === 'OK') {
+      if (!fmap || fmap.status !== 'OK') {
+        reportFloodMapFailure('không tải được bản đồ ngập');
+      } else {
         applyFloodMapResponse(fmap);
         if (saveGpsCache && !originIsManual && dep) {
           writeCachedGpsFloodMap({
@@ -210,6 +223,7 @@
       }
       return fmap;
     } catch (_) {
+      if (reqId === floodReqId) reportFloodMapFailure('không kết nối được máy chủ bản đồ ngập');
       return null;
     }
   }
@@ -705,6 +719,11 @@
       const cached = readCachedGpsFloodMap(veh.h_safe_m, dep.date, dep.time);
       if (cached) {
         lastFloodGps = { lat: cached.lat, lon: cached.lon };
+        // Label replayed data honestly: it is a local cache (<= 30 min), not a live fetch.
+        const wf = cached.data.weather_forecast;
+        if (wf && String(wf.freshness || '').toUpperCase() === 'LIVE') {
+          cached.data.weather_forecast = { ...wf, freshness: 'CACHED' };
+        }
         applyFloodMapResponse(cached.data);
       }
     }

@@ -844,19 +844,23 @@
 			\item \textit{Track G-A (Full Graph Rebuild):} Re-serializing the full graph every $60\text{ s}$ causes $15\text{--}30\text{ s}$ CPU stalls and blocks concurrent reads.
 			\item \textit{Track G-B (In-Memory Sparse Delta Overlay --- Selected):} Keep $G_{\text{base}}$ immutable in RAM and store affected edges in a sparse hash table updated via \textit{copy-on-write} snapshots. \textit{Trade-off:} TTL expiration must synchronize with the Fail-Closed policy (D11).
 		\end{itemize}
-		\item \textbf{Abstraction:} Generalize (\textit{Generalization}) the problem into dynamic shortest-path routing with sparse local weight updates, splitting state into immutable $G_{\text{base}} = (V, E)$ and sparse overlay $\Delta_{\text{overlay}}$:
+		\item \textbf{Abstraction:} Generalize (\textit{Generalization}) the problem into dynamic shortest-path routing with sparse local weight updates, splitting state into immutable $G_{\text{base}} = (V, E)$ and a \textit{source-agnostic} sparse overlay $\Delta_{\text{overlay}}$:
 		\[
-		\text{EdgeID} \longrightarrow \{H_{\text{peak}},\, t_{\text{report}},\, \text{TTL},\, \text{flags}\}.
+		\text{EdgeID }(u, v, k) \longrightarrow \texttt{HazardState}(H_{\text{peak}},\, t_{\text{report}},\, \lambda,\, \text{TTL},\, \text{flags}).
 		\]
+		Once verified and snapped, M6 strips away \texttt{source\_type} so downstream $A^*$ queries one $O(1)$ interface \texttt{overlay.get(edge, t)} regardless of whether the hazard came from press RSS, corroborated commuters, or Firebase---making future sensors (VOV Traffic, IoT gauges) plug-and-play with zero router changes.
 		\item \textbf{Algorithm:}
 		\begin{itemize}
-			\item \textit{Async Update ($<1\text{ ms}$):} Apply verified updates to a new \textit{copy-on-write} snapshot of $\Delta_{\text{overlay}}$ and atomically swap the pointer so active $A^*$ queries read a consistent view. Auto-evict entries ($H < 0.05\text{ m}$ or expired TTL) only when data status is \texttt{OK} (deferring to D11 under \texttt{DEGRADED\_DATA}).
-			\item \textit{Query-Time Fusion ($O(1)$):} Look up $\Delta_{\text{overlay}}[e]$ in $O(1)$ and merge conservatively via $H_{\text{water}}(e, t) = \max\big(H_{\text{model}}(e, t),\, H_{\text{overlay}}(e, t)\big)$.
+			\item \textit{Name-Guided Spatial Disambiguation (\texttt{M4} $\to$ \texttt{M6}):} Because urban GPS drift ($\pm 5\text{--}15\text{ m}$) exceeds alley spacing in dense HCMC districts, pure nearest-edge Euclidean snapping can misassign a main-road flood (e.g., Ung Van Khiem) to an adjacent perpendicular dry alley (\textit{hem}) $5\text{ m}$ closer. \texttt{SpatialHazardMatcher} combines point-to-segment projection with diacritic-normalized Vietnamese street-name matching, prioritizing edges whose OSM \texttt{name} matches the report before falling back to nearest-edge projection.
+			\item \textit{Async Copy-on-Write Update ($p_{50}=0.006\text{ ms}$, $p_{95}=0.008\text{ ms}$):} Commit each verified \texttt{HazardState} onto a new \textit{copy-on-write} snapshot of $\Delta_{\text{overlay}}$ and atomically swap the pointer so concurrent $A^*$ queries always read a consistent view.
+			\item \textit{Projection-Safe Decay, Safety Hold \& Unified Expiry:} Reading \texttt{.get(edge, t)} evaluates physical water recession $H(t) = H_{\text{peak}} e^{-\lambda \Delta t}$ functionally without mutating RAM; during active rain or high tide, the \textit{Safety Hold Rule} sets $\lambda = 0$ so verified floods cannot ``evaporate'' mid-storm. A single unified expiry/closure predicate governs both reads and garbage collection, auto-evicting entries ($H < 0.05\text{ m}$ or expired TTL) only when data status is \texttt{OK} (deferring to D11 under \texttt{DEGRADED\_DATA}).
+			\item \textit{Query-Time Conservative Fusion ($O(1)$):} Look up $\Delta_{\text{overlay}}[e]$ in $O(1)$ and merge conservatively across layers via $H_{\text{water}}(e, t) = \max\big(H_{\text{model}}(e, t),\, H_{\text{overlay}}(e, t)\big)$.
 		\end{itemize}
 		\item \textbf{Reasoning:}
 		\begin{itemize}
+			\item \textit{Abductive \& Spatial Reasoning:} Diagnosing alley mis-snapping under GPS drift motivates Name-Guided Disambiguation rather than raw Euclidean projection.
 			\item \textit{Inductive Reasoning:} Localized flood footprints render full-graph reconstruction wasteful.
-			\item \textit{Deductive Reasoning:} Storing only vehicle-invariant $H_{\text{peak}}$ on affected edges ($<500\text{ KB}$ RAM) with atomic snapshot swaps ensures consistent concurrent reads and sub-millisecond updates.
+			\item \textit{Temporal, Deductive \& Deontic Reasoning:} Storing only vehicle- and source-invariant physical state ($<500\text{ KB}$ RAM) with atomic snapshot swaps, projection-safe decay, Safety Hold ($\lambda=0$), and unified read/purge rules ensures thread-safe $O(1)$ reads while preventing premature mid-storm eviction.
 			\item \textit{Spatial \& Temporal Reasoning:} The overlay is keyed by edge (space) and expires by TTL, and copy-on-write snapshots keep readers consistent over time.
 		\end{itemize}
 	\end{enumerate}
@@ -866,16 +870,16 @@
 		\item \textbf{Observation:} Crowdsourced reports often contain GPS drift, recycled photos, or spam, whereas official channels (traffic police, VOV Traffic, press) have high source reliability but slower update latency.
 		\item \textbf{Pattern:}
 		\begin{itemize}
-			\item \textit{Grouping \& Classification (Crowd Consensus):} Genuine incidents trigger spatially and temporally convergent report clusters from independent commuters, distinct from isolated false reports.
-			\item \textit{Grouping \& Classification (Source Trust Stratification):} Incoming feeds partition cleanly into vetted official streams (high base trust) and spontaneous community streams (fast but noisy).
+			\item \textit{Feature Extraction (Cross-Source Structural Invariance):} Official press RSS (VnExpress, Tuoi Tre, Thanh Nien, Nguoi Lao Dong) and citizen crowd posts differ in transport format and trust, yet share three invariants: the same Vietnamese semantic event frame, the same lack of directed OSM edge IDs, and the same post-event water recession physics.
+			\item \textit{Grouping \& Classification (Crowd Consensus \& Source Trust Stratification):} Genuine incidents trigger spatially and temporally convergent report clusters from independent commuters (distinct from isolated false reports), while incoming streams partition cleanly into vetted official feeds vs.\ spontaneous community streams.
 		\end{itemize}
-		\item \textbf{Plan Solution (Decision Plan):}
+		\item \textbf{Plan Solution (Decision Plan \& Decomposition):} Rather than duplicating two separate end-to-end pipelines for RSS and crowd reports, apply \textit{Functional \& Data-Driven Decomposition} to isolate format differences into thin input adapters and trust differences into one validation gate, unifying parsing (D16), spatial snapping, and overlay storage (D13) into one shared trunk:
 		\begin{itemize}
-			\item \textit{Option 1 (Accept Every Single Report):} Vulnerable to hoaxes or GPS errors blocking major arterials.
-			\item \textit{Option 2 (Official Bypass + Spatio-Temporal Noisy-OR --- Selected):} Route verified official reports directly after address validation, while requiring community reports to pass consensus clustering and a Noisy-OR threshold. \textit{Trade-off:} Noisy-OR assumes conditional independence (weakened if users repost the same rumor), and a $50\text{ m}$ radius can be ambiguous at dense intersections.
+			\item \textit{Option 1 (Accept Every Single Report / Duplicate Pipelines):} Vulnerable to hoaxes or GPS errors blocking major arterials, and duplicates NLP/snapping/overlay logic across feeds.
+			\item \textit{Option 2 (Unified Trunk + Official Bypass vs.\ Spatio-Temporal Noisy-OR --- Selected):} Route verified official reports directly after D16 validation, while requiring community reports to pass consensus clustering and a Noisy-OR threshold. \textit{Trade-off:} Noisy-OR assumes conditional independence (weakened if users repost the same rumor), and a $50\text{ m}$ radius can be ambiguous at dense intersections.
 			\item \textit{Thinking ladder (simple $\to$ complex):} \textbf{Think 1:} accept every report;  \textbf{Think 2:} spatio-temporal consensus clustering ($K\ge2$, $50\text{ m}$, $300\text{ s}$);  \textbf{Think 3:} Noisy-OR fusion with a threshold, plus an official-source bypass.
 		\end{itemize}
-		\item \textbf{Abstraction:} Normalized \texttt{HazardReport} with $(\text{lat}, \text{lon})$, $t_{\text{report}}$, type, estimated depth, and base trust $p_i \in (0, 1)$ ($p_{\text{official}} = 0.99$; community accounts rate-limited against spam).
+		\item \textbf{Abstraction:} Unified \texttt{ParsedHazardReport} stripping HTML, URLs, and chat noise into one typed contract with $(\text{lat}, \text{lon})$, $t_{\text{report}}$, type, estimated depth, base trust $p_i \in (0, 1)$ ($p_{\text{official}} = 0.99$), and independent \texttt{source\_id} provenance (preventing reposted RSS articles from spoofing independent crowd quorum; community accounts rate-limited against spam).
 		\item \textbf{Algorithm:}
 		\begin{itemize}
 			\item \textit{Official Bypass:} Official reports ($p_i = 0.99$) passing D16 address validation map directly into $\Delta_{\text{overlay}}$.
@@ -928,13 +932,14 @@
 		\item \textbf{Observation:} Commuter queries and flood reports use varied colloquial Vietnamese (e.g., ``half-wheel deep'', ``5pm riding Vision''), yet delegating pathfinding directly to an LLM risks hallucinated streets and violated safety constraints.
 		\item \textbf{Pattern:}
 		\begin{itemize}
-			\item \textit{Feature Extraction:} Diverse conversational phrasing consistently maps onto a fixed set of structured routing/hazard entities.
-			\item \textit{Direct Template Matching:} Common local terms for vehicles, times, and flood levels follow recurring lexical patterns parsable offline via Regular Expressions (\textit{Regex}).
+			\item \textit{Feature Extraction:} Diverse conversational phrasing consistently maps onto a fixed 5-slot routing frame and hazard schema, including colloquial Vietnamese depth idioms (\textit{``xam xap''} $\to 0.10\text{ m}$, \textit{``nua banh xe''} $\to 0.30\text{ m}$, \textit{``lut bo''} $\to 0.35\text{ m}$, \textit{``dau goi''} $\to 0.45\text{--}0.50\text{ m}$).
+			\item \textit{Direct Template Matching:} Common local terms for vehicles, times, and flood levels follow recurring lexical patterns parsable offline via declarative Regular Expressions (\textit{Regex}), while weather-only complaints lacking a road entity (e.g., \textit{``Troi mua to qua''}) are filtered as \texttt{NONE}.
+			\item \textit{Generalization (Unbounded Place Aliases):} Urban commuters mix exact Vietnamese house numbers (e.g., \textit{227 Nguyen Van Cu}) with local English acronyms (e.g., \textit{FTU}, \textit{HCMUT}, \textit{TDTU}, \textit{HCMUS}) that cannot be exhaustively hardcoded.
 		\end{itemize}
-		\item \textbf{Plan Solution (Decision Plan \& Decomposition):} Apply \textit{Functional Decomposition} to isolate non-deterministic language parsing from $100\%$ deterministic safety-threshold lookup and graph routing:
+		\item \textbf{Plan Solution (Decision Plan \& Decomposition):} Apply \textit{Functional \& Layered Decomposition} to isolate probabilistic, inductive language parsing from $100\%$ deterministic safety-threshold lookup, entity grounding, and graph routing:
 		\begin{itemize}
-			\item \textit{Option 1 (End-to-End LLM Routing):} High token latency/cost, route hallucinations, and unverifiable safety.
-			\item \textit{Option 2 (LLM Semantic Parser + Regex Fallback + Guardrails --- Selected):} Restrict the LLM to structured JSON extraction, backed by a local \textit{Regex Fallback} ($p_{50}=0.14\text{ ms}$) and \textit{Guardrails}, keeping $H_{\text{safe}}$ lookup and $A^*$ strictly deterministic. \textit{Trade-off:} Regex covers common templates only, and RSS street-name extraction still carries geocoding error risk.
+			\item \textit{Option 1 (End-to-End LLM Routing / Hardcoded Place Dictionary):} High token latency/cost, route hallucinations, unverifiable safety, and brittle place lookup that fails on unlisted local aliases.
+			\item \textit{Option 2 (LLM Semantic Parser + Regex Fallback + Guardrails + Multi-Tier Grounding --- Selected):} Restrict the LLM to structured JSON extraction, backed by a local \textit{Regex Fallback} ($p_{50}=0.14\text{ ms}$), deterministic \textit{Guardrails}, and a generalized multi-tier geocoder, keeping $H_{\text{safe}}$ lookup and $A^*$ strictly deterministic. \textit{Trade-off:} Regex covers common templates only, and RSS street-name extraction still carries geocoding error risk.
 		\end{itemize}
 		\item \textbf{Abstraction:} Strict JSON schemas:
 		\begin{itemize}
@@ -946,14 +951,14 @@
 		\end{itemize}
 		\item \textbf{Algorithm:}
 		\begin{itemize}
-			\item \textit{Step 1 (Semantic Extraction):} Call LLM (\allowbreak\texttt{response\_mime\_type="application/json"}); on timeout or offline state, fall back to local \textit{Regex} ($p_{50}=0.14\text{ ms}$).
-			\item \textit{Step 2 (Guardrails \& Deterministic Binding):} Validate types and bounds ($\alpha \in [0.20, 1]$), deterministically map \texttt{vehicle\_class} $\to H_{\text{safe}}$ (D3B), and verify street names against the OSM index before feeding $A^*$ or $\Delta_{\text{overlay}}$.
+			\item \textit{Step 1 (Semantic Extraction):} Call LLM (\allowbreak\texttt{response\_mime\_type="application/json"}); on timeout or offline state, fall back to local \textit{Regex} ($p_{50}=0.14\text{ ms}$, max $0.95\text{ ms}$), mapping Vietnamese depth idioms and rejecting weather-only noise (\texttt{NONE}).
+			\item \textit{Step 2 (Deterministic Guardrails):} Validate types and bounds ($\alpha \in [0.20, 1]$), deterministically map \texttt{vehicle\_class} $\to H_{\text{safe}}$ (D3B: $0.20 / 0.25 / 0.30 / 0.50\text{ m}$), and verify road entities before touching $A^*$ or $\Delta_{\text{overlay}}$.
+			\item \textit{Step 3 (Generalized Multi-Tier Entity Grounding, \texttt{citywide\_geocoder.py}):} Expand only generic Vietnamese address grammar (\texttt{DH}, \texttt{CS1/CS2}, \texttt{BV}, \texttt{KTX}, \texttt{Q.}, \texttt{P.}) with zero hardcoded landmarks; route structured street numbers to VietMap v3 while triggering a quality-gated VietMap + OSM merge on short POI/acronym queries ($\le 2$ tokens); when local geocoders miss an English acronym, resolve it dynamically via Wikidata's cross-lingual entity graph ($\text{en acronym} \to \text{vi canonical label} \to (\text{lat}, \text{lon})$).
 		\end{itemize}
 		\item \textbf{Reasoning:}
 		\begin{itemize}
-			\item \textit{Deontic Reasoning (Strict AI Boundary):} Enforces the core principle: \textit{``AI is one computational component, not the entire architecture''}---confining AI to linguistic ambiguity while eliminating routing hallucinations and prompt-injection risks on $H_{\text{safe}}$.
-			\item \textit{Deductive Reasoning:} Guardrails block out-of-domain values, while the Regex Fallback ($p_{50}=0.14\text{ ms}$) guarantees core availability during cellular/API outages.
-			\item \textit{Inductive Reasoning:} Diverse colloquial Vietnamese reduces to one recurring entity frame (origin, destination, time, vehicle, urgency), which is what the typed JSON schema and regex templates capture.
+			\item \textit{Inductive vs.\ Deductive \& Deontic Reasoning:} Because an LLM relies on inductive statistical patterns (probable, never $100\%$ guaranteed), \textit{Deontic Reasoning} enforces a hard prohibition (\textit{``AI is one computational component, not the entire architecture''}; LLM must never emit $H_{\text{safe}}$ or paths), while \textit{Deductive Guardrails} enforce verifiable bounds and \textit{Regex} guarantees availability during outages.
+			\item \textit{Inductive Reasoning:} Grammar-only normalization plus dynamic Wikidata bridging resolves unbounded urban aliases without brittle hardcoded landmark lists.
 		\end{itemize}
 	\end{enumerate}
 	
@@ -1155,4 +1160,4 @@
 		\end{tabularx}
 	\end{center}
 	
-\end{document}
+\end{document}

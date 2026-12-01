@@ -22,6 +22,7 @@ def test_windows_physical_memory_selects_pilot(monkeypatch):
         raising=False,
     )
     monkeypatch.delenv("SMARTROUTE_MEMORY_LIMIT_MIB", raising=False)
+    monkeypatch.delenv(areas.PILOT_MIN_MEMORY_ENV_VAR, raising=False)
     monkeypatch.setenv(areas.ENV_VAR, "hcmc")
     areas._system_memory_limit.cache_clear()
     try:
@@ -115,3 +116,70 @@ def test_demo_launcher_refuses_if_both_areas_exceed_budget(tmp_path):
         if process.poll() is None:
             process.terminate()
             process.communicate(timeout=10)
+
+
+def test_pilot_starts_at_953_mib_with_demo_threshold_and_refuses_by_default(monkeypatch, caplog):
+    one_gb_decimal = 1_000_000_000  # 953 MiB, matching Railway's 1 GB container cap
+    monkeypatch.setattr(areas, "_system_memory_limit", lambda: one_gb_decimal)
+    monkeypatch.delenv(areas.MEMORY_LIMIT_ENV_VAR, raising=False)
+    monkeypatch.delenv(areas.PILOT_MIN_MEMORY_ENV_VAR, raising=False)
+    monkeypatch.setenv(areas.ENV_VAR, "binh_thanh")
+
+    # Default 1024 MiB threshold still rejects 953 MiB.
+    with pytest.raises(RuntimeError, match=r"953 MiB.*1024 MiB"):
+        areas.default_area_id()
+
+    # Demo threshold (900 MiB) allows binh_thanh at 953 MiB.
+    monkeypatch.setenv(areas.PILOT_MIN_MEMORY_ENV_VAR, "900")
+    assert areas.pilot_min_memory_mib() == 900
+    assert areas.default_area_id() == "binh_thanh"
+
+    # Real container budget (953 MiB) still governs HCMC fallback to binh_thanh.
+    monkeypatch.setenv(areas.ENV_VAR, "hcmc")
+    areas._log_memory_fallback.cache_clear()
+    with caplog.at_level(logging.WARNING):
+        assert areas.default_area_id() == "binh_thanh"
+    assert any(
+        "binh_thanh" in r.getMessage()
+        and "953" in r.getMessage()
+        and "5120" in r.getMessage()
+        for r in caplog.records
+    )
+
+
+def test_pilot_refuses_below_configured_threshold_and_validates_env(monkeypatch):
+    monkeypatch.delenv(areas.MEMORY_LIMIT_ENV_VAR, raising=False)
+    monkeypatch.setenv(areas.ENV_VAR, "binh_thanh")
+    monkeypatch.setenv(areas.PILOT_MIN_MEMORY_ENV_VAR, "900")
+
+    monkeypatch.setattr(areas, "_system_memory_limit", lambda: 899 * 2**20)
+    with pytest.raises(RuntimeError, match=r"899 MiB.*900 MiB"):
+        areas.default_area_id()
+
+    monkeypatch.setattr(areas, "_system_memory_limit", lambda: 4 * 2**30)
+    monkeypatch.setenv(areas.MEMORY_LIMIT_ENV_VAR, "850")
+    with pytest.raises(RuntimeError, match=r"850 MiB.*900 MiB"):
+        areas.default_area_id()
+
+    for bad in ("0", "-10", "abc"):
+        monkeypatch.setenv(areas.PILOT_MIN_MEMORY_ENV_VAR, bad)
+        with pytest.raises(ValueError, match="SMARTROUTE_PILOT_MIN_MEMORY_MIB"):
+            areas.default_area_id()
+
+
+def test_hcmc_default_and_fallback_keep_5120_mib_threshold(monkeypatch, caplog):
+    monkeypatch.delenv(areas.MEMORY_LIMIT_ENV_VAR, raising=False)
+    monkeypatch.setenv(areas.ENV_VAR, "hcmc")
+    monkeypatch.setenv(areas.PILOT_MIN_MEMORY_ENV_VAR, "900")
+
+    monkeypatch.setattr(areas, "_system_memory_limit", lambda: 5119 * 2**20)
+    areas._log_memory_fallback.cache_clear()
+    with caplog.at_level(logging.WARNING):
+        assert areas.default_area_id() == "binh_thanh"
+    assert any(
+        "5119" in r.getMessage() and "5120" in r.getMessage()
+        for r in caplog.records
+    )
+
+    monkeypatch.setattr(areas, "_system_memory_limit", lambda: 5120 * 2**20)
+    assert areas.default_area_id() == "hcmc"

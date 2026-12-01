@@ -24,6 +24,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]
 GRAPHS = ROOT / "data/graphs"
 ENV_VAR = "SMARTROUTE_ROUTING_AREA"
+MEMORY_LIMIT_ENV_VAR = "SMARTROUTE_MEMORY_LIMIT_MIB"
+PILOT_MIN_MEMORY_ENV_VAR = "SMARTROUTE_PILOT_MIN_MEMORY_MIB"
 CITY_MIN_MEMORY_MIB = 5 * 1024
 PILOT_MIN_MEMORY_MIB = 1024
 
@@ -206,28 +208,40 @@ def _log_memory_fallback(requested: str, budget_mib: int) -> None:
     )
 
 
+def _positive_int_env(name: str) -> int | None:
+    raw = os.environ.get(name, "").strip()
+    if not raw:
+        return None
+    if not raw.isascii() or not raw.isdecimal() or int(raw) <= 0:
+        raise ValueError(f"{name} must be a positive integer in MiB")
+    return int(raw)
+
+
+def pilot_min_memory_mib() -> int:
+    """Minimum process memory budget in MiB required to start binh_thanh."""
+    configured = _positive_int_env(PILOT_MIN_MEMORY_ENV_VAR)
+    return configured if configured is not None else PILOT_MIN_MEMORY_MIB
+
+
 def default_area_id() -> str:
     """Resolve the serving area before allocating its graph; explicit builds use get_area(id)."""
     requested = os.environ.get(ENV_VAR, "").strip().lower()
     if requested and requested not in AREAS:
         raise ValueError(f"{ENV_VAR}={requested!r} is not a known routing area")
     selected = requested or ("hcmc" if AREAS["hcmc"].available else "binh_thanh")
+    pilot_min_mib = pilot_min_memory_mib()
     limit = _system_memory_limit()
-    override = os.environ.get("SMARTROUTE_MEMORY_LIMIT_MIB", "").strip()
-    if override:
-        if not override.isascii() or not override.isdecimal() or int(override) <= 0:
-            raise ValueError(
-                "SMARTROUTE_MEMORY_LIMIT_MIB must be a positive integer in MiB"
-            )
-        declared = int(override) * 2**20
+    override = _positive_int_env(MEMORY_LIMIT_ENV_VAR)
+    if override is not None:
+        declared = override * 2**20
         limit = min(limit, declared) if limit is not None else declared
     if limit is None:
         return selected
     budget_mib = limit // 2**20
-    if budget_mib < PILOT_MIN_MEMORY_MIB:
+    if budget_mib < pilot_min_mib:
         raise RuntimeError(
             f"Routing budget is {budget_mib} MiB; binh_thanh requires at least "
-            f"{PILOT_MIN_MEMORY_MIB} MiB and hcmc requires {CITY_MIN_MEMORY_MIB} MiB"
+            f"{pilot_min_mib} MiB and hcmc requires {CITY_MIN_MEMORY_MIB} MiB"
         )
     if selected == "hcmc" and budget_mib < CITY_MIN_MEMORY_MIB:
         if not AREAS["binh_thanh"].available:

@@ -116,19 +116,32 @@ def write_cache(
     return path
 
 
-def read_cache(path: Path | str = DEFAULT_CACHE) -> list[dict[str, Any]] | None:
-    """Return cached ways, or None if the file is absent. Corrupt cache -> OverpassError."""
+def read_cache(
+    path: Path | str = DEFAULT_CACHE, *, expected_bbox: tuple[float, float, float, float] | None = None,
+) -> list[dict[str, Any]] | None:
+    """Read cached ways, verifying the recorded footprint when one is requested."""
     path = Path(path)
     if not path.exists():
         return None
     try:
         document = json.loads(path.read_text(encoding="utf-8"))
+        bbox = document.get("bbox_wsen")
+        if expected_bbox is not None and bbox is not None:
+            west, south, east, north = map(float, bbox)
+            w, s, e, n = expected_bbox
+            if not (west <= w and south <= s and east >= e and north >= n):
+                raise ValueError("cache bbox does not cover the requested area")
         ways = document["ways"]
-    except (ValueError, KeyError, TypeError) as error:
-        raise OverpassError(f"Corrupt underpass cache {path}: {error}") from error
-    for way in ways:
-        way["geometry"] = [tuple(p) for p in way.get("geometry", [])]
-    return list(ways)
+        if not isinstance(ways, list):
+            raise ValueError("ways must be a list")
+        for way in ways:
+            if not isinstance(way, dict) or not isinstance(way.get("tags"), dict):
+                raise ValueError("each way must have an OSM id and tags")
+            way["osm_id"] = int(way["osm_id"])
+            way["geometry"] = [(float(lat), float(lon)) for lat, lon in way.get("geometry", [])]
+    except (ValueError, AttributeError, KeyError, TypeError, OSError, OverflowError) as error:
+        raise OverpassError(f"Corrupt or incompatible underpass cache {path}: {error}") from error
+    return ways
 
 
 def fetch_underpasses(

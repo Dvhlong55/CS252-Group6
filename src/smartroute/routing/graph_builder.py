@@ -32,7 +32,7 @@ from shapely.geometry import LineString
 from .areas import get_area
 from .costs import speed_mps
 from .search import great_circle_m
-from .types import Vehicle, edge_to_string
+from .types import Vehicle, edge_from_string, edge_to_string
 
 ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_CACHE = ROOT / "data/graphs/binh_thanh.graphml.gz"
@@ -256,6 +256,14 @@ def load_graph(path: Path | str = DEFAULT_CACHE) -> nx.MultiDiGraph:
     graph = _read_graphml_stream(path)
     if not isinstance(graph, nx.MultiDiGraph):
         raise ValueError("Expected directed multigraph")
+    from smartroute.underpass.layers import CONFIG_NAME, layer_overrides
+
+    layers = layer_overrides(path, meta["sha256"])
+    if layers:
+        for edge_id, layer in layers.items():
+            u, v, k = edge_from_string(edge_id)
+            graph.edges[u, v, k].setdefault("layer", layer)
+        graph.graph["underpass_layer_source"] = CONFIG_NAME
     geometry_attrs = []
     for attrs in [
         graph.graph,

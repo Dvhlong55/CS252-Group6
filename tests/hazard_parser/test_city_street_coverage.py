@@ -13,4 +13,3 @@ def test_city_landmarks_without_a_road_mapping_remain_coordinate_lookups(name):
     assert entry.latitude and entry.longitude
     assert entry.elevation_z_m is None and entry.candidate_edge_ids == []
     assert resolver.get_candidate_edges(name) == []
-

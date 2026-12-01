@@ -119,4 +119,3 @@ def test_external_route_geometry_without_edge_ids_cannot_establish_m5_coverage(m
     assert route["status"] == "DEGRADED_DATA" and CODE in route["reason_codes"]
     assert route["flood_coverage"]["status"] == route["comparison"]["flood_coverage"]["status"] == "NONE"
     assert route["flood_coverage"]["total_edges"] is None
-

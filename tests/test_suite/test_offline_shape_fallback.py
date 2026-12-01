@@ -17,4 +17,3 @@ def test_offline_integrated_fallback_respects_network_setting(tmp_path, monkeypa
     route = resources.plan_integrated_route(orig_key="hang_xanh", dest_key="ftu2", scen="dry",
                                              date_str="2026-11-21", time_str="10:00")
     assert route["status"] == "ROUTING_UNAVAILABLE" and not attempted
-

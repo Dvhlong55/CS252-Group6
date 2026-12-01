@@ -30,4 +30,3 @@ def test_reusing_graph_with_another_area_forecaster_keeps_its_own_edge_order():
     assert _get_spatial_index(first, g)["edge_ids"] == ["1:2:0"]
     assert _get_spatial_index(second, g)["edge_ids"] == ["2:3:0"]
     assert _get_spatial_index(first, g)["edge_ids"] == ["1:2:0"]
-

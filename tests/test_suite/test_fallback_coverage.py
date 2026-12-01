@@ -12,4 +12,3 @@ def test_precomputed_fallback_keeps_route_but_cannot_confirm_safety(tmp_path, mo
     assert result["status"] == "DEGRADED_DATA"
     assert result["flood_coverage"]["total_edges"] is None
     assert "M5_COVERAGE_INCOMPLETE" in result["reason_codes"]
-

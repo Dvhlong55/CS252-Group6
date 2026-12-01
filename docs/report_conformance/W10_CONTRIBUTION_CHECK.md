@@ -10,7 +10,7 @@ Checked against `git log origin/demo_fix` (author per path). Only statements con
 | Toan 25125090 | "designed S2/S3 evaluation harnesses" | `benchmarks/routing` (S2/S3 scenarios): 31 commits by ntbaoheyhey, 4 by Risa4224 | removed |
 | Toan 25125090 | "Google Maps 3-slot MAPE scripts" | `tests/benchmark/mape_gmaps.py` (441d856) reads gmaps_trips.csv; no 3-slot logic; data is a single window | "Google Maps ETA-comparison (MAPE) script" |
 | Toan 25125090 | benchmarks "for departure-time and multi-modal modules" | `departure_time_benchmark.py`, `hub_benchmark.py` (441d856), W10 tables (4d5a084, 8981272, 0ecd61a) | kept, worded as scripts + evidence tables + independent re-runs |
-| Toan 25125090 | (missing) | `src/smartroute/hf_analyzer` + server/UI/tests integration (87ffaa1, b37ddd5) by Risa4224 | added |
+| Toan 25125090 | (missing) | `hf_analyzer` commits (87ffaa1, b37ddd5) are from a separate exercise, not part of this project's report | not added (per author) |
 
 Rows for Bao, Dung, Phuc, Duy, Tran Duc Toan were checked against authorship of the named modules (routing/departures.py, multimodal.py, flood_predictor, query_parser.py, rss_ingestor.py, crowd_consensus, signals, alerts) and left unchanged.
 Not verifiable from git (left as written, owners should confirm): "Systematized the 12-module decomposition, 4 data tiers, Pattern Recognition linkage".

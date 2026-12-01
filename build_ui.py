@@ -694,6 +694,31 @@ html = """<!DOCTYPE html>
       fill: #007AFF;
     }
 
+    /* Cross-platform iOS Safari visual flash fallback */
+    .ios-visual-flash-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2450;
+      opacity: 0;
+      border: 8px solid transparent;
+      box-sizing: border-box;
+    }
+    .ios-visual-flash-overlay.flash-critical {
+      animation: iosFlashCritical 0.45s ease-in-out 4;
+    }
+    .ios-visual-flash-overlay.flash-warning {
+      animation: iosFlashWarning 0.5s ease-in-out 3;
+    }
+    @keyframes iosFlashCritical {
+      0%, 100% { opacity: 0; border-color: rgba(220, 38, 38, 0); box-shadow: inset 0 0 0 rgba(220, 38, 38, 0); }
+      50% { opacity: 1; border-color: rgba(220, 38, 38, 0.95); box-shadow: inset 0 0 48px rgba(220, 38, 38, 0.55); }
+    }
+    @keyframes iosFlashWarning {
+      0%, 100% { opacity: 0; border-color: rgba(245, 158, 11, 0); box-shadow: inset 0 0 0 rgba(245, 158, 11, 0); }
+      50% { opacity: 1; border-color: rgba(245, 158, 11, 0.92); box-shadow: inset 0 0 36px rgba(245, 158, 11, 0.45); }
+    }
+
     /* Floating Haptic & Danger Alert Banner */
     .haptic-alert-banner {
       position: fixed;
@@ -1399,12 +1424,15 @@ html = """<!DOCTYPE html>
     </div>
   </div>
 
+  <!-- Cross-platform Visual Flash Overlay (iOS Safari Vibration Replacement) -->
+  <div id="iosVisualFlashOverlay" class="ios-visual-flash-overlay" aria-hidden="true"></div>
+
   <!-- Floating Haptic & Danger Alert Banner -->
   <div id="hapticAlertBanner" class="haptic-alert-banner" style="display:none;">
     <div class="alert-pulse-icon">⚠️</div>
     <div class="alert-banner-text">
-      <div class="alert-banner-title">CẢNH BÁO NGUY HIỂM 50M</div>
-      <div class="alert-banner-sub" id="hapticAlertSub">Phía trước 50m có điểm ngập sâu! Đang rung điện thoại & phát giọng nói...</div>
+      <div class="alert-banner-title" id="hapticAlertTitle">CẢNH BÁO NGUY HIỂM</div>
+      <div class="alert-banner-sub" id="hapticAlertSub">Phía trước có điểm ngập sâu! Đang phát cảnh báo...</div>
     </div>
     <button class="btn-close-alert" onclick="dismissHapticAlert()">✕</button>
   </div>
@@ -2431,6 +2459,9 @@ html = """<!DOCTYPE html>
     let simCarMarker = null;
     let simCurrentStep = 0;
     let alertedHazards = new Set();
+    let sharedAudioCtx = null;
+    let audioUnlocked = false;
+    let prewarmedVoices = [];
 
     // Voice & GPS State
     let speechRecognition = null;
@@ -4321,61 +4352,172 @@ html = """<!DOCTYPE html>
       return R * c;
     }
 
-    function playBeepSound() {
+    function detectMobilePlatform() {
+      const ua = navigator.userAgent || '';
+      const plat = navigator.platform || '';
+      const touch = navigator.maxTouchPoints || 0;
+      if (/iphone|ipad|ipod/i.test(ua) || (plat === 'MacIntel' && touch > 1)) return 'ios';
+      if (/android/i.test(ua)) return 'android';
+      return 'desktop';
+    }
+
+    function prewarmSpeechVoices() {
+      if (!('speechSynthesis' in window)) return;
       try {
-        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(880, audioCtx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(440, audioCtx.currentTime + 0.3);
-        gain.gain.setValueAtTime(0.25, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.35);
-        osc.start();
-        osc.stop(audioCtx.currentTime + 0.35);
+        prewarmedVoices = window.speechSynthesis.getVoices() || [];
+        if (window.speechSynthesis.onvoiceschanged !== undefined) {
+          window.speechSynthesis.onvoiceschanged = () => {
+            prewarmedVoices = window.speechSynthesis.getVoices() || [];
+          };
+        }
+      } catch (e) {
+        console.log('Voice prewarm error:', e);
+      }
+    }
+
+    function selectVietnameseVoice() {
+      if (!('speechSynthesis' in window)) return null;
+      const voices = prewarmedVoices.length ? prewarmedVoices : (window.speechSynthesis.getVoices() || []);
+      const viVoices = voices.filter(v => (v.lang || '').toLowerCase().startsWith('vi'));
+      if (!viVoices.length) return null;
+      const priority = ['linh', 'hoaimy', 'namminh', 'an', 'google', 'siri', 'apple', 'vi-vn'];
+      for (const kw of priority) {
+        const hit = viVoices.find(v => (v.name + ' ' + v.lang).toLowerCase().includes(kw));
+        if (hit) return hit;
+      }
+      return viVoices[0];
+    }
+
+    // Must run synchronously inside click/tap handler before any await so Safari iOS unlocks audio/TTS
+    function unlockMobileAudioAndSpeech() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) {
+          if (!sharedAudioCtx) sharedAudioCtx = new AudioCtx();
+          if (sharedAudioCtx.state === 'suspended') sharedAudioCtx.resume();
+          const osc = sharedAudioCtx.createOscillator();
+          const gain = sharedAudioCtx.createGain();
+          gain.gain.setValueAtTime(0.0001, sharedAudioCtx.currentTime);
+          osc.connect(gain);
+          gain.connect(sharedAudioCtx.destination);
+          osc.start();
+          osc.stop(sharedAudioCtx.currentTime + 0.02);
+        }
+      } catch (e) {
+        console.log('Web Audio unlock skipped:', e);
+      }
+      if ('speechSynthesis' in window && !audioUnlocked) {
+        try {
+          prewarmSpeechVoices();
+          const primer = new SpeechSynthesisUtterance('');
+          primer.volume = 0;
+          primer.lang = currentLang === 'en' ? 'en-US' : 'vi-VN';
+          window.speechSynthesis.speak(primer);
+        } catch (e) {
+          console.log('SpeechSynthesis unlock skipped:', e);
+        }
+      }
+      audioUnlocked = true;
+    }
+
+    function playBeepSound(isCritical = false) {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        if (!sharedAudioCtx) sharedAudioCtx = new AudioCtx();
+        if (sharedAudioCtx.state === 'suspended') sharedAudioCtx.resume();
+        const now = sharedAudioCtx.currentTime;
+        const pulses = isCritical ? 2 : 1;
+        for (let p = 0; p < pulses; p++) {
+          const t0 = now + p * 0.24;
+          const osc = sharedAudioCtx.createOscillator();
+          const gain = sharedAudioCtx.createGain();
+          osc.connect(gain);
+          gain.connect(sharedAudioCtx.destination);
+          osc.type = isCritical ? 'triangle' : 'sine';
+          osc.frequency.setValueAtTime(isCritical ? 960 : 880, t0);
+          osc.frequency.exponentialRampToValueAtTime(isCritical ? 520 : 440, t0 + 0.18);
+          gain.gain.setValueAtTime(0.26, t0);
+          gain.gain.exponentialRampToValueAtTime(0.01, t0 + 0.21);
+          osc.start(t0);
+          osc.stop(t0 + 0.21);
+        }
       } catch (e) {
         console.log('Web Audio Context not allowed yet:', e);
       }
     }
 
-    function triggerHapticAndVoiceAlert(distM, depthCm, hazardName) {
-      // 1. Phone Vibration via HTML5 Vibration API
-      if ('vibrate' in navigator) {
+    function triggerVisualFlash(isCritical = false) {
+      const overlay = document.getElementById('iosVisualFlashOverlay');
+      if (!overlay) return;
+      overlay.classList.remove('flash-critical', 'flash-warning');
+      void overlay.offsetWidth;
+      overlay.classList.add(isCritical ? 'flash-critical' : 'flash-warning');
+    }
+
+    function triggerPlatformFeedback(isCritical = false) {
+      const platform = detectMobilePlatform();
+      if (platform !== 'ios' && 'vibrate' in navigator) {
         try {
-          navigator.vibrate([400, 150, 400, 150, 600]);
+          navigator.vibrate(isCritical ? [500, 120, 500, 120, 700] : [400, 150, 400, 150, 600]);
         } catch (e) {
           console.log('Vibration error:', e);
         }
       }
-
-      // 2. Acoustic beep sound
-      playBeepSound();
-
-      // 3. Voice Speech synthesizer (VI / EN)
-      if ('speechSynthesis' in window) {
-        try {
-          window.speechSynthesis.cancel();
-          const text = currentLang === 'en'
-            ? `Warning! ${Math.round(distM)} meters ahead, ${hazardName}, depth ${depthCm} centimeters. Please slow down or reroute!`
-            : `Cảnh báo! Phía trước 50 mét có đoạn ${hazardName} sâu ${depthCm} xăng-ti-mét. Vui lòng giảm tốc độ hoặc chuyển hướng!`;
-          const utterance = new SpeechSynthesisUtterance(text);
-          utterance.lang = currentLang === 'en' ? 'en-US' : 'vi-VN';
-          utterance.rate = 1.05;
-          window.speechSynthesis.speak(utterance);
-        } catch (e) {
-          console.log('Speech synthesis error:', e);
-        }
+      playBeepSound(isCritical);
+      if (platform === 'ios' || isCritical) {
+        triggerVisualFlash(isCritical);
       }
+    }
 
-      // 4. Visual Flashing Alert Banner
+    function speakNavigationAlert(text) {
+      if (!('speechSynthesis' in window) || !text) return;
+      try {
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(text);
+        if (currentLang === 'en') {
+          utterance.lang = 'en-US';
+        } else {
+          utterance.lang = 'vi-VN';
+          const viVoice = selectVietnameseVoice();
+          if (viVoice) utterance.voice = viVoice;
+        }
+        utterance.rate = 1.04;
+        window.speechSynthesis.speak(utterance);
+      } catch (e) {
+        console.log('Speech synthesis error:', e);
+      }
+    }
+
+    function triggerHapticAndVoiceAlert(distM, depthCm, hazardName, opts = {}) {
+      const roundedM = Math.max(1, Math.round(Number(distM) || 0));
+      const isCritical = !!opts.isCritical;
+      const platform = detectMobilePlatform();
+
+      // 1-2. Cross-platform Vibration (Android) or Visual Flash + Web Audio Beep (iOS/Critical)
+      triggerPlatformFeedback(isCritical);
+
+      // 3. Voice Speech synthesizer with natural Vietnamese voice selection
+      const defaultVoiceText = currentLang === 'en'
+        ? `Warning! ${roundedM} meters ahead, ${hazardName}, depth ${depthCm} centimeters. Please slow down or reroute!`
+        : `Cảnh báo! Phía trước ${roundedM} mét có điểm ${hazardName} sâu ${depthCm} xăng-ti-mét. Vui lòng giảm tốc độ hoặc chuyển hướng!`;
+      speakNavigationAlert(opts.customVoice || defaultVoiceText);
+
+      // 4. Visual Alert Banner matching exact distance
       const banner = document.getElementById('hapticAlertBanner');
+      const titleEl = document.getElementById('hapticAlertTitle');
       const sub = document.getElementById('hapticAlertSub');
+      const feedbackVi = platform === 'ios' ? 'Nháy màn hình & phát âm thanh iOS' : 'Thiết bị đang rung & phát giọng nói';
+      const feedbackEn = platform === 'ios' ? 'Visual flash & iOS audio alert' : 'Vibrating & playing voice alert';
+      if (titleEl) {
+        titleEl.textContent = opts.customTitle || (
+          currentLang === 'en' ? `HAZARD ALERT · ${roundedM}M AHEAD` : `CẢNH BÁO NGUY HIỂM · ${roundedM}M`
+        );
+      }
       if (banner && sub) {
-        sub.innerHTML = currentLang === 'en'
-          ? `Ahead <b>${Math.round(distM)} m</b>: <b>${hazardName} (${depthCm} cm)</b>! Vibrating & playing voice alert.`
-          : `Phía trước <b>${Math.round(distM)} mét</b> có điểm <b>${hazardName} (${depthCm} cm)</b>! Thiết bị đang rung & phát giọng nói cảnh báo.`;
+        sub.innerHTML = opts.customSub || (currentLang === 'en'
+          ? `Ahead <b>${roundedM} m</b>: <b>${hazardName} (${depthCm} cm)</b>! ${feedbackEn}.`
+          : `Phía trước <b>${roundedM} mét</b> có điểm <b>${hazardName} (${depthCm} cm)</b>! ${feedbackVi}.`);
         banner.style.display = 'flex';
       }
     }
@@ -4383,9 +4525,12 @@ html = """<!DOCTYPE html>
     function dismissHapticAlert() {
       const banner = document.getElementById('hapticAlertBanner');
       if (banner) banner.style.display = 'none';
+      const overlay = document.getElementById('iosVisualFlashOverlay');
+      if (overlay) overlay.classList.remove('flash-critical', 'flash-warning');
     }
 
     async function toggleDriveSimulation() {
+      unlockMobileAudioAndSpeech();
       if (isSimulating) {
         stopDriveSimulation();
         return;
@@ -4621,17 +4766,11 @@ html = """<!DOCTYPE html>
           noticeEl.textContent = msgVi;
           noticeEl.hidden = false;
         }
-        if ('speechSynthesis' in window) {
-          window.speechSynthesis.cancel();
-          const ut = new SpeechSynthesisUtterance(msgVi);
-          ut.lang = 'vi-VN';
-          ut.rate = 1.05;
-          window.speechSynthesis.speak(ut);
-        }
         triggerHapticAndVoiceAlert(
           Math.round(m5Result.distance_to_threat_m || 250),
           Math.max(depthCm, Math.round(hSafeM * 100)),
-          `M5 Safety Buffer (${rateCmMin} cm/phút · ${bufTxt})`
+          `M5 Safety Buffer (${rateCmMin} cm/phút · ${bufTxt})`,
+          { isCritical: !!m5Result.point_of_no_return, customVoice: msgVi }
         );
         showFabToast(`⚡ M5 ${m5Result.alert_level}: dH/dt ${rateCmMin} cm/p · Buffer ${bufTxt}`, 5000);
         stopDriveSimulation();
@@ -4641,8 +4780,10 @@ html = """<!DOCTYPE html>
       }
 
       // Offline standalone fallback when server.py is not running
+      const currPt = activeR.coords[Math.min(simCurrentStep, activeR.coords.length - 1)];
       const aheadIdx = Math.min(activeR.coords.length - 1, simCurrentStep + 3);
       const aheadPt = activeR.coords[aheadIdx];
+      const distM = Math.max(25, Math.round(calculateDistanceM(currPt[0], currPt[1], aheadPt[0], aheadPt[1])));
 
       const suddenFlood = {
         id: 'sudden_rain_' + Date.now(),
@@ -4658,15 +4799,36 @@ html = """<!DOCTYPE html>
       reportedHazardLayers.push(suddenFlood);
       renderReportedHazardMarkers();
 
-      const warningVi = 'Cảnh báo: Đoạn đường phía trước ngập sâu 38 centimet do mưa dồn đột ngột! Hệ thống đang kích hoạt điểm thoát hiểm và tự động tái định tuyến né ngập!';
-      const warningEn = 'Danger warning: Upcoming road submerged 38 cm due to flash rain! Activating emergency escape rerouting!';
-      if ('speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-        const ut = new SpeechSynthesisUtterance(currentLang === 'en' ? warningEn : warningVi);
-        ut.lang = currentLang === 'en' ? 'en-US' : 'vi-VN';
-        ut.rate = 1.05;
-        window.speechSynthesis.speak(ut);
+      let offlinePnr = null;
+      if (Array.isArray(activeR.edgeIds) && activeR.edgeIds.length && typeof findBrowserEscapeJunction === 'function') {
+        const frac = simCurrentStep / Math.max(1, activeR.coords.length - 1);
+        const fromEdgeIdx = Math.min(activeR.edgeIds.length - 1, Math.floor(frac * activeR.edgeIds.length));
+        offlinePnr = findBrowserEscapeJunction(
+          activeR.edgeIds, fromEdgeIdx, vehTier, Math.round(hSafeM * 100),
+          aheadPt[0], aheadPt[1], 38, 6.0, 8.33
+        );
       }
+      if (offlinePnr && offlinePnr.decision_coord) {
+        const escBadge = L.divIcon({
+          className: 'hazard-badge',
+          iconAnchor: [52, 12],
+          html: '<span style="display:inline-block;background:#0f766e;color:#fff;padding:3px 8px;border-radius:10px;font-size:11px;font-weight:700;white-space:nowrap">↪ Ngã tư thoát hiểm (PONR)</span>'
+        });
+        m5PonrLayers.push(L.marker(offlinePnr.decision_coord, { icon: escBadge, interactive: false }).addTo(map));
+        if (Array.isArray(offlinePnr.escape_coords) && offlinePnr.escape_coords.length >= 2) {
+          m5PonrLayers.push(L.polyline(offlinePnr.escape_coords, {
+            color: '#10b981', weight: 7, opacity: 0.9, dashArray: '8, 6'
+          }).addTo(map));
+        }
+      }
+
+      const jDist = offlinePnr ? Math.max(10, Math.round(offlinePnr.distance_to_decision_node_m ?? distM)) : distM;
+      const warningVi = `Cảnh báo khẩn: Phía trước ${distM} mét ngập 38 xăng-ti-mét! Rẽ tại ngã tư thoát hiểm cách ${jDist} mét!`;
+      const warningEn = `Danger warning: ${distM} meters ahead flooded 38 cm! Take escape junction in ${jDist} meters!`;
+      triggerHapticAndVoiceAlert(distM, 38, suddenFlood.name, {
+        isCritical: true,
+        customVoice: currentLang === 'en' ? warningEn : warningVi
+      });
       showFabToast('⚡ ĐÃ BƠM MƯA ĐỘT NGỘT: Đang rẽ thoát hiểm!', 4000);
       stopDriveSimulation();
       executeRouting();
@@ -5784,7 +5946,7 @@ html = """<!DOCTYPE html>
         routeDetails: 'Chi tiết tuyến',
         startNav: 'Bắt đầu',
         stopNav: 'Dừng lại',
-        alertTitle: 'CẢNH BÁO NGUY HIỂM 50M',
+        alertTitle: 'CẢNH BÁO NGUY HIỂM',
         floodOverviewBtnTitle: 'Vùng ngập mô phỏng và báo cáo cộng đồng',
         avatarBtnTitle: 'Cài đặt phương tiện',
         fabTitle: '1 click: Mở báo cáo | 2 click: Ghi âm ngay',
@@ -5814,7 +5976,7 @@ html = """<!DOCTYPE html>
         routeDetails: 'Route details',
         startNav: 'Start',
         stopNav: 'Stop',
-        alertTitle: 'HAZARD ALERT 50M AHEAD',
+        alertTitle: 'HAZARD ALERT',
         floodOverviewBtnTitle: 'Simulated flood zones & community reports',
         avatarBtnTitle: 'Vehicle settings',
         fabTitle: '1 click: Open report | 2 clicks: Quick voice',
@@ -6067,6 +6229,7 @@ html = """<!DOCTYPE html>
     document.addEventListener('DOMContentLoaded', function() {
       initMap();
       initVehicleCatalog();
+      if (typeof prewarmSpeechVoices === 'function') prewarmSpeechVoices();
       setCurrentTime(true);
       startLiveClockSync();
       applyLanguage(currentLang, false);

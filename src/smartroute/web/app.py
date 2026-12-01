@@ -44,6 +44,8 @@ from .services import (
     LANDMARKS,
     VN_TZ,
     RuntimeResources,
+    _path_coverage,
+    _qualify_safety,
     parse_local_datetime,
     resolve_endpoint,
 )
@@ -1241,6 +1243,8 @@ def create_app(
                 graph=res.graph,
             )
             raw = assessment.to_dict()
+            coverage = _path_coverage(fc, upcoming, "OK")
+            _qualify_safety(raw, coverage["flood_coverage"])
             max_dh = raw.get("max_dh_dt_mps")
             escape_branches: list[dict[str, Any]] = []
             for eid in raw.get("escape_edge_ids", ()):
@@ -1249,7 +1253,7 @@ def create_app(
                     escape_branches.append({"edge_id": eid, "coords": pts})
 
             return {
-                "status": "OK",
+                **coverage,
                 "mode": "dev",
                 "weather_forecast": weather_meta,
                 "alert_level": raw["alert_level"],

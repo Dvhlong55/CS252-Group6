@@ -613,7 +613,7 @@
 		For two competing routes $(T_1, R_1)$ and $(T_2, R_2)$, the exact deterministic bifurcation threshold is $\alpha^* = \frac{R_1 - R_2}{(R_1 - R_2) + (T_2 - T_1)}$ (in an illustrative bottleneck scenario, a $1{,}000$-point sweep yields $\alpha^* \approx 0.55$). Because $\alpha^*$ varies by OD pair, the UI exposes 3 distinct presets well away from $\alpha = 0$: \textit{Safe} ($\alpha = 0.30$), \textit{Balanced} ($\alpha = 0.60$), and \textit{Urgent} ($\alpha = 0.85$). Placing \textit{Balanced} at $0.60$ is intentional: it avoids instability right on the illustrative $0.55$ boundary while permitting mild wading when detours are excessive.
 		\item \textbf{Reasoning:}
 		\begin{itemize}
-			\item \textit{Inductive \& Design Reasoning:} Three intuitive UX presets match real-world commuter urgency without exposing raw numerical tuning.
+			\item \textit{Inductive Reasoning:} Three intuitive UX presets match real-world commuter urgency without exposing raw numerical tuning.
 			\item \textit{Deductive Reasoning (Non-Degeneracy):} Allowing $\alpha = 0$ would collapse dry-edge costs to $0$, causing $A^*$ to pick arbitrarily long dry paths (and $h(u) = 0$ to degenerate to Dijkstra). Enforcing $\alpha \ge 0.20$ guarantees positive dry-edge costs and deterministic phase transitions across $\alpha^*$ while preserving the $+\infty$ Hard Gate.
 		\end{itemize}
 	\end{enumerate}

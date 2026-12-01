@@ -356,17 +356,59 @@ def create_app(
         allow_headers=["Authorization", "Content-Type", "X-Dev-Key", "X-Device-Id"],
     )
 
+    _cookie_secret = (cfg.dev_key or secrets.token_hex(32)).encode("utf-8")
+
+    def _is_secure_request(request: Request) -> bool:
+        forwarded_proto = request.headers.get("x-forwarded-proto", "").split(",")[0].strip().lower()
+        return request.url.scheme == "https" or forwarded_proto == "https"
+
+    def _dev_cookie_token() -> str:
+        if not cfg.dev_key:
+            return ""
+        return hmac.new(
+            cfg.dev_key.encode("utf-8"),
+            b"smartroute-dev-cookie-v1",
+            hashlib.sha256,
+        ).hexdigest()
+
+    def _is_valid_dev_credential(request: Request) -> bool:
+        if not cfg.dev_key:
+            return False
+        header_key = request.headers.get("X-Dev-Key", "").strip()
+        if header_key and hmac.compare_digest(header_key, cfg.dev_key):
+            return True
+        cookie_val = request.cookies.get(DEV_KEY_COOKIE, "").strip()
+        expected_cookie = _dev_cookie_token()
+        if cookie_val and expected_cookie and hmac.compare_digest(cookie_val, expected_cookie):
+            return True
+        return False
+
+    def _sign_device_cookie(raw_id: str) -> str:
+        sig = hmac.new(_cookie_secret, f"dev:{raw_id}".encode("utf-8"), hashlib.sha256).hexdigest()[:16]
+        return f"{raw_id}.{sig}"
+
+    def _verify_device_cookie(val: str) -> str | None:
+        if "." not in val:
+            return None
+        raw_id, sig = val.rsplit(".", 1)
+        if not raw_id or not sig:
+            return None
+        expected = hmac.new(_cookie_secret, f"dev:{raw_id}".encode("utf-8"), hashlib.sha256).hexdigest()[:16]
+        return raw_id if hmac.compare_digest(sig, expected) else None
+
     @app.middleware("http")
     async def security_and_device_cookie(request: Request, call_next):
         response: Response = await call_next(request)
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
         response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
-        if DEVICE_COOKIE not in request.cookies:
+        existing_cookie = request.cookies.get(DEVICE_COOKIE, "")
+        if _verify_device_cookie(existing_cookie) is None:
             response.set_cookie(
                 key=DEVICE_COOKIE,
-                value=secrets.token_hex(16),
+                value=_sign_device_cookie(secrets.token_hex(16)),
                 httponly=True,
+                secure=_is_secure_request(request),
                 samesite="lax",
                 max_age=86400 * 365,
             )
@@ -374,6 +416,19 @@ def create_app(
 
     # Always ensure static directory exists and mount strictly scoped static directories
     cfg.static_dir.mkdir(parents=True, exist_ok=True)
+
+    @app.get("/sw.js", include_in_schema=False)
+    @app.get("/static/sw.js", include_in_schema=False)
+    def serve_service_worker():
+        sw_path = cfg.static_dir / "sw.js"
+        if sw_path.is_file():
+            return FileResponse(
+                sw_path,
+                media_type="application/javascript",
+                headers={"Service-Worker-Allowed": "/", "Cache-Control": "no-cache"},
+            )
+        raise HTTPException(status_code=404, detail="Service worker unavailable.")
+
     app.mount("/static", StaticFiles(directory=str(cfg.static_dir)), name="static")
     if cfg.assets_dir.is_dir():
         app.mount("/assets", StaticFiles(directory=str(cfg.assets_dir)), name="assets")
@@ -391,10 +446,16 @@ def create_app(
     def get_reporter_fingerprint(request: Request, user: dict[str, Any] | None = Depends(get_optional_user)) -> str:
         if user is not None:
             return f"user:{user['id']}"
+        client_ip = request.client.host if request.client else "unknown"
         explicit_dev = request.headers.get("X-Device-Id", "").strip()
-        cookie_dev = request.cookies.get(DEVICE_COOKIE, "").strip()
-        raw = explicit_dev or cookie_dev or (request.client.host if request.client else "unknown")
-        digest = hashlib.sha256(raw.encode("utf-8")).hexdigest()[:24]
+        cookie_dev = _verify_device_cookie(request.cookies.get(DEVICE_COOKIE, "").strip()) or ""
+        if explicit_dev:
+            raw = f"{client_ip}:{explicit_dev}"
+        elif cookie_dev:
+            raw = f"cookie:{cookie_dev}"
+        else:
+            raw = f"ip:{client_ip}"
+        digest = hmac.new(_cookie_secret, raw.encode("utf-8"), hashlib.sha256).hexdigest()[:24]
         return f"devfp:{digest}"
 
     def require_dev_access(
@@ -410,12 +471,8 @@ def create_app(
         if user is not None and user.get("role") == "dev":
             return {"via": "role", "user": user}
 
-        supplied_key = (
-            request.headers.get("X-Dev-Key", "").strip()
-            or request.cookies.get(DEV_KEY_COOKIE, "").strip()
-        )
         if cfg.dev_key:
-            if supplied_key and hmac.compare_digest(supplied_key, cfg.dev_key):
+            if _is_valid_dev_credential(request):
                 return {"via": "dev_key", "user": user}
             raise HTTPException(
                 status_code=403,
@@ -431,9 +488,8 @@ def create_app(
         )
 
     def enforce_rate_limit(request: Request, bucket: str, limit: int, window_s: float) -> None:
-        client_key = request.headers.get("X-Device-Id") or request.cookies.get(DEVICE_COOKIE) or (
-            request.client.host if request.client else "unknown"
-        )
+        # Always key rate limits by client IP so rotating X-Device-Id headers cannot bypass throttling.
+        client_key = request.client.host if request.client else "unknown"
         allowed, retry_after = limiter.allow(bucket, client_key, limit=limit, window_seconds=window_s)
         if not allowed:
             raise HTTPException(
@@ -532,17 +588,32 @@ def create_app(
         raise HTTPException(status_code=404, detail="Dev login page chưa sẵn sàng.")
 
     @app.post("/api/dev/auth/unlock")
-    def unlock_dev_mode(body: DevUnlockRequest, response: Response):
+    def unlock_dev_mode(request: Request, body: DevUnlockRequest, response: Response):
+        enforce_rate_limit(request, "dev_unlock", 10, 600.0)
         if not cfg.enable_dev_mode:
             raise HTTPException(status_code=403, detail="Dev Simulation Mode đang tắt trên máy chủ này.")
         if body.dev_key and cfg.dev_key and hmac.compare_digest(body.dev_key.strip(), cfg.dev_key):
-            response.set_cookie(DEV_KEY_COOKIE, body.dev_key.strip(), httponly=True, samesite="lax", max_age=86400)
+            response.set_cookie(
+                DEV_KEY_COOKIE,
+                _dev_cookie_token(),
+                httponly=True,
+                secure=_is_secure_request(request),
+                samesite="lax",
+                max_age=86400,
+            )
             return {"unlocked": True, "via": "dev_key", "redirect": "/dev"}
         if body.username and body.password:
             user = res.users.authenticate(body.username, body.password)
             if user is not None and user.get("role") == "dev":
                 token, _ = res.users.create_session(user["id"])
-                response.set_cookie(SESSION_COOKIE, token, httponly=True, samesite="lax", max_age=86400 * 7)
+                response.set_cookie(
+                    SESSION_COOKIE,
+                    token,
+                    httponly=True,
+                    secure=_is_secure_request(request),
+                    samesite="lax",
+                    max_age=86400 * 7,
+                )
                 return {"unlocked": True, "via": "role", "user": user, "redirect": "/dev"}
         raise HTTPException(status_code=403, detail="Sai Dev Key hoặc tài khoản không có quyền dev.")
 
@@ -603,7 +674,8 @@ def create_app(
     # =========================================================================
 
     @app.post("/api/v1/auth/register", status_code=201)
-    def register_user(body: RegisterRequest, response: Response):
+    def register_user(request: Request, body: RegisterRequest, response: Response):
+        enforce_rate_limit(request, "auth_register", 10, 600.0)
         try:
             user = res.users.create_user(
                 body.username,
@@ -614,22 +686,45 @@ def create_app(
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         token, expires_at = res.users.create_session(user["id"])
-        response.set_cookie(SESSION_COOKIE, token, httponly=True, samesite="lax", max_age=86400 * 7)
+        response.set_cookie(
+            SESSION_COOKIE,
+            token,
+            httponly=True,
+            secure=_is_secure_request(request),
+            samesite="lax",
+            max_age=86400 * 7,
+        )
         return {"user": user, "token": token, "expires_at": expires_at}
 
     @app.post("/api/v1/auth/login")
-    def login_user(body: LoginRequest, response: Response):
+    def login_user(request: Request, body: LoginRequest, response: Response):
+        enforce_rate_limit(request, "auth_login", 20, 600.0)
         user = res.users.authenticate(body.username, body.password)
         if user is None:
             raise HTTPException(status_code=401, detail="Sai tên tài khoản hoặc mật khẩu.")
         token, expires_at = res.users.create_session(user["id"])
-        response.set_cookie(SESSION_COOKIE, token, httponly=True, samesite="lax", max_age=86400 * 7)
+        response.set_cookie(
+            SESSION_COOKIE,
+            token,
+            httponly=True,
+            secure=_is_secure_request(request),
+            samesite="lax",
+            max_age=86400 * 7,
+        )
         return {"user": user, "token": token, "expires_at": expires_at}
 
     @app.post("/api/v1/auth/logout")
     def logout_user(request: Request, response: Response):
         res.users.revoke_session(_extract_session_token(request))
         response.delete_cookie(SESSION_COOKIE)
+        response.delete_cookie(DEV_KEY_COOKIE)
+        return {"status": "LOGGED_OUT"}
+
+    @app.post("/api/dev/auth/logout")
+    def logout_dev(request: Request, response: Response):
+        res.users.revoke_session(_extract_session_token(request))
+        response.delete_cookie(SESSION_COOKIE)
+        response.delete_cookie(DEV_KEY_COOKIE)
         return {"status": "LOGGED_OUT"}
 
     @app.get("/api/v1/me")
@@ -706,9 +801,11 @@ def create_app(
 
     @app.post("/api/v1/vehicles", status_code=201)
     def create_custom_vehicle(
+        request: Request,
         body: CustomVehicleRequest,
         user: dict[str, Any] | None = Depends(get_optional_user),
     ):
+        enforce_rate_limit(request, "vehicles_create", 20, 600.0)
         try:
             created = res.vehicles.add_custom_vehicle(
                 brand=body.brand,
@@ -738,7 +835,8 @@ def create_app(
         return res.reverse_geocode(lat, lon)
 
     @app.post("/api/v1/translate")
-    def translate_v1(body: TranslateRequest):
+    def translate_v1(request: Request, body: TranslateRequest):
+        enforce_rate_limit(request, "translate", 60, 60.0)
         items = [str(t) for t in body.texts] if isinstance(body.texts, list) else ([body.text] if body.text else [])
         return res.translate_texts(items, source=body.source, target=body.target)
 
@@ -804,6 +902,7 @@ def create_app(
 
     @app.get("/api/v1/flood-map")
     def user_flood_map(
+        request: Request,
         lat: float | None = Query(default=None),
         lon: float | None = Query(default=None),
         orig: str = Query(default="hang_xanh"),
@@ -814,6 +913,8 @@ def create_app(
         time_str: str | None = Query(default=None, alias="time"),
         force_refresh: bool = Query(default=False),
     ):
+        if force_refresh:
+            enforce_rate_limit(request, "m5_refresh", 6, 60.0)
         try:
             center_lat, center_lon = resolve_endpoint(orig, lat, lon)
             depart_dt = _parse_local_dt(date, time_str, default_now=True)
@@ -928,6 +1029,8 @@ def create_app(
             require_distinct_reporters=True,
         )
         if ingested["verified"]:
+            rep.depth_m = float(ingested["depth_m"])
+            rep.verified = True
             res.sync_hazard_to_firebase(rep)
         hf_payload = None
         if cfg.allow_live_network and res.hf_analyzer is not None and (body.text or "").strip():
@@ -1360,6 +1463,16 @@ def create_app(
         except ValueError as exc:
             return {"status": "INVALID_INPUT", "coords": [], "explanation": str(exc)}
 
+        if not cfg.enable_dev_mode and rain_surge > 0.0:
+            return JSONResponse(
+                status_code=400,
+                content={
+                    "status": "INVALID_INPUT",
+                    "coords": [],
+                    "explanation": "Chế độ production không chấp nhận bơm mưa mô phỏng (rain_surge_mm_h).",
+                },
+            )
+
         return res.plan_integrated_route(
             orig_key=_param_str(p, "orig", "hang_xanh") or "hang_xanh",
             dest_key=_param_str(p, "dest", "ftu2") or "ftu2",
@@ -1479,11 +1592,7 @@ def create_app(
 
         raw_official = body.get("official", False)
         requested_official = raw_official if isinstance(raw_official, bool) else str(raw_official).strip().lower() == "true"
-        supplied_key = (
-            request.headers.get("X-Dev-Key", "").strip()
-            or request.cookies.get(DEV_KEY_COOKIE, "").strip()
-        )
-        can_official = bool(cfg.dev_key) and bool(supplied_key) and hmac.compare_digest(supplied_key, cfg.dev_key)
+        can_official = _is_valid_dev_credential(request)
         is_official = bool(requested_official and can_official)
 
         rep = HazardReport(
@@ -1504,6 +1613,8 @@ def create_app(
             require_distinct_reporters=True,  # QĐ14: distinct accounts
         )
         if ingested["verified"]:
+            rep.depth_m = float(ingested["depth_m"])
+            rep.verified = True
             res.sync_hazard_to_firebase(rep)
         return {
             "verified": ingested["verified"],
@@ -1515,7 +1626,14 @@ def create_app(
             "verified_count": ingested["verified_count"],
         }
 
-    @app.api_route("/api/parse_hazard", methods=["GET", "POST"])
+    @app.get("/api/parse_hazard")
+    def integrated_parse_hazard_get():
+        return JSONResponse(
+            status_code=405,
+            content={"error": "Method Not Allowed: use POST /api/parse_hazard to submit hazard reports."},
+        )
+
+    @app.post("/api/parse_hazard")
     def integrated_parse_hazard(
         request: Request,
         params: dict[str, Any] = Depends(_extract_request_params),
@@ -1545,6 +1663,13 @@ def create_app(
                 "verified": False,
             }
 
+        anomaly_flag = res.cross_check_report_anomaly(
+            hazard_type=parsed["hazard_type"],
+            depth_m=parsed["depth_m"],
+            latitude=parsed["latitude"],
+            longitude=parsed["longitude"],
+        )
+
         rep = HazardReport(
             street=parsed["street"],
             depth_m=parsed["depth_m"],
@@ -1564,9 +1689,12 @@ def create_app(
             reporter_id=reporter_id,
             source_type="crowd",
             raw_text=text,
+            anomaly_flag=anomaly_flag,
             require_distinct_reporters=True,  # QĐ14: distinct accounts
         )
         if ingested["verified"]:
+            rep.depth_m = float(ingested["depth_m"])
+            rep.verified = True
             res.sync_hazard_to_firebase(rep)
 
         hf_payload = None
@@ -1609,7 +1737,8 @@ def create_app(
         return compute_hydrology_snapshot(day, clock)
 
     @app.api_route("/api/translate", methods=["GET", "POST"])
-    def integrated_translate(params: dict[str, Any] = Depends(_extract_request_params)):
+    def integrated_translate(request: Request, params: dict[str, Any] = Depends(_extract_request_params)):
+        enforce_rate_limit(request, "translate", 60, 60.0)
         source = _param_str(params, "source", "vi").strip() or "vi"
         target = _param_str(params, "target", "en").strip() or "en"
         texts = params.get("texts")
@@ -1677,7 +1806,10 @@ def create_app(
         return res.compute_m5_forecast(params)
 
     @app.api_route("/api/m5_flood_map", methods=["GET", "POST"])
-    def integrated_m5_flood_map(params: dict[str, Any] = Depends(_extract_request_params)):
+    def integrated_m5_flood_map(request: Request, params: dict[str, Any] = Depends(_extract_request_params)):
+        force_refresh = _param_str(params, "force_refresh", "0") == "1"
+        if force_refresh:
+            enforce_rate_limit(request, "m5_refresh", 6, 60.0)
         try:
             lat = _param_opt_float(params, "lat")
             lon = _param_opt_float(params, "lon")
@@ -1692,6 +1824,16 @@ def create_app(
         except ValueError as exc:
             return {"status": "INVALID_INPUT", "error": str(exc)}
 
+        live_param = _param_str(params, "live", "auto") or "auto"
+        if not cfg.enable_dev_mode:
+            if rain_surge > 0.0:
+                return JSONResponse(
+                    status_code=400,
+                    content={"status": "INVALID_INPUT", "error": "Chế độ production không chấp nhận bơm mưa mô phỏng."},
+                )
+            if live_param.strip().lower() == "0":
+                live_param = "auto"
+
         return res.build_integrated_flood_map(
             date_str=_param_str(params, "date", ""),
             time_str=_param_str(params, "time", ""),
@@ -1705,19 +1847,29 @@ def create_app(
             max_segments=max_segments,
             rain_surge_mm_h=rain_surge,
             surge_pre_min=surge_pre,
-            live_param=_param_str(params, "live", "auto") or "auto",
-            force_refresh=_param_str(params, "force_refresh", "0") == "1",
+            live_param=live_param,
+            force_refresh=force_refresh,
         )
 
     @app.get("/api/rss_flood_news")
     def integrated_rss_flood_news(
+        request: Request,
         fallback: str = Query(default="0"),
         inject: str = Query(default="0"),
         force_refresh: str = Query(default="0"),
+        user: dict[str, Any] | None = Depends(get_optional_user),
     ):
+        allow_inject = False
+        if inject == "1" and cfg.enable_dev_mode:
+            if user is not None and user.get("role") == "dev":
+                allow_inject = True
+            elif cfg.dev_key and _is_valid_dev_credential(request):
+                allow_inject = True
+            elif not cfg.dev_key and cfg.env == "development":
+                allow_inject = True
         return res.fetch_integrated_rss_news(
             force_fallback=(fallback == "1"),
-            explicit_inject=(inject == "1"),
+            explicit_inject=allow_inject,
             force_refresh=(force_refresh == "1"),
         )
 

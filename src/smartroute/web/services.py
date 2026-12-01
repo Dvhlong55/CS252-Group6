@@ -364,14 +364,17 @@ _SHARED_GRAPH_TRIED = False
 _SHARED_GRAPH_AREA: str | None = None
 _SHARED_FLOOD_EDGES: tuple[tuple[int, int, int], ...] = ()
 _SHARED_M5_BASE: Any = None
-_SHARED_M5_TRIED = False
+_SHARED_M5_LAST_FAIL: float = 0.0
 _SHARED_M5_ERROR: str | None = None
+_SHARED_CITYWIDE_M5: Any = None
+_SHARED_CITYWIDE_M5_LAST_FAIL: float = 0.0
 _SHARED_SPATIAL_CACHE: WeakKeyDictionary[Any, tuple[Any, dict[str, Any]]] = WeakKeyDictionary()
 _SHARED_PARSER: Any = None
 _SHARED_HF_ANALYZER: Any = None
-_SHARED_HF_TRIED = False
+_SHARED_HF_LAST_FAIL: float = 0.0
 _SHARED_FIREBASE: Any = None
-_SHARED_FIREBASE_TRIED = False
+_SHARED_FIREBASE_LAST_FAIL: float = 0.0
+_SHARED_INIT_RETRY_S = 60.0
 _SHARED_PRECOMPUTED: dict[str, dict[str, Any]] | None = None
 
 
@@ -408,34 +411,46 @@ def get_shared_parser() -> Any:
 
 
 def get_shared_hf_analyzer() -> Any:
-    global _SHARED_HF_ANALYZER, _SHARED_HF_TRIED
-    if _SHARED_HF_TRIED:
+    global _SHARED_HF_ANALYZER, _SHARED_HF_LAST_FAIL
+    if _SHARED_HF_ANALYZER is not None:
         return _SHARED_HF_ANALYZER
+    now_m = time.monotonic()
+    if _SHARED_HF_LAST_FAIL > 0.0 and (now_m - _SHARED_HF_LAST_FAIL) < _SHARED_INIT_RETRY_S:
+        return None
     with _HEAVY_LOCK:
-        if _SHARED_HF_TRIED:
+        if _SHARED_HF_ANALYZER is not None:
             return _SHARED_HF_ANALYZER
-        _SHARED_HF_TRIED = True
+        now_m = time.monotonic()
+        if _SHARED_HF_LAST_FAIL > 0.0 and (now_m - _SHARED_HF_LAST_FAIL) < _SHARED_INIT_RETRY_S:
+            return None
         if HF_ANALYZER_IMPORT_OK and HazardSentimentAnalyzer is not None:
             try:
                 _SHARED_HF_ANALYZER = HazardSentimentAnalyzer()
             except Exception:
                 _SHARED_HF_ANALYZER = None
+                _SHARED_HF_LAST_FAIL = now_m
     return _SHARED_HF_ANALYZER
 
 
 def get_shared_firebase_store() -> Any:
-    global _SHARED_FIREBASE, _SHARED_FIREBASE_TRIED
-    if _SHARED_FIREBASE_TRIED:
+    global _SHARED_FIREBASE, _SHARED_FIREBASE_LAST_FAIL
+    if _SHARED_FIREBASE is not None:
         return _SHARED_FIREBASE
+    now_m = time.monotonic()
+    if _SHARED_FIREBASE_LAST_FAIL > 0.0 and (now_m - _SHARED_FIREBASE_LAST_FAIL) < _SHARED_INIT_RETRY_S:
+        return None
     with _HEAVY_LOCK:
-        if _SHARED_FIREBASE_TRIED:
+        if _SHARED_FIREBASE is not None:
             return _SHARED_FIREBASE
-        _SHARED_FIREBASE_TRIED = True
+        now_m = time.monotonic()
+        if _SHARED_FIREBASE_LAST_FAIL > 0.0 and (now_m - _SHARED_FIREBASE_LAST_FAIL) < _SHARED_INIT_RETRY_S:
+            return None
         if FirebaseHazardStore is not None:
             try:
                 _SHARED_FIREBASE = FirebaseHazardStore()
             except Exception:
                 _SHARED_FIREBASE = None
+                _SHARED_FIREBASE_LAST_FAIL = now_m
     return _SHARED_FIREBASE
 
 
@@ -720,7 +735,38 @@ def _route_osrm_citywide(
 
         formatted = [_fmt(r) for r in routes]
         safe_routes = [r for r in formatted if not r["blocked"]]
-        chosen = safe_routes[0] if safe_routes else formatted[0]
+        if not safe_routes:
+            worst = formatted[0]
+            return {
+                **snapshot,
+                "coords": [],
+                "distance_m": 0.0,
+                "total_time_s": 0.0,
+                "eta_minutes": 0,
+                "edges": [],
+                "arrival_times": [],
+                "details": worst["details"],
+                "engine": "osrm_citywide",
+                "status": "NO_SAFE_ROUTE",
+                "reason_codes": worst["reason_codes"],
+                "flood_coverage": worst["flood_coverage"],
+                "latency_ms": round((time.perf_counter() - started) * 1000, 1),
+                "reported_depth_on_route_cm": round(worst["reported_depth_m"] * 100.0, 1),
+                "max_depth_m": worst["effective_depth_m"],
+                "margin_m": round(clearance - worst["effective_depth_m"], 3),
+                "is_rerouted": False,
+                "comparison": None,
+                "crosses_flood_zone": True,
+                "flood_depth_cm": round(flood_depth * 100),
+                "vehicle_safe_cm": round(veh_prof.h_safe_m * 100),
+                "m5_safety": worst["m5_poly"],
+                "alert": {
+                    "triggered": True,
+                    "message": "Mọi tuyến khả dụng đều ngập vượt ngưỡng an toàn của phương tiện.",
+                },
+                "explanation": "Không tìm thấy tuyến đường an toàn vượt qua các vùng ngập hiện tại (NO_SAFE_ROUTE).",
+            }
+        chosen = safe_routes[0]
         alt = next((r for r in formatted if r is not chosen), None)
         rerouted = bool(formatted[0]["blocked"] and not chosen["blocked"])
         comparison = (
@@ -752,14 +798,18 @@ def _route_osrm_citywide(
             "vehicle_safe_cm": round(veh_prof.h_safe_m * 100),
             "m5_safety": chosen["m5_poly"],
             "alert": {"triggered": rerouted, "message": "Đã đổi tuyến né điểm ngập." if rerouted else ""},
-            "explanation": "City-wide HCMC routing (OSRM + M5 multi-station/FABDEM + live Firebase/RSS overlay).",
+            "explanation": (
+                "City-wide HCMC routing (OSRM + M5 multi-station/FABDEM + live Firebase/RSS overlay)."
+                if chosen["m5_poly"] is not None
+                else "City-wide HCMC routing (OSRM + live Firebase/RSS overlay; outside M5 DEM coverage)."
+            ),
         }
     except Exception:
         return None
 
 
 def get_shared_m5_base(area_id: str = DEFAULT_AREA_ID) -> tuple[Any, str | None]:
-    global _SHARED_M5_BASE, _SHARED_M5_TRIED, _SHARED_M5_ERROR
+    global _SHARED_M5_BASE, _SHARED_M5_LAST_FAIL, _SHARED_M5_ERROR
     if not M5_AVAILABLE or FutureFloodForecaster is None:
         return None, "M5 FutureFloodForecaster unavailable"
     if _SHARED_M5_BASE is not None and _SHARED_M5_BASE.area_id == area_id:
@@ -767,10 +817,9 @@ def get_shared_m5_base(area_id: str = DEFAULT_AREA_ID) -> tuple[Any, str | None]
     with _HEAVY_LOCK:
         if _SHARED_M5_BASE is not None and _SHARED_M5_BASE.area_id == area_id:
             return _SHARED_M5_BASE, None
-        if _SHARED_M5_TRIED and area_id == DEFAULT_AREA_ID:
+        now_m = time.monotonic()
+        if area_id == DEFAULT_AREA_ID and _SHARED_M5_LAST_FAIL > 0.0 and (now_m - _SHARED_M5_LAST_FAIL) < _SHARED_INIT_RETRY_S:
             return None, _SHARED_M5_ERROR
-        if area_id == DEFAULT_AREA_ID:
-            _SHARED_M5_TRIED = True
         try:
             anchor = datetime(2026, 11, 21, 10, 0, tzinfo=VN_TZ)
             seed = {anchor + timedelta(hours=h): 0.0 for h in range(-3, 8)}
@@ -783,10 +832,42 @@ def get_shared_m5_base(area_id: str = DEFAULT_AREA_ID) -> tuple[Any, str | None]
             )
             if area_id == DEFAULT_AREA_ID:
                 _SHARED_M5_BASE = fc
+                _SHARED_M5_LAST_FAIL = 0.0
             return fc, None
         except Exception as exc:
             _SHARED_M5_ERROR = str(exc)
+            if area_id == DEFAULT_AREA_ID:
+                _SHARED_M5_LAST_FAIL = now_m
             return None, str(exc)
+
+
+def get_shared_citywide_m5() -> Any:
+    global _SHARED_CITYWIDE_M5, _SHARED_CITYWIDE_M5_LAST_FAIL
+    if not M5_AVAILABLE or CitywideFloodForecaster is None:
+        return None
+    if _SHARED_CITYWIDE_M5 is not None:
+        return _SHARED_CITYWIDE_M5
+    now_m = time.monotonic()
+    if _SHARED_CITYWIDE_M5_LAST_FAIL > 0.0 and (now_m - _SHARED_CITYWIDE_M5_LAST_FAIL) < _SHARED_INIT_RETRY_S:
+        return None
+    with _HEAVY_LOCK:
+        if _SHARED_CITYWIDE_M5 is not None:
+            return _SHARED_CITYWIDE_M5
+        now_m = time.monotonic()
+        if _SHARED_CITYWIDE_M5_LAST_FAIL > 0.0 and (now_m - _SHARED_CITYWIDE_M5_LAST_FAIL) < _SHARED_INIT_RETRY_S:
+            return None
+        try:
+            anchor = datetime.now(timezone.utc)
+            seed = {anchor + timedelta(hours=h): 0.0 for h in range(-3, 8)}
+            _SHARED_CITYWIDE_M5 = CitywideFloodForecaster(
+                as_of=anchor,
+                rain_series=seed,
+                enforce_as_of_not_future=False,
+            )
+            return _SHARED_CITYWIDE_M5
+        except Exception:
+            _SHARED_CITYWIDE_M5_LAST_FAIL = now_m
+            return None
 
 
 @lru_cache(maxsize=1)
@@ -1303,7 +1384,7 @@ class RuntimeResources:
         with self._live_lock:
             age = time.monotonic() - self._live_last_check
             # Concurrent callers share the completed attempt, including a manual refresh.
-            if self._live_last_check >= requested_at or (self._live_error and age < 15.0):
+            if self._live_last_check >= requested_at or (not force_refresh and self._live_error and age < 15.0):
                 return self._live_fc, self._live_error
             if (
                 not force_refresh
@@ -1628,6 +1709,8 @@ class RuntimeResources:
                     float(hydro_demo.get("primary_depth_m", 0.0)) if hydro_demo else 0.0,
                     veh_prof,
                     started,
+                    citywide_m5=get_shared_citywide_m5(),
+                    depart_dt_utc=depart_dt_vn.astimezone(timezone.utc),
                 )
                 if city_resp is not None:
                     return city_resp
@@ -1880,7 +1963,7 @@ class RuntimeResources:
                 "min_distance_m": int(round(acc["min_distance_m"])),
                 "min_elev_m": round(acc["min_elev_m"], 2) if acc["min_elev_m"] is not None else None,
                 "severity": _flood_severity_band(max_cm),
-                "passable": max_cm <= clearance_cm,
+                "passable": max_cm < clearance_cm,
                 "focus_lat": round(acc["focus_lat"], 5),
                 "focus_lon": round(acc["focus_lon"], 5),
             })
@@ -1910,7 +1993,7 @@ class RuntimeResources:
                 "name": names[idx] or "Hẻm / đường nhánh",
                 "depth_cm": d_cm,
                 "severity": _flood_severity_band(d_cm),
-                "passable": d_cm <= clearance_cm,
+                "passable": d_cm < clearance_cm,
                 "elev_m": round(float(elevs_m[idx]), 2) if math.isfinite(elevs_m[idx]) else None,
                 "distance_m": int(round(float(dist_m[idx]))),
                 "coords": coords_list[idx],
@@ -2056,7 +2139,6 @@ class RuntimeResources:
         )
         vehicle_enum = Vehicle(veh_prof.tier)
         clearance_m = min(veh_prof.h_safe_m, CONFIG["flood"]["universal_limit_m"])
-        clearance_cm = round(clearance_m * 100.0, 1)
 
         offsets = list(range(0, horizon_min + 1, step_min))
         slot_dts = [base_dt_vn + timedelta(minutes=off) for off in offsets]
@@ -2139,6 +2221,11 @@ class RuntimeResources:
                         if z["depth_m"] > 0.0:
                             for e in _basin_edges(self.graph)[z["id"]]:
                                 depths[e] = max(depths.get(e, 0.0), float(z["depth_m"]))
+                if m5_fc is not None:
+                    try:
+                        _merge_m5_depths(m5_fc, slot_utc, depths, self.graph)
+                    except Exception:
+                        pass
                 for eid, d_m in m5_valid.items():
                     if d_m > 0.0:
                         et = edge_from_string(eid)
@@ -2345,10 +2432,14 @@ class RuntimeResources:
                     candidates = [
                         {
                             "display_name": r.get("display") or r.get("name") or "",
+                            "matched_address": r.get("display") or r.get("name") or "",
                             "name": r.get("name") or "",
                             "address": r.get("address") or r.get("subtitle") or "",
                             "lat": r.get("lat"),
                             "lon": r.get("lon"),
+                            "latitude": r.get("lat"),
+                            "longitude": r.get("lon"),
+                            "match_quality": r.get("provider") or city.get("provider") or "address",
                             "provider": r.get("provider") or city.get("provider"),
                         }
                         for r in results
@@ -2366,8 +2457,20 @@ class RuntimeResources:
             except Exception:
                 pass
         try:
-            res = self.geocoder.geocode(query, limit=limit)
-            candidates = res.get("candidates", [])
+            res = self.geocoder.geocode(query)
+            raw_candidates = (res.get("candidates") or [])[:limit]
+            candidates = [
+                {
+                    **c,
+                    "display_name": c.get("display_name") or c.get("matched_address") or "",
+                    "matched_address": c.get("matched_address") or c.get("display_name") or "",
+                    "lat": c.get("lat") if c.get("lat") is not None else c.get("latitude"),
+                    "lon": c.get("lon") if c.get("lon") is not None else c.get("longitude"),
+                    "latitude": c.get("latitude") if c.get("latitude") is not None else c.get("lat"),
+                    "longitude": c.get("longitude") if c.get("longitude") is not None else c.get("lon"),
+                }
+                for c in raw_candidates
+            ]
             return {
                 "status": "OK",
                 "query": res.get("query", query),
@@ -2375,7 +2478,7 @@ class RuntimeResources:
                 "provider": res.get("source", "photon"),
                 "results": candidates,
                 "candidates": candidates,
-                "selected": res.get("selected"),
+                "selected": candidates[0] if candidates else res.get("selected"),
             }
         except GeocodingError as exc:
             return {"status": "INVALID_INPUT", "error": str(exc), "candidates": [], "results": []}
@@ -2778,10 +2881,23 @@ class RuntimeResources:
 
     def _persist_weather_snapshot(self, meta: dict[str, Any], query_dt_utc: datetime) -> None:
         try:
+            now_s = time.time()
+            sig = (
+                str(meta.get("provider", "open-meteo")),
+                meta.get("rainfall_1h_mm"),
+                meta.get("tide_level_m"),
+                bool(meta.get("stale", False)),
+            )
+            last_t = getattr(self, "_last_weather_persist_ts", 0.0)
+            last_sig = getattr(self, "_last_weather_persist_sig", None)
+            if last_sig == sig and (now_s - last_t) < 60.0:
+                return
+            self._last_weather_persist_ts = now_s
+            self._last_weather_persist_sig = sig
             self.weather_repo.save_snapshot(
-                provider=str(meta.get("provider", "open-meteo")),
+                provider=sig[0],
                 area_id=DEFAULT_AREA_ID,
-                fetched_at_epoch=time.time(),
+                fetched_at_epoch=now_s,
                 valid_at_epoch=query_dt_utc.timestamp(),
                 rainfall_1h_mm=meta.get("rainfall_1h_mm"),
                 tide_level_m=meta.get("tide_level_m"),
@@ -2847,8 +2963,13 @@ class RuntimeResources:
                 raise ValueError("Cường độ mưa đột ngột phải là số không âm.")
             if not math.isfinite(surge_pre_min) or surge_pre_min < 0.0:
                 raise ValueError("surge_pre_min phải là số không âm.")
-            if custom_h is not None and (not math.isfinite(custom_h) or custom_h < 0.05):
-                raise ValueError("Ngưỡng ngập cần là số hữu hạn từ 5 cm.")
+            if custom_h is not None:
+                if not math.isfinite(custom_h):
+                    raise ValueError("Ngưỡng ngập cần là số hữu hạn từ 5 cm.")
+                if custom_h > 2.0:
+                    custom_h = custom_h / 100.0
+                if custom_h < 0.05:
+                    raise ValueError("Ngưỡng ngập cần là số hữu hạn từ 5 cm.")
             default_tier = veh_str if veh_str in Vehicle._value2member_map_ else "SCOOTER_AUTO"
             veh_prof = self.vehicles.resolve_clearance(
                 veh_str,
@@ -2958,6 +3079,8 @@ class RuntimeResources:
                             flood_depth,
                             veh_prof,
                             started,
+                            citywide_m5=get_shared_citywide_m5(),
+                            depart_dt_utc=depart_dt.astimezone(timezone.utc),
                         )
                         if city_resp is not None:
                             return city_resp
@@ -3116,6 +3239,8 @@ class RuntimeResources:
                         flood_depth,
                         veh_prof,
                         started,
+                        citywide_m5=get_shared_citywide_m5(),
+                        depart_dt_utc=depart_dt.astimezone(timezone.utc),
                     )
                     if city_resp is not None:
                         return city_resp
@@ -3341,7 +3466,6 @@ class RuntimeResources:
         )
         vehicle_enum = Vehicle(veh_prof.tier)
         clearance_m = min(veh_prof.h_safe_m, CONFIG["flood"]["universal_limit_m"])
-        clearance_cm = round(clearance_m * 100.0, 1)
 
         # QĐ17: delta = 15 min over at most Delta T = 120 min (9 departures by default).
         eff_horizon = max(15, min(120, int(horizon_min)))
@@ -3420,6 +3544,11 @@ class RuntimeResources:
                     if z["depth_m"] > 0:
                         for edge in _basin_edges(self.graph)[z["id"]]:
                             depths[edge] = max(depths.get(edge, 0.0), z["depth_m"])
+                if m5_fc is not None:
+                    try:
+                        _merge_m5_depths(m5_fc, slot_utc, depths, self.graph)
+                    except Exception:
+                        pass
                 for eid, d_m in m5_valid.items():
                     if d_m > 0.0:
                         et = edge_from_string(eid)
@@ -3658,6 +3787,8 @@ class RuntimeResources:
             veh_str = _get_str("veh", "SCOOTER_AUTO")
             raw_h = _get_str("custom_h", "")
             clearance_value = float(raw_h) if raw_h else None
+            if clearance_value is not None and math.isfinite(clearance_value) and clearance_value > 2.0:
+                clearance_value = clearance_value / 100.0
             veh_prof = self.vehicles.resolve_clearance(
                 veh_str,
                 fallback_tier=veh_str if veh_str in Vehicle._value2member_map_ else "SCOOTER_AUTO",

@@ -24,7 +24,7 @@ from functools import lru_cache
 from http.cookies import SimpleCookie
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, quote, urlsplit
+from urllib.parse import parse_qs, quote, unquote, urlsplit
 from urllib.request import Request, urlopen
 from typing import Any
 
@@ -503,11 +503,9 @@ def _get_m5_live_forecaster(
         ):
             return _M5_LIVE_FORECASTER, None
         try:
-            if _M5_LIVE_FORECASTER is None or _M5_LIVE_FORECASTER.area_id != area_id:
-                live_fc = base.for_live_rain_refresh()
-            else:
-                live_fc = _M5_LIVE_FORECASTER
-
+            # Always refresh into a fresh forecaster instance before swapping so concurrent
+            # readers never observe a half-mutated _M5_LIVE_FORECASTER.
+            live_fc = base.for_live_rain_refresh()
             live_fc.refresh_rain_forecast(
                 provider="open-meteo",
                 cache_ttl_minutes=cache_ttl_minutes,
@@ -1109,13 +1107,22 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
         elif url.path == "/api/v1/me/places":
             self.handle_auth_list_places()
         else:
-            norm_path = posixpath.normpath(url.path)
+            decoded_path = unquote(url.path)
+            norm_path = posixpath.normpath(decoded_path)
             allowed_static = (
                 norm_path in ("/smartroute_demo.html", "/index.html", "/favicon.ico")
                 or norm_path.startswith("/assets/")
                 or norm_path.startswith("/web/static/")
             )
-            if not allowed_static or ".." in url.path:
+            if not allowed_static or ".." in decoded_path or ".." in url.path or "\\" in decoded_path:
+                self.send_error(404, "Not found")
+                return
+            try:
+                resolved = (ROOT / norm_path.lstrip("/")).resolve()
+                if not resolved.is_relative_to(ROOT.resolve()):
+                    self.send_error(404, "Not found")
+                    return
+            except (OSError, ValueError):
                 self.send_error(404, "Not found")
                 return
             super().do_GET()
@@ -1163,8 +1170,15 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
 
     def do_PUT(self):
         url = urlsplit(self.path)
-        content_length = int(self.headers.get("Content-Length", 0))
-        put_data = self.rfile.read(content_length).decode("utf-8") if content_length > 0 else ""
+        try:
+            content_length = int(self.headers.get("Content-Length", 0))
+        except (TypeError, ValueError):
+            self.send_json_response({"error": "Invalid Content-Length header."}, status=400)
+            return
+        if content_length < 0 or content_length > 1_048_576:
+            self.send_json_response({"error": "Payload too large or invalid Content-Length."}, status=413)
+            return
+        put_data = self.rfile.read(content_length).decode("utf-8", errors="replace") if content_length > 0 else ""
         if url.path == "/api/v1/me/preferences":
             self.handle_auth_update_preferences(put_data)
         else:
@@ -1729,8 +1743,11 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
                     raise ValueError("surge_pre_min phải là số không âm.")
             custom_h = params.get("custom_h", [""])[0]
             clearance_value = float(custom_h) if custom_h else None
-            if clearance_value is not None and (not math.isfinite(clearance_value) or clearance_value < 0.05):
-                raise ValueError("Ngưỡng ngập cần là số hữu hạn từ 5 cm.")
+            if clearance_value is not None:
+                if not math.isfinite(clearance_value) or clearance_value < 0.05:
+                    raise ValueError("Ngưỡng ngập cần là số hữu hạn từ 5 cm.")
+                if clearance_value > 2.0:
+                    clearance_value = clearance_value / 100.0
             default_tier = veh_str if veh_str in Vehicle._value2member_map_ else "SCOOTER_AUTO"
             veh_prof = get_vehicle_clearance(
                 query=veh_str, fallback_tier=params.get("tier", [default_tier])[0],
@@ -2887,7 +2904,7 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
                 "min_distance_m": int(round(acc["min_distance_m"])),
                 "min_elev_m": round(acc["min_elev_m"], 2) if acc["min_elev_m"] is not None else None,
                 "severity": _flood_severity_band(max_cm),
-                "passable": max_cm <= clearance_cm,
+                "passable": max_cm < clearance_cm,
                 "focus_lat": round(acc["focus_lat"], 5),
                 "focus_lon": round(acc["focus_lon"], 5),
             })
@@ -2918,7 +2935,7 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
                 "name": names[idx] or "Hẻm / đường nhánh",
                 "depth_cm": d_cm,
                 "severity": _flood_severity_band(d_cm),
-                "passable": d_cm <= clearance_cm,
+                "passable": d_cm < clearance_cm,
                 "elev_m": elev_val,
                 "distance_m": int(round(float(dist_m[idx]))),
                 "coords": coords_list[idx],
@@ -2954,17 +2971,22 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
         })
 
     _RSS_CACHE: dict[bool, tuple[float, dict[str, Any]]] = {}
+    _RSS_CACHE_LOCK = threading.Lock()
     _RSS_CACHE_TTL_S = 300.0
 
     def handle_rss_flood_news_api(self, query_string: str):
         params = parse_qs(query_string)
         force_fallback = params.get("fallback", ["0"])[0] == "1"
-        explicit_inject = params.get("inject", ["0"])[0] == "1"
+        raw_inject = params.get("inject", ["0"])[0] == "1"
+        dev_key = os.environ.get("SMARTROUTE_DEV_KEY", "").strip()
+        supplied_key = (self.headers.get("X-Dev-Key") or "").strip()
+        explicit_inject = bool(raw_inject and dev_key and supplied_key and hmac.compare_digest(supplied_key, dev_key))
         force_refresh = params.get("force_refresh", ["0"])[0] == "1"
         if M6_FETCH_RSS_NEWS is not None:
             try:
                 now_ts = time.time()
-                cached = self._RSS_CACHE.get(force_fallback)
+                with self._RSS_CACHE_LOCK:
+                    cached = self._RSS_CACHE.get(force_fallback)
                 if (
                     cached is not None
                     and not force_refresh
@@ -3041,7 +3063,8 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
                     "fetched_at": res.get("fetched_at", ""),
                     "status": "LIVE_FEED_READY" if not force_fallback else "FALLBACK_DEMO_MODE",
                 }
-                self._RSS_CACHE[force_fallback] = (now_ts, payload)
+                with self._RSS_CACHE_LOCK:
+                    self._RSS_CACHE[force_fallback] = (now_ts, payload)
                 return self.send_json_response(payload)
             except Exception as _rss_exc:
                 print(f"[*] Note: M6 RSS ingestor error ({_rss_exc})")

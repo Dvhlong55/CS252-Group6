@@ -18,7 +18,7 @@ from smartroute.crowd_consensus.clearance import (
     VehicleProfile,
     normalize_name,
 )
-from smartroute.crowd_consensus.filter import CrowdConsensusFilter, HazardReport
+from smartroute.crowd_consensus.filter import CrowdConsensusFilter, HazardReport, haversine_distance_m
 
 from .connection import Database
 
@@ -616,6 +616,30 @@ class HazardRepository:
                 ),
             )
 
+            if is_verified and not report.is_official_bulletin and prior_rows:
+                # Close out superseded pending rows in the corroborated cluster so pending_count stays accurate.
+                superseded_ids: list[str] = []
+                cand_kind = str(report.hazard_type).upper()
+                cand_street = report.street.lower().strip()
+                has_cand_geo = report.latitude is not None and report.longitude is not None
+                for prow in prior_rows:
+                    if prow["status"] != "pending":
+                        continue
+                    if str(prow["hazard_type"]).upper() != cand_kind:
+                        continue
+                    plat, plon = prow["latitude"], prow["longitude"]
+                    if has_cand_geo and plat is not None and plon is not None:
+                        if haversine_distance_m(float(report.latitude), float(report.longitude), float(plat), float(plon)) <= self.max_distance_m:
+                            superseded_ids.append(str(prow["id"]))
+                    elif cand_street and str(prow["street_name"]).lower().strip() == cand_street:
+                        superseded_ids.append(str(prow["id"]))
+                if superseded_ids:
+                    placeholders = ",".join("?" for _ in superseded_ids)
+                    conn.execute(
+                        f"UPDATE hazard_reports SET status = 'expired' WHERE id IN ({placeholders}) AND status = 'pending'",
+                        tuple(superseded_ids),
+                    )
+
             counts = self._counts_in_conn(conn, environment, sim_session_id, now)
 
         return {
@@ -657,14 +681,18 @@ class HazardRepository:
             include_prod_in_dev=include_prod_in_dev,
         )
         if hold_last_known:
-            rows = rows + self.list_reports(
-                now=now - hold_max_s,
-                environment=environment,
-                sim_session_id=sim_session_id,
-                status="expired",
-                hazard_type="FLOOD",
-                include_prod_in_dev=include_prod_in_dev,
-            ) + [
+            expired_rows = [
+                r for r in self.list_reports(
+                    now=now - hold_max_s,
+                    environment=environment,
+                    sim_session_id=sim_session_id,
+                    status="expired",
+                    hazard_type="FLOOD",
+                    include_prod_in_dev=include_prod_in_dev,
+                )
+                if int(r.get("is_official") or 0) == 1 or int(r.get("corroborated_count") or 0) >= 2
+            ]
+            rows = rows + expired_rows + [
                 r for r in self.list_reports(
                     now=now - hold_max_s,
                     environment=environment,
@@ -760,6 +788,9 @@ class HazardRepository:
                 "DELETE FROM hazard_reports WHERE environment = 'dev' AND created_at_epoch < ?",
                 (ts - dev_max_age_s,),
             )
+            # Also purge expired auth sessions and aged weather snapshots (>7 days) to prevent unbounded DB growth.
+            conn.execute("DELETE FROM sessions WHERE expires_at <= ?", (ts,))
+            conn.execute("DELETE FROM weather_snapshots WHERE fetched_at_epoch < ?", (ts - 7 * 86400.0,))
         return cur1.rowcount + cur2.rowcount
 
     @staticmethod

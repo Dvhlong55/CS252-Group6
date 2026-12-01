@@ -17,19 +17,32 @@ from pathlib import Path
 from typing import Any
 
 import networkx as nx
+import numpy as np
+import shapely
 from pyproj import CRS, Transformer
 from shapely import STRtree, get_coordinates
 from shapely.geometry import LineString, Point, shape
 from shapely.geometry.base import BaseGeometry
-from shapely.ops import transform
 
 from .config import CONFIG
 from .types import edge_from_string, edge_to_string
 
+# M5 RoadInput edges are versioned against this FABDEM-annotated pilot graph,
+# so the default stays Bình Thạnh; use area_graph(area) for other areas.
 DEFAULT_M5_GRAPH = (
     Path(__file__).resolve().parents[3]
     / "data/graphs/elevation/binh_thanh.graphml.gz"
 )
+
+
+def area_graph(area: str | None = None) -> Path:
+    """Elevation-annotated graph of an area if built, else its motorbike graph."""
+    from .areas import get_area
+
+    spec = get_area(area)
+    if spec.elevation_graph is not None and spec.elevation_graph.exists():
+        return spec.elevation_graph
+    return spec.motorbike_graph
 _TIE_TOLERANCE_M = 1e-6
 
 
@@ -118,19 +131,19 @@ class EdgeLookup:
             if not isinstance(edge_id, str) or not edge_id.strip() or edge_id in ids:
                 raise ValueError("Missing or duplicate edge_id")
             ids.add(edge_id)
-            if (
-                not isinstance(geometry, BaseGeometry)
-                or geometry.geom_type not in {"LineString", "MultiLineString"}
-                or geometry.is_empty
-                or not geometry.is_valid
-            ):
+            if not isinstance(geometry, BaseGeometry):
                 raise ValueError(f"Invalid road geometry for {edge_id}")
-            for lon, lat in get_coordinates(geometry):
-                _coordinate(lat, lon)
-        west = min(geometry.bounds[0] for _, geometry in ordered)
-        south = min(geometry.bounds[1] for _, geometry in ordered)
-        east = max(geometry.bounds[2] for _, geometry in ordered)
-        north = max(geometry.bounds[3] for _, geometry in ordered)
+        roads = np.asarray([geometry for _, geometry in ordered], dtype=object)
+        line_types = (shapely.GeometryType.LINESTRING, shapely.GeometryType.MULTILINESTRING)
+        usable = np.isin(shapely.get_type_id(roads), line_types)
+        usable &= ~shapely.is_empty(roads) & shapely.is_valid(roads)
+        if not usable.all():
+            edge_id = ordered[int(np.flatnonzero(~usable)[0])][0]
+            raise ValueError(f"Invalid road geometry for {edge_id}")
+        xy = get_coordinates(roads)
+        if not np.all(np.isfinite(xy) & (np.abs(xy) <= [180, 90])):
+            raise ValueError("Coordinates must be finite latitude, longitude degrees")
+        west, south, east, north = shapely.total_bounds(roads)
         metric = CRS.from_proj4(
             f"+proj=aeqd +lat_0={(south + north) / 2} "
             f"+lon_0={(west + east) / 2} +datum=WGS84 +units=m"
@@ -138,9 +151,9 @@ class EdgeLookup:
         self._forward = Transformer.from_crs(4326, metric, always_xy=True)
         self._inverse = Transformer.from_crs(metric, 4326, always_xy=True)
         self._ids = tuple(edge_id for edge_id, _ in ordered)
-        self._geometries = [
-            transform(self._forward.transform, geometry) for _, geometry in ordered
-        ]
+        self._geometries = shapely.transform(
+            roads, self._forward.transform, interleaved=False, include_z=None
+        )
         self._tree = STRtree(self._geometries)
         self.graph_version = graph_version
 
@@ -253,9 +266,11 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--lat", type=float, required=True)
     parser.add_argument("--lon", type=float, required=True)
-    parser.add_argument("--graph", type=Path, default=DEFAULT_M5_GRAPH)
+    parser.add_argument("--graph", type=Path, help="default: the M5 pilot graph, or --area's graph")
+    parser.add_argument("--area", help="routing area id (binh_thanh, hcmc)")
     parser.add_argument("--max-distance-m", type=float, default=float(CONFIG["snap_limit_m"]))
     args = parser.parse_args()
+    args.graph = args.graph or (area_graph(args.area) if args.area else DEFAULT_M5_GRAPH)
     try:
         match = coordinate_to_edge(
             args.lat, args.lon, graph_path=args.graph, max_distance_m=args.max_distance_m

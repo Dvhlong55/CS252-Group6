@@ -7,10 +7,22 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-from .client import DEFAULT_CACHE, OverpassError, fetch_underpasses, read_cache
-from .graph_source import GRAPH_FILES, extract_from_graph, load_underpass_edges, unique_underpasses
+from .client import AREA_BBOX, AREA_CACHE, OverpassError, fetch_underpasses, read_cache
+from .graph_source import (
+    GRAPH_FILES,
+    extract_from_graph,
+    graph_files,
+    load_underpass_edges,
+    unique_underpasses,
+)
 from .map_writer import write_map
-from .matcher import BASIS, _label, advice_for_record, match_overpass_to_graph, warnings_for_route
+from .matcher import (
+    BASIS,
+    _label,
+    advice_for_record,
+    match_overpass_to_graph,
+    warnings_for_route,
+)
 
 
 def parse_latlon(values: list[str]) -> tuple[float, float]:
@@ -35,10 +47,10 @@ class LatLonAction(argparse.Action):
 
 
 def cmd_list(args: argparse.Namespace) -> int:
-    records = unique_underpasses(load_underpass_edges(args.graph))
+    records = unique_underpasses(load_underpass_edges(args.graph, args.area))
     total_edges = sum(len(r["edge_ids"]) for r in records)
     print(f"Underpass edges from OSM tags in '{args.graph}' graph "
-          f"({GRAPH_FILES[args.graph].name}): {total_edges} directed edges, "
+          f"({graph_files(args.area)[args.graph].name}): {total_edges} directed edges, "
           f"{len(records)} distinct OSM way sets")
     print(f"Basis: {BASIS}")
     print("kind | highway | length_m | edges | name | osm_ids")
@@ -51,7 +63,8 @@ def cmd_list(args: argparse.Namespace) -> int:
 def cmd_refresh(args: argparse.Namespace) -> int:
     info: dict = {}
     try:
-        ways = fetch_underpasses(cache_path=args.cache, info=info)
+        args.cache = args.cache or AREA_CACHE[args.area]
+        ways = fetch_underpasses(AREA_BBOX[args.area], cache_path=args.cache, info=info)
     except OverpassError as error:
         print(f"OVERPASS FAILED: {error}", file=sys.stderr)
         return 2
@@ -71,7 +84,8 @@ def cmd_route(args: argparse.Namespace) -> int:
     from smartroute.routing.stubs import DictOverlay
     from smartroute.routing.types import RouteStatus, Vehicle
 
-    graph = load_graph(GRAPH_FILES[args.graph])
+    graph = load_graph(graph_files(args.area)[args.graph])
+    args.cache = args.cache or AREA_CACHE[args.area]
     depart = datetime.fromisoformat(args.depart)
     if depart.tzinfo is None:
         depart = depart.replace(tzinfo=ICT)
@@ -90,7 +104,7 @@ def cmd_route(args: argparse.Namespace) -> int:
     notice = None
     if args.source != "graph":
         try:
-            ways = read_cache(args.cache)
+            ways = read_cache(args.cache, expected_bbox=AREA_BBOX[args.area])
         except OverpassError as error:
             if args.source == "cache":
                 print(f"CACHE UNUSABLE: {error}", file=sys.stderr)
@@ -98,7 +112,7 @@ def cmd_route(args: argparse.Namespace) -> int:
             notice = f"cache ignored ({error})"
         if ways is not None and len(ways) == 0:
             if args.source == "cache":
-                print(f"Cache {args.cache} has 0 ways; run `python run_underpass.py refresh`",
+                print(f"Cache {args.cache} has 0 ways; run `python run_underpass.py refresh --area {args.area}`",
                       file=sys.stderr)
                 return 2
             notice = f"cache {args.cache} has 0 ways, ignored"
@@ -106,16 +120,25 @@ def cmd_route(args: argparse.Namespace) -> int:
     if ways is not None:
         underpasses = match_overpass_to_graph(ways, graph)
         source = f"live Overpass cache ({args.cache}, {len(ways)} ways)"
+        if args.source == "auto":
+            by_edge = {rec["edge"]: rec for rec in extract_from_graph(graph)}
+            by_edge.update({rec["edge"]: rec for rec in underpasses})
+            underpasses = list(by_edge.values())
+            source += " and OSM tags stored in graph file"
     elif args.source == "cache":
-        print(f"No cache at {args.cache}; run `python run_underpass.py refresh`", file=sys.stderr)
+        print(f"No cache at {args.cache}; run `python run_underpass.py refresh --area {args.area}`", file=sys.stderr)
         return 2
     else:
         underpasses = extract_from_graph(graph)
-        source = "OSM tags stored in graph file (offline; " + (notice or "no live cache found") + ")"
+        source = "OSM tags stored in graph file (offline)"
+        if args.source == "auto":
+            source += " — " + (notice or "no live cache found")
+    if args.source != "cache" and graph.graph.get("underpass_layer_source"):
+        source += f" + checksum-matched OSM layer tags ({graph.graph['underpass_layer_source']})"
     print(f"Underpass source: {source}; {len(underpasses)} underpass edges in graph")
     warnings = warnings_for_route(result.edges, underpasses, source=source)
     if not warnings:
-        print("No underpass on this route.")
+        print("No underpass identified in the selected OSM data for this route.")
     for w in warnings:
         print(f"WARNING: {w['advice']}")
         print(f"   kind={w['kind']} length_m={w['length_m']} edges={','.join(w['edge_ids'])} "
@@ -135,11 +158,14 @@ def cmd_route(args: argparse.Namespace) -> int:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="python run_underpass.py", description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
+    areas = sorted(AREA_BBOX)
     p = sub.add_parser("list", help="underpass edges from OSM tags in the graph files (offline)")
     p.add_argument("--graph", choices=sorted(GRAPH_FILES), default="motorbike")
+    p.add_argument("--area", choices=areas, default="binh_thanh")
     p.set_defaults(func=cmd_list)
     p = sub.add_parser("refresh", help="query Overpass live and write the cache (needs internet)")
-    p.add_argument("--cache", type=Path, default=DEFAULT_CACHE)
+    p.add_argument("--area", choices=areas, default="binh_thanh")
+    p.add_argument("--cache", type=Path, help="default: data/cache/underpass_overpass[_<area>].json")
     p.set_defaults(func=cmd_refresh)
     p = sub.add_parser("route", help="plan a route and warn about underpasses on it")
     p.add_argument("--from", dest="origin", action=LatLonAction, nargs="+", required=True,
@@ -152,8 +178,9 @@ def build_parser() -> argparse.ArgumentParser:
                    default="SCOOTER_AUTO")
     p.add_argument("--graph", choices=sorted(GRAPH_FILES), default="motorbike")
     p.add_argument("--source", choices=["auto", "cache", "graph"], default="auto",
-                   help="auto: live cache only if it has >= 1 way, else graph tags (source is printed)")
-    p.add_argument("--cache", type=Path, default=DEFAULT_CACHE)
+                   help="auto: supplement graph tags with matching cached Overpass ways")
+    p.add_argument("--area", choices=areas, default="binh_thanh")
+    p.add_argument("--cache", type=Path, help="default: data/cache/underpass_overpass[_<area>].json")
     p.add_argument("--depart", default="2026-11-12T17:30:00+07:00")
     p.add_argument("--map", type=Path, help="write a Leaflet HTML map here")
     p.set_defaults(func=cmd_route)

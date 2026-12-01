@@ -36,16 +36,22 @@ class ForecastOverlay:
         *,
         stale: bool = False,
     ) -> None:
-        copied = {
-            edge: tuple(sorted(values, key=lambda p: p[0]))
-            for edge, values in events.items()
-        }
-        times = {edge: tuple(t for t, _ in values) for edge, values in copied.items()}
-        if any(
-            not all(math.isfinite(t) for t in values) or len(set(values)) != len(values)
-            for values in times.values()
-        ):
-            raise ValueError("Forecast change times must be finite and unique")
+        copied: dict[EdgeId, tuple[tuple[float, HazardState | None], ...]] = {}
+        times: dict[EdgeId, tuple[float, ...]] = {}
+        first_edge: dict[int, EdgeId] = {}
+        for edge, values in events.items():
+            # M5 shares one change list across roads with the same forecast.
+            # Copy and validate that list once before publishing the snapshot.
+            shared = first_edge.get(id(values))
+            if shared is not None and events[shared] is values:
+                copied[edge], times[edge] = copied[shared], times[shared]
+                continue
+            series = tuple(sorted(values, key=lambda pair: pair[0]))
+            epochs = tuple(t for t, _ in series)
+            if not all(map(math.isfinite, epochs)) or len(set(epochs)) != len(epochs):
+                raise ValueError("Forecast change times must be finite and unique")
+            copied[edge], times[edge] = series, epochs
+            first_edge[id(values)] = edge
         object.__setattr__(self, "events", MappingProxyType(copied))
         object.__setattr__(self, "times", MappingProxyType(times))
         object.__setattr__(self, "stale", stale)

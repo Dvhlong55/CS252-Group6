@@ -209,7 +209,7 @@ window.SmartRouteGpsNav = (function () {
           const destPt = coords[coords.length - 1];
           const distToDest = distanceM(lat, lon, destPt[0], destPt[1]);
           if (distToDest <= 35) {
-            speakVi('Bạn đã đến đích an toàn. Vui lòng xác nhận tình trạng ngập tuyến vừa đi.');
+            speakVi('Bạn đã đến đích. Vui lòng xác nhận tình trạng ngập tuyến vừa đi.');
             showToast('🎉 Đã đến đích!');
             stop(true);
             return;
@@ -219,7 +219,7 @@ window.SmartRouteGpsNav = (function () {
           if (bestDist > 45 && Date.now() - lastRerouteAt > 15000) {
             lastRerouteAt = Date.now();
             updateBanner(`🔄 Đang đi lệch tuyến (${Math.round(bestDist)} m) — đang tự động tính lại đường...`);
-            speakVi('Bạn đã đi lệch tuyến, đang tính lại lộ trình an toàn.');
+            speakVi('Bạn đã đi lệch tuyến, đang tính lại lộ trình.');
             if (onOffRouteReroute) onOffRouteReroute(lat, lon);
             return;
           }

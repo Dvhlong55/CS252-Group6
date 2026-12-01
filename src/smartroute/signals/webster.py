@@ -248,9 +248,24 @@ def format_eta_breakdown(
     
     Fulfills Widget 3: ETA = Lăn bánh + Chờ đèn (Webster).
     """
-    signal_delays = [
-        (name, get_major_intersection_delay(name)) for name in intersections
-    ]
+    signal_delays = []
+    missing = []
+    for name in intersections:
+        try:
+            signal_delays.append((name, get_major_intersection_delay(name)))
+        except KeyError:
+            missing.append(name)
+    if missing:
+        return {
+            "driving_time_s": driving_time_s,
+            "driving_time_mins": max(1, round(driving_time_s / 60.0)),
+            "total_signal_delay_s": None,
+            "total_eta_s": None,
+            "total_eta_mins": None,
+            "intersections": signal_delays,
+            "missing_intersections": missing,
+            "breakdown_text": "Chưa có dữ liệu Webster cho nút giao " + ", ".join(missing) + ".",
+        }
     total_signal_s = sum(delay for _, delay in signal_delays)
     total_eta_s = driving_time_s + total_signal_s
     driving_mins = max(1, round(driving_time_s / 60.0))

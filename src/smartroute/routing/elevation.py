@@ -370,7 +370,12 @@ def main() -> None:
         for path in (spec.motorbike_graph, spec.drive_graph)
     ]
     report = json.dumps(summaries, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
-    (args.output_dir / "summary.json").write_text(report)
+    summary_name = (
+        "summary.json"
+        if spec.area_id == "binh_thanh"
+        else f"{spec.area_id}.summary.json"
+    )
+    (args.output_dir / summary_name).write_text(report)
     print(report)
 
 

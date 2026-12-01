@@ -64,10 +64,19 @@ except ImportError:
         ]
 
     pmc = _PMC(cb=ctypes.sizeof(_PMC))
-    h = ctypes.windll.kernel32.GetCurrentProcess()
+    kernel32 = ctypes.windll.kernel32
+    psapi = ctypes.windll.psapi
+    kernel32.GetCurrentProcess.restype = wintypes.HANDLE
+    psapi.GetProcessMemoryInfo.argtypes = [
+        wintypes.HANDLE,
+        ctypes.c_void_p,
+        wintypes.DWORD,
+    ]
+    psapi.GetProcessMemoryInfo.restype = wintypes.BOOL
+    h = kernel32.GetCurrentProcess()
     peak_rss_mb = (
         pmc.PeakWorkingSetSize / (1024**2)
-        if ctypes.windll.psapi.GetProcessMemoryInfo(h, ctypes.byref(pmc), pmc.cb)
+        if psapi.GetProcessMemoryInfo(h, ctypes.byref(pmc), pmc.cb)
         else 0.0
     )
 print(

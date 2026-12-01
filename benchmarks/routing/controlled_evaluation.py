@@ -52,8 +52,17 @@ def _peak_rss_mb() -> float:
             ]
 
         pmc = _PMC(cb=ctypes.sizeof(_PMC))
-        h = ctypes.windll.kernel32.GetCurrentProcess()
-        if ctypes.windll.psapi.GetProcessMemoryInfo(h, ctypes.byref(pmc), pmc.cb):
+        kernel32 = ctypes.windll.kernel32
+        psapi = ctypes.windll.psapi
+        kernel32.GetCurrentProcess.restype = wintypes.HANDLE
+        psapi.GetProcessMemoryInfo.argtypes = [
+            wintypes.HANDLE,
+            ctypes.c_void_p,
+            wintypes.DWORD,
+        ]
+        psapi.GetProcessMemoryInfo.restype = wintypes.BOOL
+        h = kernel32.GetCurrentProcess()
+        if psapi.GetProcessMemoryInfo(h, ctypes.byref(pmc), pmc.cb):
             return pmc.PeakWorkingSetSize / (1024**2)
         return 0.0
 

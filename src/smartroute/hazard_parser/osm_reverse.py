@@ -194,13 +194,39 @@ def teammate_forward_geocode(
 
     if geocoder_fn is None:
         resolved: Callable[[str], dict[str, Any]] | None = None
+        search_fn: Callable[..., dict[str, Any]] | None = None
         try:
-            from input_understanding.geocoding import geocode_address as resolved  # type: ignore[import-not-found]
+            from input_understanding.citywide_geocoder import search_hcmc_places as search_fn  # type: ignore[import-not-found]
         except ImportError:
             try:
-                from src.input_understanding.geocoding import geocode_address as resolved  # type: ignore[import-not-found]
+                from src.input_understanding.citywide_geocoder import search_hcmc_places as search_fn  # type: ignore[import-not-found]
             except ImportError:
-                return None
+                search_fn = None
+
+        if search_fn is not None:
+            def _citywide_adapter(q: str) -> dict[str, Any]:
+                geo = search_fn(q, limit=1)
+                cands = (geo or {}).get("results") or []
+                if not cands:
+                    return {"status": "NOT_FOUND"}
+                top = cands[0]
+                return {
+                    "status": "MATCHED",
+                    "latitude": top.get("lat"),
+                    "longitude": top.get("lon"),
+                    "matched_address": top.get("name") or top.get("display_name") or q,
+                    "provider": top.get("provider") or "citywide_geocoder",
+                }
+
+            resolved = _citywide_adapter
+        if resolved is None:
+            try:
+                from input_understanding.geocoding import geocode_address as resolved  # type: ignore[import-not-found]
+            except ImportError:
+                try:
+                    from src.input_understanding.geocoding import geocode_address as resolved  # type: ignore[import-not-found]
+                except ImportError:
+                    return None
         geocoder_fn = resolved
 
     assert geocoder_fn is not None

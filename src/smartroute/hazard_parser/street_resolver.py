@@ -1,7 +1,8 @@
-"""Binh Thanh Pilot District Street Resolver and Geocoding Normalizer.
+"""Ho Chi Minh City Street Resolver and Geocoding Normalizer.
 
 Maps informal Vietnamese street mentions, colloquial abbreviations (e.g. 'D2', 'XVNT',
-'ben xe Mien Dong') to canonical street records, bounding coordinates, and OSM edge candidates.
+'ben xe Mien Dong') and city-wide HCMC addresses to canonical street records,
+bounding coordinates, and OSM edge candidates.
 """
 
 from __future__ import annotations
@@ -37,13 +38,13 @@ class ResolvedLocation:
     known_flood_risk: bool = True
     elevation_z_m: float = 1.35
     candidate_edge_ids: list[tuple[int, int, int]] = field(default_factory=list)
-    district: str = "Bình Thạnh"
+    district: str = "TP. Hồ Chí Minh"
 
 
-class BinhThanhStreetResolver:
-    """Street knowledge base and fuzzy matcher for Binh Thanh District pilot."""
+class HCMCStreetResolver:
+    """City-wide Ho Chi Minh City street resolver with fast local corridor cache + geocoder fallback."""
 
-    # Curated knowledge base of core corridors in Binh Thanh with pilot coordinates & representative edges
+    # Curated fast-path knowledge base of flood-prone corridors across HCMC (zero-latency offline lookup)
     STREET_DATABASE: dict[str, dict] = {
         "Nguyễn Hữu Cảnh": {
             "aliases": ["nguyen huu canh", "nhc", "nguyen huu can", "ham nguyen huu canh", "landmark"],
@@ -226,10 +227,12 @@ class BinhThanhStreetResolver:
         *,
         geocoder_fn: Callable[[str], dict[str, Any]] | None = None,
         reverse_geocoder: OSMReverseGeocoder | None = None,
+        default_use_geocoder: bool = False,
     ) -> None:
         self.db = dict(custom_database) if custom_database is not None else dict(self.STREET_DATABASE)
         self.geocoder_fn = geocoder_fn
         self.reverse_geocoder = reverse_geocoder
+        self.default_use_geocoder = default_use_geocoder
         self._alias_map: list[tuple[str, str]] = []
         self._rebuild_alias_index()
 
@@ -261,10 +264,27 @@ class BinhThanhStreetResolver:
             district=info.get("district", "Bình Thạnh"),
         )
 
+    @staticmethod
+    def _strip_hazard_clause(text: str) -> str:
+        """Strip trailing hazard/depth description so raw reports geocode cleanly city-wide."""
+        cleaned = re.sub(
+            r"(?:đang\s+)?(?:bị\s+)?(?:ngập|lụt|lũ|nước\s+ngập|triều\s+cường|ổ\s+gà|hố\s+sâu|lô\s+cốt|rào\s+chắn|kẹt\s+xe|tắc\s+đường|tai\s+nạn).*$",
+            "",
+            text or "",
+            flags=re.IGNORECASE,
+        )
+        cleaned = re.sub(
+            r"^(?:đường|tại|ở|gần|khu\s+vực|ngã\s+tư|ngã\s+ba)\s+",
+            "",
+            cleaned.strip(),
+            flags=re.IGNORECASE,
+        )
+        return cleaned.strip(" ,.;:-")
+
     def resolve(
-        self, text: str, *, use_geocoder: bool = False
+        self, text: str, *, use_geocoder: bool | None = None
     ) -> ResolvedLocation | None:
-        """Resolve any occurrence of a street name/alias in raw text."""
+        """Resolve any occurrence of a street name/alias in raw text across HCMC."""
         if not text:
             return None
 
@@ -282,9 +302,11 @@ class BinhThanhStreetResolver:
             if len(alias) >= 4 and alias in clean_text:
                 return self._build_resolved_location(canonical)
 
-        # 3. Optional forward-geocoding fallback reusing teammate's Photon/OSM module
-        if use_geocoder:
-            geo = teammate_forward_geocode(text, geocoder_fn=self.geocoder_fn)
+        # 3. City-wide HCMC forward-geocoding fallback (VietMap v3 / Photon / OSM / Wikidata)
+        should_geocode = self.default_use_geocoder if use_geocoder is None else use_geocoder
+        if should_geocode:
+            query_text = self._strip_hazard_clause(text) or text.strip()
+            geo = teammate_forward_geocode(query_text, geocoder_fn=self.geocoder_fn)
             if geo is not None:
                 return ResolvedLocation(
                     canonical_name=geo["street_name"],
@@ -292,6 +314,7 @@ class BinhThanhStreetResolver:
                     longitude=geo["longitude"],
                     ward=geo.get("ward", ""),
                     candidate_edge_ids=[],
+                    district=geo.get("district", "TP. Hồ Chí Minh"),
                 )
 
         return None
@@ -327,7 +350,10 @@ class BinhThanhStreetResolver:
         return loc.candidate_edge_ids if loc else []
 
 
-_GLOBAL_RESOLVER = BinhThanhStreetResolver()
+# Backwards-compatible alias for legacy pilot imports
+BinhThanhStreetResolver = HCMCStreetResolver
+
+_GLOBAL_RESOLVER = HCMCStreetResolver()
 
 
 def resolve_street_to_coords(street_or_text: str) -> tuple[float, float] | None:

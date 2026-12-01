@@ -43,6 +43,7 @@ from smartroute.hazard_parser.rss_ingestor import (
 )
 from smartroute.hazard_parser.street_resolver import (
     BinhThanhStreetResolver,
+    HCMCStreetResolver,
     find_osm_edges_for_street,
     resolve_street_to_coords,
 )
@@ -56,6 +57,7 @@ __all__ = [
     "LLMHazardParser",
     "LLMReportExtractor",
     "parse_hazard_input",
+    "HCMCStreetResolver",
     "BinhThanhStreetResolver",
     "resolve_street_to_coords",
     "find_osm_edges_for_street",

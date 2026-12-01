@@ -215,7 +215,7 @@ def test_f0010_rejects_nan_non_numeric_and_out_of_bounds(ephemeral_server):
         {"street": "Test", "depth": float("inf"), "lat": 10.8, "lon": 106.7},
         {"street": "Test", "depth": -5, "lat": 10.8, "lon": 106.7},
         {"street": "Test", "depth": "abc", "lat": 10.8, "lon": 106.7},
-        {"street": "Test", "depth_cm": 30, "lat": 10.5, "lon": 106.5},  # outside Binh Thanh
+        {"street": "Test", "depth_cm": 30, "lat": 21.0285, "lon": 105.8542},  # outside HCMC (Hanoi)
     ]
 
     for payload in bad_payloads:
@@ -243,6 +243,52 @@ def test_f0010_rejects_nan_non_numeric_and_out_of_bounds(ephemeral_server):
 
     with pytest.raises(ValueError):
         HazardReport.from_source({"depth_m": float("nan"), "lat": 10.8, "lon": 106.7})
+
+
+def test_citywide_hcmc_consensus_and_parse_hazard(ephemeral_server, monkeypatch):
+    # District 5 coordinates should be accepted city-wide by /api/consensus
+    req = urllib.request.Request(
+        f"{ephemeral_server}/api/consensus",
+        data=json.dumps({"street": "Nguyễn Văn Cừ", "depth_cm": 20, "lat": 10.7626, "lon": 106.6822}).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    with urllib.request.urlopen(req) as resp:
+        assert resp.status == 200
+        assert json.loads(resp.read().decode("utf-8"))["depth_m"] == pytest.approx(0.20)
+
+    # /api/parse_hazard resolves non-Binh-Thanh HCMC place via citywide geocoder
+    monkeypatch.setattr(
+        server,
+        "_search_hcmc_places",
+        lambda q, limit=1: {"results": [{"name": "227 Nguyễn Văn Cừ, Quận 5", "lat": 10.7626, "lon": 106.6822}]},
+    )
+    req2 = urllib.request.Request(
+        f"{ephemeral_server}/api/parse_hazard",
+        data=json.dumps({"text": "khoa học tự nhiên nguyễn văn cừ ngập 20cm"}).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    with urllib.request.urlopen(req2) as resp:
+        res2 = json.loads(resp.read().decode("utf-8"))
+    assert not res2.get("ignored")
+    assert res2["parsed"]["hazard_type"] == "FLOOD"
+    assert res2["parsed"]["depth_cm"] == pytest.approx(20.0)
+    assert res2["lat"] == pytest.approx(10.7626)
+
+    # /api/parse_hazard falls back to GPS when hazard keyword is present without a known street
+    monkeypatch.setattr(server, "_search_hcmc_places", lambda q, limit=1: {"results": []})
+    req3 = urllib.request.Request(
+        f"{ephemeral_server}/api/parse_hazard",
+        data=json.dumps({"text": "ngập 35cm", "lat": 10.7532, "lon": 106.6839}).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    with urllib.request.urlopen(req3) as resp:
+        res3 = json.loads(resp.read().decode("utf-8"))
+    assert not res3.get("ignored")
+    assert res3["parsed"]["depth_cm"] == pytest.approx(35.0)
+    assert res3["lat"] == pytest.approx(10.7532)
 
 
 def test_f0002_and_f0003_built_html_provenance_and_no_canned_advisor():

@@ -107,7 +107,11 @@ OTHER_PROVINCE_KEYWORDS: list[str] = [
 ]
 
 HCMC_EXPLICIT_KEYWORDS: list[str] = [
-    "tp.hcm", "tphcm", "tp hcm", "sai gon", "ho chi minh", "binh thanh",
+    "tp.hcm", "tphcm", "tp hcm", "sai gon", "ho chi minh",
+    "binh thanh", "thu duc", "go vap", "tan binh", "tan phu", "phu nhuan",
+    "binh tan", "nha be", "hoc mon", "cu chi", "binh chanh", "can gio",
+    "quan 1", "quan 3", "quan 4", "quan 5", "quan 6", "quan 7", "quan 8",
+    "quan 10", "quan 11", "quan 12",
 ]
 
 

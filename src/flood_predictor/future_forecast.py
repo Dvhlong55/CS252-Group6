@@ -386,6 +386,24 @@ def ensure_rain_grid_forecast(
         except (OSError, ValueError, KeyError, TypeError):
             pass
 
+    if latest_path is None and dir_path.is_dir():
+        for cand in sorted(dir_path.glob("*.json")):
+            if cand.name.startswith("."):
+                continue
+            try:
+                rec = read_json(cand)
+                if not isinstance(rec, dict) or rec.get("provider") != provider or rec.get("product") != "forecast_grid":
+                    continue
+                avail = _utc(rec["available_at"])
+                if avail <= current_time and fingerprint(rec.get("responses")) == rec.get("response_sha256"):
+                    rec_locs = rec.get("locations")
+                    if isinstance(rec_locs, list) and len(rec_locs) == len(norm_locs):
+                        if latest_available is None or avail > latest_available:
+                            latest_path = cand
+                            latest_available = avail
+            except (OSError, ValueError, KeyError, TypeError):
+                continue
+
     if (
         not force_refresh
         and latest_path is not None
@@ -733,12 +751,14 @@ class _ForecastForcingCache:
             self.model_status = "UNCALIBRATED"
             self._apply_rain_bias = True if apply_rain_bias is None else bool(apply_rain_bias)
             is_grid_capture = False
-            if rain_forecasts:
+            for rf_path in rain_forecasts:
                 try:
-                    first_rec = read_json(rain_forecasts[0])
-                    is_grid_capture = isinstance(first_rec, dict) and first_rec.get("product") == "forecast_grid"
+                    rf_rec = read_json(rf_path)
+                    if isinstance(rf_rec, dict) and rf_rec.get("product") == "forecast_grid":
+                        is_grid_capture = True
+                        break
                 except (OSError, ValueError):
-                    is_grid_capture = False
+                    continue
 
             if is_grid_capture:
                 grid_points, rain_metadata = select_rain_grid(
@@ -1525,6 +1545,11 @@ class _CompiledEdgeStore:
         if self._vec_rain_weights is not None and self._vec_rain_weights_key == key:
             return self._vec_rain_weights
         weights = compute_idw_weights(self._vec_mid_lat, self._vec_mid_lon, key)
+        if weights.size > 0 and key:
+            bad_rows = ~np.all(np.isfinite(weights), axis=1)
+            if np.any(bad_rows):
+                weights = weights.copy()
+                weights[bad_rows] = 1.0 / float(len(key))
         self._vec_rain_weights_key = key
         self._vec_rain_weights = weights
         return weights
@@ -1679,10 +1704,19 @@ class _CompiledEdgeStore:
                 rain_ponding = storage
             else:
                 if rain_weights is not None and forcing.rainfall_by_point is not None:
+                    valid_pts = np.asarray([v is not None for v in forcing.rainfall_by_point], dtype=bool)
                     r_vec = np.asarray(
                         [0.0 if v is None else float(v) for v in forcing.rainfall_by_point], dtype=np.float64
                     )
-                    r_cur: float | np.ndarray = rain_weights @ r_vec
+                    if np.all(valid_pts):
+                        r_cur: float | np.ndarray = rain_weights @ r_vec
+                    elif np.any(valid_pts):
+                        w_masked = np.where(valid_pts[None, :], rain_weights, 0.0)
+                        w_sums = w_masked.sum(axis=1, keepdims=True)
+                        w_norm = np.divide(w_masked, w_sums, out=np.zeros_like(w_masked), where=w_sums > 0.0)
+                        r_cur = w_norm @ r_vec
+                    else:
+                        r_cur = np.full(rain_weights.shape[0], np.nan, dtype=np.float64)
                 else:
                     r_cur = float(forcing.rainfall_mm)
                 if station_idx is not None and forcing.tide_by_station is not None:
@@ -2116,7 +2150,8 @@ class FloodHazardOverlay:
         )
         # Fast tuple -> edge index lookup when vectorized arrays are already compiled.
         self._tuple_to_idx: dict[tuple[int, int, int], int] | None = None
-        self._depth_slice_cache: OrderedDict[float, tuple[np.ndarray, np.ndarray]] = OrderedDict()
+        self._slice_lock = threading.RLock()
+        self._depth_slice_cache: OrderedDict[tuple[float, float], tuple[np.ndarray, np.ndarray]] = OrderedDict()
         self._slice_cache_maxsize = 16
 
     def _get_vectorized_slice(self, t: float) -> tuple[np.ndarray, np.ndarray] | None:
@@ -2127,14 +2162,19 @@ class FloodHazardOverlay:
             self._tuple_to_idx = {
                 et: i for i, et in enumerate(store._vec_edge_tuples) if et is not None
             }
-        cached = self._depth_slice_cache.get(t)
-        if cached is not None:
-            self._depth_slice_cache.move_to_end(t)
-            return cached
+        as_of_epoch = self._forecaster.as_of.timestamp()
+        cache_key = (float(t), as_of_epoch)
+        with self._slice_lock:
+            cached = self._depth_slice_cache.get(cache_key)
+            if cached is not None:
+                self._depth_slice_cache.move_to_end(cache_key)
+                return cached
         depths, valid_mask = self._forecaster.depth_arrays_at(t)
-        self._depth_slice_cache[t] = (depths, valid_mask)
-        if len(self._depth_slice_cache) > self._slice_cache_maxsize:
-            self._depth_slice_cache.popitem(last=False)
+        with self._slice_lock:
+            self._as_of_epoch = as_of_epoch
+            self._depth_slice_cache[cache_key] = (depths, valid_mask)
+            if len(self._depth_slice_cache) > self._slice_cache_maxsize:
+                self._depth_slice_cache.popitem(last=False)
         return depths, valid_mask
 
     def get(self, edge: tuple[int, int, int], t: float) -> Any:
@@ -2784,8 +2824,33 @@ class FutureFloodForecaster:
         new_forcing = self._forcing.__class__.__new__(self._forcing.__class__)
         new_forcing.__dict__.update(self._forcing.__dict__)
         new_forcing._harmonic_model = anchored_tide
+        if new_forcing._tide_bank is not None:
+            # Propagate anchor to primary station in MultiStationTideBank if present
+            try:
+                old_bank = new_forcing._tide_bank
+                new_stations = []
+                for spec in old_bank._stations:
+                    if spec.station_id == old_bank.primary_station_id:
+                        new_spec = spec.__class__(
+                            station_id=spec.station_id,
+                            name=spec.name,
+                            lat=spec.lat,
+                            lon=spec.lon,
+                            model=anchored_tide,
+                            unavailable_reason=anchored_tide._unavailable_reason(self._as_of),
+                        )
+                        new_stations.append(new_spec)
+                    else:
+                        new_stations.append(spec)
+                new_bank = old_bank.__class__.__new__(old_bank.__class__)
+                new_bank.__dict__.update(old_bank.__dict__)
+                new_bank._stations = tuple(new_stations)
+                new_forcing._tide_bank = new_bank
+            except Exception:
+                pass
         new_forcing._point_cache = OrderedDict()
         new_forcing._b1_history_cache = OrderedDict()
+        new_forcing._b1_grid_history_cache = OrderedDict()
         new_forcing._lock = threading.RLock()
         derived._forcing = new_forcing
         return derived
@@ -3087,19 +3152,26 @@ class FutureFloodForecaster:
         *,
         subset_indices: np.ndarray | Sequence[int] | None = None,
     ) -> tuple[np.ndarray, np.ndarray]:
+        with self._refresh_lock:
+            forcing_cache = self._forcing
+            b1_steps = self._b1_steps_for(forcing)
+            b1_grid_steps = self._b1_grid_steps_for(forcing)
+            rain_coords = forcing_cache.rain_point_coords if forcing_cache.is_multipoint_rain else None
+            tide_bank = forcing_cache.tide_bank
+            rain_win_h = forcing_cache.rain_window_hours
         return self._store.evaluate_all_depths_vectorized(
             forcing,
-            self.rain_window_hours,
+            rain_win_h,
             hydrology_mode=self._hydrology_mode,
-            b1_steps=self._b1_steps_for(forcing),
-            b1_grid_steps=self._b1_grid_steps_for(forcing),
+            b1_steps=b1_steps,
+            b1_grid_steps=b1_grid_steps,
             b1_step_hours=self._b1_step_minutes / 60.0,
             b1_recession_scale=self._b1_recession_scale,
             subset_indices=(
                 np.asarray(subset_indices, dtype=np.int64) if subset_indices is not None else None
             ),
-            rain_point_coords=self._forcing.rain_point_coords if self._forcing.is_multipoint_rain else None,
-            tide_bank=self._forcing.tide_bank,
+            rain_point_coords=rain_coords,
+            tide_bank=tide_bank,
         )
 
     def depth_arrays_at(
@@ -3109,20 +3181,29 @@ class FutureFloodForecaster:
         subset_indices: np.ndarray | Sequence[int] | None = None,
     ) -> tuple[np.ndarray, np.ndarray]:
         """Return depth in metres and validity in compiled edge order for the selected model."""
+        with self._refresh_lock:
+            forcing_cache = self._forcing
         return self._depth_arrays(
-            self._forcing.forcing_at(normalize_timestamp(timestamp)),
+            forcing_cache.forcing_at(normalize_timestamp(timestamp)),
             subset_indices=subset_indices,
         )
 
     def _build_forecast(
         self, compiled: _CompiledEdge, forcing: _ForcingPoint
     ) -> tuple[EdgeWaterForecast, dict[str, Any]]:
-        b1_steps = self._b1_steps_for(forcing)
-        b1_grid_steps = self._b1_grid_steps_for(forcing)
+        with self._refresh_lock:
+            forcing_cache = self._forcing
+            as_of_snap = self._as_of
+            b1_steps = self._b1_steps_for(forcing)
+            b1_grid_steps = self._b1_grid_steps_for(forcing)
+            rain_win_h = forcing_cache.rain_window_hours
+            rain_coords = forcing_cache.rain_point_coords if forcing_cache.is_multipoint_rain else None
+            tide_bank = forcing_cache.tide_bank
+            model_status_snap = forcing_cache.model_status
         evaluated = evaluate_compiled_edge(
             compiled=compiled,
             forcing=forcing,
-            rain_window_hours=self._forcing.rain_window_hours,
+            rain_window_hours=rain_win_h,
             elevation_mode=self._elevation_mode,
             allow_assumed=self._store.allow_assumed,
             drainage_model=self._store.drainage_model,
@@ -3132,19 +3213,27 @@ class FutureFloodForecaster:
             b1_step_hours=self._b1_step_minutes / 60.0,
             b1_recession_scale=self._b1_recession_scale,
             _compiled_drainage=self._store.compiled_drainage,
-            rain_point_coords=self._forcing.rain_point_coords if self._forcing.is_multipoint_rain else None,
-            tide_bank=self._forcing.tide_bank,
+            rain_point_coords=rain_coords,
+            tide_bank=tide_bank,
         )
         elev_sigma = (
             compiled.elevation_uncertainty_m
             if compiled.elevation_uncertainty_m is not None
             else 0.25
         )
-        # Approximate road-datum tide for uncertainty near the flooding threshold.
-        first_piece = compiled.pieces[0] if compiled.pieces else None
+        # Pick the dominant (lowest road elevation / highest risk) piece for uncertainty offset.
+        dom_piece = None
+        if compiled.pieces:
+            dom_piece = min(
+                compiled.pieces,
+                key=lambda p: (
+                    float(p.road_elevation_m) if p.road_elevation_m is not None else float("inf"),
+                    -(float(p.tide_to_road_offset_m) if p.tide_to_road_offset_m is not None else 0.0),
+                ),
+            )
         offset_m = (
-            float(first_piece.tide_to_road_offset_m)
-            if first_piece is not None and first_piece.tide_to_road_offset_m is not None
+            float(dom_piece.tide_to_road_offset_m)
+            if dom_piece is not None and dom_piece.tide_to_road_offset_m is not None
             else 0.0
         )
         eff_tide = evaluated.get("effective_tide_level_m", forcing.tide_level_m)
@@ -3157,7 +3246,7 @@ class FutureFloodForecaster:
             rain_ponding_m=evaluated["rain_ponding_m"],
             road_elevation_m=compiled.road_elevation_m,
             tide_in_road_datum_m=tide_in_road,
-            basin_connected=bool(first_piece.basin_connected) if first_piece is not None else True,
+            basin_connected=bool(dom_piece.basin_connected) if dom_piece is not None else True,
             elevation_sigma_m=elev_sigma,
             tide_sigma_m=self._tide_sigma_m(eff_station),
         )
@@ -3165,18 +3254,18 @@ class FutureFloodForecaster:
             edge_id=compiled.edge_id,
             graph_version=self.graph_version,
             valid_at=forcing.valid_at,
-            as_of=self._as_of,
+            as_of=as_of_snap,
             forecast_lead_hours=forcing.lead_hours,
             h_water_m=evaluated["h_water_m"],
             tidal_depth_m=evaluated["tidal_depth_m"],
             rain_ponding_m=evaluated["rain_ponding_m"],
             tide_level_m=eff_tide,
             rainfall_mm=eff_rain,
-            rain_window_hours=self._forcing.rain_window_hours,
+            rain_window_hours=rain_win_h,
             governing_zone_id=evaluated["governing_zone_id"],
             tide_datum_assumed=evaluated["tide_datum_assumed"],
             data_status=evaluated["data_status"],
-            model_status=self._forcing.model_status,
+            model_status=model_status_snap,
             reason_codes=evaluated["reason_codes"],
             h_p10_m=unc.h_p10_m,
             h_p50_m=unc.h_p50_m,

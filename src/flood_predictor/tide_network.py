@@ -201,7 +201,7 @@ class MultiStationTideBank:
             return []
         per_station: list[list[float | None]] = []
         for spec in self._stations:
-            if spec.unavailable_reason is not None:
+            if spec.model._unavailable_reason(as_of) is not None:
                 per_station.append([None] * n_ts)
             else:
                 vals = spec.model.predict(timestamps, as_of=as_of)
@@ -219,7 +219,7 @@ class MultiStationTideBank:
     ) -> tuple[TideStationSpec, list[float | None]]:
         idx = self.resolve_station_index(explicit_id=explicit_id, lat=lat, lon=lon)
         spec = self._stations[idx]
-        if spec.unavailable_reason is not None:
+        if spec.model._unavailable_reason(as_of) is not None:
             return spec, [None] * len(timestamps)
         return spec, [float(v) for v in spec.model.predict(timestamps, as_of=as_of)]
 

@@ -701,14 +701,18 @@ def compute_edge_safety_buffer(
 
     h0 = f0.h_water_m
     # When crossing time was derived from dry speed_mps, account for water drag slowdown
-    # on already-wet segments so safety_buffer_s is not optimistically overestimated.
-    if derived_from_speed and h0 > 0.05:
+    # on passable wet segments (0.05 < h0 < clearance) so safety_buffer_s is not optimistic;
+    # already-impassable edges (h0 >= clearance) are UNSAFE_NOW without extra unbatched lookups.
+    if derived_from_speed and 0.05 < h0 < clearance:
         drag = _water_drag_multiplier(h0, clearance)
         if drag > 1.0:
             cross_s = cross_s * drag
             t_exit_drag = t + timedelta(seconds=cross_s)
-            if t_exit_drag <= max_valid and t_exit_drag not in by_time:
-                by_time[t_exit_drag] = forecaster.predict_edge(key, t_exit_drag)
+            if t_exit_drag <= max_valid:
+                if t_exit_drag not in by_time:
+                    by_time[t_exit_drag] = forecaster.predict_edge(key, t_exit_drag)
+                if t_exit_drag not in sample_times:
+                    sample_times = sorted(set(sample_times) | {t_exit_drag})
     margin = clearance - h0
     t_exit = t + timedelta(seconds=cross_s)
     f_exit = by_time.get(t_exit)
@@ -1017,7 +1021,7 @@ def _find_last_safe_escape_junction(
                                 any_passable = False
                                 for next_id in known_onward:
                                     nh = forecaster.h_water(next_id, exit_t)
-                                    if nh is not None and nh <= h_safe_m:
+                                    if nh is not None and nh < h_safe_m:
                                         any_passable = True
                                         break
                                 if not any_passable:
@@ -1426,12 +1430,17 @@ def evaluate_route_safety_buffer(
                 reason_codes=("UNKNOWN_EDGE_ID",),
             )
         else:
+            use_speed_drag = (
+                edge_crossing_times_s is None
+                and (normalized_arrivals is None or len(normalized_arrivals) == n_edges)
+            )
             buf = compute_edge_safety_buffer(
                 forecaster,
                 edge_str,
                 entry_t,
                 clearance,
-                crossing_time_s=cross_s,
+                crossing_time_s=None if use_speed_drag else cross_s,
+                speed_mps=spd if use_speed_drag else None,
                 horizon_minutes=horizon_minutes,
                 step_minutes=step_minutes,
                 rate_window_minutes=rate_win,

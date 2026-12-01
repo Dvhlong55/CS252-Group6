@@ -47,6 +47,8 @@ class EdgeTelemetryEstimator:
                  data_revision="archive-v1", refresh=False, fetcher=None,
                  rain_forecasts=(), tide_source=None, tide_model=None,
                  gee_project=None, gee_fetcher=None):
+        if mode not in ("historical_reconstruction", "forecast"):
+            raise ValueError("mode must be 'historical_reconstruction' or 'forecast'")
         self._config = validate_area_config(deepcopy(config))
         loaded = road_provider.load_edges(self._config["area_id"])
         if isinstance(road_provider, M2RoadProvider):

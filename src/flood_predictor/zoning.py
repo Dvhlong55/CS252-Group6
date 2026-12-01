@@ -3,6 +3,8 @@
 import gzip
 import json
 import math
+import os
+import threading
 from pathlib import Path
 
 import pyproj
@@ -85,7 +87,14 @@ def _write_compact_mapping(cache_dir, version, result):
     if len(result.get("edge_lengths", {})) >= COMPACT_GZIP_EDGE_THRESHOLD:
         gz_path = base_dir / f"{version}.compact.json.gz"
         raw = json.dumps(compact, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode("utf-8")
-        gz_path.write_bytes(gzip.compress(raw, compresslevel=6))
+        compressed = gzip.compress(raw, compresslevel=6)
+        tmp_path = gz_path.with_name(f".{gz_path.name}.{os.getpid()}.{threading.get_ident()}.tmp")
+        try:
+            tmp_path.write_bytes(compressed)
+            os.replace(tmp_path, gz_path)
+        finally:
+            if tmp_path.exists():
+                tmp_path.unlink(missing_ok=True)
     else:
         compact_path = base_dir / f"{version}.compact.json"
         atomic_json(compact_path, compact, compact=True)

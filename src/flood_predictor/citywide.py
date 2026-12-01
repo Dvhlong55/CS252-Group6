@@ -536,9 +536,10 @@ class CitywideFloodForecaster:
             return fc
 
     def _get_tile_spatial_index(self, area_id: str, tile: FutureFloodForecaster) -> _TileEdgeSpatialIndex:
-        cached = self._tile_spatial.get(area_id)
-        if cached is not None:
-            return cached
+        with self._lock:
+            cached = self._tile_spatial.get(area_id)
+            if cached is not None:
+                return cached
         store = tile._store
         store.ensure_full_area_compiled()
         edge_ids = store.edge_ids
@@ -550,7 +551,8 @@ class CitywideFloodForecaster:
                 lats[idx] = ce.mid_lat
                 lons[idx] = ce.mid_lon
         sp = _TileEdgeSpatialIndex(edge_ids=edge_ids, mid_lats=lats, mid_lons=lons)
-        self._tile_spatial[area_id] = sp
+        with self._lock:
+            self._tile_spatial[area_id] = sp
         return sp
 
     def _nearest_edge_in_tile(
@@ -587,12 +589,15 @@ class CitywideFloodForecaster:
             params.update(sub_params)
 
         basin_connected = bool(params.get("basin_connected", True))
-        drain_cap = float(params.get("drainage_capacity_mm_h", 28.0))
-        offset_m = float(params.get("tide_to_road_offset_m", -0.89))
-        runoff_ratio = float(params.get("runoff_accumulation_ratio", 1.0))
+        raw_drain = params.get("drainage_capacity_mm_h")
+        drain_cap = float(28.0 if raw_drain is None else raw_drain)
+        raw_offset = params.get("tide_to_road_offset_m")
+        offset_m = float(0.89 if raw_offset is None else raw_offset)
+        raw_runoff = params.get("runoff_accumulation_ratio")
+        runoff_ratio = float(1.0 if raw_runoff is None else raw_runoff)
         explicit_tide_id = params.get("local_tide_transfer_id")
 
-        # Resolve local IDW rainfall
+        # Resolve local IDW rainfall (renormalizing weights across non-null stations; missing never means dry)
         use_multi_rain = bool(
             forcing.rainfall_by_point is not None
             and len(forcing.rainfall_by_point) > 1
@@ -605,10 +610,18 @@ class CitywideFloodForecaster:
                 np.asarray([lon], dtype=np.float64),
                 self._forcing.rain_point_coords,
             )[0]
-            r_vec = np.asarray(
-                [0.0 if v is None else float(v) for v in forcing.rainfall_by_point], dtype=np.float64
-            )
-            rain_mm: float | None = float(rain_weights @ r_vec) if forcing.rainfall_mm is not None else None
+            valid_pts = np.asarray([v is not None for v in forcing.rainfall_by_point], dtype=bool)
+            if np.any(valid_pts):
+                w_valid = np.where(valid_pts, rain_weights, 0.0)
+                w_sum = float(w_valid.sum())
+                if w_sum > 0.0:
+                    w_valid = w_valid / w_sum
+                r_vec = np.asarray(
+                    [0.0 if v is None else float(v) for v in forcing.rainfall_by_point], dtype=np.float64
+                )
+                rain_mm: float | None = float(w_valid @ r_vec)
+            else:
+                rain_mm = None
         else:
             rain_mm = forcing.rainfall_mm
 
@@ -661,6 +674,7 @@ class CitywideFloodForecaster:
 
         assert rain_mm is not None
         if self._hydrology_mode == "b1_stateful":
+            step_hours_b1 = self._b1_step_minutes / 60.0
             use_grid_b1 = bool(
                 self._forcing.is_multipoint_rain
                 or (tide_bank is not None and len(tide_bank.station_ids) > 1)
@@ -685,13 +699,18 @@ class CitywideFloodForecaster:
                     ]
                 else:
                     step_rains, step_tides = [rain_mm], [tide_m]
+                    step_hours_b1 = self._forcing.rain_window_hours
             else:
                 b1 = self._forcing.forcing_history_steps(
                     valid_at,
                     warmup_hours=self._b1_warmup_hours,
                     step_minutes=self._b1_step_minutes,
                 )
-                step_rains, step_tides = b1 if b1 is not None else ([rain_mm], [tide_m])
+                if b1 is not None:
+                    step_rains, step_tides = b1
+                else:
+                    step_rains, step_tides = [rain_mm], [tide_m]
+                    step_hours_b1 = self._forcing.rain_window_hours
 
             tidal_m = (
                 max(0.0, float(tide_m) + offset_m - elevation_m)  # type: ignore[arg-type]
@@ -701,7 +720,7 @@ class CitywideFloodForecaster:
             storage_hist = simulate_ponding_state(
                 step_rain_mm=step_rains,
                 step_tide_m=step_tides,
-                step_hours=self._b1_step_minutes / 60.0,
+                step_hours=step_hours_b1,
                 road_elevation_m=elevation_m,
                 drainage_capacity_mm_h=drain_cap,
                 basin_connected=basin_connected,
@@ -1002,7 +1021,7 @@ class CitywideFloodForecaster:
         )
         hits = self._tile_tree.query(search_box, predicate="intersects")
         queried_areas: list[str] = []
-        edges_out: list[dict[str, Any]] = []
+        edges_by_id: dict[str, dict[str, Any]] = {}
         max_depth = 0.0
         cos_lat = math.cos(math.radians(center_lat))
 
@@ -1027,15 +1046,17 @@ class CitywideFloodForecaster:
                     continue
                 if d_m > max_depth:
                     max_depth = d_m
-                edges_out.append(
-                    {
+                eid = sp.edge_ids[i]
+                prev = edges_by_id.get(eid)
+                if prev is None or d_m > prev["depth_m"]:
+                    edges_by_id[eid] = {
                         "area_id": reg.area_id,
-                        "edge_id": sp.edge_ids[i],
+                        "edge_id": eid,
                         "lat": float(sp.mid_lats[i]),
                         "lon": float(sp.mid_lons[i]),
                         "depth_m": round(d_m, 4),
                     }
-                )
+        edges_out: list[dict[str, Any]] = list(edges_by_id.values())
 
         return {
             "valid_at": valid_at.isoformat(),

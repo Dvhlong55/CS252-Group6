@@ -35,7 +35,7 @@ class ResolvedLocation:
     longitude: float
     ward: str
     known_flood_risk: bool = True
-    elevation_z_m: float = 1.35
+    elevation_z_m: float | None = 1.35
     candidate_edge_ids: list[tuple[int, int, int]] = field(default_factory=list)
     district: str = "Bình Thạnh"
 
@@ -152,8 +152,6 @@ class BinhThanhStreetResolver:
             "lon": 106.7362,
             "ward": "Phú Thuận",
             "district": "Quận 7",
-            "elevation_z_m": 1.05,
-            "edges": [(20001, 20002, 0), (20002, 20003, 0)],
         },
         "Võ Văn Ngân": {
             "aliases": ["vo van ngan", "cho thu duc"],
@@ -161,8 +159,6 @@ class BinhThanhStreetResolver:
             "lon": 106.7580,
             "ward": "Linh Chiểu",
             "district": "TP. Thủ Đức",
-            "elevation_z_m": 1.40,
-            "edges": [(20101, 20102, 0), (20102, 20103, 0)],
         },
         "Thảo Điền": {
             "aliases": ["thao dien", "quoc huong", "nguyen van huong"],
@@ -170,8 +166,6 @@ class BinhThanhStreetResolver:
             "lon": 106.7338,
             "ward": "Thảo Điền",
             "district": "TP. Thủ Đức",
-            "elevation_z_m": 1.12,
-            "edges": [(20201, 20202, 0), (20202, 20203, 0)],
         },
         "Phạm Thế Hiển": {
             "aliases": ["pham the hien"],
@@ -179,8 +173,6 @@ class BinhThanhStreetResolver:
             "lon": 106.6652,
             "ward": "Phường 4",
             "district": "Quận 8",
-            "elevation_z_m": 1.15,
-            "edges": [(20301, 20302, 0)],
         },
         "Nguyễn Văn Quá": {
             "aliases": ["nguyen van qua"],
@@ -188,8 +180,6 @@ class BinhThanhStreetResolver:
             "lon": 106.6295,
             "ward": "Đông Hưng Thuận",
             "district": "Quận 12",
-            "elevation_z_m": 1.45,
-            "edges": [(20401, 20402, 0)],
         },
         "Phan Huy Ích": {
             "aliases": ["phan huy ich"],
@@ -197,8 +187,6 @@ class BinhThanhStreetResolver:
             "lon": 106.6380,
             "ward": "Phường 14",
             "district": "Gò Vấp",
-            "elevation_z_m": 1.50,
-            "edges": [(20501, 20502, 0)],
         },
         "Lê Văn Lương": {
             "aliases": ["le van luong"],
@@ -206,8 +194,6 @@ class BinhThanhStreetResolver:
             "lon": 106.7042,
             "ward": "Phước Kiển",
             "district": "Nhà Bè",
-            "elevation_z_m": 1.00,
-            "edges": [(20601, 20602, 0)],
         },
         "Âu Cơ": {
             "aliases": ["au co"],
@@ -215,8 +201,6 @@ class BinhThanhStreetResolver:
             "lon": 106.6430,
             "ward": "Phường 10",
             "district": "Tân Bình",
-            "elevation_z_m": 1.55,
-            "edges": [(20701, 20702, 0)],
         },
     }
 
@@ -256,7 +240,7 @@ class BinhThanhStreetResolver:
             latitude=info["lat"],
             longitude=info["lon"],
             ward=info["ward"],
-            elevation_z_m=info.get("elevation_z_m", 1.35),
+            elevation_z_m=info.get("elevation_z_m", 1.35 if info.get("district", "Bình Thạnh") == "Bình Thạnh" else None),
             candidate_edge_ids=list(info.get("edges", [])),
             district=info.get("district", "Bình Thạnh"),
         )

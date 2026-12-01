@@ -7,6 +7,7 @@ import weakref
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from functools import lru_cache
+from threading import Lock
 from time import perf_counter
 from typing import Any, cast
 
@@ -77,6 +78,9 @@ class SnapshotOverlay:
         return self.stale
 
 
+_GRAPH_LOAD_LOCK = Lock()
+
+
 @lru_cache(maxsize=1)
 def _load_area_graph(area_id: str) -> nx.MultiDiGraph:
     return load_graph(get_area(area_id).motorbike_graph)
@@ -84,7 +88,8 @@ def _load_area_graph(area_id: str) -> nx.MultiDiGraph:
 
 def default_graph() -> nx.MultiDiGraph:
     """Lazily load the currently configured area's checksum-validated graph."""
-    return _load_area_graph(get_area().area_id)
+    with _GRAPH_LOAD_LOCK:
+        return _load_area_graph(get_area().area_id)
 
 
 # Existing callers clear the lazy graph (e.g. when replacing a cache file).

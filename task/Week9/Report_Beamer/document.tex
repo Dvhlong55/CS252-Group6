@@ -242,7 +242,7 @@
 			\textbf{3. ETA Accuracy} \newline \textit{(MAPE)} &
 			Post-calibration target: $\text{MAPE} \le 8\%$ &
 			$11.75\%$ ($\approx 11.8\%$) on Scenario S2 (urban peak) &
-			Reduced from $53.3\%$ (V1) and $45.9\%$ (V2; $45.9\%\text{--}53.2\%$ over 3 truth regimes) via $T_{\text{transit}} + T_{\text{signal}}$ decomposition. MAPE is measured on \textit{simulated} travel times (simulation, seed 42, not field data), not field data; under the T-adversarial truth regime V3 reaches $25.7\%$. Against Google Maps (60 trips, 30/11/2026): MAPE $23.07\%$, target not met (see Section 5.2A). \\
+			Reduced from $53.3\%$ (V1) and $45.9\%$ (V2; $45.9\%\text{--}53.2\%$ over 3 truth regimes) via $T_{\text{transit}} + T_{\text{signal}}$ decomposition. MAPE is measured on \textit{simulated} travel times (simulation, seed 42, not field data), not field data; under the T-adversarial truth regime V3 reaches $25.7\%$. Against Google Maps (60 trips, 30/11/2026): MAPE $21.60\%$ on the submitted code ($23.07\%$ on the build used that evening), target not met (see Section 5.2A). \\
 			\addlinespace[3pt]
 			
 			\textbf{4. Flood Isolation Resilience} &
@@ -1022,26 +1022,26 @@
 	
 	\subsubsection*{A. ETA Agreement With Google Maps (Binh Thanh, 60 Trips)}
 	
-	\textbf{Data.} 60 trips read on 30/11/2026, 17:21--17:33 (ICT): Google Maps ``leave now'' (driving) versus SmartRoute (sedan, flood depth $0$ m, build \texttt{demo\_fix} 7dd1a47). The trips mix random network points, main axes, UI demo pairs and scenario pairs. SmartRoute found no route (\texttt{NO\_SAFE\_ROUTE}) on 4 trips (A1R, R1\_2, R2\_1, S1\_OD1); these are excluded from the MAPE. Raw data: \texttt{data/gmaps\_ground\_truth/w10\_eta\_60\_trips.csv}; table and chart: \texttt{tests/evaluation\_results/w10/T3\_gmaps\_eta.\{md,png\}}.
+	\textbf{Data.} 60 trips read on 30/11/2026, 17:21--17:33 (ICT): Google Maps ``leave now'' (driving) versus SmartRoute (sedan, no flood overlay). The trips mix random network points, main axes, UI demo pairs and scenario pairs. The first measurement used build \texttt{demo\_fix} 7dd1a47: SmartRoute returned no route (\texttt{NO\_SAFE\_ROUTE}) on 4 trips (A1R, R1\_2, R2\_1, S1\_OD1), so MAPE was computed on 56 trips ($23.07\%$). We then re-ran the SmartRoute side on the submitted code (\texttt{demo\_fix} dcc1a22) against the same Google readings: all 60 trips return a route and MAPE is $21.60\%$. We have not identified which commit removed the 4 failures. Raw data: \texttt{data/gmaps\_ground\_truth/w10\_eta\_60\_trips.csv}; tables: \texttt{tests/evaluation\_results/w10/T3\_gmaps\_eta.md} and \texttt{T3b\_gmaps\_eta\_current\_code.md}.
 	
 	\begin{center}
 		\footnotesize
 		\setlength{\tabcolsep}{4pt}
-		\begin{tabularx}{\textwidth}{@{}L{5.0cm} c c c c@{}}
+		\begin{tabularx}{\textwidth}{@{}L{3.6cm} c c c@{}}
 			\toprule
-			\textbf{Straight-line distance} & \textbf{Trips (OK)} & \textbf{MAPE (\%)} & \textbf{Median APE (\%)} & \textbf{Mean diff. (min)} \\
+			\textbf{Straight-line distance} & \textbf{Trips} & \textbf{MAPE (\%), 30/11 build} & \textbf{MAPE (\%), submitted code} \\
 			\midrule
-			$< 0.5$ km & 6 & 29.22 & 29.78 & $-1.70$ \\
-			$0.5$--$1.5$ km & 19 & 24.24 & 15.19 & $-2.00$ \\
-			$1.5$--$3$ km & 17 & 19.76 & 17.20 & $-3.81$ \\
-			$3$--$6$ km & 14 & 22.87 & 19.39 & $+0.73$ \\
+			$< 0.5$ km & 6 & 29.22 & 23.67 \\
+			$0.5$--$1.5$ km & 20 & 24.24 (19 trips) & 25.90 \\
+			$1.5$--$3$ km & 18 & 19.76 (17 trips) & 15.39 \\
+			$3$--$6$ km & 16 & 22.87 (14 trips) & 22.44 \\
 			\midrule
-			\textbf{All trips with a route} & \textbf{56} & \textbf{23.07} & \textbf{17.70} & $\mathbf{-1.84}$ \\
+			\textbf{All} & \textbf{60} & \textbf{23.07} (56 trips) & \textbf{21.60} \\
 			\bottomrule
 		\end{tabularx}
 	\end{center}
 	
-	\textbf{Reading.} Mean diff.\ is SmartRoute minus Google. SmartRoute is faster than Google on 39 of 56 trips (mean $-1.84$ min). Limits: a single evening window on one day; Google ETA is a whole number of minutes under live traffic, so this measures agreement with Google Maps, not error against measured travel times. The $23.07\%$ is higher than the simulated-truth MAPE of Table 2 ($11.75\%$) and above the $8\%$ target, so the target is not met against Google Maps. SmartRoute returned no route on 4 of 60 dry trips (flood depth $0$ m); this is an open issue. Flood avoidance against Google Maps is not measured: a 10-case sedan flood simulation (hand-set depths, not Google data) found no detour for the 4 trips whose original route exceeded $25$ cm (all 4 returned \texttt{NO\_SAFE\_ROUTE}).
+	\textbf{Reading.} On the submitted code the median error is $14.18\%$ and SmartRoute is $0.86$ min faster than Google on average (lower on 33 of 60 trips). Limits: a single evening window on one day; Google ETA is a whole number of minutes under live traffic, and only the SmartRoute side was recomputed for the second column, so this measures agreement with Google Maps, not error against measured travel times. Both values are higher than the simulated-truth MAPE of Table 2 ($11.75\%$) and far above the $8\%$ target, so the target is not met against Google Maps. Flood avoidance against Google Maps is not measured: a 10-case sedan flood simulation (hand-set depths, not Google data) found no detour for the 4 trips whose original route exceeded $25$ cm (all 4 returned \texttt{NO\_SAFE\_ROUTE}).
 	
 	\subsubsection*{B. Quantitative Benchmarks for Dynamic Scheduling, Multi-Modal \& NLP Modules}
 	

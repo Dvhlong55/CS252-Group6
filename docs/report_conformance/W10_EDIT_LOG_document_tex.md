@@ -57,3 +57,7 @@ Checks: begin/end counts for tabularx, tabular, itemize, enumerate, table, cente
 - Section 5.2A rewritten: "7 corridors x 3 slots, n/c" replaced by the real 60-trip comparison (56 with a route, MAPE 23.07 %, median 17.70 %, 4 NO_SAFE_ROUTE excluded). Recomputed independently from the attached CSV (max abs difference vs PDF column: 0.000). Evidence: data/gmaps_ground_truth/w10_eta_60_trips.csv, tests/evaluation_results/w10/T3_gmaps_eta.{csv,md,png}, script tests/benchmark/make_t3_gmaps.py.
 - Section 5 KPI row 3: "Google Maps validation: not collected" -> MAPE 23.07 %, target (<= 8 %) not met.
 - Caveats written into the text: single evening window, Google ETA integer minutes with live traffic, agreement not travel-time error, 4/60 dry trips without a route, flood avoidance vs Google not measured.
+
+## Update 10:30: re-run on submitted code
+- 5.2A now reports two values: 23.07 % (30/11 build 7dd1a47, 56 trips with a route) and 21.60 % (submitted code demo_fix dcc1a22, 60/60 routed; 21.45 % on the same 56). Evidence: tests/evaluation_results/w10/T3b_gmaps_eta_current_code.{csv,md}, script tests/benchmark/rerun_t3_current_code.py. Which commit removed the 4 NO_SAFE_ROUTE trips was not identified.
+- Section 5 KPI row 3 and the slide KPI line updated to match. The <= 8 % target remains "not met".

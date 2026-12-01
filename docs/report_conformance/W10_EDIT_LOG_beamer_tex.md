@@ -58,3 +58,6 @@ Source: _REPORT_CORRECTIONS.md (RC), _REPORT_TABLES.md (D1-D5), T1/T1b/T2/T4b/T5
 
 ## Update 09:55: Google Maps data received
 - L471, L390, L1607: "not yet collected" / "Achieved 11.75 %" replaced by the 60-trip comparison (MAPE 23.07 %, 4 no-route) and "Not met" against the <= 8 % target. Evidence: tests/evaluation_results/w10/T3_gmaps_eta.md.
+
+## Update 10:30: re-run on submitted code
+- L471, L390, Google Maps bullet: headline 21.60 % (submitted code, 60/60 routed), 23.07 % kept as the 30/11 build value. Evidence: T3b_gmaps_eta_current_code.md.

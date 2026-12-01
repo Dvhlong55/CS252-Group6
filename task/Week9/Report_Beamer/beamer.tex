@@ -387,7 +387,7 @@
 					\setlength{\itemsep}{4pt}
 					\item \textbf{1. Query Latency:} Target $p_{50}, p_{95} < 50\text{ ms}$ $\implies$ $p_{50}$ met by all methods; $p_{95}<50$ ms only on compiled-snapshot path I4 ($\mathbf{p_{50}=22.2\text{ ms}}$, $\mathbf{p_{95}=46.9\text{ ms}}$); real TD-$A^*$ $p_{95}=53.7$ ms (early-stop Dijkstra: $32.3$ / $78.1$ ms). Simulation, seed 42.
 					\item \textbf{2. Flood Safety Invariant ($\mathcal{I}_1$):} Target $0\%$ passage over $H_{\text{water}} \ge H_{\text{safe}}$ $\implies$ Achieved $\mathbf{0\%}$ breach on model V3 (down from $64\%$ V1, $52\%$ V2; simulation, seed 42).
-					\item \textbf{3. ETA Precision (MAPE):} Target $\le 8\%$ post-calibration $\implies$ Not met: $\mathbf{11.75\%}$ on peak scenario S2 (down from $53.3\%$ V1, $45.9\%$ V2; simulated travel time, seed 42) and $\mathbf{23.07\%}$ against Google Maps (60 trips, 30/11/2026, 4 no-route excluded).
+					\item \textbf{3. ETA Precision (MAPE):} Target $\le 8\%$ post-calibration $\implies$ Not met: $\mathbf{11.75\%}$ on peak scenario S2 (down from $53.3\%$ V1, $45.9\%$ V2; simulated travel time, seed 42) and $\mathbf{21.60\%}$ against Google Maps (60 trips, 30/11/2026; $23.07\%$ on the build used that evening).
 					\item \textbf{4. Isolation Resilience (v2.0):} S3: $24\%$ \texttt{NO\_SAFE\_ROUTE} (S2: $15\%$); $V_{\text{hub}}$ (QD 18) lifts completion $76\%\to78\%$ (S3), $85\%\to91\%$ (S2); departure shift (QD 17). Simulation.
 					\item \textbf{5. Update \& Fallback Speed:} Overlay update $\mathbf{< 1\text{ ms}}$ (vs. $15\text{--}30\text{ s}$ rebuild); offline Regex fallback $\mathbf{0.2\text{ s}}$.
 				\end{itemize}
@@ -468,7 +468,7 @@
 				\begin{itemize}
 					\setlength{\itemsep}{4.5pt}
 					\item \textbf{M10 $\cdot$ Evaluation Harness} (\textit{Section 5}):\\
-					Runs scenarios S2/S3 (Google Maps comparison: 60 trips, MAPE $23.07\%$); logs $p_{50}/p_{95}$, node expansions, MAPE, $H_{\text{safe}}$ breaches, and v2.0 gains.
+					Runs scenarios S2/S3 (Google Maps comparison: 60 trips, MAPE $21.60\%$); logs $p_{50}/p_{95}$, node expansions, MAPE, $H_{\text{safe}}$ breaches, and v2.0 gains.
 					\item \textbf{M11 $\cdot$ Departure \& Multimodal [v2.0]} (\textit{QD 17, 18}):\\
 					Scans 9 departure slots ($\delta=15\text{ min}$ over $120\text{ min}$) and runs optimal 2-leg transfer via $V_{\text{hub}}$ upon \texttt{NO\_SAFE\_ROUTE}.
 					\item \textbf{M12 $\cdot$ Proximity \& PoNR Engine [v2.0]} (\textit{QD 15, 18}):\\
@@ -1604,7 +1604,7 @@
 				\fontsize{7.0pt}{8.8pt}\selectfont
 				\begin{itemize}
 					\setlength{\itemsep}{3.5pt}
-					\item \textbf{Google Maps Comparison (Binh Thanh, 60 trips, 30/11/2026 17:21--17:33):} MAPE $\mathbf{23.07\%}$ (median $17.70\%$) on 56 trips with a route; SmartRoute $1.84$ min faster on average; $29.2\%$ for $<0.5$ km, $19.8\%$ for $1.5$--$3$ km. 4/60 trips had no route at $0$ m depth. Single evening window; Google ETA is integer minutes with live traffic. Flood avoidance vs Google: not measured.
+					\item \textbf{Google Maps Comparison (Binh Thanh, 60 trips, 30/11/2026 17:21--17:33):} MAPE $\mathbf{21.60\%}$ on the submitted code (median $14.18\%$; 60/60 trips routed), $23.07\%$ on the build used that evening (56 trips, 4 had no route; cause not identified). SmartRoute $0.86$ min faster on average. Single evening window; Google ETA is integer minutes with live traffic. Flood avoidance vs Google: not measured.
 					\item \textbf{v2.0 Benchmark Metrics (\texttt{tests/evaluation\_results/}):}
 					\begin{itemize}
 						\setlength{\itemsep}{2.5pt}

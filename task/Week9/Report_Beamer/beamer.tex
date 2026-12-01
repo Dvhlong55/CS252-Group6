@@ -1181,32 +1181,33 @@
 		
 		\begin{columns}[T, onlytextwidth]
 			\begin{column}{0.48\textwidth}
-				\colhead{IN-MEMORY DELTA OVERLAY (D11--13)}
-				\fontsize{7.1pt}{9.0pt}\selectfont
+				\colhead{SOURCE-AGNOSTIC DELTA OVERLAY (M6 $\cdot$ D11--13)}
+				\fontsize{6.9pt}{8.6pt}\selectfont
 				\begin{itemize}
-					\setlength{\itemsep}{4pt}
-					\item \textbf{No Full Graph Rebuilds:} Avoids $15\text{--}30\text{ s}$ CPU freeze by storing only affected edges in sparse map $\Delta_{\text{overlay}}$ ($<500\text{ KB}$ RAM): $\texttt{EdgeID} \to \{H_{\text{peak}}, t_{\text{report}}, \text{TTL}, \text{flags}\}$.
-					\item \textbf{Copy-on-Write Snapshot ($<1\text{ ms}$):} Atomic pointer swap keeps concurrent $A^*$ reads consistent; $O(1)$ lookup with conservative merge $H_{\text{water}} = \max(H_{\text{model}}, H_{\text{overlay}})$.
-					\item \textbf{Fail-Closed + OSM Underpasses:} TTL auto-evicts only in \texttt{OK} state (retains overlay in \texttt{DEGRADED\_DATA}); static $(\texttt{tunnel} \lor \texttt{layer}<0)$ flag warns early on rain (excluding \texttt{building\_passage} \& \texttt{culvert}).
+					\setlength{\itemsep}{3.5pt}
+					\item \textbf{Sparse Copy-on-Write ($p_{50}=0.006\text{ ms}$):} Avoids $15\text{--}30\text{ s}$ rebuilds; strips \texttt{source\_type} into $\texttt{EdgeID} \to \{H_{\text{peak}}, t_{\text{report}}, \lambda, \text{TTL}, \text{flags}\}$ ($<500\text{ KB}$) with query-time $H_{\text{water}} = \max(H_{\text{model}}, H_{\text{overlay}})$.
+					\item \textbf{Name-Guided Snapping:} Urban GPS drift ($\pm 5\text{--}15\text{ m}$) snaps main roads to nearby dry alleys; matching normalized street names prevents mis-snapping.
+					\item \textbf{Decay, Safety Hold \& Fail-Closed:} Projection-safe $H_{\text{peak}}e^{-\lambda\Delta t}$ on read; \textbf{Safety Hold} ($\lambda=0$) freezes decay during active storm/tide; unified read/purge rule retains overlay under \texttt{DEGRADED\_DATA}.
 				\end{itemize}
 			\end{column}%
 			\hfill
 			\begin{column}{0.485\textwidth}
-				\colhead{DUAL-TRACK NOISY-OR FILTER (D14)}
-				\fontsize{7.1pt}{9.0pt}\selectfont
+				\colhead{UNIFIED INGESTION \& NOISY-OR (M4 $\cdot$ D14)}
+				\fontsize{6.9pt}{8.6pt}\selectfont
 				\begin{itemize}
-					\setlength{\itemsep}{3.5pt}
-					\item \textbf{Official Bypass ($p=0.99$):} Vetted police/VOV/press RSS (\texttt{feedparser}) writes directly after OSM street verification.
-					\item \textbf{Crowd Consensus Clustering:} Groups distinct accounts within Haversine $d \le 50\text{ m}$ and $\Delta t \le 300\text{ s}$, requiring $K \ge 2$:
+					\setlength{\itemsep}{3pt}
+					\item \textbf{Shared Pattern (RSS \& Crowd):} Both share the same Vietnamese event frame, edge-snapping gap, and water physics---only thin input adapters and the trust gate differ; \texttt{ParsedHazardReport} tracks \texttt{source\_id} against repost spoofing.
+					\item \textbf{Official Bypass ($p=0.99$):} Vetted RSS (VnExpress, Tuoi Tre, Thanh Nien, Nguoi Lao Dong) writes directly after validation.
+					\item \textbf{Crowd Consensus ($K \ge 2, d \le 50\text{ m}, \Delta t \le 300\text{ s}$):}
 				\end{itemize}
-				\begin{minicard}[top=3pt, bottom=3pt, left=6pt, right=6pt]
-					\centering\fontsize{7.2pt}{8.6pt}\selectfont
+				\begin{minicard}[top=2.5pt, bottom=2.5pt, left=6pt, right=6pt]
+					\centering\fontsize{7.0pt}{8.3pt}\selectfont
 					real flood unless \textit{every} report is wrong; accept if $\ge 0.80$
 				\end{minicard}
-				\vspace{2pt}
-				\fontsize{7.1pt}{9.0pt}\selectfont
+				\vspace{1.5pt}
+				\fontsize{6.9pt}{8.6pt}\selectfont
 				\begin{itemize}
-					\item \textbf{Probabilistic Gain:} Two independent reports ($p=0.6$) lift confidence to $P_{\text{event}} = 0.84$ (false-alarm $0.16$), while isolated spam ($K=1$) is blocked before reaching routing.
+					\item \textbf{Probabilistic Gain:} Two independent reports ($p=0.6$) yield $P_{\text{event}} = 0.84$, blocking isolated spam ($K=1$).
 				\end{itemize}
 			\end{column}
 		\end{columns}
@@ -1224,27 +1225,27 @@
 		
 		\begin{columns}[T, onlytextwidth]
 			\begin{column}{0.48\textwidth}
-				\colhead{STRICT BOUNDARY \& TYPED JSON SCHEMAS}
-				\fontsize{7.1pt}{9.1pt}\selectfont
+				\colhead{INDUCTIVE AI vs.\ DEONTIC SAFETY BOUNDARY}
+				\fontsize{6.9pt}{8.7pt}\selectfont
 				\begin{itemize}
-					\setlength{\itemsep}{4.5pt}
-					\item \textbf{Why Reject End-to-End LLM Routing?} High latency/token cost, street hallucination, and inability to verify optimality or physical safety constraints.
-					\item \textbf{User Query Schema (LLM extracts only):}\\
-					\texttt{\scriptsize\{origin, destination, departure\_time, vehicle\_class, alpha\}}
-					\item \textbf{RSS / Crowd Hazard Schema:}\\
-					\texttt{\scriptsize\{street\_name, estimated\_depth\_cm, severity, source\_type\}}
-					\item \textbf{Zero AI Control Over $H_{\text{safe}}$:} LLM \textbf{never} generates $H_{\text{safe}}$, preventing prompt injection or hallucinated vehicle tolerances.
+					\setlength{\itemsep}{3.8pt}
+					\item \textbf{Why Isolate the LLM?} LLMs are \textit{inductive} (probable, never $100\%$ guaranteed); end-to-end LLM routing risks street hallucination and violated safety limits.
+					\item \textbf{Typed Extraction Schemas:}\\
+					Query: \texttt{\scriptsize\{origin, dest, time, vehicle\_class, alpha\}}\\
+					Hazard: \texttt{\scriptsize\{street\_name, depth\_cm, severity, source\_type\}}
+					\item \textbf{Slang Grounding \& Noise Filter:} Maps idioms (\textit{``nua banh xe''} $\to 0.30\text{ m}$, \textit{``lut bo''} $\to 0.35\text{ m}$) and drops weather-only posts (\texttt{NONE}).
+					\item \textbf{Deontic Ban on $H_{\text{safe}}$:} LLM \textbf{never} generates $H_{\text{safe}}$ or paths---preventing prompt injection.
 				\end{itemize}
 			\end{column}%
 			\hfill
 			\begin{column}{0.485\textwidth}
-				\colhead{DEFENSE-IN-DEPTH (GUARDRAILS + FALLBACK)}
-				\fontsize{7.1pt}{9.1pt}\selectfont
+				\colhead{FALLBACK, GUARDRAILS \& GENERALIZED GROUNDING}
+				\fontsize{6.9pt}{8.7pt}\selectfont
 				\begin{itemize}
-					\setlength{\itemsep}{4.5pt}
-					\item \textbf{Step 1 --- Semantic Extraction:} Calls LLM with \texttt{response\_mime\_type="application/json"} on queries and keyword-filtered RSS articles (VnExpress, Tuoi Tre, Thanh Nien).
-					\item \textbf{Step 2 --- Offline Regex Fallback ($p_{50}=0.14$ ms, max $0.95$ ms):} Automatically handles common Vietnamese vehicle, time, and depth templates locally if the LLM API times out or mobile signal drops.
-					\item \textbf{Step 3 --- Deterministic Guardrails:} Enforces strict data types, clamps $\alpha \in [0.20, 1]$, maps \texttt{vehicle\_class} $\to H_{\text{safe}}$ via D3B table, and verifies street names against the OSM index before touching $A^*$ or $\Delta_{\text{overlay}}$.
+					\setlength{\itemsep}{3.8pt}
+					\item \textbf{Step 1 --- Semantic Extraction + Regex ($p_{50}=0.14\text{ ms}$):} JSON-mode LLM on queries \& 4 RSS feeds; falls back offline to declarative Regex templates ($\max 0.95\text{ ms}$).
+					\item \textbf{Step 2 --- Deductive Guardrails:} Validates types, clamps $\alpha \in [0.20, 1]$, and binds \texttt{vehicle\_class} $\to H_{\text{safe}}$ via D3B table before touching $A^*$.
+					\item \textbf{Step 3 --- Multi-Tier Geocoding (Zero Hardcoding):} Expands only generic VN grammar (\texttt{DH}, \texttt{CS1/2}, \texttt{Q.}, \texttt{P.}); merges VietMap v3 + OSM on short POIs; resolves unbounded English acronyms (\texttt{FTU}, \texttt{HCMUT}) dynamically via Wikidata \texttt{vi} labels.
 				\end{itemize}
 			\end{column}
 		\end{columns}

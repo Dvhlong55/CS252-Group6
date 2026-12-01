@@ -283,7 +283,7 @@
 			\textbf{Module} & \textbf{Core Responsibility} & \textbf{Interface (Input $\rightarrow$ Output)} & \textbf{Linked Decisions} \\
 			\midrule
 			\textbf{M1.} Request Parsing \& Guardrails &
-			Parses natural-language queries via LLM Semantic Parser + \textit{Regex Fallback} ($0.2\text{ s}$); enforces \textit{Guardrails}; deterministically maps \texttt{vehicle\_class} to $H_{\text{safe}}$. &
+			Parses natural-language queries via LLM Semantic Parser + \textit{Regex Fallback} ($p_{50}=0.14\text{ ms}$); enforces \textit{Guardrails}; deterministically maps \texttt{vehicle\_class} to $H_{\text{safe}}$. &
 			Free text / form $\rightarrow$ Validated JSON $\{\texttt{origin}, \allowbreak \texttt{destination}, \allowbreak t_0, \allowbreak \texttt{vehicle\_class}, \allowbreak \alpha\}$ + $H_{\text{safe}}$ &
 			D3A, D3B, D16 \\
 			\addlinespace[3pt]
@@ -413,7 +413,7 @@
 			\addlinespace[2pt]
 			Spatial sparsity \& crowd consensus & \textit{Feature Extraction} / \textit{Grouping} & \textit{Data-Driven \& Temporal} ($G_{\text{base}} + \Delta_{\text{overlay}}$) & \textit{Copy-on-write} snapshot, Noisy-OR clustering, 3-tier alerts & D13, D14, D15 \\
 			\addlinespace[2pt]
-			Fixed entity frame in natural text & \textit{Feature Extraction} / \textit{Template Matching} & \textit{Functional} (LLM parser vs. deterministic core) & LLM Semantic Parser + Regex Fallback ($0.2\text{ s}$) + Guardrails & D16 \\
+			Fixed entity frame in natural text & \textit{Feature Extraction} / \textit{Template Matching} & \textit{Functional} (LLM parser vs. deterministic core) & LLM Semantic Parser + Regex Fallback ($p_{50}=0.14\text{ ms}$) + Guardrails & D16 \\
 			\addlinespace[2pt]
 			Risk appetite \& transit resilience & \textit{Grouping} / \textit{Trend \& Sequence} & Multi-modal layer ($V_{\text{hub}}$) & Multi-$\alpha$ presets, bounded alternatives, $V_{\text{hub}}$ \& \textit{Point of No Return} & D4, D5, D18 \\
 			\bottomrule
@@ -908,7 +908,7 @@
 		\item \textbf{Plan Solution (Decision Plan \& Decomposition):} Apply \textit{Functional Decomposition} to isolate non-deterministic language parsing from $100\%$ deterministic safety-threshold lookup and graph routing:
 		\begin{itemize}
 			\item \textit{Option 1 (End-to-End LLM Routing):} High token latency/cost, route hallucinations, and unverifiable safety.
-			\item \textit{Option 2 (LLM Semantic Parser + Regex Fallback + Guardrails --- Selected):} Restrict the LLM to structured JSON extraction, backed by a $0.2\text{ s}$ local \textit{Regex Fallback} and \textit{Guardrails}, keeping $H_{\text{safe}}$ lookup and $A^*$ strictly deterministic. \textit{Trade-off:} Regex covers common templates only, and RSS street-name extraction still carries geocoding error risk.
+			\item \textit{Option 2 (LLM Semantic Parser + Regex Fallback + Guardrails --- Selected):} Restrict the LLM to structured JSON extraction, backed by a local \textit{Regex Fallback} ($p_{50}=0.14\text{ ms}$) and \textit{Guardrails}, keeping $H_{\text{safe}}$ lookup and $A^*$ strictly deterministic. \textit{Trade-off:} Regex covers common templates only, and RSS street-name extraction still carries geocoding error risk.
 		\end{itemize}
 		\item \textbf{Abstraction:} Strict JSON schemas:
 		\begin{itemize}
@@ -920,13 +920,13 @@
 		\end{itemize}
 		\item \textbf{Algorithm:}
 		\begin{itemize}
-			\item \textit{Step 1 (Semantic Extraction):} Call LLM (\allowbreak\texttt{response\_mime\_type="application/json"}); on timeout or offline state, fall back to local \textit{Regex} ($0.2\text{ s}$).
+			\item \textit{Step 1 (Semantic Extraction):} Call LLM (\allowbreak\texttt{response\_mime\_type="application/json"}); on timeout or offline state, fall back to local \textit{Regex} ($p_{50}=0.14\text{ ms}$).
 			\item \textit{Step 2 (Guardrails \& Deterministic Binding):} Validate types and bounds ($\alpha \in [0.20, 1]$), deterministically map \texttt{vehicle\_class} $\to H_{\text{safe}}$ (D3B), and verify street names against the OSM index before feeding $A^*$ or $\Delta_{\text{overlay}}$.
 		\end{itemize}
 		\item \textbf{Reasoning:}
 		\begin{itemize}
 			\item \textit{Deontic Reasoning (Strict AI Boundary):} Enforces the core principle: \textit{``AI is one computational component, not the entire architecture''}---confining AI to linguistic ambiguity while eliminating routing hallucinations and prompt-injection risks on $H_{\text{safe}}$.
-			\item \textit{Deductive Reasoning:} Guardrails block out-of-domain values, while the $0.2\text{ s}$ Regex Fallback guarantees core availability during cellular/API outages.
+			\item \textit{Deductive Reasoning:} Guardrails block out-of-domain values, while the Regex Fallback ($p_{50}=0.14\text{ ms}$) guarantees core availability during cellular/API outages.
 		\end{itemize}
 	\end{enumerate}
 	
@@ -1102,7 +1102,7 @@
 			
 			\textbf{Le Quang Nguyen Phuc} \newline (25125070) &
 			AI Parser \& Ingestion; \newline \texttt{M1}, \texttt{M4} &
-			Evaluated data-ingestion architectures (CCTV vs. Telemetry Fusion); implemented the LLM Semantic Parser with $0.2\text{ s}$ \textit{Regex Fallback} and deterministic \textit{Guardrails} (D16); built the official RSS news ingestion pipeline (\texttt{feedparser}) and offline demo fallback articles. \\
+			Evaluated data-ingestion architectures (CCTV vs. Telemetry Fusion); implemented the LLM Semantic Parser with a \textit{Regex Fallback} ($p_{50}=0.14\text{ ms}$) and deterministic \textit{Guardrails} (D16); built the official RSS news ingestion pipeline (\texttt{feedparser}) and offline demo fallback articles. \\
 			\addlinespace[3pt]
 			
 			\textbf{Pham Trung Duy} \newline (25125010) &

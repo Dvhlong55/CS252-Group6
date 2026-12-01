@@ -1,5 +1,6 @@
 """Tests for the W9 benchmark helpers (pure logic; no graph files needed)."""
 
+import csv
 import sys
 from pathlib import Path
 
@@ -9,6 +10,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tests/benchmark"))
 sys.path.insert(0, str(ROOT / "src"))
 
+import hub_benchmark  # noqa: E402
 import mape_gmaps as mg  # noqa: E402
 import departure_time_benchmark as dt  # noqa: E402
 
@@ -98,3 +100,36 @@ def test_min_travel_reports_in_vehicle_time_separately():
     s = dt.summarise_group([_row(0, arrival=500), _row(60, arrival=3700)])  # travel 500 vs 100
     assert s["min_travel_s"] == 100 and s["min_travel_offset_min"] == 60
     assert s["verdict"] == "leaving now is already best"
+
+
+def test_hub_benchmark_uses_routing_planner():
+    from smartroute.routing.multimodal import plan_multimodal
+
+    assert hub_benchmark.plan_multimodal is plan_multimodal
+
+
+def test_hub_csv_records_every_itinerary():
+    results = ROOT / "tests/evaluation_results"
+    with (results / "W9_hub.csv").open(encoding="utf-8", newline="") as f:
+        rows = list(csv.DictReader(f))
+    with (results / "W9_departure_summary.csv").open(encoding="utf-8", newline="") as f:
+        cases = list(csv.DictReader(f))
+
+    def case(row):
+        return row["scenario"], row["depth_m"], row["vehicle"], row["od"]
+
+    assert rows and sorted(map(case, rows)) == sorted(map(case, cases))
+    for row in rows:
+        assert row["hub_status"] in {"OK", "DEGRADED_DATA", "NO_SAFE_ROUTE"}
+        if row["mode"] == "none":
+            assert row["hub_status"] == "NO_SAFE_ROUTE" and row["leg_count"] == "0"
+            assert not any(row[k] for k in ("hub_name", "leg1_time_s", "leg2_time_s", "transfer_s", "total_time_s"))
+        elif row["mode"] == "direct":
+            assert row["hub_status"] == row["baseline_status"] and row["leg_count"] == "1"
+            assert not any(row[k] for k in ("hub_name", "transfer_s", "leg2_time_s"))
+            assert float(row["total_time_s"]) == float(row["leg1_time_s"]) >= 0
+        else:
+            assert row["mode"] == "multimodal" and row["hub_status"] == "OK"
+            assert row["hub_name"] and row["leg_count"] == "2"
+            durations = [float(row[k]) for k in ("leg1_time_s", "transfer_s", "leg2_time_s")]
+            assert min(durations) >= 0 and float(row["total_time_s"]) == pytest.approx(sum(durations))

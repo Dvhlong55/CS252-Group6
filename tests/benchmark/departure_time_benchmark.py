@@ -9,7 +9,7 @@ Method
     comparison is not confounded with the DEGRADED_DATA staleness rule.
 
     For every (scenario, depth, vehicle, OD) and offset we record status, flooded segments on the
-    chosen route (depth at departure >= flood threshold), unsafe segments (depth > vehicle h_safe),
+    chosen route (depth at departure >= flood threshold), unsafe segments (depth >= vehicle h_safe),
     travel time, and arrival_s = wait + travel. Best departure = the earliest ARRIVAL among the
     offsets whose status is OK and whose route has no unsafe segment.
 

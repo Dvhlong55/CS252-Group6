@@ -1,16 +1,8 @@
-"""W9: Multi-Modal Hub Transfer benchmark harness (safe-completion rate before / after V_hub).
+"""Measure direct and hub-assisted safe completion on the W8 stress scenarios.
 
-Baseline (measured here): for every (scenario, depth, vehicle, OD) of the W8 scenarios, plan_route
-with the hazard overlay and count how many trips end in NO_SAFE_ROUTE. safe completion =
-trips with status OK / all trips.
-
-After V_hub: only measured if the hub module exists. The harness looks for
-    smartroute.routing.hub.plan_with_hub(origin, destination, depart_at, vehicle, *, graph, overlay)
-returning an object with .status (RouteStatus) . If the module is missing the 'after' columns stay
-empty and the report says so. Nothing is simulated or assumed in its place.
-
-The baseline rate depends entirely on the hand-set scenario depths, so it is NOT the sprint
-sheet's 9 %: report it as 'rate on the W8 stress scenarios'.
+Both planners receive the same graph, vehicle, origin, destination, departure
+and flood overlay. QĐ18 returns a direct trip, a two-leg transfer, or no route.
+The CSV records the measured status and durations for each available leg.
 
 Run from the repository root:
     python tests/benchmark/hub_benchmark.py tests/benchmark/scenarios/SC*.yaml
@@ -30,45 +22,51 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import run_benchmark as rb  # noqa: E402
 
 from smartroute.routing import api, graph_builder  # noqa: E402
-from smartroute.routing.types import Vehicle  # noqa: E402
+from smartroute.routing.multimodal import plan_multimodal  # noqa: E402
+from smartroute.routing.types import RouteStatus, Vehicle  # noqa: E402
 
 
-def load_hub_planner():
-    """Return plan_with_hub or None when the hub module has not been merged."""
-    try:
-        from smartroute.routing import hub  # type: ignore
-        return getattr(hub, "plan_with_hub", None)
-    except ImportError:
-        return None
+def hub_fields(result):
+    """Flatten a QĐ18 itinerary for the CSV, leaving unavailable times empty."""
+    hub = result["hub"]
+    legs = result.get("legs", [])
+    total_time_s = result.get("total_time_s")
+    if result["mode"] == "direct":
+        legs = [result["direct"]]
+        total_time_s = legs[0]["total_time_s"]
+
+    return {
+        "hub_status": result["status"],
+        "mode": result["mode"],
+        "hub_name": hub["name"] if hub else None,
+        "leg_count": len(legs),
+        "leg1_time_s": legs[0]["total_time_s"] if legs else None,
+        "transfer_s": hub["transfer_s"] if hub else None,
+        "leg2_time_s": legs[1]["total_time_s"] if len(legs) == 2 else None,
+        "total_time_s": total_time_s,
+    }
 
 
-def rate(rows, key):
-    """Share of rows whose `key` status is OK, ignoring rows where the key is empty."""
-    vals = [r[key] for r in rows if r[key] != ""]
-    return (sum(v == "OK" for v in vals) / len(vals), len(vals)) if vals else (None, 0)
-
-
-def run(paths, planner):
+def run(paths, planner=plan_multimodal):
     graphs = {car: graph_builder.load_graph(p) for car, p in rb.GRAPHS.items()}
     rows = []
     for path in paths:
         spec = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
-        t0 = datetime.fromisoformat(spec["depart_at_ict"]).replace(tzinfo=rb.ICT).timestamp()
+        depart_at = datetime.fromisoformat(spec["depart_at_ict"]).replace(tzinfo=rb.ICT).timestamp()
         for depth in spec["ground_truth"]["depth_variants_m"]:
             for vname in spec["vehicles"]:
                 vehicle = Vehicle[vname]
                 graph = graphs[vehicle.car_like]
-                truth, _ = rb.build_truth(graph, set(spec["ground_truth"]["streets"]), depth, t0)
+                truth, _ = rb.build_truth(graph, set(spec["ground_truth"]["streets"]), depth, depart_at)
                 for od in spec["od_pairs"]:
-                    o, d = tuple(od["origin"]), tuple(od["destination"])
-                    base = api.plan_route(o, d, t0, vehicle, graph=graph, overlay=truth, k_alternatives=0)
-                    row = dict(scenario=spec["id"], depth_m=depth, vehicle=vname, od=od["id"],
-                               baseline_status=base.status.value, hub_status="")
-                    if planner is not None and base.status.value != "OK":
-                        row["hub_status"] = planner(o, d, t0, vehicle, graph=graph, overlay=truth).status.value
-                    elif planner is not None:
-                        row["hub_status"] = "OK"  # already completable without a transfer
-                    rows.append(row)
+                    origin, destination = tuple(od["origin"]), tuple(od["destination"])
+                    direct = api.plan_route(origin, destination, depart_at, vehicle,
+                                            graph=graph, overlay=truth, k_alternatives=0)
+                    itinerary = planner(origin, destination, depart_at, vehicle, graph=graph, overlay=truth)
+                    rows.append({
+                        "scenario": spec["id"], "depth_m": depth, "vehicle": vname, "od": od["id"],
+                        "baseline_status": direct.status.value, **hub_fields(itinerary),
+                    })
     return rows
 
 
@@ -77,20 +75,18 @@ def main(argv=None) -> int:
     if not paths:
         print("usage: hub_benchmark.py scenario.yaml [more.yaml ...]")
         return 2
-    planner = load_hub_planner()
-    rows = run(paths, planner)
+    rows = run(paths)
+    if not rows:
+        print("no trips in the supplied scenarios")
+        return 2
     rb.OUT.mkdir(parents=True, exist_ok=True)
     with (rb.OUT / "W9_hub.csv").open("w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=list(rows[0]))
-        w.writeheader()
-        w.writerows(rows)
-    b, n = rate(rows, "baseline_status")
-    print(f"baseline safe completion: {b:.1%} of {n} trips (NO_SAFE_ROUTE = {n - round(b * n)})")
-    if planner is None:
-        print("hub module not found (smartroute.routing.hub.plan_with_hub): 'after' not measured")
-    else:
-        a, m = rate(rows, "hub_status")
-        print(f"with V_hub safe completion: {a:.1%} of {m} trips")
+        writer = csv.DictWriter(f, fieldnames=list(rows[0]))
+        writer.writeheader()
+        writer.writerows(rows)
+    for label, key in (("baseline", "baseline_status"), ("with V_hub", "hub_status")):
+        completed = sum(row[key] == RouteStatus.OK.value for row in rows)
+        print(f"{label} safe completion: {completed}/{len(rows)} ({completed / len(rows):.1%})")
     return 0
 
 

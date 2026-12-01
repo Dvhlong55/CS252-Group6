@@ -1348,10 +1348,20 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
             self.send_json_response({"status": "ERROR", "error": str(exc)})
 
     def handle_parse_hazard_api(self, query_string: str):
-        params = parse_qs(query_string)
-        text = params.get("text", [""])[0]
-        gps_lat = params.get("lat", [None])[0]
-        gps_lon = params.get("lon", [None])[0]
+        raw = (query_string or "").strip()
+        if raw.startswith("{"):
+            try:
+                body = json.loads(raw)
+                text = str(body.get("text", "") or "")
+                gps_lat = body.get("lat")
+                gps_lon = body.get("lon")
+            except (json.JSONDecodeError, AttributeError):
+                text, gps_lat, gps_lon = "", None, None
+        else:
+            params = parse_qs(raw)
+            text = params.get("text", [""])[0]
+            gps_lat = params.get("lat", [None])[0]
+            gps_lon = params.get("lon", [None])[0]
         if gps_lat is not None or gps_lon is not None:
             try:
                 if not (-90 <= float(gps_lat) <= 90 and -180 <= float(gps_lon) <= 180):
@@ -1367,38 +1377,94 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
             is_here_phrase = any(p in lower_text for p in ("chỗ tôi", "chỗ này", "ở đây", "vị trí hiện tại", "ngay đây", "vị trí của tôi", "chỗ mình"))
             has_hazard_kw = any(k in lower_text for k in ("ngập", "lụt", "lũ", "nước", "triều", "ổ gà", "hố", "lô cốt", "rào", "kẹt", "tắc", "tai nạn"))
 
-            if is_here_phrase and has_hazard_kw and gps_lat and gps_lon:
-                street_name = "Vị trí hiện tại của bạn"
-                lat = float(gps_lat)
-                lon = float(gps_lon)
-                if hazard_type.upper() in ("OTHER", "NONE"):
-                    if any(k in lower_text for k in ("ổ gà", "hố")):
-                        hazard_type = "POTHOLE"
-                    elif any(k in lower_text for k in ("kẹt", "tắc")):
-                        hazard_type = "CONGESTION"
-                    elif any(k in lower_text for k in ("lô cốt", "rào")):
-                        hazard_type = "ROADBLOCK"
+            def _infer_hazard_and_depth(raw_lower: str, parsed_obj: Any, cur_type: str) -> tuple[str, float, str]:
+                ht = cur_type.upper()
+                if ht in ("OTHER", "NONE"):
+                    if any(k in raw_lower for k in ("ổ gà", "hố")):
+                        ht = "POTHOLE"
+                    elif any(k in raw_lower for k in ("kẹt", "tắc")):
+                        ht = "CONGESTION"
+                    elif any(k in raw_lower for k in ("lô cốt", "rào")):
+                        ht = "ROADBLOCK"
                     else:
-                        hazard_type = "FLOOD"
-                depth_m = parsed.depth_m if (parsed.depth_m and parsed.depth_m > 0) else 0.30
-                if hazard_type == "FLOOD":
-                    metric = re.search(r"(\d+(?:[.,]\d+)?)\s*(cm|phân|centimet|mét|m)\b", lower_text)
-                    number = metric or re.search(r"(?:ngập|lụt|lũ|sâu)\s*(\d+(?:[.,]\d+)?)", lower_text)
+                        ht = "FLOOD"
+                dm = parsed_obj.depth_m if (parsed_obj.depth_m and parsed_obj.depth_m > 0) else 0.30
+                if ht == "FLOOD":
+                    metric = re.search(r"(\d+(?:[.,]\d+)?)\s*(cm|phân|centimet|mét|m)\b", raw_lower)
+                    number = metric or re.search(r"(?:ngập|lụt|lũ|sâu)\s*(\d+(?:[.,]\d+)?)", raw_lower)
                     if number:
                         val = float(number.group(1).replace(",", "."))
                         in_cm = metric and metric.group(2) in ("cm", "phân", "centimet")
-                        depth_m = val / 100 if in_cm or (not metric and val > 2) else val
+                        dm = val / 100 if in_cm or (not metric and val > 2) else val
+                    elif any(k in raw_lower for k in ("lút yên", "đầu gối", "lút bánh")):
+                        dm = 0.50
+                    elif any(k in raw_lower for k in ("lút bô", "ống xả", "ống bô")):
+                        dm = 0.35
+                    elif "nửa bánh" in raw_lower:
+                        dm = 0.30
+                    elif any(k in raw_lower for k in ("mắt cá", "xâm xấp")):
+                        dm = 0.10
                 else:
-                    depth_m = 0.0
-                severity = "CRITICAL" if depth_m >= 0.40 else ("HIGH" if depth_m >= 0.25 else "MEDIUM")
-                conf = 0.95
-            elif (
+                    dm = 0.0
+                sev = "CRITICAL" if dm >= 0.40 else ("HIGH" if dm >= 0.25 else "MEDIUM")
+                return ht, dm, sev
+
+            def _extract_location_query(raw_text: str) -> str:
+                cleaned = re.sub(
+                    r"(?:đang\s+)?(?:bị\s+)?(?:ngập|lụt|lũ|nước\s+ngập|triều\s+cường|ổ\s+gà|hố\s+sâu|lô\s+cốt|rào\s+chắn|kẹt\s+xe|tắc\s+đường|tai\s+nạn).*$",
+                    "",
+                    raw_text or "",
+                    flags=re.IGNORECASE,
+                )
+                cleaned = re.sub(r"^(?:đường|tại|ở|gần|khu\s+vực|ngã\s+tư|ngã\s+ba)\s+", "", cleaned.strip(), flags=re.IGNORECASE)
+                return cleaned.strip(" ,.;:-")
+
+            needs_fallback = (
                 not (parsed.confidence and parsed.confidence > 0)
                 or hazard_type.upper() in ("OTHER", "NONE")
                 or street_name in (None, "", "Không rõ")
                 or parsed.latitude is None
                 or parsed.longitude is None
-            ):
+            )
+
+            if is_here_phrase and has_hazard_kw and gps_lat and gps_lon:
+                street_name = "Vị trí hiện tại của bạn"
+                lat = float(gps_lat)
+                lon = float(gps_lon)
+                hazard_type, depth_m, severity = _infer_hazard_and_depth(lower_text, parsed, hazard_type)
+                conf = 0.95
+            elif needs_fallback and has_hazard_kw:
+                resolved_geo = None
+                loc_query = _extract_location_query(text)
+                if len(loc_query) >= 3 and _search_hcmc_places is not None:
+                    try:
+                        geo = _search_hcmc_places(loc_query, limit=1)
+                        cands = (geo or {}).get("results") or []
+                        if cands and cands[0].get("lat") is not None and cands[0].get("lon") is not None:
+                            resolved_geo = cands[0]
+                    except Exception:
+                        resolved_geo = None
+                if resolved_geo is not None:
+                    street_name = str(resolved_geo.get("name") or loc_query)
+                    lat = float(resolved_geo["lat"])
+                    lon = float(resolved_geo["lon"])
+                    hazard_type, depth_m, severity = _infer_hazard_and_depth(lower_text, parsed, hazard_type)
+                    conf = 0.85
+                elif gps_lat and gps_lon:
+                    street_name = loc_query if len(loc_query) >= 3 else "Vị trí hiện tại của bạn"
+                    lat = float(gps_lat)
+                    lon = float(gps_lon)
+                    hazard_type, depth_m, severity = _infer_hazard_and_depth(lower_text, parsed, hazard_type)
+                    conf = 0.90
+                else:
+                    self.send_json_response({
+                        "text": text,
+                        "ignored": True,
+                        "reason": "Chưa nhận diện được địa điểm hoặc sự cố cụ thể",
+                        "verified": False,
+                    })
+                    return
+            elif needs_fallback:
                 self.send_json_response({
                     "text": text,
                     "ignored": True,
@@ -1565,9 +1631,9 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
                 status=400,
             )
             return
-        if not (10.785 <= lat <= 10.835 and 106.685 <= lon <= 106.735):
+        if not (10.35 <= lat <= 11.17 and 106.35 <= lon <= 107.05):
             self.send_json_response(
-                {"error": "Coordinates outside Binh Thanh pilot bounding box."},
+                {"error": "Coordinates outside Ho Chi Minh City bounding box."},
                 status=400,
             )
             return
@@ -1976,24 +2042,44 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
                     ("seg_13", "Đường Xô Viết Nghệ Tĩnh", r"xô viết|xo viet|xvnt"),
                     ("seg_67", "Quốc lộ 13", r"quốc lộ 13|quoc lo 13|ql13"),
                 ]
-                def _match_key(name: str | None, default_key: str, default_label: str) -> tuple[str, str]:
+                def _match_key_and_coords(
+                    name: str | None, default_key: str, default_label: str
+                ) -> tuple[str, str, list[float] | None]:
                     if not name:
-                        return default_key, default_label
+                        return default_key, default_label, list(LANDMARKS.get(default_key, [])) or None
                     for k, lbl, pat in name_to_key:
                         if re.search(pat, name, re.IGNORECASE):
-                            return k, lbl
-                    return default_key, name
+                            return k, lbl, list(LANDMARKS.get(k, [])) or None
+                    if _search_hcmc_places is not None and len(name.strip()) >= 2:
+                        try:
+                            geo = _search_hcmc_places(name.strip(), limit=1)
+                            cands = (geo or {}).get("results") or []
+                            if cands and cands[0].get("lat") is not None and cands[0].get("lon") is not None:
+                                return (
+                                    "custom",
+                                    str(cands[0].get("name") or name),
+                                    [float(cands[0]["lat"]), float(cands[0]["lon"])],
+                                )
+                        except Exception:
+                            pass
+                    return default_key, name, list(LANDMARKS.get(default_key, [])) or None
 
-                orig_key, orig_label = _match_key(parsed.get("origin"), "hang_xanh", "Ngã tư Hàng Xanh")
-                dest_key, dest_label = _match_key(parsed.get("destination"), "ftu2", "ĐH Ngoại Thương CS2")
+                orig_key, orig_label, orig_coords = _match_key_and_coords(
+                    parsed.get("origin"), "hang_xanh", "Ngã tư Hàng Xanh"
+                )
+                dest_key, dest_label, dest_coords = _match_key_and_coords(
+                    parsed.get("destination"), "ftu2", "ĐH Ngoại Thương CS2"
+                )
                 return self.send_json_response({
                     "raw_text": text,
                     "translated_text": parsed.get("translated_query"),
                     "detected_lang": parsed.get("detected_lang"),
                     "origin_key": orig_key,
                     "origin_label": orig_label,
+                    "origin_coords": orig_coords,
                     "dest_key": dest_key,
                     "dest_label": dest_label,
+                    "dest_coords": dest_coords,
                     "vehicle_name": veh_name,
                     "vehicle_tier": tier,
                     "h_safe_cm": h_safe_cm,

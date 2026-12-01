@@ -25,11 +25,11 @@ from .models import (
     ParsedHazardReport,
     SeverityLevel,
 )
-from .street_resolver import BinhThanhStreetResolver, remove_accents
+from .street_resolver import HCMCStreetResolver, remove_accents
 
 logger = logging.getLogger(__name__)
 
-SYSTEM_PROMPT = """Bạn là trợ lý AI chuyên bóc tách thông tin sự cố giao thông đô thị tại Quận Bình Thạnh, TP.HCM.
+SYSTEM_PROMPT = """Bạn là trợ lý AI chuyên bóc tách thông tin sự cố giao thông đô thị tại TP. Hồ Chí Minh (TP.HCM).
 Nhiệm vụ: Phân tích đoạn tin báo tiếng Việt và xuất ra DUY NHẤT một chuỗi JSON hợp lệ:
 {
   "street_name": "Tên đường chính xác hoặc rỗng nếu là tin rác",
@@ -45,7 +45,7 @@ Quy đổi ngầm định nếu nhắc đến tiếng lóng:
 - 'lút bô', 'ngập ống xả': 0.35m
 - 'tới đầu gối', 'ngập lút bánh': 0.45m - 0.50m
 Quy tắc chống tin rác / thiếu địa chỉ:
-- Nếu câu nhập chỉ than phiền thời tiết chung chung (VD: 'Trời mưa to quá'), không nêu rõ tên đường/địa danh cụ thể tại Bình Thạnh, hoặc không mô tả sự cố giao thông nào -> trả về:
+- Nếu câu nhập chỉ than phiền thời tiết chung chung (VD: 'Trời mưa to quá'), không nêu rõ tên đường/địa danh cụ thể tại TP.HCM, hoặc không mô tả sự cố giao thông nào -> trả về:
   {"street_name": "", "hazard_type": "NONE", "depth_m": 0.0, "severity": "LOW", "location_desc": "", "confidence": 0.0}.
 Chỉ trả về JSON thuần túy, không có markdown codeblock hay lời giải thích."""
 
@@ -82,7 +82,7 @@ class LLMHazardParser:
         self,
         api_key: str | None = None,
         provider: str = "auto",
-        resolver: BinhThanhStreetResolver | None = None,
+        resolver: HCMCStreetResolver | None = None,
     ) -> None:
         self.api_key = (
             api_key
@@ -92,7 +92,7 @@ class LLMHazardParser:
         )
         self.provider = provider
         self.resolver = (
-            resolver if resolver is not None else BinhThanhStreetResolver()
+            resolver if resolver is not None else HCMCStreetResolver()
         )
 
     def parse(

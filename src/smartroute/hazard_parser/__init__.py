@@ -47,7 +47,7 @@ from .spatial_matcher import (
     haversine_distance,
     point_to_segment_distance,
 )
-from .street_resolver import BinhThanhStreetResolver, ResolvedLocation
+from .street_resolver import BinhThanhStreetResolver, HCMCStreetResolver, ResolvedLocation
 
 __all__ = [
     "HazardType",
@@ -55,6 +55,7 @@ __all__ = [
     "GeoPoint",
     "ParsedHazardReport",
     "HazardState",
+    "HCMCStreetResolver",
     "BinhThanhStreetResolver",
     "ResolvedLocation",
     "LLMHazardParser",

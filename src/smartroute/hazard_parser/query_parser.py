@@ -7,7 +7,7 @@ import time
 from datetime import datetime, timedelta
 from typing import Any, Dict, List, Optional, Tuple
 
-from .street_resolver import BinhThanhStreetResolver, remove_accents
+from .street_resolver import HCMCStreetResolver, remove_accents
 
 logger = logging.getLogger("smartroute.hazard_parser.query_parser")
 
@@ -166,7 +166,7 @@ BINH_THANH_ALIASES: Dict[str, str] = {
     "cau binh trieu": "Cầu Bình Triệu",
 }
 
-LLM_QUERY_PROMPT = """Bạn trích xuất truy vấn tìm đường tại Bình Thạnh, TP.HCM. Chỉ trả về một JSON:
+LLM_QUERY_PROMPT = """Bạn trích xuất truy vấn tìm đường tại TP. Hồ Chí Minh (TP.HCM). Chỉ trả về một JSON:
 {{"origin": str|null, "destination": str|null, "departure_time": "HH:MM"|null,
  "vehicle_class": "SCOOTER_AUTO"|"SEDAN"|"MOTORBIKE_MANUAL"|"SUV",
  "alpha": số trong [0.20, 1]}}
@@ -293,7 +293,7 @@ class UserQueryGuardrails:
 
 class UserQueryParser:
     def __init__(self) -> None:
-        self.street_resolver = BinhThanhStreetResolver()
+        self.street_resolver = HCMCStreetResolver()
 
     def parse(
         self,

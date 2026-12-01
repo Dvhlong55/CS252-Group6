@@ -2529,16 +2529,34 @@ class RuntimeResources:
                 _, now_clock = now_vn_date_time()
                 dep_time = parsed.get("departure_time") or now_clock
 
-                def _match_key(name: str | None, default_key: str, default_label: str) -> tuple[str, str]:
+                def _match_key_and_coords(
+                    name: str | None, default_key: str, default_label: str
+                ) -> tuple[str, str, list[float]]:
                     if not name:
-                        return default_key, default_label
+                        return default_key, default_label, list(LANDMARKS.get(default_key, LANDMARKS["hang_xanh"]))
                     for k, lbl, pat in patterns:
                         if re.search(pat, name, re.IGNORECASE):
-                            return k, lbl
-                    return default_key, name
+                            return k, lbl, list(LANDMARKS.get(k, LANDMARKS[default_key]))
+                    if _search_hcmc_places is not None and len(name.strip()) >= 2:
+                        try:
+                            geo = _search_hcmc_places(name.strip(), limit=1)
+                            cands = (geo or {}).get("results") or []
+                            if cands and cands[0].get("lat") is not None and cands[0].get("lon") is not None:
+                                return (
+                                    "custom",
+                                    str(cands[0].get("name") or name),
+                                    [float(cands[0]["lat"]), float(cands[0]["lon"])],
+                                )
+                        except Exception:
+                            pass
+                    return default_key, name, list(LANDMARKS.get(default_key, LANDMARKS["hang_xanh"]))
 
-                orig_key, orig_label = _match_key(parsed.get("origin"), "hang_xanh", "Ngã tư Hàng Xanh")
-                dest_key, dest_label = _match_key(parsed.get("destination"), "ftu2", "ĐH Ngoại Thương CS2")
+                orig_key, orig_label, orig_coords = _match_key_and_coords(
+                    parsed.get("origin"), "hang_xanh", "Ngã tư Hàng Xanh"
+                )
+                dest_key, dest_label, dest_coords = _match_key_and_coords(
+                    parsed.get("destination"), "ftu2", "ĐH Ngoại Thương CS2"
+                )
                 return {
                     "parsed": True,
                     "raw_text": clean,
@@ -2546,10 +2564,10 @@ class RuntimeResources:
                     "detected_lang": parsed.get("detected_lang"),
                     "origin_key": orig_key,
                     "origin_label": orig_label,
-                    "origin_coords": list(LANDMARKS.get(orig_key, LANDMARKS["hang_xanh"])),
+                    "origin_coords": orig_coords,
                     "dest_key": dest_key,
                     "dest_label": dest_label,
-                    "dest_coords": list(LANDMARKS.get(dest_key, LANDMARKS["ftu2"])),
+                    "dest_coords": dest_coords,
                     "vehicle_name": veh_name,
                     "vehicle_tier": tier,
                     "h_safe_cm": h_safe_cm,
@@ -2659,37 +2677,85 @@ class RuntimeResources:
         is_here = any(p in lower_text for p in ("chỗ tôi", "chỗ này", "ở đây", "vị trí hiện tại", "ngay đây", "vị trí của tôi", "chỗ mình"))
         has_kw = any(k in lower_text for k in ("ngập", "lụt", "lũ", "nước", "triều", "ổ gà", "hố", "lô cốt", "rào", "kẹt", "tắc", "tai nạn"))
 
-        if is_here and has_kw and gps_lat is not None and gps_lon is not None:
-            street_name = "Vị trí hiện tại của bạn"
-            lat, lon = float(gps_lat), float(gps_lon)
-            if hazard_type.upper() in ("OTHER", "NONE"):
-                if any(k in lower_text for k in ("ổ gà", "hố")):
-                    hazard_type = "POTHOLE"
-                elif any(k in lower_text for k in ("kẹt", "tắc")):
-                    hazard_type = "CONGESTION"
-                elif any(k in lower_text for k in ("lô cốt", "rào")):
-                    hazard_type = "ROADBLOCK"
+        def _infer_hazard_and_depth(raw_lower: str, parsed_obj: Any, cur_type: str) -> tuple[str, float, str]:
+            ht = cur_type.upper()
+            if ht in ("OTHER", "NONE"):
+                if any(k in raw_lower for k in ("ổ gà", "hố")):
+                    ht = "POTHOLE"
+                elif any(k in raw_lower for k in ("kẹt", "tắc")):
+                    ht = "CONGESTION"
+                elif any(k in raw_lower for k in ("lô cốt", "rào")):
+                    ht = "ROADBLOCK"
                 else:
-                    hazard_type = "FLOOD"
-            depth_m = parsed.depth_m if (parsed.depth_m and parsed.depth_m > 0) else 0.30
-            if hazard_type == "FLOOD":
-                metric = re.search(r"(\d+(?:[.,]\d+)?)\s*(cm|phân|centimet|mét|m)\b", lower_text)
-                number = metric or re.search(r"(?:ngập|lụt|lũ|sâu)\s*(\d+(?:[.,]\d+)?)", lower_text)
+                    ht = "FLOOD"
+            dm = parsed_obj.depth_m if (parsed_obj.depth_m and parsed_obj.depth_m > 0) else 0.30
+            if ht == "FLOOD":
+                metric = re.search(r"(\d+(?:[.,]\d+)?)\s*(cm|phân|centimet|mét|m)\b", raw_lower)
+                number = metric or re.search(r"(?:ngập|lụt|lũ|sâu)\s*(\d+(?:[.,]\d+)?)", raw_lower)
                 if number:
                     val = float(number.group(1).replace(",", "."))
                     in_cm = bool(metric and metric.group(2) in ("cm", "phân", "centimet"))
-                    depth_m = val / 100.0 if in_cm or (not metric and val > 2.0) else val
+                    dm = val / 100.0 if in_cm or (not metric and val > 2.0) else val
+                elif any(k in raw_lower for k in ("lút yên", "đầu gối", "lút bánh")):
+                    dm = 0.50
+                elif any(k in raw_lower for k in ("lút bô", "ống xả", "ống bô")):
+                    dm = 0.35
+                elif "nửa bánh" in raw_lower:
+                    dm = 0.30
+                elif any(k in raw_lower for k in ("mắt cá", "xâm xấp")):
+                    dm = 0.10
             else:
-                depth_m = 0.0
-            severity = "CRITICAL" if depth_m >= 0.40 else ("HIGH" if depth_m >= 0.25 else "MEDIUM")
-            conf = 0.95
-        elif (
+                dm = 0.0
+            sev = "CRITICAL" if dm >= 0.40 else ("HIGH" if dm >= 0.25 else "MEDIUM")
+            return ht, dm, sev
+
+        def _extract_location_query(raw_text: str) -> str:
+            cleaned = re.sub(
+                r"(?:đang\s+)?(?:bị\s+)?(?:ngập|lụt|lũ|nước\s+ngập|triều\s+cường|ổ\s+gà|hố\s+sâu|lô\s+cốt|rào\s+chắn|kẹt\s+xe|tắc\s+đường|tai\s+nạn).*$",
+                "",
+                raw_text or "",
+                flags=re.IGNORECASE,
+            )
+            cleaned = re.sub(r"^(?:đường|tại|ở|gần|khu\s+vực|ngã\s+tư|ngã\s+ba)\s+", "", cleaned.strip(), flags=re.IGNORECASE)
+            return cleaned.strip(" ,.;:-")
+
+        needs_fallback = (
             not (parsed.confidence and parsed.confidence > 0)
             or hazard_type.upper() in ("OTHER", "NONE")
             or street_name in (None, "", "Không rõ")
             or parsed.latitude is None
             or parsed.longitude is None
-        ):
+        )
+
+        if is_here and has_kw and gps_lat is not None and gps_lon is not None:
+            street_name = "Vị trí hiện tại của bạn"
+            lat, lon = float(gps_lat), float(gps_lon)
+            hazard_type, depth_m, severity = _infer_hazard_and_depth(lower_text, parsed, hazard_type)
+            conf = 0.95
+        elif needs_fallback and has_kw:
+            resolved_geo = None
+            loc_query = _extract_location_query(text)
+            if len(loc_query) >= 3 and _search_hcmc_places is not None:
+                try:
+                    geo = _search_hcmc_places(loc_query, limit=1)
+                    cands = (geo or {}).get("results") or []
+                    if cands and cands[0].get("lat") is not None and cands[0].get("lon") is not None:
+                        resolved_geo = cands[0]
+                except Exception:
+                    resolved_geo = None
+            if resolved_geo is not None:
+                street_name = str(resolved_geo.get("name") or loc_query)
+                lat, lon = float(resolved_geo["lat"]), float(resolved_geo["lon"])
+                hazard_type, depth_m, severity = _infer_hazard_and_depth(lower_text, parsed, hazard_type)
+                conf = 0.85
+            elif gps_lat is not None and gps_lon is not None:
+                street_name = loc_query if len(loc_query) >= 3 else "Vị trí hiện tại của bạn"
+                lat, lon = float(gps_lat), float(gps_lon)
+                hazard_type, depth_m, severity = _infer_hazard_and_depth(lower_text, parsed, hazard_type)
+                conf = 0.90
+            else:
+                return {"ignored": True, "reason": "Chưa nhận diện được địa điểm hoặc sự cố cụ thể."}
+        elif needs_fallback:
             return {"ignored": True, "reason": "Chưa nhận diện được địa điểm hoặc sự cố cụ thể."}
         else:
             depth_m = parsed.depth_m if hazard_type.upper() == "FLOOD" else 0.0

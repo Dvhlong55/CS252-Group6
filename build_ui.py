@@ -2522,10 +2522,28 @@ html = """<!DOCTYPE html>
       L.control.zoom({ position: 'bottomright' }).addTo(map);
 
       addRoadBackground();
-      L.tileLayer('https://tile.openstreetmap.de/{z}/{x}/{y}.png', {
+      const tileOptions = {
         maxZoom: 19,
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-      }).addTo(map);
+      };
+      const primaryTiles = L.tileLayer('https://tile.openstreetmap.de/{z}/{x}/{y}.png', tileOptions);
+      if (location.protocol !== 'file:') {
+        let errors = 0;
+        let switched = false;
+        function useBackupTiles() {
+          if (switched) return;
+          switched = true;
+          clearTimeout(fallbackTimer);
+          map.removeLayer(primaryTiles);
+          L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', tileOptions).addTo(map);
+        }
+        const fallbackTimer = setTimeout(useBackupTiles, 4000);
+        primaryTiles.once('tileload', () => clearTimeout(fallbackTimer));
+        primaryTiles.on('tileerror', () => {
+          if (++errors >= 3) useBackupTiles();
+        });
+      }
+      primaryTiles.addTo(map);
 
       m5FloodCanvasRenderer = L.canvas({ padding: 0.5 });
       m5FloodMapLayerGroup = L.layerGroup().addTo(map);

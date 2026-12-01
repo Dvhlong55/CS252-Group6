@@ -32,7 +32,15 @@ async function test() {
   const leaflet = {addTo() {return this;}, on() {return this;}, once() {return this;}, setLatLng() {},
     removeLayer() {}, clearLayers() {}, hasLayer() {return false;},
     setView(center,zoom) {this.center=center; this.zoom=zoom; return this;}, invalidateSize() {}};
-  const L = {map:()=>leaflet,control:{zoom:()=>leaflet},tileLayer:()=>leaflet,canvas:()=>leaflet,
+  const tileLayers = [];
+  const L = {map:()=>leaflet,control:{zoom:()=>leaflet},tileLayer:(url)=>{
+    const events = new Map();
+    const layer = {url, events, addTo() {return this;}, on(name, callback) {
+      events.set(name, callback); return this;
+    }, once(name, callback) {return this.on(name, callback);}};
+    tileLayers.push(layer);
+    return layer;
+  },canvas:()=>leaflet,
     layerGroup:()=>leaflet,divIcon:()=>leaflet,marker:()=>leaflet};
   const ctx = vm.createContext({document:doc, L, URLSearchParams, location:{protocol:'http:'},
     setTimeout, clearTimeout, addEventListener() {},
@@ -45,6 +53,10 @@ async function test() {
   await new Promise(resolve => setImmediate(resolve));
   check('shipped root uses server area camera',leaflet.zoom===12 && leaflet.center[0]===10.79,
         {center:leaflet.center,zoom:leaflet.zoom});
+  for (let i = 0; i < 3; i++) tileLayers[0].events.get('tileerror')?.();
+  check('shipped root uses a backup when raster tiles fail',
+        tileLayers.some(layer => layer.url.includes('tile.openstreetmap.org')),
+        tileLayers.map(layer => layer.url));
   const data = {flood_coverage:{status:'PARTIAL',mapped_edges:1,total_edges:3,message_vi:warning},
     status:'DEGRADED_DATA', coords:[[10.8,106.7],[10.81,106.72]], etaMinutes:8, distKm:'1.2',
     eta_minutes:8, distance_m:1200, snapA:1,snapB:2, engine:'astar_offline',

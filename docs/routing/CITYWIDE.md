@@ -1,83 +1,70 @@
-# City-wide routing (HCMC urban core + Thủ Đức)
+# City-wide routing in Ho Chi Minh City
 
 ## Extent
 
-`hcmc` = union of the 19 GADM 4.1 level-2 units of pre-2025-merger HCMC:
-Quận 1–12, Bình Thạnh, Gò Vấp, Phú Nhuận, Tân Bình, Tân Phú, Bình Tân and
-Thủ Đức city (GADM lists former Quận 2, Quận 9 and Thủ Đức separately).
-494.1 km² (EPSG:32648), plus a 400 m acquisition buffer
-(`data/graphs/hcmc_boundary.geojson`). Bình Chánh, Củ Chi, Hóc Môn, Nhà Bè and
-Cần Giờ are outside it.
+The `hcmc` acquisition covers 19 former GADM 4.1 level-2 units. These are Quận 1–12, Bình Thạnh, Gò Vấp, Phú Nhuận, Tân Bình, Tân Phú, Bình Tân and the former Thủ Đức district. GADM lists the three constituents of today's Thủ Đức city separately as Quận 2, Quận 9 and Thủ Đức. The union covers 494.08 km² in EPSG:32648. The road acquisition polygon adds a 400 m buffer. Bình Chánh, Củ Chi, Hóc Môn, Nhà Bè and Cần Giờ are outside the administrative union.
 
-Areas live in `src/smartroute/routing/areas.py`. The server's routing graph is
-`SMARTROUTE_ROUTING_AREA` (`hcmc` | `binh_thanh`), defaulting to `hcmc` when
-`data/graphs/hcmc.graphml.gz` exists. `boundary.validate_boundary` bounds are
-per area (pilot 18–23 km², city 450–540 km²).
+The named areas, graph paths, startup selection and map views are defined in `src/smartroute/routing/areas.py`. Select a graph explicitly with `SMARTROUTE_ROUTING_AREA=hcmc` or `SMARTROUTE_ROUTING_AREA=binh_thanh`.
 
-## Data acquisition
+## Rebuild the city graphs
 
-Overpass was the intended source (`graph_builder --build --area hcmc`), but on
-2026-12-01 every public mirror failed from this network: overpass-api.de,
-kumi, osm.jp, openstreetmap.ru, nchc returned proxy 502/timeouts, mail.ru
-presented a self-signed certificate, and overpass.private.coffee answered a
-count query once and then timed out / 429 on every road query. The graph was
-therefore cut from the Geofabrik Vietnam extract:
+The shipped city caches use the public **Geofabrik Vietnam extract dated 2026-11-30**. The dated file has 334,817,771 bytes and SHA-256 `653e990a4bc5315c7507e4350d67c6792b57d1bf6ab7e74d945926f780d385e7`. The rolling `vietnam-latest` URL changes over time. Run the following from the repository root with the project dependencies installed. The output directory holds the PBF, both extracted responses, graphs and metadata.
 
+```sh
+set -eu
+out=.cache/osm_hcmc/rebuild
+mkdir -p "$out"
+curl --fail --location https://download.geofabrik.de/asia/vietnam-261130.osm.pbf \
+    --output "$out/vietnam-261130.osm.pbf"
+printf '%s  %s\n' 653e990a4bc5315c7507e4350d67c6792b57d1bf6ab7e74d945926f780d385e7 \
+    "$out/vietnam-261130.osm.pbf" | shasum -a 256 -c -
+
+for track in G-B G-A; do
+    stem=hcmc
+    if [ "$track" = G-A ]; then stem=hcmc_drive; fi
+    PYTHONPATH=src .venv/bin/python -m smartroute.routing.pbf_extract \
+        --pbf "$out/vietnam-261130.osm.pbf" --area hcmc --track "$track" \
+        --output "$out/hcmc_$track.json.gz"
+    PYTHONPATH=src .venv/bin/python -m smartroute.routing.graph_builder \
+        --build --area hcmc --track "$track" --from-osm-response "$out/hcmc_$track.json.gz" \
+        --output "$out/$stem.graphml.gz"
+done
 ```
-curl -LO https://download.geofabrik.de/asia/vietnam-latest.osm.pbf   # 334,817,771 B, md5 fc2e834c…, Last-Modified 2026-11-30 23:58 GMT
-PYTHONPATH=src python -m smartroute.routing.pbf_extract --pbf vietnam-latest.osm.pbf --area hcmc --track G-B --output .cache/osm_hcmc/hcmc_G-B.json.gz
-PYTHONPATH=src python -m smartroute.routing.graph_builder --build --area hcmc --track G-B --from-osm-response .cache/osm_hcmc/hcmc_G-B.json.gz
-# same two commands with --track G-A for data/graphs/hcmc_drive.graphml.gz
-```
 
-`pbf_extract` reads the PBF wire format with NumPy (no osmium), applies the same
-tag filters as the Overpass queries (G-B motorbike filter, G-A OSMnx `drive`)
-and writes an Overpass-shaped JSON that goes through the unchanged OSMnx
-create → truncate(polygon) → simplify → preprocess path. ~45 s per track.
-The PBF SHA-256 and extraction counts are recorded in `hcmc*.meta.json`.
+For a fully offline replay of the original saved responses, use `.cache/osm_hcmc/hcmc_G-B.json.gz` and `.cache/osm_hcmc/hcmc_G-A.json.gz` as the two `--from-osm-response` inputs. Their compressed SHA-256 values are recorded as `network_source_sha256` in the corresponding shipped `.meta.json` files. The local response cache is gitignored. Fresh extracts carry fresh acquisition timestamps. To compare two graphs, match node IDs and coordinates, directed `(u, v, key)` edge identities, geometry and attributes. OSMnx can serialize a set of merged way-tag values in different orders across processes.
 
-Cross-check with the pilot: of the 21,928 edges of `binh_thanh.graphml.gz`,
-21,740 (99.1 %) have the same `(u, v, key)` in the city graph, and 7,519 of
-7,532 in-district nodes are present. Data keyed by pilot edge id (M5 flood
-depths, FABDEM terrain CSV) therefore still applies inside Bình Thạnh.
+The reader supports raw and zlib PBF blobs with dense nodes. It uses the acquisition polygon, including its boundary, and keeps the original OSM way IDs and ordered node references needed by the OSMnx truncation step. It applies the G-B motorbike filter or the G-A drive filter, then OSMnx creates, truncates and simplifies the graph. Preprocessing retains the largest strongly connected component. Overpass live capture is available with `--build --save-osm-response PATH` and records its area, track, eligibility filter, query count, timestamps and source. Public mirrors timed out or refused the original city acquisition.
 
-## Size, memory, latency
+| Track | Selected raw ways | Referenced nodes | Final nodes | Directed edges | Shipped gzip |
+|---|---:|---:|---:|---:|---:|
+| G-B motorbike | 94,286 | 348,881 | 146,954 | 330,998 | 22.13 MiB |
+| G-A drive | 49,616 | 216,083 | 73,880 | 163,074 | 11.60 MiB |
 
-`benchmarks/routing/area_scaling.py` (50 seeded OD pairs per area, min of 3,
-search only unless stated; Apple Silicon laptop, Python 3.11):
+## Comparison with the pilot
 
-| area | nodes | edges | gz MiB | load s | RSS after load | A* p50 / p95 ms | Dijkstra p50 / p95 ms | plan_route p50 / p95 ms | OD crow p50 |
-|---|---|---|---|---|---|---|---|---|---|
-| binh_thanh | 9,654 | 21,928 | 1.45 | 0.8 | 401 MiB | 30 / 63 | 32 / 56 | 34 / 66 | 2.7 km |
-| hcmc | 146,954 | 330,998 | 22.1 | 14.2 | 3,112 MiB | 488 / 1,144 | 605 / 1,101 | 573 / 1,280 | 10.4 km |
+The shipped Bình Thạnh graphs use the **2026-11-02** OSM map-API tile snapshot. Cutting the **2026-11-30** country PBF against the same pilot acquisition polygon produces 9,670 nodes and 21,958 edges for G-B, and 3,173 nodes and 7,003 edges for G-A. The shipped pilot graphs contain 9,654/21,928 and 3,160/6,979 respectively. The same-mask comparison retains 21,860 motorbike and 6,955 drive edge IDs.
 
-City trips of ≤ 7 km crow-fly (p50 4.8 km): plan_route p50 124 ms, p95 361 ms.
-Drive graph (G-A): 73,880 nodes, 163,074 edges, 11.6 MiB.
+Changing both date and extent to the city graph retains 21,740 of 21,928 pilot motorbike edge IDs and 6,919 of 6,979 drive IDs. The 188 and 60 missing IDs all have entries in the pilot M5 and numeric terrain files. A retained ID enables a direct join. Changed IDs require independently verified geometry correspondence or explicit reporting of missing coverage.
 
-Memory is the main cost: the networkx graph with shapely geometries holds
-~2.9 GB resident (vs ~180 MB for the pilot). Hosts with < 4 GB RAM should keep
-`SMARTROUTE_ROUTING_AREA=binh_thanh` until the graph representation is slimmed.
+## Historical latency and memory measurements
 
-Snapping no longer scans every node per request (it previously did, via
-`ox.distance.nearest_nodes` plus a Python fallback scan): `api._nodes_near`
-caches a KD-tree per graph and returns exact great-circle distances within
-the 300 m snap limit, so results are unchanged.
+`benchmarks/routing/area_scaling.py` measured 50 seeded pairs from each scooter public core, departing 2026-11-21 17:30 ICT. Each timing is the minimum of three repeats and the facade used coordinates with `k_alternatives=0`. The RSS column is the process **peak** through graph loading. These are the recorded results of the original experiment. [Raw measurements](../../tests/evaluation_results/citywide/area_scaling.json)
 
-## What is city-wide vs still pilot-only
+| Area | Load s | Peak through load, MiB | A* p50/p95, ms | Dijkstra p50/p95, ms | Facade p50/p95, ms |
+|---|---:|---:|---:|---:|---:|
+| Bình Thạnh | 0.83 | 400.8 | 30/63 | 32/56 | 34/66 |
+| City | 14.22 | 3,111.6 | 488/1,144 | 605/1,101 | 573/1,280 |
 
-City-wide: offline A*/Dijkstra, snapping, verifier/reroute, alternatives,
-signals (OSM `traffic_signals`), underpass warnings (extracted from the loaded
-graph's tags; `run_underpass.py --area hcmc`), demo flood zone logic (geometric),
-map initial view (`/api/v1/routing/area`), OSRM fallback for points outside.
+## Data coverage
 
-Pilot-only (degrade to "no data" elsewhere, never crash):
-- FABDEM elevation: DEM crop covers Bình Thạnh only; edges elsewhere have no
-  `road_elevation_m`. The source tile N10E106 covers the whole city, so a city
-  crop is feasible with `benchmarks/routing/acquire_elevation.py` (ZIP range
-  request) + `python -m smartroute.routing.elevation --area hcmc`.
-- M5 flood forecast (`binh_thanh` RoadInput): depths are merged by edge id and
-  only exist for pilot edges. `configs/areas/hcmc_m2.json` exists but has no
-  `hcmc.road_input.json.gz` export yet.
-- Browser/offline PWA snapshot (`data/graph_compact.json`, embedded in
-  `smartroute_demo.html`), precomputed routes, Webster mega-intersections,
-  V_hub transfer hubs, street resolver, Google Maps ground truth.
+City-wide features include offline routing, snapping, alternatives, route verification, OSM traffic signals and underpass advisories. Run `python run_underpass.py list --area hcmc --graph motorbike` to inspect the graph evidence. A city cache refresh uses `python run_underpass.py refresh --area hcmc` and requires network access. Advisory tags describe mapped structures. Water depths require a separate source.
+
+The original city GraphML files omit the source `layer` tag, which a fresh rebuild retains on 2,897 directed motorbike edges and 2,075 drive edges. For the two published GraphML checksums, SmartRoute restores the negative-layer-only advisories from `configs/hcmc_underpass_layers.json` on 133 motorbike edges and 33 drive edges. The configuration records the original PBF SHA-256, both response hashes, graph hashes and OSM attribution. The resulting 282 motorbike and 76 drive advisory edges match the rebuilt graphs. Pilot graphs have separate checksums and retain their 13 and 7 original advisory edges. [Frozen-graph corrections](../../configs/hcmc_underpass_layers.json)
+
+The committed FABDEM crop, M5 RoadInput, browser graph (`data/graph_compact.json` and its embedded copy in `smartroute_demo.html`), precomputed routes, Webster mega-intersections, transfer hubs, street resolver and Google Maps ground truth cover the pilot. The map view reflects the selected server area. Outside the terrain crop, elevation is unavailable. A city elevation export writes its own `hcmc.summary.json` in the selected output directory. The current `hcmc_m2.json` configuration has no paired city RoadInput export in this release.
+
+## Attribution
+
+Roads and graph attributes derive from **© OpenStreetMap contributors**, distributed under the Open Data Commons Open Database License 1.0. Geofabrik prepared the Vietnam extract. Keep attribution and license information with the road data. [OpenStreetMap copyright](https://www.openstreetmap.org/copyright) · [Geofabrik downloads and licensing](https://www.geofabrik.de/data/download.html)
+
+The administrative union and acquisition mask derive from the GADM 4.1 Vietnam level-2 boundaries. GADM permits academic and other noncommercial use. Its terms require prior permission for redistribution of the boundary data or commercial use. [GADM Vietnam source](https://geodata.ucdavis.edu/gadm/gadm4.1/json/gadm41_VNM_2.json.zip) · [GADM license](https://gadm.org/license.html)

@@ -68,7 +68,7 @@ try:
     from smartroute.crowd_consensus.filter import CrowdConsensusFilter, MockDuyConsensusFilter
 except ImportError:
     CrowdConsensusFilter = None  # type: ignore[assignment,misc]
-except ImportError:
+
     class MockDuyConsensusFilter:
         """Reference implementation of Trung Duy's P7 Spatiotemporal Consensus Filter.
 

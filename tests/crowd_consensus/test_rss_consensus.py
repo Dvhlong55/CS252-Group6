@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import importlib.util
 import sys
 import time
 import unittest
@@ -72,6 +73,23 @@ class TestRssCrowdConsensus(unittest.TestCase):
     def test_rss_default_confidence(self):
         rep = HazardReport.from_source({"street": "Đinh Bộ Lĩnh", "source_type": "rss_news"})
         self.assertEqual(rep.confidence, 0.85)
+
+
+def test_bridge_uses_mock_when_filter_import_fails(monkeypatch):
+    # A fresh module namespace also exercises startup when the real filter has
+    # already been imported by another test in this process.
+    spec = importlib.util.find_spec("smartroute.hazard_parser.consensus_adapter")
+    adapter = importlib.util.module_from_spec(spec)
+    monkeypatch.setitem(sys.modules, "smartroute.crowd_consensus.filter", None)
+    spec.loader.exec_module(adapter)
+
+    bridge = adapter.ConsensusBridge()
+    assert isinstance(bridge.duy_filter.__self__, adapter.MockDuyConsensusFilter)
+    report = {"street_name": "D5", "depth_m": 0.25, "timestamp": 100, "edge_ids": [(1, 2, 0)]}
+    assert not bridge.ingest_report(report)[0]
+    verified, committed = bridge.ingest_report({**report, "timestamp": 110})
+    assert verified and committed.depth_m == 0.25
+    assert bridge.overlay.get((1, 2, 0), 110) is not None
 
 
 if __name__ == "__main__":

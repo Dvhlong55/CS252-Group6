@@ -65,7 +65,9 @@ def haversine_distance_m(
 
 
 try:
-    from smartroute.crowd_consensus.filter import MockDuyConsensusFilter
+    from smartroute.crowd_consensus.filter import CrowdConsensusFilter, MockDuyConsensusFilter
+except ImportError:
+    CrowdConsensusFilter = None  # type: ignore[assignment,misc]
 except ImportError:
     class MockDuyConsensusFilter:
         """Reference implementation of Trung Duy's P7 Spatiotemporal Consensus Filter.
@@ -148,12 +150,17 @@ class ConsensusBridge:
         self,
         overlay: InMemoryDeltaOverlay | None = None,
         duy_filter_fn: Callable[
-            [ParsedHazardReport, list[ParsedHazardReport]], tuple[bool, float]
+            [ParsedHazardReport, list[ParsedHazardReport]], Any
         ]
         | None = None,
     ) -> None:
         self.overlay = overlay if overlay is not None else InMemoryDeltaOverlay()
-        self.duy_filter = duy_filter_fn or MockDuyConsensusFilter().evaluate
+        if duy_filter_fn is not None:
+            self.duy_filter = duy_filter_fn
+        elif CrowdConsensusFilter is not None:
+            self.duy_filter = CrowdConsensusFilter().evaluate
+        else:
+            self.duy_filter = MockDuyConsensusFilter().evaluate
         self.pending_reports: list[ParsedHazardReport] = []
         self.verified_reports: list[ParsedHazardReport] = []
 
@@ -163,11 +170,17 @@ class ConsensusBridge:
         """Process incoming parsed report through Duy's filter and commit if verified."""
         coerced = _coerce_report(report)
         history_pool = self.pending_reports + self.verified_reports
-        is_verified, prob = self.duy_filter(coerced, history_pool)
+        res = self.duy_filter(coerced, history_pool)
+        if len(res) == 3:
+            is_verified, prob, agg_depth = res
+        else:
+            is_verified, prob = res
+            agg_depth = coerced.depth_m
 
         if is_verified:
             coerced.verified = True
             coerced.confidence = prob
+            coerced.depth_m = agg_depth
             self.verified_reports.append(coerced)
             # Commit to live overlay
             self.overlay.register_hazard(coerced)

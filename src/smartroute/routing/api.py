@@ -430,7 +430,10 @@ def plan_route(
                 for edge, state in sorted(frozen.states.items()):
                     limit = min(clearance_m or vehicle.h_safe, CONFIG["flood"]["universal_limit_m"])
                     if state.depth_m >= limit or "CLOSED" in state.flags:
-                        name = graph.get_edge_data(*edge).get("name", str(edge))
+                        data = graph.get_edge_data(*edge)
+                        if data is None:
+                            continue
+                        name = data.get("name", str(edge))
                         reason = (
                             "CLOSED"
                             if "CLOSED" in state.flags

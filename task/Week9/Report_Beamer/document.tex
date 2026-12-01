@@ -242,7 +242,7 @@
 			\textbf{3. ETA Accuracy} \newline \textit{(MAPE)} &
 			Post-calibration target: $\text{MAPE} \le 8\%$ &
 			$11.75\%$ ($\approx 11.8\%$) on Scenario S2 (urban peak) &
-			Reduced from $53.3\%$ (V1) and $45.9\%$ (V2; $45.9\%\text{--}53.2\%$ over 3 truth regimes) via $T_{\text{transit}} + T_{\text{signal}}$ decomposition. MAPE is measured on \textit{simulated} travel times (simulation, seed 42, not field data), not field data; under the T-adversarial truth regime V3 reaches $25.7\%$. Google Maps validation: not collected (see Section 5). \\
+			Reduced from $53.3\%$ (V1) and $45.9\%$ (V2; $45.9\%\text{--}53.2\%$ over 3 truth regimes) via $T_{\text{transit}} + T_{\text{signal}}$ decomposition. MAPE is measured on \textit{simulated} travel times (simulation, seed 42, not field data), not field data; under the T-adversarial truth regime V3 reaches $25.7\%$. Against Google Maps (60 trips, 30/11/2026): MAPE $23.07\%$, target not met (see Section 5.2A). \\
 			\addlinespace[3pt]
 			
 			\textbf{4. Flood Isolation Resilience} &
@@ -1020,29 +1020,28 @@
 	
 	\subsection{Google Maps Ground-Truth Validation \& Extended Feature Benchmarks}
 	
-	\subsubsection*{A. ETA Error Comparison Against Google Maps (7 Binh Thanh Corridors)}
+	\subsubsection*{A. ETA Agreement With Google Maps (Binh Thanh, 60 Trips)}
 	
-	\textbf{Status: not collected.} The planned comparison covers 7 Binh Thanh corridors over 3 time slots (Morning -- Noon -- Evening), but \texttt{data/gmaps\_ground\_truth/gmaps\_trips.csv} currently holds only 2 trips and no screenshots, which cannot support a MAPE. No ETA error against Google Maps is claimed in this report; \texttt{n/c} below means ``not collected''. The MAPE values reported elsewhere are against \textit{simulated} truth (seed 42).
+	\textbf{Data.} 60 trips read on 30/11/2026, 17:21--17:33 (ICT): Google Maps ``leave now'' (driving) versus SmartRoute (sedan, flood depth $0$ m, build \texttt{demo\_fix} 7dd1a47). The trips mix random network points, main axes, UI demo pairs and scenario pairs. SmartRoute found no route (\texttt{NO\_SAFE\_ROUTE}) on 4 trips (A1R, R1\_2, R2\_1, S1\_OD1); these are excluded from the MAPE. Raw data: \texttt{data/gmaps\_ground\_truth/w10\_eta\_60\_trips.csv}; table and chart: \texttt{tests/evaluation\_results/w10/T3\_gmaps\_eta.\{md,png\}}.
 	
 	\begin{center}
 		\footnotesize
 		\setlength{\tabcolsep}{4pt}
 		\begin{tabularx}{\textwidth}{@{}L{5.0cm} c c c c@{}}
 			\toprule
-			\textbf{Pilot Corridor (Binh Thanh District)} & \textbf{Samples} & \textbf{Morning MAPE} & \textbf{Noon MAPE} & \textbf{Evening MAPE} \\
+			\textbf{Straight-line distance} & \textbf{Trips (OK)} & \textbf{MAPE (\%)} & \textbf{Median APE (\%)} & \textbf{Mean diff. (min)} \\
 			\midrule
-			1. Dien Bien Phu -- Hang Xanh -- Saigon Bridge & n/c & n/c & n/c & n/c \\
-			2. Xo Viet Nghe Tinh -- Ung Van Khiem & n/c & n/c & n/c & n/c \\
-			3. Nguyen Gia Tri (D2) -- D5 -- HUTECH/FTU & n/c & n/c & n/c & n/c \\
-			4. Dinh Bo Linh -- Bach Dang -- Phan Chu Trinh & n/c & n/c & n/c & n/c \\
-			5. National Route 13 -- Old Mien Dong -- Binh Trieu & n/c & n/c & n/c & n/c \\
-			6. Thanh Da Peninsula -- Binh Quoi & n/c & n/c & n/c & n/c \\
-			7. Phan Dang Luu -- No Trang Long -- Ba Chieu & n/c & n/c & n/c & n/c \\
+			$< 0.5$ km & 6 & 29.22 & 29.78 & $-1.70$ \\
+			$0.5$--$1.5$ km & 19 & 24.24 & 15.19 & $-2.00$ \\
+			$1.5$--$3$ km & 17 & 19.76 & 17.20 & $-3.81$ \\
+			$3$--$6$ km & 14 & 22.87 & 19.39 & $+0.73$ \\
 			\midrule
-			\textbf{Binh Thanh District Aggregate} & n/c & n/c & n/c & n/c \\
+			\textbf{All trips with a route} & \textbf{56} & \textbf{23.07} & \textbf{17.70} & $\mathbf{-1.84}$ \\
 			\bottomrule
 		\end{tabularx}
 	\end{center}
+	
+	\textbf{Reading.} Mean diff.\ is SmartRoute minus Google. SmartRoute is faster than Google on 39 of 56 trips (mean $-1.84$ min). Limits: a single evening window on one day; Google ETA is a whole number of minutes under live traffic, so this measures agreement with Google Maps, not error against measured travel times. The $23.07\%$ is higher than the simulated-truth MAPE of Table 2 ($11.75\%$) and above the $8\%$ target, so the target is not met against Google Maps. SmartRoute returned no route on 4 of 60 dry trips (flood depth $0$ m); this is an open issue. Flood avoidance against Google Maps is not measured: a 10-case sedan flood simulation (hand-set depths, not Google data) found no detour for the 4 trips whose original route exceeded $25$ cm (all 4 returned \texttt{NO\_SAFE\_ROUTE}).
 	
 	\subsubsection*{B. Quantitative Benchmarks for Dynamic Scheduling, Multi-Modal \& NLP Modules}
 	

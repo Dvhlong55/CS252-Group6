@@ -55,3 +55,6 @@ Source: _REPORT_CORRECTIONS.md (RC), _REPORT_TABLES.md (D1-D5), T1/T1b/T2/T4b/T5
 - Examples (a)-(b) 26/23 min and demo script lines (~1718, ~1742: 17:00 flooded vs 17:30 dry) not changed numerically; (a)-(c) labelled illustrative via frame column head, ~1344 relabelled. Demo-script lines still imply the 17:30 advice.
 - No hub 76/85% claims existed elsewhere; other grep hits for 9% were all fixed above.
 - Not compiled (no LaTeX toolchain). Caption/footnote text lengthened at ~388, ~1066, ~1131, ~1535: check overfull frames.862: V1/V2 MAPE 46-53 -> 45.9-53.3 (V2 45.9, V1 53.3; T2 evidence)
+
+## Update 09:55: Google Maps data received
+- L471, L390, L1607: "not yet collected" / "Achieved 11.75 %" replaced by the 60-trip comparison (MAPE 23.07 %, 4 no-route) and "Not met" against the <= 8 % target. Evidence: tests/evaluation_results/w10/T3_gmaps_eta.md.

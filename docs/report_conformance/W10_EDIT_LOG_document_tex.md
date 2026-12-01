@@ -52,3 +52,8 @@ Checks: begin/end counts for tabularx, tabular, itemize, enumerate, table, cente
 - T1 machine is not recorded; the CPU/RAM given is the T1b machine (arm, 36 GiB, Python 3.11.17, "Apple Silicon" not asserted).
 - The summary table has no NO_SAFE_ROUTE column (kept tabular spec unchanged); 6%/6%/15% given in the note under the table instead.
 - Other background statements (1.1 problem text, Google Maps discussion at line ~77) were not changed; they contain no stale benchmark numbers.
+
+## Update 09:55: Google Maps data received (SmartRoute_Doi_sanh_Google_Maps_Binh_Thanh.pdf)
+- Section 5.2A rewritten: "7 corridors x 3 slots, n/c" replaced by the real 60-trip comparison (56 with a route, MAPE 23.07 %, median 17.70 %, 4 NO_SAFE_ROUTE excluded). Recomputed independently from the attached CSV (max abs difference vs PDF column: 0.000). Evidence: data/gmaps_ground_truth/w10_eta_60_trips.csv, tests/evaluation_results/w10/T3_gmaps_eta.{csv,md,png}, script tests/benchmark/make_t3_gmaps.py.
+- Section 5 KPI row 3: "Google Maps validation: not collected" -> MAPE 23.07 %, target (<= 8 %) not met.
+- Caveats written into the text: single evening window, Google ETA integer minutes with live traffic, agreement not travel-time error, 4/60 dry trips without a route, flood avoidance vs Google not measured.

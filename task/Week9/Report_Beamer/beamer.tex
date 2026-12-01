@@ -1336,6 +1336,90 @@
 	% SLIDE 36: Model Evolution Benchmark (FIXED: TABULARX + OPEN COLUMNS)
 	% ============================================================================
 	\begin{frame}[t, fragile]
+		\frametitle{Design Decisions: Thinking Ladder (Simple $\to$ Complex)}
+		\framesubtitle{\coursebadge{SECTION 4 $\cdot$ 1 / 2}}
+		
+		{\fontsize{7.8pt}{9.4pt}\selectfont\bfseries\textcolor{textMuted}{EACH DECISION GREW FROM A SIMPLE FIRST IDEA; EACH STEP FIXES A PROBLEM FOUND IN THE PREVIOUS ONE}}\par
+		\vspace{5pt}
+		
+		\begin{columns}[T, onlytextwidth]
+			\begin{column}{0.48\textwidth}
+				\fontsize{7.0pt}{8.8pt}\selectfont
+				\begin{itemize}
+					\setlength{\itemsep}{3.2pt}
+					\item \textbf{D1 Routing:} static path (ignores floods, signals) $\to$ early-stop Dijkstra ($5{,}084$ nodes, $32.3$ ms) $\to$ TD-$A^*$ ($3{,}830$ nodes, $25.0$ ms) $\to$ compiled snapshot ($22.2$ ms).
+					\item \textbf{D3A--3C Safety:} one flood flag $\to$ $k$ duplicate graphs $\to$ one water depth + per-vehicle $H_{\text{safe}}$ at query time $\to$ 4-class table $\to$ Hard Gate $+\infty$.
+					\item \textbf{D3C Safety rule:} V1 ignores floods ($64\%$ breach) $\to$ V2 soft penalty ($52\%$) $\to$ V3 Hard Gate ($0\%$ in the model).
+					\item \textbf{D6 Travel time:} V1 average speed (MAPE $53.3\%$) $\to$ V2 + soft penalty ($45.9\%$) $\to$ V3 moving $+$ red-light waiting ($11.75\%$).
+					\item \textbf{D14 Crowd reports:} accept every report $\to$ cluster by place and time ($K\ge2$, $50$ m, $300$ s) $\to$ Noisy-OR + official bypass.
+				\end{itemize}
+			\end{column}%
+			\hfill
+			\begin{column}{0.48\textwidth}
+				\fontsize{7.0pt}{8.8pt}\selectfont
+				\begin{itemize}
+					\setlength{\itemsep}{3.2pt}
+					\item \textbf{D4 Alternatives:} one passive route $\to$ proactive alerts + up to $k=2$ bounded-penalty alternatives.
+					\item \textbf{D5 Risk appetite:} one fixed weight $\to$ tunable $\alpha\in[0.20,1]$ with bifurcation analysis $\to$ 3 presets (Safe $0.30$, Balanced $0.60$, Urgent $0.85$).
+					\item \textbf{D15 Alerts:} one map icon $\to$ 3 tiers tied to $H_{\text{safe}}$ $\to$ escalating channels by distance and time-to-hazard.
+					\item \textbf{D17 Departure:} route once at $t_{\text{now}}$ $\to$ search $9$ departure slots ($15$ min apart).
+					\item \textbf{D18 Isolation:} dead end + passive alert $\to$ 2-leg hub transfer over all hubs $\to$ predictive point-of-no-return guard.
+					\item \textbf{D3B Vehicle limit:} users measure clearance $\to$ 4-class conservative table (+ advanced override).
+				\end{itemize}
+			\end{column}
+		\end{columns}
+		
+		\vspace{6pt}
+		\begin{minicard}[top=3.5pt, bottom=3.5pt, left=6pt, right=6pt]
+			\fontsize{6.8pt}{8.4pt}\selectfont
+			\textbf{\textcolor{primaryDark}{Simulation (seed 42), Binh Thanh pilot graph, not field data.}} Same ladders appear as ``Thinking ladder'' lines in report Section 4.
+		\end{minicard}
+	\end{frame}
+	
+	\begin{frame}[t, fragile]
+		\frametitle{Design Decisions: Measured Comparisons \& Limits}
+		\framesubtitle{\coursebadge{SECTION 4 $\cdot$ 2 / 2}}
+		
+		\begin{columns}[T, onlytextwidth]
+			\begin{column}{0.54\textwidth}
+				\colhead{WHERE THE OPTIONS ARE CLOSE (MEASURED)}
+				\fontsize{7.0pt}{8.8pt}\selectfont
+				\setlength{\tabcolsep}{3.5pt}
+				\begin{tabularx}{\linewidth}{@{}L{1.6cm} Y@{}}
+					\toprule
+					\textbf{Decision} & \textbf{What we measured} \\
+					\midrule
+					\textbf{D1} Dijkstra vs.\ TD-$A^*$ & $p_{50}$ $32.3$ vs.\ $25.0$ ms; $p_{95}$ $78.1$ vs.\ $53.7$ ms; both meet $p_{50}<50$ ms at pilot scale, gap matters mostly citywide \\
+					\addlinespace[3pt]
+					\textbf{D2} on-the-fly vs.\ table & $25.06$ vs.\ $25.27$ ms, same nodes: no measurable difference \\
+					\addlinespace[3pt]
+					\textbf{D17} leave now vs.\ 9 slots & leave-now earliest in $64/64$; window search saves $4.93$ min on the road, no arrival saving \\
+					\addlinespace[3pt]
+					\textbf{D18} no hub vs.\ hub & S3 $76\%\to78\%$ ($2/24$); S2 $85\%\to91\%$ ($6/15$) \\
+					\bottomrule
+				\end{tabularx}
+			\end{column}%
+			\hfill
+			\begin{column}{0.42\textwidth}
+				\colhead[hazardRed]{TECHNICAL LIMITS (NOT COMPARABLE YET)}
+				\fontsize{7.0pt}{8.8pt}\selectfont
+				\begin{itemize}
+					\setlength{\itemsep}{4pt}
+					\item \textbf{D1:} CH, ALT and RL were not benchmarked, so no numeric comparison.
+					\item \textbf{D7B:} static speed vs.\ time-of-day factor was not benchmarked head-to-head; a uniform factor mostly scales ETA without changing route ranking.
+					\item \textbf{D18:} $T_{\text{transfer}}$ is an uncalibrated assumption, so the hub gain is modest and simulated.
+				\end{itemize}
+			\end{column}
+		\end{columns}
+		
+		\vspace{8pt}
+		\begin{minicard}[top=3.5pt, bottom=3.5pt, left=6pt, right=6pt]
+			\fontsize{6.8pt}{8.4pt}\selectfont
+			\textbf{\textcolor{primaryDark}{Simulation (seed 42), Binh Thanh pilot graph, not field data.}} Options not listed here (D8, D11, D13, D16) were rejected because the alternative fails a safety or feasibility requirement, not because it was slightly slower.
+		\end{minicard}
+	\end{frame}
+	
+	\begin{frame}[t, fragile]
 		\frametitle{Model Evolution Benchmark (V1 $\to$ V3)}
 		\framesubtitle{\coursebadge{EVALUATION}}
 		

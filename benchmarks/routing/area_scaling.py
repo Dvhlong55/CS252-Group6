@@ -15,7 +15,6 @@ import gc
 import json
 import platform
 import random
-import resource
 import statistics
 import subprocess
 import sys
@@ -29,6 +28,35 @@ DEPART = 1795257000.0
 
 
 def _rss_mib() -> float:
+    if sys.platform == "win32":
+        import ctypes
+        from ctypes import wintypes
+
+        class ProcessMemoryCounters(ctypes.Structure):
+            _fields_ = [
+                ("size", wintypes.DWORD),
+                ("page_fault_count", wintypes.DWORD),
+                ("peak_working_set", ctypes.c_size_t),
+                ("working_set", ctypes.c_size_t),
+                ("peak_paged_pool", ctypes.c_size_t),
+                ("paged_pool", ctypes.c_size_t),
+                ("peak_nonpaged_pool", ctypes.c_size_t),
+                ("nonpaged_pool", ctypes.c_size_t),
+                ("pagefile_usage", ctypes.c_size_t),
+                ("peak_pagefile_usage", ctypes.c_size_t),
+            ]
+
+        counters = ProcessMemoryCounters(size=ctypes.sizeof(ProcessMemoryCounters))
+        current_process = ctypes.windll.kernel32.GetCurrentProcess
+        current_process.restype = wintypes.HANDLE
+        query = ctypes.windll.psapi.GetProcessMemoryInfo
+        query.argtypes = [wintypes.HANDLE, ctypes.POINTER(ProcessMemoryCounters), wintypes.DWORD]
+        if not query(current_process(), ctypes.byref(counters), counters.size):
+            raise ctypes.WinError()
+        return counters.peak_working_set / 2**20
+
+    import resource
+
     peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
     return peak / 2**20 if sys.platform == "darwin" else peak / 1024
 
@@ -205,7 +233,7 @@ def main() -> None:
         f"\nMachine: {platform.machine()} {platform.platform()}, Python {platform.python_version()}. "
         f"{args.pairs} seeded OD pairs (seed {args.seed}) per area from the in-district scooter public core, "
         "depart 2026-11-21 17:30 ICT, no overlay, search only, min of "
-        f"{args.repeats} runs. Peak RSS is ru_maxrss of a fresh process after load_graph.\n"
+        f"{args.repeats} runs. Peak RSS is the OS-reported high-water mark of a fresh process after load_graph.\n"
     )
     text = "\n".join(lines)
     (OUT / "area_scaling.md").write_text(text)

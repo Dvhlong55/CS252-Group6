@@ -216,6 +216,8 @@ def multimodal_payload(
         )
     except (ValueError, TypeError):
         return None
+    if plan.get("status") == "NO_DATA":
+        return plan
     if plan.get("mode") != "multimodal":
         return {"status": plan.get("status"), "mode": plan.get("mode"), "hub": None}
     for leg in plan["legs"]:

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import math
 import os
 import re
@@ -386,6 +387,7 @@ def get_shared_graph() -> tuple[Any, tuple[tuple[int, int, int], ...]]:
                 graph = default_graph()
                 flood_edges = tuple(demo_flood_edges(graph))
             except Exception:
+                logging.getLogger(__name__).exception("Unable to load the %s routing graph", area_id)
                 graph, flood_edges = None, ()
         _SHARED_GRAPH, _SHARED_FLOOD_EDGES = graph, flood_edges
         _SHARED_GRAPH_AREA, _SHARED_GRAPH_TRIED = area_id, True

@@ -6,6 +6,10 @@ The `hcmc` acquisition covers 19 former GADM 4.1 level-2 units. These are Quận
 
 The named areas, graph paths, startup selection and map views are defined in `src/smartroute/routing/areas.py`. Select a graph explicitly with `SMARTROUTE_ROUTING_AREA=hcmc` or `SMARTROUTE_ROUTING_AREA=binh_thanh`.
 
+The server selects the graph before allocating it. It checks the smaller of the host RAM, any finite Linux cgroup cap, and the optional `SMARTROUTE_MEMORY_LIMIT_MIB` setting. Below 5,120 MiB a city request selects the pilot and logs the reason. Below 1,024 MiB the demo launcher exits with the required budgets. These are conservative process budgets. One deployment replica runs one Python process. The actual service allocation is configured in the hosting dashboard.
+
+Routing caches the pilot's geographic BallTree per graph, including its coincident-node tie order. City coordinate endpoints must fall in the administrative polygon. The graph still includes acquisition-buffer roads for through travel. Run `python run_web.py --host 127.0.0.1 --port 8000` and check `/api/v1/routing/area` for the effective area.
+
 ## Rebuild the city graphs
 
 The shipped city caches use the public **Geofabrik Vietnam extract dated 2026-11-30**. The dated file has 334,817,771 bytes and SHA-256 `653e990a4bc5315c7507e4350d67c6792b57d1bf6ab7e74d945926f780d385e7`. The rolling `vietnam-latest` URL changes over time. Run the following from the repository root with the project dependencies installed. The output directory holds the PBF, both extracted responses, graphs and metadata.

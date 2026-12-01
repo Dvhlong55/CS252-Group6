@@ -1,0 +1,576 @@
+\documentclass[11pt, a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[vietnamese]{babel}
+\AtBeginDocument{\shorthandoff{"}}
+\usepackage{amsmath, amssymb}
+\usepackage{geometry}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+\geometry{margin=0.78in}
+\definecolor{primaryDark}{HTML}{0F2942}
+\definecolor{accentGold}{HTML}{B45309}
+
+\title{\textbf{\textcolor{primaryDark}{SmartRoute: Quyết Định theo Pipeline CT}}}
+\author{Nhóm 06 --- CS252 Computational Thinking}
+\date{\today}
+
+\begin{document}
+\maketitle
+\tableofcontents
+\newpage
+
+% ============================================================================
+\section{Nhóm 1: Định Tuyến Đồ Thị \& Tối Ưu Hóa}
+% ============================================================================
+
+\subsection{QĐ 1A: Chọn Time-Dependent $A^*$ thay vì Dijkstra tĩnh / RL }
+\begin{enumerate}[leftmargin=*, label=\textbf{\arabic*.}]
+	\item \textbf{Observation:} Đồ thị Bình Thạnh có $9{,}654$ đỉnh và $21{,}928$ cạnh; độ sâu ngập và mật độ kẹt xe thay đổi theo giờ, trong khi người dùng cần phản hồi dưới $50\text{ ms}$.
+	\item \textbf{Pattern:}
+	\begin{itemize}
+		\item \textit{Trend \& Sequence Analysis:} Mật độ giao thông TP.HCM lặp lại xu hướng ùn ứ theo các khung giờ cao điểm cố định trong ngày nhưng vẫn bảo toàn thứ tự thời gian (không vượt nhau — FIFO).
+		\item \textit{Shared Topological Characteristics:} Hạ tầng đường HCM hầu hết khu vực đan dày kiểu lưới với nhiều hành lang song song tiệm cận đường thẳng, không bị chia cắt buộc phải đi vòng xa.c
+	\end{itemize}
+	\item \textbf{Plan Solution (Decision Plan):}
+	\begin{itemize}
+		\item \textit{Track R-A (Static / Dynamic Dijkstra):} Duyệt lan tỏa mọi hướng ($5{,}011$ đỉnh, $19.69\text{ ms}$ p50).
+		\item \textit{Track R-B (Reinforcement Learning):} Khó đảm bảo bất biến an toàn cứng khi ngập đổi đột ngột.
+		\item \textit{Track R-C (Time-Dependent $A^*$):} Tìm kiếm có định hướng theo khoảng cách Euclid và cập nhật trọng số theo thời điểm đến nút.
+	\end{itemize}
+	\item \textbf{Abstraction:} Đồ thị có hướng đa cạnh phụ thuộc thời gian $G = (V, E, W(t))$.
+	\item \textbf{Algorithm:} Time-Dependent $A^*$ với $f(u) = g(u) + h(u)$, heuristic $h(u) = \alpha \frac{d_{\text{euclid}}(u, B)}{V_{\max}}$, kiểm tra điều kiện FIFO ($t_1 < t_2 \Rightarrow t_1 + W(t_1) \le t_2 + W(t_2)$). Cắt tỉa $25\%$ số đỉnh duyệt ($3{,}760$ đỉnh), p50 đạt $16.01\text{ ms}$.
+	\item \textbf{Reasoning:}
+	\begin{itemize}
+		\item \textit{Inductive Reasoning:} Khái quát hóa xu hướng kẹt xe giờ cao điểm (FIFO) và cấu trúc lưới đường thẳng nội đô từ dữ liệu bản đồ và giao thông thực tế.
+		\item \textit{Spatial \& Temporal Reasoning:} Cấu trúc lưới đường thẳng kết hợp vận tốc trần $V_{\max}$ và thứ tự thời gian FIFO đảm bảo các nhánh ngược hướng đích không bao giờ tạo ra lộ trình tối ưu.
+		\item \textit{Deductive Reasoning:} Từ tiền đề heuristic chấp nhận được ($h(u) \le h^*(u)$) và tính chất FIFO, suy diễn chắc chắn rằng Time-Dependent $A^*$ luôn tìm được nghiệm tối ưu toàn cục mà không cần mở lại đỉnh đã đóng.
+	\end{itemize}
+\end{enumerate}
+
+\subsection{QĐ 1B: Bảng băm $O(1)$ tiền tính toán độ trễ cơ sở nút giao}
+\begin{enumerate}[leftmargin=*, label=\textbf{\arabic*.}]
+	\item \textbf{Observation:} Trong một truy vấn tìm đường, thuật toán $A^*$ mở rộng khoảng $3{,}760$ đỉnh và gọi hàm trọng số \texttt{weight()} hàng chục nghìn lần qua các giao lộ lớn, khiến độ trễ p50 ở mức $16.01\text{ ms}$ nếu tính lại công thức đèn đỏ mỗi lần duyệt cạnh.
+	\item \textbf{Pattern:}
+	\begin{itemize}
+		\item \textit{Shared Characteristics \& Repetitions:} Chu kỳ pha đèn $(R_v, G_v)$ tại các ngã tư lớn/nhỏ phần lớn cố định theo phân cấp đường và lặp lại đều đặn, hoàn toàn bất biến theo từng truy vấn người dùng.
+	\end{itemize}
+	\item \textbf{Plan Solution (Decision Plan):}
+	\begin{itemize}
+		\item \textit{Phương án 1 (On-the-fly Computation):} Tính trực tiếp biểu thức $\frac{R_v^2}{2(R_v + G_v)}$ bên trong hàm \texttt{weight()} mỗi lần relax cạnh ($16.01\text{ ms}$ p50).
+		\item \textit{Phương án 2 (Pre-computed $O(1)$ Hash Lookup — Chọn):} Tách phần tính độ trễ cơ sở của từng nút giao ra tính một lần lúc khởi tạo đồ thị và lưu vào bảng băm \texttt{dict} theo \texttt{node\_id}.
+	\end{itemize}
+	\item \textbf{Abstraction:} Ánh xạ tĩnh từ tập đỉnh giao lộ sang giá trị độ trễ cơ sở $D_{\text{base}}: V_{\text{signal}} \to \mathbb{R}_{\ge 0}$ (tách khỏi hàm trọng số động $W(e, t)$).
+	\item \textbf{Algorithm:} Tiền tính toán mảng/bảng băm $D_{\text{base}}[v] = \frac{R_v^2}{2(R_v + G_v)}$ khi nạp đồ thị; trong vòng lặp $A^*$, độ trễ nút giao tại thời điểm $t$ chỉ còn một phép truy xuất $O(1)$ và nhân hệ số: $T_{\text{signal}}(v, t) = D_{\text{base}}[v] \cdot \frac{1}{C_{\text{traffic}}(t)}$, kéo độ trễ p50 từ $16.01\text{ ms}$ xuống $12.76\text{ ms}$.
+	\item \textbf{Reasoning:}
+	\begin{itemize}
+		\item \textit{Inductive Reasoning:} Từ đặc tính lặp lại bất biến của chu kỳ đèn $(R_v, G_v)$ tại từng phân cấp nút giao, rút ra quy luật rằng thành phần độ trễ cơ sở không phụ thuộc vào hành trình hay thời điểm truy vấn của người dùng.
+		\item \textit{Deductive Reasoning:} Vì $D_{\text{base}}[v]$ là hằng số đối với mọi truy vấn, việc lưu trữ trước vào bảng băm $O(1)$ (Memoization) chứng minh được là cho ra kết quả \textit{tương đương toán học tuyệt đối} với tính toán trực tiếp nhưng loại bỏ toàn bộ chi phí phép chia lặp trong vòng lặp tìm kiếm.
+	\end{itemize}
+\end{enumerate}
+
+\subsection{QĐ 2A: Tách riêng tham số chịu ngập của phương tiện ($H_{\text{safe}}$) khỏi trạng thái đường}
+\begin{enumerate}[leftmargin=*, label=\textbf{\arabic*.}]
+	\item \textbf{Observation:} Cùng một điểm ngập $25\text{ cm}$ trên đường Trần Xuân Soạn, xe tay ga bị chết máy nhưng ô tô gầm cao vẫn di chuyển bình thường; nếu chỉ gắn một cờ ``ngập/không ngập'' chung cho cả đoạn đường thì không thể phục vụ đồng thời nhiều loại phương tiện.
+	\item \textbf{Pattern:}
+	\begin{itemize}
+		\item \textit{Vehicle-Dependent Passability (P4):} Trên cùng một đoạn đường ngập cùng một mực nước, khả năng thông hành của các phương tiện không giống nhau --- có loại xe vẫn đi tiếp được, có loại xe lại bị chết máy không thể lưu thông.
+	\end{itemize}
+	\item \textbf{Plan Solution (Decision Plan):}
+	\begin{itemize}
+		\item \textit{Phương án 1 (Gộp chung trạng thái đường):} Đánh dấu trạng thái cấm/mở cố định trên từng cạnh bản đồ $\implies$ khóa oan xe gầm cao hoặc gây nguy hiểm cho xe máy.
+		\item \textit{Phương án 2 (Tách riêng lớp thông số phương tiện --- Chọn):} Tách độc lập thuộc tính chịu nước của từng phương tiện ($H_{\text{safe}}$) ra khỏi dữ liệu độ sâu ngập của môi trường ($H_{\text{water}}$) ngay từ khâu tiếp nhận truy vấn.
+	\end{itemize}
+	\item \textbf{Abstraction:} Phân tách bài toán thành hai không gian độc lập: trạng thái vật lý của hạ tầng đường bộ $H_{\text{water}}(e, t)$ (bất biến theo loại xe) và giới hạn chịu nước nội tại của phương tiện $H_{\text{safe}}$.
+	\item \textbf{Algorithm:} Khởi tạo biến trạng thái độc lập $H_{\text{safe}}$ cho mỗi truy vấn người dùng, tách biệt hoàn toàn với lớp phủ ngập nền $H_{\text{water}}(e, t)$ của đồ thị.
+	\item \textbf{Reasoning:}
+	\begin{itemize}
+		\item \textit{Inductive Reasoning:} Từ thực tế cùng một vũng nước nhưng xe này qua được còn xe kia chết máy, rút ra quy luật rằng tính khả thi của đoạn đường là hàm phụ thuộc vào cả mặt đường lẫn đặc tính riêng của phương tiện.
+		\item \textit{Deductive Reasoning:} Vì $H_{\text{water}}$ thuộc về môi trường còn $H_{\text{safe}}$ thuộc về từng xe, việc tách riêng hai tham số này cho phép hệ thống chỉ cần tính bản đồ ngập $H_{\text{water}}$ một lần duy nhất để phục vụ mọi loại xe mà không cần nhân bản đồ thị.
+	\end{itemize}
+\end{enumerate}
+
+\subsection{QĐ 2B: Chuẩn hóa ngưỡng chịu ngập $H_{\text{safe}}$ theo phân khúc phương tiện}
+\begin{enumerate}[leftmargin=*, label=\textbf{\arabic*.}]
+	\item \textbf{Observation:} Trên đường phố có hàng trăm mẫu ô tô và xe máy khác nhau; việc yêu cầu người dùng tự cầm thước đo gầm xe hay cổ hút gió của từng chiếc xe để nhập liệu là bất khả thi.
+	\item \textbf{Pattern:}
+	\begin{itemize}
+		\item \textit{Feature Extraction (Quy luật giới hạn ngang tâm trục bánh):} Trên mọi phương tiện đốt trong, các chi tiết nhạy cảm (truyền động, điện) luôn bố trí ngang tâm trục bánh xe, tạo thành ngưỡng giới hạn lội nước tự nhiên bằng khoảng nửa đường kính bánh xe.
+		\item \textit{Grouping \& Classification (Quy luật phân khúc kích thước bánh xe):} Kích thước bánh xe của các dòng xe thương mại phân cụm ổn định theo 4 phân khúc phổ biến, kéo theo bán kính trục bánh gom về 4 nhóm chuẩn: xe tay ga ($20\text{ cm}$), sedan ($25\text{ cm}$), xe số ($30\text{ cm}$) và SUV/bán tải ($50\text{ cm}$).
+	\end{itemize}
+	\item \textbf{Plan Solution (Decision Plan):}
+	\begin{itemize}
+		\item \textit{Phương án 1 (Nhập liệu thông số thủ công):} Yêu cầu người dùng tự nhập chiều cao cổ hút gió/gầm xe $\implies$ gây phiền hà và dễ sai lệch.
+		\item \textit{Phương án 2 (Chuẩn hóa theo 4 phân khúc bánh xe \& cấu trúc --- Chọn):} Gom nhóm phương tiện về 4 phân khúc đại diện và ánh xạ sang 4 hằng số độ cao chuẩn.
+	\end{itemize}
+	\item \textbf{Abstraction:} Trừu tượng hóa toàn bộ đặc tính cơ khí phức tạp của hàng trăm mẫu xe thương mại về 4 hằng số độ cao chuẩn $H_{\text{safe}}$ (m).
+	\item \textbf{Algorithm:} Ánh xạ loại phương tiện người dùng chọn qua bảng tra tĩnh:
+	\[
+	\text{map}(\text{vehicle\_class}) \longrightarrow H_{\text{safe}} \in \{0.20\text{ m (Tay ga)},\; 0.25\text{ m (Sedan)},\; 0.30\text{ m (Xe số)},\; 0.50\text{ m (SUV)}\}
+	\]
+	\item \textbf{Reasoning:}
+	\begin{itemize}
+		\item \textit{Inductive Reasoning:} Từ quy luật đồng bộ giữa kích thước bánh xe và trật tự phân tầng linh kiện lặp lại trên các dòng xe thương mại, khái quát hóa toàn bộ phương tiện đô thị thành 4 cụm độ cao chuẩn hóa.
+		\item \textit{Deductive Reasoning:} Vì giới hạn lội nước an toàn của từng phân khúc bị chi phối bởi tâm trục bánh xe và tầng truyền động đặc trưng của nhóm đó, việc gom cụm về 4 hằng số chuẩn giúp loại bỏ thao tác nhập liệu thủ công nhưng vẫn đảm bảo độ chính xác cơ học cho từng loại xe.
+	\end{itemize}
+\end{enumerate}
+
+\subsection{QĐ 2C: Rào chắn cắt cứng (Hard Gate) gán trọng số vô cùng ($+\infty$) khi ngập vượt ngưỡng}
+\begin{enumerate}[leftmargin=*, label=\textbf{\arabic*.}]
+	\item \textbf{Observation:} Nếu chỉ cộng một mức phạt thời gian hữu hạn cho các đoạn ngập sâu thì khi đường vòng quá xa, thuật toán tìm đường vẫn có thể chọn liều đi xuyên qua vùng ngập.
+	\item \textbf{Pattern:}
+	\begin{itemize}
+		\item \textit{Behavioral Avoidance Pattern:} Trong thực tế, hầu hết người tham gia giao thông đều từ chối chạy xe qua các đoạn đường bị ngập sâu vượt ngưỡng chịu đựng của xe, bất kể tuyến đường vòng có xa hơn.
+	\end{itemize}
+	\item \textbf{Plan Solution (Decision Plan):}
+	\begin{itemize}
+		\item \textit{V2 (Soft Penalty thuần):} Chỉ cộng phạt thời gian hữu hạn $\implies$ vẫn dẫn xe vào vùng ngập sâu khi đường vòng dài (gây $56\%$ sự cố chết máy).
+		\item \textit{V3 (Hard Safety Gate --- Chọn):} Thiết lập rào chắn loại bỏ hoàn toàn các cạnh có mực nước vượt ngưỡng chịu đựng của xe ra khỏi không gian tìm kiếm.
+	\end{itemize}
+	\item \textbf{Abstraction:} Quy bài toán bảo vệ phương tiện về phép so sánh nhị phân giữa độ sâu ngập $H_{\text{water}}(e, t)$ và ngưỡng xe $H_{\text{safe}}$, tách riêng miền bất khả thi ($+\infty$) khỏi không gian tối ưu hóa thời gian.
+	\item \textbf{Algorithm:} Tại bước đánh giá trọng số cạnh trước khi mở rộng đỉnh, kiểm tra điều kiện cắt cứng:
+	\[
+	\text{if } H_{\text{water}}(e, t) \ge H_{\text{safe}} \implies W_{\text{eff}}(e, t) = +\infty \quad (\text{Pruned / Cấm lưu thông})
+	\]
+	\item \textbf{Reasoning:}
+	\begin{itemize}
+		\item \textit{Deontic Reasoning:} Đi xe vào vùng ngập sâu sẽ làm nước tràn vào động cơ gây thủy kích chết máy, hư hỏng nặng tốn kém chi phí sửa chữa, mắc kẹt giữa dòng nước bẩn và dễ nhiễm bệnh; do đó hệ thống áp đặt quy chuẩn cấm bắt buộc ($H_{\text{water}} \ge H_{\text{safe}} \implies W_{\text{eff}} = +\infty$) như một ràng buộc an toàn tuyệt đối ưu tiên cao nhất.
+		\item \textit{Deductive Reasoning:} Từ tiền đề thủy kích làm dừng hành trình vô thời hạn, suy diễn chắc chắn rằng mọi mức phạt hữu hạn đều có thể bị đánh bại nếu đường vòng đủ dài, nên chỉ trọng số $+\infty$ mới đảm bảo $0\%$ chết máy.
+	\end{itemize}
+\end{enumerate}
+
+\subsection{QĐ 3: Cơ chế Cảnh báo Chủ động \& Đa Lộ Trình Đối Chiếu}
+\begin{enumerate}[leftmargin=*, label=\textbf{\arabic*.}]
+	\item \textbf{Observation:} Người đi học, đi làm hằng ngày đã thuộc sẵn lộ trình nên thường không mở tính năng tìm đường, dễ chạy theo thói quen vào vùng ngập sâu hoặc kẹt cứng; ngay cả khi họ mở tìm đường, nếu hệ thống chỉ đưa ra duy nhất một đường vòng lạ mà không có phương án đối chiếu thì họ cũng khó tin tưởng và dễ tự ý rẽ lại đường cũ.
+	\item \textbf{Pattern:}
+	\begin{itemize}
+		\item \textit{Trend \& Sequence Analysis:} Người tham gia giao thông quen đường lặp lại chuỗi hành trình theo trục đường cũ hằng ngày, thường bỏ qua bước tìm đường $(A \to B)$ và chỉ thay đổi quyết định khi nhìn thấy cảnh báo trực tiếp tại khu vực hoặc đối chiếu rõ sự đánh đổi rủi ro/thời gian giữa các phương án khả thi.
+	\end{itemize}
+	\item \textbf{Plan Solution (Decision Plan):}
+	\begin{itemize}
+		\item \textit{Phương án 1 (Single Passive Route):} Chỉ trả về 1 tuyến duy nhất khi người dùng bấm tìm đường $\implies$ bỏ sót người quen đường và không tạo được niềm tin so sánh.
+		\item \textit{Phương án 2 (Dual-Layer Awareness: Live Incident Feed + Bounded Penalty Alternatives --- Chọn):} Kết hợp 2 thuật toán bổ trợ: 
+		\begin{itemize}
+			\item(1) Bảng tin sự cố trực tiếp kèm lớp phủ cảnh báo trên bản đồ nền cho người không tìm đường,
+			\item (2) Sinh tối đa $k=2$ lộ trình thay thế khác biệt về hành lang để đối chiếu trực quan khi tìm đường.
+		\end{itemize}
+	\end{itemize}
+	\item \textbf{Abstraction:} Trừu tượng hóa hệ thống hỗ trợ quyết định thành hai lớp biểu diễn:
+	\begin{itemize}
+		\item \textit{Lớp cảnh báo nền:} Danh sách thực thể sự cố $\mathcal{F} = \{(e_i, \text{type}_i, H_{\text{water}}, \text{source}_i, \text{TTL}_i)\}$ gắn trực tiếp lên tọa độ cạnh bản đồ nền.
+		\item \textit{Lớp đối chiếu lộ trình:} Chỉ số trùng lặp không gian $\text{Overlap}(A, B) = \frac{\sum_{e \in A \cap B} L_e}{\min(L_A, L_B)}$ cùng bộ chỉ số đánh đổi $(\Delta\text{Distance}, \Delta\text{ETA}, \text{Risk Profile})$.
+	\end{itemize}
+	\item \textbf{Algorithm:} Triển khai đồng thời hai quy trình thuật toán:
+	\begin{itemize}
+		\item \textit{Thuật toán 1 (Live Feed \& Map Overlay):} Tiến trình nền định kỳ quét RSS báo chí chính thống (\texttt{feedparser}) kết hợp dữ liệu thủy văn và báo cáo đã xác thực để cập nhật \texttt{DeltaOverlay}; tự động đẩy các bản tin còn hiệu lực ($\text{TTL} > 0$) lên thanh Bảng tin trực tiếp và tô màu cảnh báo ngay trên bản đồ nền khi mở ứng dụng.
+		\item \textit{Thuật toán 2 (Bounded Penalty-Method):} Nhân trọng số các cạnh của tuyến trước với hệ số \texttt{penalty}, chạy lại Time-Dependent $A^*$ (giữ nguyên rào chắn cắt cứng $W_{\text{eff}} = +\infty$ cho cạnh vượt $H_{\text{safe}}$) để sinh tối đa $k = 2$ tuyến phụ thỏa $\text{Overlap} < 70\%$ và $\text{ETA} \le 1.5\times$ tuyến tốt nhất, sau đó gọi \texttt{verify\_route()} để tính lại chi phí thực tế theo trọng số gốc.
+	\end{itemize}
+	\item \textbf{Reasoning:}
+	\begin{itemize}
+		\item \textit{Inductive Reasoning:} Từ chuỗi thói quen bám đường cũ của người đi đường đô thị, rút ra quy luật rằng việc kết hợp cảnh báo thụ động trên bản đồ nền với tối đa 2 lộ trình đối chiếu giúp người dùng nhận diện ngay nguy cơ trên tuyến quen thuộc dù có bấm tìm đường hay không.
+		\item \textit{Deductive Reasoning:} Vì cả bảng tin trực tiếp lẫn thuật toán sinh tuyến phụ đều dùng chung dữ liệu từ \texttt{DeltaOverlay} và kế thừa rào chắn cắt cứng ($H_{\text{water}} \ge H_{\text{safe}} \implies W_{\text{eff}} = +\infty$), suy diễn chắc chắn rằng người dùng luôn được cảnh báo sớm vùng nguy hiểm và mọi phương án gợi ý đều đảm bảo $0\%$ rủi ro ngập sâu vượt ngưỡng.
+	\end{itemize}
+\end{enumerate}
+
+\subsection{QĐ 4: Đa Chế Độ $\alpha$ Theo Ngưỡng Chuyển Pha $\alpha^*$}
+\begin{enumerate}[leftmargin=*, label=\textbf{\arabic*.}]
+	\item \textbf{Observation:} Trên cùng một điểm ngập nông dưới ngưỡng chết máy (ví dụ $15\text{ cm} < H_{\text{safe}}$), người đang gấp gáp (Urgent) sẵn sàng lội qua để tiết kiệm thời gian, trong khi người cẩn thận/xót xe (Safe) thà đi đường vòng khô ráo dù xa hơn. Nếu cố định một công thức tính thời gian duy nhất, hệ thống sẽ áp đặt một kiểu đánh đổi cho mọi người dùng.
+	\item \textbf{Pattern:}
+	\begin{itemize}
+		\item \textit{Grouping \& Classification:} Tâm lý chọn đường của người tham gia giao thông khi gặp rủi ro ngập nông gom cụm ổn định theo 3 nhóm nhu cầu lặp lại (An toàn / Cân bằng / Gấp gáp), biểu hiện qua sự dịch chuyển quyết định lộ trình tại một ngưỡng chuyển pha $\alpha^*$ khi thay đổi trọng số giữa thời gian và rủi ro.
+	\end{itemize}
+	\item \textbf{Plan Solution (Decision Plan):}
+	\begin{itemize}
+		\item \textit{Phương án 1 (Cố định 1 trọng số chung):} Chỉ tối ưu thời gian thuần túy $\implies$ ép cả người xót xe phải đi vào vùng ngập nông.
+		\item \textit{Phương án 2 (Sensitivity Sweep \& 3 Operational Modes --- Chọn):} Thực hiện khảo sát độ nhạy Monte Carlo ($N = 1{,}000$) tìm ngưỡng chuyển pha $\alpha^* \approx 0.55$, từ đó quy chuẩn hóa thành 3 chế độ cấu hình ($\alpha < \alpha^*$, $\alpha \approx \alpha^*$, $\alpha > \alpha^*$) kèm bóc tách chi phí và dải màu trực quan Xanh $\to$ Vàng $\to$ Đỏ.
+	\end{itemize}
+	\item \textbf{Abstraction:} Trừu tượng hóa tâm lý khẩu vị rủi ro phức tạp của người lái xe thành một tham số vô hướng liên tục $\alpha \in [0, 1]$ (\textit{Time-Priority Factor}), đại diện cho tỷ lệ ưu tiên thời gian di chuyển so với rủi ro cơ học khi đi qua vùng ngập nông.
+	\item \textbf{Algorithm:} Mở rộng hàm trọng số cạnh $W_{\text{eff}}(e, t)$ trong miền khả thi ($H_{\text{water}} < H_{\text{safe}}$) theo tổ hợp lồi của tham số $\alpha$:
+	\[
+	W_{\text{eff}}(e, t) = \alpha \cdot T_{\text{travel}}(e, t) + (1 - \alpha) \cdot \text{RiskPenalty}(e, t) \quad (\text{với } H_{\text{water}}(e, t) < H_{\text{safe}})
+	\]
+	Chạy mô phỏng Sensitivity Sweep với $N = 1{,}000$ mẫu $\alpha \sim \text{Uniform}(0, 1)$ để trích xuất ngưỡng bẻ nhánh $\alpha^* \approx 0.55$, từ đó ánh xạ giao diện thành 3 chế độ chọn nhanh: \textit{Safe} ($\alpha < \alpha^*$), \textit{Balanced} ($\alpha \approx \alpha^*$) và \textit{Urgent} ($\alpha > \alpha^*$).
+	\item \textbf{Reasoning:}
+	\begin{itemize}
+		\item \textit{Inductive Reasoning:} Từ hành vi thực tế của người đi đường mùa mưa (người vội chấp nhận lội nước nông, người thư thả ưu tiên bảo vệ xe), khái quát hóa phổ tâm lý người dùng về tham số $\alpha \in [0, 1]$ và phân nhóm thành 3 chế độ vận hành trực quan.
+		\item \textit{Deductive Reasoning (Sensitivity Analysis):} Qua kiểm thử $N = 1{,}000$ mẫu trên kịch bản nút thắt ngập nông, suy diễn định lượng được rằng khi $\alpha$ vượt qua ngưỡng chuyển pha $\alpha^* \approx 0.55$, nghiệm tối ưu $P^*$ của $A^*$ dịch chuyển tất định từ nhánh đường vòng khô ráo sang nhánh đường ngắn lội nước nông (trong khi vẫn giữ nguyên rào chắn cắt cứng $W_{\text{eff}}(e, t) = +\infty$ nếu $H_{\text{water}} \ge H_{\text{safe}}$), chứng minh tham số $\alpha$ điều khiển linh hoạt lộ trình theo đúng nhu cầu người dùng mà không phá vỡ bất biến an toàn.
+	\end{itemize}
+\end{enumerate}
+
+% ============================================================================
+\section{Nhóm 2: Mô Hình Thủy Văn, Đèn Đỏ \& Hình Học}
+% ============================================================================
+
+\subsection{QĐ 5: Bóc tách Thời Gian $T_{\text{travel}} = T_{\text{transit}} + T_{\text{signal}}$}
+\begin{enumerate}[leftmargin=*, label=\textbf{\arabic*.}]
+	\item \textbf{Observation:} Trong thực tế giao thông đô thị, khi phương tiện bị dính đèn đỏ tại các ngã tư (như Hàng Xanh), tốc độ di chuyển giảm xuống mức không đáng kể, thậm chí đứng yên hoàn toàn ($V = 0$), khác hẳn với trạng thái xe đang lăn bánh trên đoạn đường ($V > 0$).
+	\item \textbf{Pattern:}
+	\begin{itemize}
+		\item \textit{Feature Extraction \& Trend Analysis:} Trạng thái dừng bánh cục bộ này lặp lại theo chu kỳ tại các giao lộ có đèn tín hiệu trên toàn mạng lưới, khiến tổng thời gian di chuyển không tỷ lệ thuận với chiều dài quãng đường, mà bị dồn cục theo từng nấc qua mỗi ngã tư.
+	\end{itemize}
+	\item \textbf{Plan Solution (Decision Plan):}
+	\begin{itemize}
+		\item \textit{V1/V2 (Smoothed Velocity Model):} Tính gộp $T = \text{Length} / V_{\text{avg}}$ $\implies$ bỏ sót trễ dừng đèn đỏ liên tiếp, làm sai số MAPE lên tới $46\%\text{--}53\%$.
+		\item \textit{V3 (Additive Physical Decomposition --- Chọn):} Tách riêng thành 2 thành phần cộng tính độc lập gắn với 2 thực thể đồ thị khác nhau.
+	\end{itemize}
+	\item \textbf{Abstraction:} Rời rạc hóa toàn bộ độ trễ dừng chờ giao lộ về thuộc tính của đỉnh $v \in V$ ($T_{\text{signal}}$) và quy toàn bộ cản trở lăn bánh về thuộc tính của cạnh $e \in E$ ($T_{\text{transit}}$).
+	\item \textbf{Algorithm:} Tổng hợp thời gian di chuyển thực tế trên mỗi bước chuyển cạnh theo công thức cộng tính:
+	\[
+	T_{\text{travel}}(e, t) = T_{\text{transit}}(e, t) + T_{\text{signal}}(v, t)
+	\]
+	giúp kéo sai số MAPE trong kịch bản thực nghiệm S2 từ $46\%\text{--}53\%$ xuống còn $11.59\%$.
+	\item \textbf{Reasoning:}
+	\begin{itemize}
+		\item \textit{Inductive Reasoning:} Từ hiện tượng phương tiện dừng bánh ($V \approx 0$) lặp lại tại các chốt đèn đỏ, rút ra quy luật rằng tổng thời gian hành trình đô thị được cấu thành từ hai cơ chế vật lý tách biệt: dừng chờ tại nút giao và lăn bánh trên cạnh đường.
+		\item \textit{Deductive Reasoning (Physical Attribution):} Vì đứng chờ đèn đỏ phụ thuộc vào số lượng giao lộ và chu kỳ pha đèn (không tỷ lệ với chiều dài đoạn đường), còn lăn bánh phụ thuộc vào chiều dài cạnh và lực cản mặt đường, việc tách thành hai thành phần độc lập loại bỏ hoàn toàn hiện tượng tính trùng chi phí (double-counting) và phản ánh đúng cấu trúc chi phí thực tế.
+	\end{itemize}
+\end{enumerate}
+
+\subsection{QĐ 6a: Hàm Cản Trở Di Chuyển Từng Khúc $\Phi_{\text{water}}$}
+\begin{enumerate}[leftmargin=*, label=\textbf{\arabic*.}]
+	\item \textbf{Observation:} Khi mặt đường chỉ đọng nước nông thì xe vẫn chạy bình thường, nhưng khi nước dâng tới một mức nhất định thì tốc độ dòng xe giảm rõ rệt, chưa nói tới việc bị ngập sâu hay thủy kích.
+	\item \textbf{Pattern:}
+	\begin{itemize}
+		\item \textit{Feature Extraction (Ngưỡng vũng nước nhỏ):} Nước đọng mỏng dưới $5\text{ cm}$ không tạo cản trở đáng kể và không làm thay đổi tốc độ của người điều khiển phương tiện.
+		\item \textit{Trend \& Sequence Analysis (Giảm tốc theo độ sát giới hạn xe):} Khi đi qua vùng ngập còn lội được, tốc độ của người lái không quyết định bởi vũng nước sâu bao nhiêu, mà bởi chiếc xe đang cách giới hạn chịu nước bao xa. Càng sát ngưỡng nguy hiểm, tài xế càng rà phanh bò chậm; vì vậy, ở cùng một điểm ngập, xe gầm thấp phải nhích từng chút một để tránh sóng tạt và giữ thăng bằng, còn xe gầm cao vẫn giữ đều ga ổn định.
+	\end{itemize}
+	\item \textbf{Plan Solution (Decision Plan):}
+	\begin{itemize}
+		\item \textit{Phương án 1 (Hệ số giảm tốc cố định):} Áp dụng một mức giảm tốc không đổi cho mọi điểm ngập $\implies$ phạt oan các vũng nước nhỏ $< 5\text{ cm}$ và cào bằng phản ứng của xe gầm thấp với xe gầm cao.
+		\item \textit{Phương án 2 (Piecewise Impedance Function --- Chọn):} Xây dựng hàm cản từng khúc chuẩn hóa theo khoảng sáng dự trữ $(H_{\text{safe}} - 0.05)$ của từng phân khúc phương tiện.
+	\end{itemize}
+	\item \textbf{Abstraction:} Từ hai quy luật trên, trừu tượng hóa tác động cản trở của nước thành một hệ số suy giảm vận tốc vô hướng $\Phi_{\text{water}}(e, t) \ge 1.0$, tác động trực tiếp lên vận tốc cơ sở $V_{\text{base}}(e)$ của cạnh.
+	\item \textbf{Algorithm:} Tính hệ số cản từng khúc và cập nhật vận tốc khi lội nước $V_{\text{real}}(e, t)$ trên cạnh:
+	\[
+	\Phi_{\text{water}}(e, t) = \begin{cases}
+		1.0, & H_{\text{water}} < 0.05\text{ m} \\
+		1 + 2.0 \cdot \dfrac{H_{\text{water}} - 0.05}{H_{\text{safe}} - 0.05}, & 0.05\text{ m} \le H_{\text{water}} < H_{\text{safe}} \\
+		+\infty, & H_{\text{water}} \ge H_{\text{safe}}
+	\end{cases}
+	\quad \Longrightarrow \quad V_{\text{real}}(e, t) = \frac{V_{\text{base}}(e)}{\Phi_{\text{water}}(e, t)}
+	\]
+	\item \textbf{Reasoning:}
+	\begin{itemize}
+		\item \textit{Inductive Reasoning:} Từ thực tế quan sát nhiều tình huống ngập khác nhau trên đô thị (đường chỉ đọng vũng mưa nhỏ, đường ngập ngang trục bánh xe máy nhưng ô tô vẫn đi tốt, và đường ngập sâu gây chết máy), khái quát hóa rằng không thể dùng một hàm suy giảm đồng nhất mà phải phân tách thành mô hình 3 vùng phản ứng theo tỷ lệ giữa mực nước và giới hạn chịu đựng của từng loại phương tiện.
+	\end{itemize}
+\end{enumerate}
+
+\subsection{QĐ 6b: Hệ Số Suy Giảm Lưu Thông Theo Khung Giờ $C_{\text{traffic}}(t)$}
+\begin{enumerate}[leftmargin=*, label=\textbf{\arabic*.}]
+	\item \textbf{Observation:} Ngay cả khi trời nắng ráo không ngập nước, vận tốc thực tế trên các trục đường TP.HCM không bao giờ giữ nguyên bằng tốc độ thiết kế của mặt đường mà tụt giảm mạnh vào các khung giờ đi làm sáng và tan tầm chiều do mật độ phương tiện tăng vọt.
+	\item \textbf{Pattern:}
+	\begin{itemize}
+		\item \textit{Trend \& Sequence Analysis (Chu kỳ ùn tắc lặp lại theo khung giờ):} Lưu lượng giao thông đô thị lặp lại theo chu kỳ ngày với hai đỉnh ùn tắc cố định (giờ cao điểm sáng và chiều) khiến tốc độ dòng xe giảm sâu so với khung giờ thấp điểm, trong khi các khung giờ thông thoáng duy trì vận tốc tiệm cận tốc độ cơ sở của từng cấp đường.
+	\end{itemize}
+	\item \textbf{Plan Solution (Decision Plan):}
+	\begin{itemize}
+		\item \textit{Phương án 1 (Cào bằng vận tốc cơ sở tĩnh $V_{\text{base}}$):} Bỏ qua biến động mật độ theo thời gian trong ngày $\implies$ ước tính sai lệch nghiêm trọng ETA vào giờ cao điểm và đánh giá thấp độ dồn ứ tại các nút giao.
+		\item \textit{Phương án 2 (Time-Dependent Traffic Multiplier --- Chọn):} Trừu tượng hóa biến động mật độ giao thông theo khung giờ thành hệ số điều chỉnh vô hướng $C_{\text{traffic}}(t) \in [0.4, 1.0]$ tác động đồng thời lên vận tốc lăn bánh trên cạnh và độ trễ hàng đợi tại nút giao.
+	\end{itemize}
+	\item \textbf{Abstraction:} Biểu diễn trạng thái mật độ giao thông theo thời gian $t$ bằng hệ số lưu thông vô hướng $C_{\text{traffic}}(t) \in [0.4, 1.0]$, trong đó $C_{\text{traffic}}(t) = 1.0$ tương ứng điều kiện thông thoáng (free-flow) và $C_{\text{traffic}}(t) = 0.4$ tương ứng trạng thái cao điểm ùn tắc nặng.
+	\item \textbf{Algorithm:} Cập nhật vận tốc lăn bánh thực tế $V_{\text{real}}(e, t)$ trên cạnh $e$ bằng cách kết hợp vận tốc cơ sở $V_{\text{base}}(e)$, hệ số lưu thông $C_{\text{traffic}}(t)$ và hệ số cản ngập nước $\Phi_{\text{water}}(e, t)$:
+	\[
+	V_{\text{real}}(e, t) = \frac{V_{\text{base}}(e) \cdot C_{\text{traffic}}(t)}{\Phi_{\text{water}}(e, t)} \quad \Longrightarrow \quad T_{\text{transit}}(e, t) = \frac{\text{Length}(e)}{V_{\text{real}}(e, t)}
+	\]
+	\item \textbf{Reasoning:}
+	\begin{itemize}
+		\item \textit{Inductive Reasoning:} Qua nhiều ngày quan sát nhịp sinh hoạt đô thị, hiện tượng ùn tắc không xuất hiện ngẫu nhiên mà lặp lại ổn định theo các khung giờ đi làm sáng và tan tầm chiều, làm vận tốc dòng xe giảm theo một tỷ lệ tương đối so với lúc đường vắng; từ đó khái quát hóa biến động mật độ giao thông thành một quy luật chu kỳ vĩ mô theo biến thời gian $t$.
+		\item \textit{Deductive Reasoning:} Từ tiền đề rằng tắc nghẽn do mật độ phương tiện và ngập nước do thủy văn là hai cơ chế vật lý độc lập nhưng có tác động cản trở cộng hưởng khi xảy ra đồng thời (đường vừa đông vừa ngập khiến xe chậm hơn hẳn từng yếu tố đơn lẻ), suy ra hai yếu tố này phải được tách thành hai nhân tử độc lập trong biểu thức vận tốc. Đồng thời, từ tiền đề dòng xe cao điểm vẫn dịch chuyển chậm ($V > 0$) và trọng số cạnh cần bảo toàn tính chất FIFO cho thuật toán tìm đường, suy ra hệ số phải được chặn dưới tại $C_{\text{traffic}}(t) = 0.4$ ($\approx 12\text{ km/h}$ nội đô) để phản ánh đúng trạng thái ùn ứ nặng mà không gây triệt tiêu vận tốc trên đồ thị.
+	\end{itemize}
+\end{enumerate}
+
+\subsection{QĐ 7: Kỳ Vọng Trễ Đèn Đỏ Webster Thay Vì Đọc Camera SPaT}
+\begin{enumerate}[leftmargin=*, label=\textbf{\arabic*.}]
+	\item \textbf{Observation:} Không thể gắn cảm biến hoặc truy cập API pha đèn thời gian thực (SPaT) tại mọi ngã tư ở TP.HCM; hơn nữa, vào giờ cao điểm lực lượng CSGT thường xuyên trực tiếp điều tiết thủ công làm lệch hoàn toàn bộ đếm giây tự động, trong khi vào giờ bình thường mỗi phân cấp nút giao lại duy trì chu kỳ đèn Đỏ/Xanh tương đối ổn định.
+	\item \textbf{Pattern:}
+	\begin{itemize}
+		\item \textit{Trend \& Sequence Analysis (Tính ngẫu nhiên trong chu kỳ đèn ổn định):} Trong điều kiện vận hành tự động, thời điểm phương tiện tiếp cận một giao lộ độc lập mang tính ngẫu nhiên phân bố đều trong một chu kỳ đèn Đỏ--Xanh cố định theo cấp đường, tạo ra thời gian dừng chờ trung bình tuân theo quy luật kỳ vọng xác suất ổn định.
+		\item \textit{Trend \& Sequence Analysis (Quy luật điều tiết thủ công và dồn ứ giờ cao điểm):} Vào các khung giờ cao điểm lặp lại hằng ngày, mật độ dòng xe tăng vọt kéo theo sự xuất hiện thường xuyên của CSGT điều tiết bằng tay (phá vỡ nhịp đếm giây cố định) đồng thời làm hàng chờ trước vạch dừng kéo dài khiến phương tiện thường phải mất nhiều nhịp đèn mới thoát qua nút giao.
+	\end{itemize}
+	\item \textbf{Plan Solution (Decision Plan):}
+	\begin{itemize}
+		\item \textit{Track S-A (Real-time SPaT Sync):} Cần đồng bộ từng giây với tủ điều khiển đèn $\implies$ bất khả thi về hạ tầng dữ liệu và gãy hoàn toàn mỗi khi CSGT điều tiết thủ công giờ cao điểm.
+		\item \textit{Track S-B (Stochastic Expected Delay --- Chọn):} Áp dụng mô hình kỳ vọng trễ đèn đỏ Webster kết hợp hệ số suy giảm lưu thông theo khung giờ $C_{\text{traffic}}(t)$.
+	\end{itemize}
+	\item \textbf{Abstraction:} Trừu tượng hóa hệ thống pha đèn vật lý và dòng xếp hàng tại mỗi ngã tư thành bộ tham số chu kỳ tĩnh $(R_v, G_v)$ kết hợp hệ số lưu thông động theo khung giờ $C_{\text{traffic}}(t) \in (0, 1]$.
+	\item \textbf{Algorithm:} Tính thời gian chờ kỳ vọng tại nút giao $v$ ở thời điểm $t$:
+	\[
+	T_{\text{signal}}(v, t) = \frac{R_v^2}{2(R_v + G_v)} \cdot \frac{1}{C_{\text{traffic}}(t)}
+	\]
+	trong đó hệ số cao điểm $C_{\text{traffic}}(t) = 0.4$ tự động khuếch đại độ trễ hàng đợi lên $2.5\times$ so với giờ thấp điểm.
+	\item \textbf{Reasoning:}
+	\begin{itemize}
+		\item \textit{Probabilistic Reasoning:} Khi thời điểm xe đến nút giao phân bố đều trên chu kỳ $C = R_v + G_v$, xác suất gặp đèn đỏ là $\frac{R_v}{R_v + G_v}$ và thời gian chờ trung bình khi gặp đèn đỏ là $\frac{R_v}{2}$, suy ra kỳ vọng toán học đúng bằng $\frac{R_v^2}{2(R_v + G_v)}$. Vì mô hình dùng giá trị kỳ vọng trung bình thay vì pha đèn tức thời của từng chuyến đơn lẻ, sai số ETA tổng thể duy trì mức lệch tự nhiên khoảng $\sim 11\%$ nhưng ổn định và kháng nhiễu tuyệt đối trước các can thiệp thủ công.
+		\item \textit{Deductive Reasoning:} Việc nhân thêm nghịch đảo hệ số lưu thông $\frac{1}{C_{\text{traffic}}(t)}$ phản ánh đúng cơ chế dồn ứ hàng chờ giờ cao điểm: khi lưu thông suy giảm ($C_{\text{traffic}} = 0.4$), thời gian chờ qua nút giao tăng $2.5\times$ (tương ứng việc phải đợi $2\text{--}3$ nhịp đèn mới qua khỏi ngã tư) mà không làm phá vỡ tính đơn điệu FIFO của trọng số cạnh.
+	\end{itemize}
+\end{enumerate}
+
+\subsection{QĐ 8: Dự Báo Thủy Triều Bằng Phân Tích Điều Hòa UTide}
+\begin{enumerate}[leftmargin=*, label=\textbf{\arabic*.}]
+	\item \textbf{Observation:} Mực nước sông Sài Gòn lên xuống hằng ngày theo chế độ bán nhật triều không đều và dâng cao vào các kỳ triều cường cuối năm; tuy nhiên các bản tin khí tượng chỉ công bố giờ và độ cao của 2--4 đỉnh/chân triều rời rạc tại trạm đo, không đủ để xác định mực nước tại mọi phút $t$ khi người dùng đặt lịch xuất phát trong tương lai.
+	\item \textbf{Pattern:}
+	\begin{itemize}
+		\item \textit{Trend \& Sequence Analysis (Chu kỳ bán nhật triều \& độ trễ truyền triều):} Mực nước triều sông Sài Gòn biến thiên tuần hoàn hằng ngày theo chu kỳ mặt trăng; đặc biệt, sóng triều từ biển Đông đi qua cửa Soài Rạp và Lòng Tàu vào sâu trong nội đô luôn mất khoảng $2\text{--}3\text{ giờ}$ để đạt đỉnh tại khu vực trung tâm (trạm Phú An), tạo ra quy luật lệch pha ổn định theo không gian và thời gian.
+		\item \textit{Trend \& Sequence Analysis (Cộng hưởng thủy văn theo mùa):} Vào các tháng cuối năm (từ tháng 9 đến tháng 12 âm lịch), triều cường lặp lại mức đỉnh cao nhất trong năm do cộng hưởng đồng thời giữa thủy triều thiên văn, gió mùa Đông Bắc đẩy nước từ biển vào và lưu lượng nước từ thượng nguồn đổ về.
+	\end{itemize}
+	\item \textbf{Plan Solution (Decision Plan):}
+	\begin{itemize}
+		\item \textit{Phương án 1 (Bảng lịch triều tĩnh hoặc nội suy tuyến tính giữa 2 đỉnh):} Không phản ánh được sự dịch pha $2\text{--}3\text{ giờ}$ dọc sông và bỏ sót phần mực nước nền dâng thêm do gió mùa/thượng nguồn vào các tháng cuối năm.
+		\item \textit{Phương án 2 (Harmonic Tidal Analysis với UTide --- Chọn):} Phân tích chuỗi quan trắc thực đo liên tục tối thiểu $30\text{ ngày}$ gần nhất (khoảng hở dữ liệu $\le 3\text{ giờ}$) thành tổng các sóng điều hòa để tái tạo đường cong mực nước liên tục bám sát điều kiện thủy văn hiện hành.
+	\end{itemize}
+	\item \textbf{Abstraction:} Trừu tượng hóa chuỗi số liệu đo mực nước rời rạc tại trạm thủy văn thành một hàm liên tục theo thời gian $H_{\text{tide}}(t)$ (đơn vị mét, quy chiếu về mốc cao độ quốc gia Hòn Dấu) bằng tổ hợp tuyến tính của 4 thành phần sóng điều hòa chủ đạo $(M_2, S_2, K_1, O_1)$ cùng mực nước trung bình nền của cửa sổ quan trắc.
+	\item \textbf{Algorithm:} Khớp biên độ, pha của 4 sóng điều hòa $(M_2, S_2, K_1, O_1)$ và mực nước nền bằng thư viện \texttt{UTide} từ dữ liệu thực đo $30\text{ ngày}$ gần nhất; tại thời điểm truy vấn $t$, hệ thống dùng trực tiếp số đo live từ trạm nếu $t \approx t_{\text{now}}$ hoặc tính giá trị dự báo từ hàm điều hòa $H_{\text{tide}}(t)$ nếu truy vấn cho chuyến đi tương lai.
+	\item \textbf{Reasoning:}
+	\begin{itemize}
+		\item \textit{Inductive Reasoning:} Từ chuỗi quan trắc thực tế tại trạm Phú An và Nhà Bè, quy nạp được rằng dao động triều vừa tuân theo các chu kỳ thiên văn cố định (bán nhật triều $M_2, S_2$ và nhật triều $K_1, O_1$), vừa chịu tác động của mực nước nền theo mùa (gió mùa Đông Bắc và xả lũ thượng nguồn cuối năm).
+		\item \textit{Spatial \& Temporal Reasoning:} Cửa sổ huấn luyện trượt $30\text{ ngày}$ gần nhất đủ dài để tách pha giữa sóng mặt trăng $M_2$ ($12.42\text{ giờ}$) và sóng mặt trời $S_2$ ($12.00\text{ giờ}$) qua trọn một chu kỳ tuần trăng, đồng thời cập nhật kịp thời mực nước nền dâng cao vào mùa triều cường cuối năm và mô hình hóa chính xác độ trễ truyền sóng $2\text{--}3\text{ giờ}$ từ cửa biển vào trung tâm thành phố.
+	\end{itemize}
+\end{enumerate}
+
+\subsection{QĐ 9A: Tính Độ Sâu Ngập Cộng Hưởng Triều + Mưa ($H_{\text{water}}$)}
+\begin{enumerate}[leftmargin=*, label=\textbf{\arabic*.}]
+	\item \textbf{Observation:} Tại TP.HCM, một số tuyến đường trũng sát kênh rạch (như Trần Xuân Soạn) bị ngập ngay cả khi trời nắng do triều cường dâng tràn bờ, trong khi nhiều tuyến nội đô cao hơn lại ngập cục bộ khi mưa lớn vượt khả năng tiêu thoát của cống; đặc biệt, khi mưa lớn trùng đúng đỉnh triều cường, nước không thoát ra sông được khiến mức ngập dâng cao nhanh hơn hẳn.
+	\item \textbf{Pattern:}
+	\begin{itemize}
+		\item \textit{Feature Extraction (P2 --- Spatial Concentration):} Ngập do triều cường không xảy ra ngẫu nhiên toàn thành phố mà tập trung lặp lại tại các đoạn đường có nền thấp nằm trong lưu vực chịu ảnh hưởng trực tiếp của sông và kênh rạch.
+		\item \textit{Trend \& Sequence Analysis (P3 --- Rain--Drainage Interaction):} Nước mưa chỉ bắt đầu đọng trên mặt đường khi cường độ mưa vượt quá khả năng tiêu thoát của hệ thống cống tại khu vực đó; và khi triều cường dâng cao bịt cửa xả, toàn bộ lượng mưa dư này tích tụ trực tiếp thành lớp nước ngập trên mặt đường.
+	\end{itemize}
+	\item \textbf{Plan Solution (Decision Plan):}
+	\begin{itemize}
+		\item \textit{Phương án 1 (Chỉ tính triều hoặc chỉ tính mưa riêng lẻ):} Lấy $\max(\text{ngập triều}, \text{ngập mưa})$ $\implies$ đánh giá thấp mực nước thực tế trong các sự kiện ngập kép (vừa mưa lớn vừa đỉnh triều).
+		\item \textit{Phương án 2 (Compound Hydrological Depth Model --- Chọn):} Cộng hưởng hai thành phần thủy văn độc lập trên nền cao độ địa hình DEM $z(e)$ có xét đến phạm vi lưu vực triều và ngưỡng thoát nước của cống.
+	\end{itemize}
+	\item \textbf{Abstraction:} Trừu tượng hóa điều kiện thủy văn -- địa hình của mỗi cạnh đường $e$ tại thời điểm $t$ thành độ sâu ngập tổng hợp $H_{\text{water}}(e, t)$ (đơn vị mét), dựa trên cao độ nền đường $z(e)$ từ DEM, cờ lưu vực triều $I_{\text{basin}}(e) \in \{0, 1\}$, độ lệch thủy lực cục bộ $\text{offset}$, lượng mưa tích lũy $R_{\text{total}}(e, t)$, công suất thoát nước $C_{\text{drain}}(e)$ và hệ số quy đổi tích tụ mặt đường $\text{ratio}$.
+	\item \textbf{Algorithm:} Tính độ sâu ngập cộng hưởng từ hai thành phần triều và mưa:
+	\[
+	H_{\text{water}}(e, t) = I_{\text{basin}}(e) \cdot \max\big(0,\, H_{\text{tide}}(t) + \text{offset} - z(e)\big) + \frac{\max\big(0,\, R_{\text{total}}(e, t) - C_{\text{drain}}(e) \cdot \Delta t\big) \cdot \text{ratio}}{1000}
+	\]
+	\item \textbf{Reasoning:}
+	\begin{itemize}
+		\item \textit{Inductive Reasoning:} Từ đặc trưng ngập kép thực tế của TP.HCM (ngập tràn bờ ở vùng trũng ven kênh và ngập ứ đọng ở vùng nội đô), quy nạp thành mô hình tổng hợp tuyến tính gồm hai số hạng vật lý tách biệt nhưng cộng hưởng.
+		\item \textit{Spatial \& Temporal Reasoning:} Cờ $I_{\text{basin}}(e)$ giới hạn phạm vi tính triều đúng vào vùng trũng ven kênh rạch để tránh báo ngập giả cho các tuyến đường nội đô cao ráo; trong khi số hạng thứ hai chỉ kích hoạt khi tổng lượng mưa vượt quá năng lực tiêu thoát $C_{\text{drain}}(e) \cdot \Delta t$ (và quy đổi từ milimét sang mét qua phép chia $1000$), phản ánh chính xác hiện tượng dồn ứ nước mưa trên mặt đường trong thời gian cửa xả bị triều chặn.
+	\end{itemize}
+\end{enumerate}
+
+\subsection{QĐ 9B: Nguyên Tắc An Toàn Fail-Closed Khi Thiếu Dữ Liệu}
+\begin{enumerate}[leftmargin=*, label=\textbf{\arabic*.}]
+	\item \textbf{Observation:} Trong điều kiện mưa bão hoặc triều cường lớn, các trạm đo mực nước thủy văn hoặc API radar thời tiết ngoài thực tế đôi khi bị trễ gói tin, mất kết nối tạm thời hoặc trả về dữ liệu khuyết thiếu.
+	\item \textbf{Pattern:}
+	\begin{itemize}
+		\item \textit{Trend \& Sequence Analysis (Rủi ro mất dữ liệu trùng thời điểm cực đoan):} Sự cố gián đoạn luồng dữ liệu cảm biến và thời tiết không phân bố đều mà thường xảy ra đúng vào lúc thời tiết xấu (mưa dông lớn, mất điện trạm đo) --- cũng chính là thời điểm nguy cơ ngập ngoài thực địa cao nhất.
+	\end{itemize}
+	\item \textbf{Plan Solution (Decision Plan):}
+	\begin{itemize}
+		\item \textit{Phương án 1 (Optimistic Fallback / Fail-Open):} Khi mất kết nối trạm triều hoặc radar mưa thì mặc định gán $H_{\text{water}} = 0$ để thuật toán chạy tiếp $\implies$ tạo ảo giác đường khô ráo và có thể dẫn xe máy lao thẳng vào bẫy ngập sâu.
+		\item \textit{Phương án 2 (Fail-Closed Safety Policy --- Chọn):} Áp đặt nguyên tắc bất biến: \textbf{thiếu dữ liệu không bao giờ mặc định là đường khô} (\textit{missing inputs never mean dry}), bảo lưu trạng thái cảnh báo gần nhất và gắn cờ giảm cấp độ tin cậy.
+	\end{itemize}
+	\item \textbf{Abstraction:} Trừu tượng hóa trạng thái toàn vẹn dữ liệu của mỗi truy vấn định tuyến thành cờ chất lượng \texttt{status} $\in \{\texttt{OK}, \texttt{DEGRADED\_DATA}, \texttt{NO\_SAFE\_ROUTE}\}$ đi kèm danh sách mã lý do \texttt{reason\_codes} giải thích nguồn dữ liệu đang bị gián đoạn.
+	\item \textbf{Algorithm:} Kiểm tra tính đầy đủ của các nguồn dữ liệu đầu vào trước khi tính trọng số cạnh: nếu thiếu dữ liệu trạm triều hoặc radar mưa, hệ thống không gán $H_{\text{water}}(e, t) = 0$ mà giữ nguyên lớp phủ ngập gần nhất trong bộ nhớ (overlay / lịch sử), chuyển trạng thái phản hồi sang \texttt{DEGRADED\_DATA} và đính kèm mã \texttt{reason\_codes} tương ứng để cảnh báo người dùng.
+	\item \textbf{Reasoning:}
+	\begin{itemize}
+		\item \textit{Deontic Reasoning (Safety-First / Fail-Closed):} Trong bài toán dẫn đường an toàn, chi phí rủi ro của hai loại sai lầm là bất đối xứng nghiêm trọng: cảnh báo thận trọng khi thiếu dữ liệu chỉ khiến người dùng chủ động quan sát hoặc đi chậm hơn, trong khi mặc định "đường khô" (\textit{fail-open}) giữa lúc mất tín hiệu trạm đo có thể đẩy phương tiện vào vùng ngập sâu gây chết máy thủy kích. Do đó, nguyên tắc \textit{fail-closed} là bắt buộc để bảo toàn cam kết an toàn của hệ thống.
+	\end{itemize}
+\end{enumerate}
+
+\subsection{QĐ 10: Nhận Diện Sớm Bẫy Địa Hình Ngầm Qua Thẻ OSM}
+\begin{enumerate}[leftmargin=*, label=\textbf{\arabic*.}]
+	\item \textbf{Observation:} Các hầm chui, đường chui dưới dạ cầu hoặc đoạn đường qua cống hộp là những điểm trũng cục bộ mà nước mưa dồn về cực nhanh và sâu ngay khi mới đổ mưa lớn, thường gây ngập trước khi người dân kịp gửi báo cáo hay trạm đo kịp cập nhật.
+	\item \textbf{Pattern:}
+	\begin{itemize}
+		\item \textit{Direct Template Matching (P6 --- Topographical Road Tags):} Các công trình giao thông có kết cấu đi ngầm hoặc hạ cốt nền dưới mặt đất tự nhiên luôn lặp lại đặc tính địa hình lòng chảo cục bộ, đóng vai trò là các ``bẫy tích nước'' nguy hiểm mỗi khi mưa lớn bất kể cao độ trung bình của khu vực xung quanh cao hay thấp[cite: 1, 2].
+	\end{itemize}
+	\item \textbf{Plan Solution (Decision Plan):}
+	\begin{itemize}
+		\item \textit{Phương án 1 (Chỉ dựa vào DEM và báo cáo ngập động):} Dữ liệu độ cao DEM độ phân giải thông thường dễ làm phẳng các hầm chui hẹp, còn chờ tin báo từ cộng đồng thì luôn bị trễ nhịp so với tốc độ dồn nước cực nhanh của hầm chui[cite: 2].
+		\item \textit{Phương án 2 (Static OSM Topological Tag Matching --- Chọn):} Tiền xử lý đối chiếu các thẻ mô tả kết cấu ngầm từ OpenStreetMap lên từng cạnh đồ thị để gắn cờ rủi ro địa hình tĩnh ngay từ khâu dựng đồ thị[cite: 1, 4].
+	\end{itemize}
+	\item \textbf{Abstraction:} Trừu tượng hóa đặc điểm kết cấu công trình của mỗi cạnh đường $e$ thành tập thẻ cấu trúc $\mathcal{T}(e)$ và chỉ số tầng tương đối $L(e)$ trích xuất từ dữ liệu OpenStreetMap[cite: 1, 2].
+	\item \textbf{Algorithm:} Quét và đối chiếu mẫu thuộc tính hạ tầng ngầm trên từng cạnh $e$ lúc tiền xử lý đồ thị:
+	\[
+	\Big(\mathcal{T}(e) \cap \{\texttt{tunnel},\; \texttt{building\_passage},\; \texttt{culvert}\} \neq \emptyset\Big) \;\lor\; \big(L(e) < 0\big)
+	\]
+	Gắn cờ cảnh báo địa hình tiềm ẩn lên các cạnh khớp mẫu; khi kích hoạt điều kiện mưa lớn, hệ thống tự động phát cảnh báo ngữ cảnh riêng cho từng loại hầm chui/đường dưới thấp ngay cả khi chưa có cảm biến tại chỗ[cite: 4].
+	\item \textbf{Reasoning:}
+	\begin{itemize}
+		\item \textit{Spatial \& Deductive Reasoning:} Theo quy luật trọng lực, mọi kết cấu giao thông nằm âm dưới cốt nền tự nhiên ($L(e) < 0$ hoặc dạng hầm kín) đều trở thành điểm tụ thủy cục bộ khi mưa lớn; đồng thời việc tiền đối chiếu thẻ OSM lúc khởi tạo đồ thị tốn $0\text{ ms}$ chi phí lúc truy vấn nhưng tạo ra lớp phòng vệ chủ động giúp bù đắp điểm mù của DEM độ phân giải thô tại các hầm chui đô thị[cite: 1, 2].
+	\end{itemize}
+\end{enumerate}
+
+% ============================================================================
+\section{Nhóm 3: Dữ Liệu Cộng Đồng, Ngôn Ngữ Tự Nhiên \& Hệ Thống Cảnh Báo}
+% ============================================================================
+
+\subsection{QĐ 11: In-Memory Delta Overlay Thay Vì Rebuild Đồ Thị}
+\begin{enumerate}[leftmargin=*, label=\textbf{\arabic*.}]
+	\item \textbf{Observation:} Mực nước ngập và các sự cố giao thông ngoài thực tế biến động liên tục theo từng phút mưa hoặc nhịp thủy triều, trong khi kết cấu hạ tầng khung đường phố đô thị ($21{,}928$ cạnh) hoàn toàn bất biến; nếu biên dịch và nạp lại toàn bộ đồ thị mỗi khi có cập nhật dữ liệu thì hệ thống bị treo nhiều giây, làm gián đoạn các truy vấn tìm đường đang chạy.
+	\item \textbf{Pattern:}
+	\begin{itemize}
+		\item \textit{Feature Extraction (Tính thưa thớt không gian --- Spatial Sparsity):} Tại bất kỳ thời điểm nào, đại đa số các tuyến đường trong mạng lưới vẫn khô ráo và giữ nguyên trạng thái cơ sở; chỉ một tập con rất nhỏ và cục bộ các đoạn đường trũng bị tác động tạm thời bởi ngập nước hoặc vật cản.
+		\item \textit{Direct Template Matching (P9 --- Incremental Graph Update Pattern):} Bài toán thuộc lớp tìm đường ngắn nhất trên đồ thị lớn có trọng số biến đổi cục bộ theo thời gian, lặp lại quy luật tách biệt giữa phần khung nền tĩnh khổng lồ và phần biến thiên nhỏ tần suất cao.
+	\end{itemize}
+	\item \textbf{Plan Solution (Decision Plan):}
+	\begin{itemize}
+		\item \textit{Track G-A (Full Graph Rebuilding):} Biên dịch và tuần tự hóa lại toàn bộ đồ thị mạng lưới mỗi $60\text{ giây}$ khi nhận dữ liệu mới $\implies$ gây đóng băng luồng CPU ($15\text{--}30\text{ giây}$), chặn các truy vấn đọc đồng thời và buộc phải nhân bản đồ thị riêng cho từng loại xe.
+		\item \textit{Track G-B (In-Memory Sparse Delta Overlay --- Chọn):} Giữ cố định đồ thị nền trong RAM và lưu riêng các cạnh có biến động sự cố vào một bảng băm thưa trong bộ nhớ, chỉ hợp nhất trọng số tại thời điểm thuật toán duyệt cạnh.
+	\end{itemize}
+	\item \textbf{Abstraction:} Phân rã biểu diễn trạng thái mạng lưới thành hai lớp độc lập:
+	\begin{itemize}
+		\item Đồ thị nền bất biến $G_{\text{base}} = (V, E)$ lưu trữ hình học đường phố, vận tốc cơ sở $V_{\text{base}}(e)$ và cao độ $z(e)$.
+		\item Lớp phủ động thưa $\Delta_{\text{overlay}}$ là ánh xạ từ định danh cạnh bị ảnh hưởng sang bản ghi trạng thái sự cố:
+		\[
+		\text{EdgeID} \longrightarrow \{H_{\text{peak}},\, t_{\text{report}},\, \text{TTL},\, \text{flags}\}
+		\]
+		trong đó lưu trữ độ sâu ngập đỉnh $H_{\text{peak}}$ độc lập với loại xe, mốc thời gian ghi nhận $t_{\text{report}}$, thời gian sống $\text{TTL}$ và cờ trạng thái (như \texttt{CLOSED}).
+	\end{itemize}
+	\item \textbf{Algorithm:}
+	\begin{itemize}
+		\item \textit{Cập nhật bất đồng bộ ($< 1\text{ ms}$):} Khi nhận dữ liệu ngập đã xác thực trên cạnh $e$, ghi trực tiếp bản ghi mới vào bảng băm $\Delta_{\text{overlay}}[e]$ và tự động xóa mục này khi mực nước suy giảm dưới $0.05\text{ m}$ hoặc hết hạn $\text{TTL}$.
+		\item \textit{Tra cứu khi tìm đường ($O(1)$):} Trong vòng lặp mở rộng cạnh của thuật toán tìm đường, kiểm tra $\Delta_{\text{overlay}}[e]$ trong thời gian hằng số $O(1)$; nếu cạnh không có trong bảng băm thì dùng trực tiếp trọng số tĩnh của $G_{\text{base}}$, ngược lại áp dụng hàm phân tầng khoảng sáng $H_{\text{safe}}$ tương ứng với phương tiện của người dùng.
+	\end{itemize}
+	\item \textbf{Reasoning:}
+	\begin{itemize}
+		\item \textit{Inductive Reasoning:} Từ đặc tính thực tế của ngập đô thị (chỉ ảnh hưởng cục bộ một tỷ lệ nhỏ tuyến đường trong tổng số $21{,}928$ cạnh tại mỗi thời điểm), quy nạp rằng việc sao chép và dựng lại toàn bộ đồ thị là dư thừa tài nguyên.
+		\item \textit{Deductive Reasoning:} Vì $\Delta_{\text{overlay}}$ chỉ lưu độ sâu vật lý $H_{\text{peak}}$ trên tập cạnh biến động, một bảng băm duy nhất ($< 500\text{ KB}$ RAM) có thể phục vụ đồng thời mọi phân khúc phương tiện mà không cần khóa luồng đọc (\textit{lock-free concurrent reads}), đảm bảo độ trễ cập nhật dưới $1\text{ ms}$ và duy trì tốc độ truy vấn thời gian thực.
+	\end{itemize}
+\end{enumerate}
+
+\subsection{QĐ 12: Lọc Tin Cộng Đồng Bằng Cụm Không Gian--Thời Gian \& Noisy-OR}
+\begin{enumerate}[leftmargin=*, label=\textbf{\arabic*.}]
+	\item \textbf{Observation:} Tin báo sự cố từ người dùng trên mạng xã hội thường chứa nhiễu, sai lệch tọa độ GPS, ảnh cũ đăng lại hoặc tin giả phá hoại; ngược lại, thông tin từ các kênh chính thống (CSGT, VOV Giao thông, báo chí điện tử) có độ tin cậy rất cao nhưng độ trễ cập nhật chậm hơn thực địa.
+	\item \textbf{Pattern:}
+	\begin{itemize}
+		\item \textit{Grouping \& Classification (P7 --- Crowdsource Consensus):} Các sự cố ngập úng hoặc rào chắn có thật ngoài đời luôn kích hoạt một cụm tin báo hội tụ theo không gian và thời gian (nhiều người đi đường độc lập cùng gửi báo cáo tại cùng một vị trí trong vài phút), tách biệt hẳn với tin giả đơn lẻ rời rạc.
+		\item \textit{Feature Extraction (Phân tầng độ tin cậy theo nguồn phát):} Dữ liệu đầu vào phân tách rõ thành hai nhóm đặc trưng: luồng tin đã qua kiểm duyệt biên tập/chức năng (độ tin cậy gần như tuyệt đối) và luồng tin tự phát từ cộng đồng (tốc độ nhanh nhưng xác suất nhiễu cao).
+	\end{itemize}
+	\item \textbf{Plan Solution (Decision Plan):}
+	\begin{itemize}
+		\item \textit{Phương án 1 (Tin cậy tuyệt đối mọi báo cáo đơn lẻ):} Cập nhật ngay đồ thị khi nhận bất kỳ tin báo nào $\implies$ dễ bị tin giả hoặc lỗi GPS khóa oan các trục đường huyết mạch.
+		\item \textit{Phương án 2 (Dual-Track Validation: Official Bypass + Spatio-Temporal Noisy-OR --- Chọn):} Phân tách 2 luồng xác thực: tin chính thống được đi thẳng vào lớp phủ (\textit{Official Bypass}), còn tin cộng đồng phải vượt qua bộ lọc đồng thuận không gian--thời gian và ngưỡng xác suất tổng hợp.
+	\end{itemize}
+	\item \textbf{Abstraction:} Chuẩn hóa mọi tin báo thô thành bản ghi \texttt{HazardReport} gồm: tọa độ địa lý $(\text{lat}, \text{lon})$, thời điểm ghi nhận $t_{\text{report}}$, loại sự cố, độ sâu ước tính và xác suất tin cậy cơ sở $p_i \in (0, 1)$ theo nguồn phát (trong đó nguồn chính thống được gán $p_{\text{official}} = 0.99$, còn nguồn cộng đồng mang trọng số $p_i$ thấp hơn).
+	\item \textbf{Algorithm:}
+	\begin{itemize}
+		\item \textit{Luồng chính thống (Official Bypass):} Nếu báo cáo đến từ nguồn cơ quan chức năng hoặc báo chí chính thống ($p_i = 0.99$), bỏ qua bước gom cụm và ánh xạ trực tiếp lên cạnh đường tương ứng trong $\Delta_{\text{overlay}}$.
+		\item \textit{Luồng cộng đồng (Consensus Clustering \& Noisy-OR):} Gom nhóm các báo cáo cộng đồng cùng loại sự cố thỏa mãn khoảng cách Haversine $d \le 50\text{ m}$ và cửa sổ thời gian $\Delta t \le 300\text{ s}$; yêu cầu kích thước cụm $K \ge 2$ và tính xác suất hợp nhất theo mô hình \textbf{Noisy-OR}:
+		\[
+		P_{\text{event}} = 1 - \prod_{i=1}^{K} (1 - p_i)
+		\]
+		Chỉ khi $P_{\text{event}}$ vượt ngưỡng xác thực $\tau_{\text{conf}}$, sự cố mới được ghi nhận vào $\Delta_{\text{overlay}}$ kèm thời gian hết hạn ($\text{TTL}$).
+	\end{itemize}
+	\item \textbf{Reasoning:}
+	\begin{itemize}
+		\item \textit{Inductive Reasoning:} Từ đặc tính hội tụ tự nhiên của đám đông khi chứng kiến sự cố giao thông thực tế, quy nạp thành quy tắc lọc cụm $(K \ge 2,\; d \le 50\text{ m},\; \Delta t \le 300\text{ s})$ để loại bỏ nhiễu đơn lẻ và tin cũ hết hạn.
+		\item \textit{Probabilistic Reasoning:} Xem mỗi báo cáo độc lập trong cụm là một bằng chứng ngẫu nhiên có xác suất đúng $p_i$ (xác suất sai là $1 - p_i$), công thức Noisy-OR tính xác suất ít nhất một báo cáo phản ánh đúng sự thật: ví dụ hai tin cộng đồng độc lập có $p_1 = p_2 = 0.6$ sẽ nâng độ tin cậy tổng hợp lên $P_{\text{event}} = 1 - (0.4)^2 = 0.84$ (giảm xác suất báo động giả xuống còn $0.16$), trong khi một tin giả đơn lẻ không đủ điều kiện $K \ge 2$ bị chặn hoàn toàn trước khi chạm tới tầng định tuyến an toàn[cite: 1, 3].
+	\end{itemize}
+\end{enumerate}
+
+\subsection{QĐ 13: Cảnh Báo Tiệm Cận 3 Mức Độ \& Đa Kênh}
+\begin{enumerate}[leftmargin=*, label=\textbf{\arabic*.}]
+	\item \textbf{Observation:} Khi phương tiện đang lưu thông ngoài đường, việc đi ngang qua một vũng nước nông hay ổ gà nhỏ khác hoàn toàn với việc sắp lao vào điểm ngập sâu vượt quá cổ hút gió đòi hỏi người lái phải giảm tốc hoặc rẽ nhánh thoát hiểm ngay tại ngã tư phía trước; nếu mọi cảnh báo đều hiển thị giống hệt nhau thì tài xế dễ bị nhờn thông báo hoặc không kịp phản ứng khi gặp nguy hiểm thật.
+	\item \textbf{Pattern:}
+	\begin{itemize}
+		\item \textit{Grouping \& Classification (Phân cấp mức độ rủi ro theo giới hạn phương tiện):} Cùng một điểm ngập trên đường nhưng mức độ nguy hiểm lặp lại theo các cấp bậc khác nhau tùy thuộc vào khoảng dự trữ an toàn gầm xe của từng phương tiện (từ an toàn hoàn toàn, cần thận trọng giảm tốc, đến nguy cơ chết máy bắt buộc phải tránh).
+		\item \textit{Trend \& Sequence Analysis (Tính cấp bách tăng dần theo cự ly và thời gian tiếp cận):} Khi phương tiện tiến lại gần điểm sự cố theo thời gian, khoảng cách không gian và quỹ thời gian phản xạ thu hẹp dần, đòi hỏi cường độ tác động lên giác quan người lái (nhìn $\to$ nghe $\to$ xúc giác) phải tăng tương ứng theo từng ngưỡng tiếp cận.
+	\end{itemize}
+	\item \textbf{Plan Solution (Decision Plan):}
+	\begin{itemize}
+		\item \textit{Phương án 1 (Single-Tier Passive Notification):} Chỉ hiển thị một biểu tượng cảnh báo tĩnh duy nhất trên bản đồ $\implies$ người lái đang tập trung điều khiển xe dễ bỏ lỡ cảnh báo hoặc phát hiện quá muộn khi đã đi qua ngã tư rẽ cuối cùng.
+		\item \textit{Phương án 2 (3-Tier Proximity \& Multi-Channel Alerting --- Chọn):} Phân cấp mức độ cảnh báo theo biên độ an toàn của xe, kết hợp khoảng cách thực tế và thời gian tiếp cận ước tính để kích hoạt đồng bộ các kênh hiển thị, âm thanh và xúc giác tương thích đa thiết bị.
+	\end{itemize}
+	\item \textbf{Abstraction:} Trừu tượng hóa trạng thái tiếp cận sự cố của phương tiện tại thời điểm $t$ thành bộ tham số đầu vào gồm khoảng cách dọc tuyến $d_{\text{rem}}$ (\texttt{distance\_m}), thời gian tiếp cận ước tính $\tau_{\text{arr}}$ (\texttt{time\_to\_hazard\_s}), độ sâu ngập $H_{\text{water}}$ và ngưỡng chịu nước của xe $H_{\text{safe}}$; chuẩn hóa kết quả đầu ra thành cấu trúc \texttt{AlertPayload} chứa cấp độ ưu tiên (\texttt{level}), tập kênh kích hoạt (\texttt{channels}) và thông điệp hướng dẫn hành động.
+	\item \textbf{Algorithm:} Đánh giá mức độ rủi ro và ánh xạ sang các kênh thông báo đa phương thức khi phương tiện tiến vào vùng bán kính giám sát ($d_{\text{rem}} < 100\text{ m}$ hoặc $\tau_{\text{arr}}$ chạm ngưỡng phản xạ):
+	\begin{itemize}
+		\item \textit{Mức 1 --- \texttt{INFO} ($H_{\text{water}} < 0.05\text{ m}$ hoặc điểm lưu ý nhẹ):} Kích hoạt kênh thị giác nhẹ (\texttt{POPUP}) trên giao diện bản đồ để cung cấp thông tin tham khảo mà không gây xao nhãng.
+		\item \textit{Mức 2 --- \texttt{WARNING} ($0.05\text{ m} \le H_{\text{water}} \le H_{\text{safe}}$):} Kích hoạt đồng thời hiển thị nổi bật (\texttt{POPUP}) và cảnh báo giọng nói tiếng Việt (\texttt{SOUND} qua \texttt{window.speechSynthesis}) nhắc người lái giảm tốc độ lội nước an toàn.
+		\item \textit{Mức 3 --- \texttt{CRITICAL} ($H_{\text{water}} > H_{\text{safe}}$ hoặc cạnh mang cờ \texttt{CLOSED}):} Kích hoạt toàn bộ kênh ở cường độ cao nhất gồm \texttt{POPUP} khẩn cấp, cảnh báo âm thanh liên tục (\texttt{SOUND}) và phản hồi xúc giác (\texttt{VIBRATION} qua \texttt{navigator.vibrate} trên Android, tự động chuyển sang \texttt{Visual Flash + Web Audio Beep} trên iOS Safari) để yêu cầu rẽ nhánh hoặc quay đầu ngay lập tức.
+	\end{itemize}
+	\item \textbf{Reasoning:}
+	\begin{itemize}
+		\item \textit{Deontic Reasoning (Safety-Critical Escalation):} Khi điểm ngập phía trước vượt ngưỡng $H_{\text{safe}}$ hoặc tuyến đường bị phong tỏa, việc tiếp tục di chuyển sẽ dẫn tới hư hỏng động cơ hoặc mắc kẹt; do đó hệ thống bắt buộc phải leo thang sang mức \texttt{CRITICAL} và huy động tối đa các kênh giác quan nhằm đảm bảo người lái nhận diện được lệnh tránh khẩn cấp mà không cần rời mắt khỏi mặt đường.
+		\item \textit{Spatial \& Temporal Reasoning:} Việc kết hợp đồng thời khoảng cách không gian (\texttt{distance\_m}) và thời gian tiếp cận (\texttt{time\_to\_hazard\_s}) giúp hệ thống tự điều chỉnh thời điểm phát cảnh báo theo vận tốc thực tế của xe (xe chạy nhanh được cảnh báo từ xa hơn để kịp phanh và rẽ tại nút giao thoát hiểm cuối cùng, tránh tình trạng chống nhiễu cảnh báo giả khi đang kẹt xe đứng yên từ xa), đồng thời cơ chế dự phòng nhấp nháy màn hình kèm tiếng bíp đảm bảo tính nhất quán đa nền tảng trước giới hạn phần cứng của Safari iOS[cite: 5, 6].
+	\end{itemize}
+\end{enumerate}
+
+\subsection{QĐ 14: LLM Làm Semantic Parser + Regex Fallback + Guardrails}
+\begin{enumerate}[leftmargin=*, label=\textbf{\arabic*.}]
+	\item \textbf{Observation:} Người dùng hỏi đường và gửi tin báo ngập bằng tiếng Việt tự nhiên rất đa dạng, không tuân theo mẫu cố định (kèm từ lóng địa phương như ``ngập nửa bánh xe'', ``tầm 5h chiều chạy Vision''); tuy nhiên, nếu giao trực tiếp nhiệm vụ tìm đường trên bản đồ cho mô hình ngôn ngữ lớn (LLM) thì hệ thống dễ gặp ảo giác (\textit{hallucination}), bịa ra các tuyến đường không tồn tại và vi phạm các ràng buộc an toàn vật lý.
+	\item \textbf{Pattern:}
+	\begin{itemize}
+		\item \textit{Feature Extraction (Khung thực thể bất biến sau ngôn ngữ tự nhiên):} Dù cách diễn đạt hội thoại của người dùng hay bản tin báo chí phong phú đến đâu, nội dung phục vụ định tuyến luôn quy về một tập các thực thể cấu trúc cố định (điểm đi, điểm đến, thời điểm, loại xe hoặc tên đường, mức độ ngập).
+		\item \textit{Direct Template Matching (Mẫu cú pháp từ khóa đô thị):} Các cụm từ chỉ phương tiện, khung giờ và mức độ ngập phổ biến trong tiếng Việt lặp lại theo những mẫu từ vựng nhận diện được bằng biểu thức chính quy (\textit{Regex}) khi không có kết nối mạng.
+	\end{itemize}
+	\item \textbf{Plan Solution (Decision Plan):}
+	\begin{itemize}
+		\item \textit{Phương án 1 (End-to-End LLM Routing):} Đưa dữ liệu mạng lưới đường phố vào ngữ cảnh để LLM tự suy luận lộ trình $\implies$ chi phí token lớn, độ trễ cao, dễ sinh ảo giác đường phố và không thể chứng minh tính tối ưu hay tính an toàn tuyệt đối.
+		\item \textit{Phương án 2 (LLM Semantic Parser + Regex Fallback + Guardrails --- Chọn):} Tách rời hoàn toàn khâu hiểu ngôn ngữ khỏi lõi định tuyến; chỉ sử dụng LLM (kèm bộ dự phòng \textit{Regex Fallback} $0.2\text{ s}$ khi mất mạng và lớp kiểm chứng \textit{Guardrails}) để chuẩn hóa văn bản tự nhiên và tin tức RSS thành dữ liệu có cấu trúc trước khi chuyển cho thuật toán $A^*$.
+	\end{itemize}
+	\item \textbf{Abstraction:} Ánh xạ giao diện ngôn ngữ tự nhiên phi cấu trúc sang các lược đồ JSON hình thức có kiểu dữ liệu và miền giá trị chặt chẽ:
+	\begin{itemize}
+		\item \textit{Lược đồ truy vấn người dùng:} $\{\texttt{origin},\; \texttt{destination},\; \texttt{departure\_time},\; \texttt{vehicle},\; H_{\text{safe}},\; \alpha\}$.
+		\item \textit{Lược đồ bản tin sự cố (từ cộng đồng và RSS báo chí):} $\{\texttt{street\_name},\; \texttt{estimated\_depth\_cm},\; \texttt{severity},\; \texttt{source\_type}\}$.
+	\end{itemize}
+	\item \textbf{Algorithm:}
+	\begin{itemize}
+		\item \textit{Bước 1 (Trích xuất ngữ nghĩa):} Đẩy câu truy vấn người dùng hoặc bản tin đã lọc từ khóa qua LLM (\texttt{response\_mime\_type="application/json"}) để trích xuất thực thể; nếu API quá thời gian chờ hoặc mất kết nối mạng, tự động chuyển sang bộ phân tích \textit{Regex Fallback} cục bộ chạy trong $0.2\text{ s}$.
+		\item \textit{Bước 2 (Kiểm chứng Guardrails):} Kiểm tra kiểu dữ liệu, giới hạn miền giá trị hợp lệ (ví dụ $H_{\text{safe}} > 0$, $\alpha \in [0, 1]$, ánh xạ tên phương tiện sang chuẩn chiều cao gầm xe) và đối chiếu tên đường với chỉ mục OpenStreetMap; từ chối hoặc gắn cờ yêu cầu làm rõ nếu thực thể không tồn tại trước khi đẩy tham số vào thuật toán $A^*$ hoặc lớp phủ $\Delta_{\text{overlay}}$.
+	\end{itemize}
+	\item \textbf{Reasoning:}
+	\begin{itemize}
+		\item \textit{Deontic Reasoning (Strict Boundary of AI):} Tuân thủ nguyên tắc kiến trúc cốt lõi: \textit{``AI chỉ là một thành phần tính toán, không phải toàn bộ kiến trúc''} --- sử dụng AI ở nơi cần xử lý sự mơ hồ của ngôn ngữ tự nhiên, nhưng giữ lõi tìm đường $100\%$ tất định bằng $A^*$ để triệt tiêu hoàn toàn rủi ro ảo giác lộ trình.
+		\item \textit{Deductive Reasoning (Defense-in-Depth Reliability):} Lớp kiểm chứng \textit{Guardrails} đóng vai trò chốt chặn ngăn dữ liệu lỗi hoặc tên đường ảo xâm nhập vào trọng số đồ thị, trong khi cơ chế \textit{Regex Fallback} ($0.2\text{ s}$) đảm bảo tính sẵn sàng liên tục của ứng dụng ngay cả khi người dùng di chuyển vào vùng mất sóng di động hoặc dịch vụ LLM bên ngoài gián đoạn.
+	\end{itemize}
+\end{enumerate}
+
+% ============================================================================
+\section{Nhóm 4: Nâng cấp hệ thống, bổ sung}
+% ============================================================================
+
+\subsection{QĐ 15: Tối Ưu Giờ Khởi Hành (\textit{Departure-Time Optimization})}
+\begin{enumerate}[leftmargin=*, label=\textbf{\arabic*.}]
+	\item \textbf{Observation:} Cùng một hành trình vào chiều tối, nếu xuất phát đúng lúc $17{:}00$ (trùng đỉnh triều cường và giờ tan tầm) người đi đường có thể mất $55\text{ phút}$ và phải đi vòng tránh 2 điểm ngập; nhưng nếu chủ động nán lại đến $17{:}45$ khi thủy triều rút và mật độ giao thông hạ nhiệt thì chỉ mất $22\text{ phút}$ trên tuyến đường thẳng khô ráo.
+	\item \textbf{Pattern:}
+	\begin{itemize}
+		\item \textit{Trend \& Sequence Analysis (Biến thiên đồng thời của triều cường và kẹt xe theo thời gian):} Trọng số di chuyển trên mạng lưới đô thị không bất biến mà dao động tuần hoàn theo hai nhịp sóng lặp lại hằng ngày --- chu kỳ lên xuống của thủy triều (P1) và biểu đồ ùn tắc theo khung giờ cao điểm --- khiến chi phí lộ trình thay đổi đáng kể ngay cả khi dịch chuyển giờ xuất phát thêm vài chục phút.
+	\end{itemize}
+	\item \textbf{Plan Solution (Decision Plan):}
+	\begin{itemize}
+		\item \textit{Phương án 1 (Fixed-Departure Routing tại $t_{\text{now}}$):} Chỉ tìm đường tối ưu tại đúng thời điểm người dùng bấm nút $\implies$ buộc người dùng chấp nhận kẹt xe hoặc đi đường vòng xa ngay giữa đỉnh triều mà không biết rằng chờ thêm một khoảng ngắn sẽ tối ưu hơn nhiều.
+		\item \textit{Phương án 2 (Discrete Departure-Time Window Search --- Chọn):} Biến thời điểm xuất phát $t_0$ từ hằng số thành biến quyết định trong cửa sổ tương lai gần $[t_{\text{now}}, t_{\text{now}} + \Delta T]$ để gợi ý khung giờ khởi hành tối ưu.
+	\end{itemize}
+	\item \textbf{Abstraction:} Mở rộng không gian tìm kiếm từ bài toán tìm đường đơn thuần $P$ tại một mốc cố định sang bài toán tối ưu đồng thời trên không gian cặp $(P, t_0)$, với $t_0 \in [t_{\text{now}}, t_{\text{now}} + \Delta T]$ và hàm đánh giá tổng hợp gồm thời gian di chuyển dự kiến $\text{ETA}(P, t_0)$, thời gian chờ xuất phát $(t_0 - t_{\text{now}})$ cùng hồ sơ rủi ro ngập của lộ trình $P$.
+	\item \textbf{Algorithm:} Quét rời rạc các mốc thời gian khởi hành ứng viên $t_0 = t_{\text{now}} + k \cdot \delta$ với bước nhảy $\delta = 15\text{ phút}$ trong cửa sổ $\Delta T = 120\text{ phút}$ ($k = 0, 1, \dots, 8$). Tại mỗi mốc $t_0$, tái tạo mực nước triều $H_{\text{tide}}(t)$ từ mô hình điều hòa \texttt{UTide} kết hợp hồ sơ lưu thông $C_{\text{traffic}}(t)$, gọi thuật toán tìm đường phụ thuộc thời gian trên đồ thị $G(V, E, W(t))$ và xuất bảng/biểu đồ so sánh $\text{ETA}$, số điểm ngập tránh được để xếp hạng các khung giờ tối ưu.
+	\item \textbf{Reasoning:}
+	\begin{itemize}
+		\item \textit{Spatial \& Temporal Reasoning:} Việc mở rộng tìm kiếm sang chiều thời gian $t_0$ cho phép hệ thống khai thác sự lệch pha giữa nhịp rút của thủy triều (từ \texttt{UTide}) và giờ tan tầm để đánh đổi hợp lý giữa thời gian chờ xuất phát tại điểm đầu với chi phí vượt ngập và ùn tắc trên không gian mạng lưới. Việc rời rạc hóa theo bước nhảy $\delta = 15\text{ phút}$ trên cửa sổ $2\text{ giờ}$ giới hạn bài toán về đúng $9$ lần gọi tìm đường độc lập --- đủ mịn để nắm bắt sự biến thiên của con nước và khung giờ cao điểm nhưng vẫn đảm bảo độ trễ phản hồi thấp trên giao diện người dùng[cite: 4, 7].
+	\end{itemize}
+\end{enumerate}
+
+\subsection{QĐ 16: Chuyển Tiếp Đa Phương Thức ($V_{\text{hub}}$) \& \textit{Point of No Return}}
+\begin{enumerate}[leftmargin=*, label=\textbf{\arabic*.}]
+	\item \textbf{Observation:} Trong kịch bản ngập diện rộng nghiêm trọng, khoảng $9\%$ hành trình xe máy cá nhân bị cô lập hoàn toàn do mọi tuyến đường đều bị ngập sâu vượt ngưỡng an toàn (\texttt{NO\_SAFE\_ROUTE}); ngoài ra, nếu mưa lớn đột ngột làm mực nước dâng nhanh ngay khi xe đang di chuyển vào giữa đoạn đường trũng thì người lái có thể bị kẹt cứng mà không còn lối quay đầu.
+	\item \textbf{Pattern:}
+	\begin{itemize}
+		\item \textit{Grouping \& Classification (Phân tầng khả năng vượt ngập theo loại hình vận tải):} Hệ thống giao thông công cộng hoặc tuyến trên cao (Metro, xe buýt, xe dịch vụ gầm cao) có khả năng vượt qua các hành lang ngập sâu mà phương tiện cá nhân gầm thấp bị chặn đứng hoàn toàn.
+		\item \textit{Trend \& Sequence Analysis (Quán tính dâng nước thủy văn theo thời gian):} Quá trình nước dâng trên mặt đường không nhảy vọt tức thời mà diễn biến có quán tính theo tốc độ dâng nước, cho phép dự đoán trước thời điểm đoạn trũng phía trước vượt ngưỡng an toàn ngay khi xe còn ở nút giao lân cận.
+	\end{itemize}
+	\item \textbf{Plan Solution (Decision Plan):}
+	\begin{itemize}
+		\item \textit{Phương án 1 (Single-Modal Routing \& Passive Mid-Route Alert):} Chỉ tìm đường trên một loại phương tiện duy nhất (trả về lỗi chết khi bị cô lập) và chỉ phát cảnh báo khi xe đã chạm điểm ngập $\implies$ bỏ mặc $9\%$ người dùng bị kẹt và khiến tài xế không còn ngã tư rẽ thoát hiểm.
+		\item \textit{Phương án 2 (Multi-Modal Hub Transfer + Predictive Point-of-No-Return Guard --- Chọn):} Bổ sung tập đỉnh trung chuyển $V_{\text{hub}}$ (bãi gửi xe cao ráo, trạm Metro, trạm xe buýt) để tách hành trình bị cô lập thành 2 chặng, đồng thời tính biên dự trữ an toàn (\textit{Safety Buffer}) dựa trên tốc độ dâng nước tại ngã tư cuối cùng trước vùng trũng.
+	\end{itemize}
+	\item \textbf{Abstraction:} Mở rộng mạng lưới thành đồ thị đa tầng phương thức thông qua tập đỉnh trung chuyển $V_{\text{hub}}$ và các cạnh chuyển đổi (\textit{transfer edges}, mang chi phí thời gian gửi/đón xe $T_{\text{transfer}}$), đồng thời định nghĩa thời gian còn lại trước khi đoạn trũng chạm ngưỡng ngập nguy hiểm là $t_{\text{vượt } H_{\text{safe}}} = \frac{H_{\text{safe}} - H_{\text{water}}}{dH/dt}$ (với $\frac{dH}{dt} > 0$).
+	\item \textbf{Algorithm:}
+	\begin{itemize}
+		\item \textit{Chuyển tiếp đa phương thức khi bị cô lập:} Khi truy vấn đơn phương thức trả về \texttt{NO\_SAFE\_ROUTE}, phân rã hành trình $A \to B$ qua nút trung chuyển tối ưu $v_{\text{hub}} \in V_{\text{hub}}$ gần rìa vùng ngập nhất: tìm chặng 1 bằng $A^*(A \to v_{\text{hub}}, H_{\text{safe}} = 0.20\text{ m})$ cho xe máy cá nhân, cộng chi phí chuyển tiếp $T_{\text{transfer}}$, và nối tiếp chặng 2 bằng $A^*(v_{\text{hub}} \to B, H_{\text{safe}} = 0.50\text{ m})$ cho phương tiện công cộng hoặc xe gầm cao.
+		\item \textit{Giám sát điểm không thể quay đầu (Point of No Return):} Khi cập nhật lớp phủ $\Delta_{\text{overlay}}$ theo thời gian thực, tại nút giao cuối cùng trước khi xe tiến vào đoạn đường trũng, so sánh thời gian xe dự kiến đi hết đoạn đường $t_{\text{qua đoạn}}$ với $t_{\text{vượt } H_{\text{safe}}}$; nếu $t_{\text{qua đoạn}} \ge t_{\text{vượt } H_{\text{safe}}}$, lập tức kích hoạt cảnh báo khẩn cấp yêu cầu rẽ nhánh thoát hiểm trước khi xe vượt qua nút giao.
+	\end{itemize}
+	\item \textbf{Reasoning:}
+	\begin{itemize}
+		\item \textit{Spatial \& Temporal Reasoning:} Việc mở rộng không gian trạng thái bằng tập đỉnh $V_{\text{hub}}$ cho phép ghép nối linh hoạt vùng phủ vi mô của xe máy ở khu vực khô ráo với khả năng vượt hành lang ngập của tuyến Metro/xe buýt, giải quyết triệt để $9\%$ trường hợp bị cô lập; đồng thời đối chiếu thời gian lăn bánh $t_{\text{qua đoạn}}$ với tốc độ dâng nước $\frac{dH}{dt}$ giúp hệ thống dự báo trước rủi ro ngập biến thiên theo thời gian thực.
+		\item \textit{Deontic Reasoning (Preventive Safety Buffer):} Đặt chốt chặn cảnh báo ngay tại ngã tư cuối cùng trước vùng trũng đảm bảo người lái luôn giữ được quyền lựa chọn lối thoát an toàn, ngăn chặn hoàn toàn tình huống xe bị mắc kẹt giữa đoạn đường ngập sâu không thể quay đầu.
+	\end{itemize}
+\end{enumerate}
+
+\end{document}

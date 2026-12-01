@@ -203,13 +203,13 @@
 			\end{column}%
 			\hfill
 			\begin{column}{0.545\textwidth}
-				\colhead[pathDry]{SAMPLE OUTPUT RETURNED TO COMMUTER}
+				\colhead[pathDry]{SAMPLE OUTPUT (ILLUSTRATIVE, NOT MEASURED)}
 				\fontsize{7.3pt}{9.3pt}\selectfont
 				\begin{itemize}
 					\setlength{\itemsep}{4.5pt}
 					\item \textbf{(a) Primary Safe Route (\texttt{status = OK}):} High-ground detour completely avoiding the 28\,cm flood ($0\%$ breach of $H_{\text{safe}}$). Total $\text{ETA} = \mathbf{26\text{ min}}$ (\textbf{18\,min} rolling + \textbf{8\,min} red-light wait, $0\text{ m}$ wading).
 					\item \textbf{(b) Alternative 1 (Comparison):} $0.9\text{ km}$ shorter via 12\,cm shallow alley; $\text{ETA} = \mathbf{23\text{ min}}$ ($\Delta\text{ETA} = -3\text{ min}$, \texttt{WARNING} risk tag).
-					\item \textbf{(c) Departure-Time Advice (v2.0):} Wait until \textbf{17:30} as tide recedes $\implies$ dry direct path takes \textbf{16\,min} (arrives \textbf{17:46}, $10\text{ min}$ earlier than leaving at 17:00).
+					\item \textbf{(c) Departure-Time Advice (v2.0; illustrative numbers, not measured):} Wait until \textbf{17:30} as tide recedes $\implies$ dry direct path takes \textbf{16\,min} (arrives \textbf{17:46}, $10\text{ min}$ earlier than leaving at 17:00).
 					\item \textbf{(d) Proactive Escape Alert:} If sudden rain pushes water ahead $> 20\,\text{cm}$, triggers hands-free Vietnamese voice warning at the last escape junction.
 				\end{itemize}
 			\end{column}
@@ -385,10 +385,10 @@
 				\fontsize{7.1pt}{9.0pt}\selectfont
 				\begin{itemize}
 					\setlength{\itemsep}{4pt}
-					\item \textbf{1. Query Latency:} Target $p_{50}, p_{95} < 50\text{ ms}$ $\implies$ Achieved $\mathbf{p_{50}=12.76\text{ ms}}$, $\mathbf{p_{95}=28.45\text{ ms}}$ (vs. $19.69\text{ ms}$ Dijkstra baseline).
-					\item \textbf{2. Flood Safety Invariant ($\mathcal{I}_1$):} Target $0\%$ passage over $H_{\text{water}} \ge H_{\text{safe}}$ $\implies$ Achieved $\mathbf{0\%}$ breach on model V3 (down from $67\%$ V1, $56\%$ V2).
-					\item \textbf{3. ETA Precision (MAPE):} Target $\le 8\%$ post-calibration $\implies$ Achieved $\mathbf{11.59\%}$ on peak scenario S2 (down from $52.88\%$ V1, $46\%\text{--}53\%$ V2).
-					\item \textbf{4. Isolation Resilience (v2.0):} Unlock the $\mathbf{\sim 9\%}$ \texttt{NO\_SAFE\_ROUTE} trips in wide-flood S3 via $V_{\text{hub}}$ (QD 18) \& departure shift (QD 17).
+					\item \textbf{1. Query Latency:} Target $p_{50}, p_{95} < 50\text{ ms}$ $\implies$ $p_{50}$ met by all methods; $p_{95}<50$ ms only on compiled-snapshot path I4 ($\mathbf{p_{50}=22.2\text{ ms}}$, $\mathbf{p_{95}=46.9\text{ ms}}$); real TD-$A^*$ $p_{95}=53.7$ ms (early-stop Dijkstra: $32.3$ / $78.1$ ms). Simulation, seed 42.
+					\item \textbf{2. Flood Safety Invariant ($\mathcal{I}_1$):} Target $0\%$ passage over $H_{\text{water}} \ge H_{\text{safe}}$ $\implies$ Achieved $\mathbf{0\%}$ breach on model V3 (down from $64\%$ V1, $52\%$ V2; simulation, seed 42).
+					\item \textbf{3. ETA Precision (MAPE):} Target $\le 8\%$ post-calibration $\implies$ Not met: $\mathbf{11.75\%}$ on peak scenario S2 (down from $53.3\%$ V1, $45.9\%$ V2; simulated travel time, seed 42) and $\mathbf{21.60\%}$ against Google Maps (60 trips, 30/11/2026; $23.07\%$ on the build used that evening).
+					\item \textbf{4. Isolation Resilience (v2.0):} S3: $24\%$ \texttt{NO\_SAFE\_ROUTE} (S2: $15\%$); $V_{\text{hub}}$ (QD 18) lifts completion $76\%\to78\%$ (S3), $85\%\to91\%$ (S2); departure shift (QD 17). Simulation.
 					\item \textbf{5. Update \& Fallback Speed:} Overlay update $\mathbf{< 1\text{ ms}}$ (vs. $15\text{--}30\text{ s}$ rebuild); offline Regex fallback $\mathbf{0.2\text{ s}}$.
 				\end{itemize}
 			\end{column}
@@ -468,7 +468,7 @@
 				\begin{itemize}
 					\setlength{\itemsep}{4.5pt}
 					\item \textbf{M10 $\cdot$ Evaluation Harness} (\textit{Section 5}):\\
-					Runs scenarios S2/S3 and Google Maps ground truth; logs $p_{50}/p_{95}$, node expansions, MAPE, $H_{\text{safe}}$ breaches, and v2.0 gains.
+					Runs scenarios S2/S3 (Google Maps comparison: 60 trips, MAPE $21.60\%$); logs $p_{50}/p_{95}$, node expansions, MAPE, $H_{\text{safe}}$ breaches, and v2.0 gains.
 					\item \textbf{M11 $\cdot$ Departure \& Multimodal [v2.0]} (\textit{QD 17, 18}):\\
 					Scans 9 departure slots ($\delta=15\text{ min}$ over $120\text{ min}$) and runs optimal 2-leg transfer via $V_{\text{hub}}$ upon \texttt{NO\_SAFE\_ROUTE}.
 					\item \textbf{M12 $\cdot$ Proximity \& PoNR Engine [v2.0]} (\textit{QD 15, 18}):\\
@@ -849,7 +849,7 @@
 					\item \textbf{1. Observation / Pattern:} Vehicles repeatedly halt ($V=0$) at fixed-cycle intersections ($60\text{--}90\text{ s}$), independent of road length.
 					\item \textbf{2. Decomposition:} \textit{Structural} split ($T_{\text{travel}} = T_{\text{transit}} + T_{\text{signal}}$) + \textit{Temporal} split (static $D_{\text{base}}[v]$ vs. dynamic $C_{\text{queue}}(t)$).
 					\item \textbf{3. Abstraction:} Node cycle $(R_v, G_v) \to D_{\text{base}}[v] \in \mathbb{R}_{\ge 0}$ and queue multiplier $C_{\text{queue}}(t) \in [0.4, 1.0]$.
-					\item \textbf{4. Algorithm \& Impact:} $O(1)$ hash lookup cuts $p_{50}$ by $\mathbf{3.25\text{ ms}}$ and drops S2 MAPE from $\mathbf{52.9\% \to 11.6\%}$.
+					\item \textbf{4. Algorithm \& Impact:} Snapshot compilation cuts $p_{50}$ from $\mathbf{25.0\to22.2\text{ ms}}$ (QD 2) and S2 MAPE drops from $\mathbf{53.3\% \to 11.75\%}$ (simulation, seed 42).
 				\end{itemize}
 			\end{column}%
 			\hfill
@@ -859,7 +859,7 @@
 				\begin{itemize}
 					\setlength{\itemsep}{3.5pt}
 					\item \textbf{1. Inductive:} Generalizes field observations into 8 recurring patterns and 4 standardized vehicle clearance tiers.
-					\item \textbf{2. Abductive:} Diagnoses root cause of high V1/V2 MAPE ($46\text{--}53\%$) as omitted $V=0$ signal halts (QD 6); infers real incidents from clustered reports (QD 14).
+					\item \textbf{2. Abductive:} Diagnoses root cause of high V1/V2 MAPE ($45.9\text{--}53.3\%$) as omitted $V=0$ signal halts (QD 6); infers real incidents from clustered reports (QD 14).
 					\item \textbf{3. Deductive:} Proves Haversine heuristic consistency, $\alpha \ge 0.20$ non-degeneracy, and Hard-Gate model invariant $\mathcal{I}_1$.
 					\item \textbf{4. Probabilistic:} Uniform-arrival expected red-wait (QD 8) and independent-evidence Noisy-OR fusion (QD 14).
 					\item \textbf{5. Deontic:} Mandatory safety rules --- Hard Gate $+\infty$ (QD 3C), Fail-Closed (QD 11), AI boundary (QD 16), PoNR buffer (QD 18).
@@ -1056,14 +1056,14 @@
 					\toprule
 					\textbf{Iteration} & \textbf{p50} & \textbf{p95} & \textbf{Nodes} \\
 					\midrule
-					\textbf{I1 $\cdot$ NetworkX Static*} & 3.00 ms & 6.87 ms & N/A \\
-					\textbf{I2 $\cdot$ Early-Stop Dijkstra} & 19.69 ms & 37.58 ms & 5,011 \\
-					\textbf{I3 $\cdot$ Time-Dependent $A^*$} & 16.01 ms & 40.68 ms & 3,760 \\
-					\textbf{I4 $\cdot$ TD-$A^*$ + Memoization} & \textbf{12.76 ms} & \textbf{28.45 ms} & \textbf{3,760} \\
+					\textbf{I1 $\cdot$ NetworkX Static*} & 5.0 ms & 10.3 ms & N/A \\
+					\textbf{I2 $\cdot$ Early-Stop Dijkstra} & 32.3 ms & 78.1 ms & 5,084 \\
+					\textbf{I3 $\cdot$ Time-Dependent $A^*$} & 25.0 ms & 53.7 ms & 3,830 \\
+					\textbf{I4 $\cdot$ TD-$A^*$ + Compiled Snapshot} & \textbf{22.2 ms} & \textbf{46.9 ms} & \textbf{3,830} \\
 					\bottomrule
 				\end{tabularx}\par
 				\vspace{2pt}
-				{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{textMuted}{*I1 ignores dynamic flood depth \& discrete intersection signal delays.}}\par
+				{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{textMuted}{*I1 ignores dynamic flood depth \& signal delays. Simulation (seed 42), 50 OD pairs; $p_{95}<50$ ms only on benchmark path I4 (I1 is a static baseline).}}\par
 				
 				\vspace{8pt}
 				\colhead{CONSISTENT HEURISTIC \& FIFO (QD 1)}
@@ -1085,8 +1085,8 @@
 				\fontsize{7.0pt}{8.8pt}\selectfont
 				\begin{itemize}
 					\setlength{\itemsep}{4.5pt}
-					\item \textbf{25\% Search Pruning (I2 $\to$ I3):} Haversine lower bound cuts expansions from $5{,}011 \to 3{,}760$ nodes while allowing canal/flood detours.
-					\item \textbf{$O(1)$ Memoization (I3 $\to$ I4, QD 2):} Pre-computing $D_{\text{base}}[v]$ removes repeated node-attribute parsing inside $A^*$, dropping $p_{50}$ by \textbf{3.25\,ms} to \textbf{12.76\,ms} ($p_{95} = 28.45\text{ ms} < 50\text{ ms}$ SLA).
+					\item \textbf{24.7\% Search Pruning (I2 $\to$ I3):} Haversine lower bound cuts expansions from $5{,}084 \to 3{,}830$ nodes while allowing canal/flood detours.
+					\item \textbf{Snapshot Compilation (I3 $\to$ I4, QD 2):} Pre-compiling all edge costs (\texttt{compile\_snapshot}) drops $p_{50}$ \textbf{25.0 $\to$ 22.2\,ms} ($p_{95}$ 53.7 $\to$ 46.9\,ms); the $D_{\text{base}}[v]$ table alone gives no measurable gain.
 					\item \textbf{Bounded Penalty Alternatives (QD 4):} Multiplies prior-path edges by $\text{penalty} > 1$ (keeping Hard Gate $+\infty$) to generate $k \le 2$ diverse corridors:
 				\end{itemize}
 				{\fontsize{6.9pt}{8.3pt}\selectfont
@@ -1112,23 +1112,23 @@
 		\begin{tikzpicture}
 			\begin{axis}[
 				ybar, width=0.80\linewidth, height=5.05cm,
-				bar width=14pt, ymin=0, ymax=55,
+				bar width=14pt, ymin=0, ymax=95,
 				symbolic x coords={I1, I2, I3, I4}, xtick=data,
-				xticklabels={I1 (Static), I2 (Dijkstra), I3 (TD-$A^*$), I4 (Memoized $A^*$)},
+				xticklabels={I1 (Static), I2 (Dijkstra), I3 (TD-$A^*$), I4 (Compiled $A^*$)},
 				ylabel={Latency (ms)}, ylabel style={font=\scriptsize},
 				tick label style={font=\scriptsize},
 				nodes near coords, nodes near coords style={font=\fontsize{6.5pt}{7.5pt}\selectfont, rotate=90, anchor=west},
 				legend style={font=\scriptsize, at={(0.5,1.02)}, anchor=south, legend columns=2, draw=none},
 				area legend, enlarge x limits=0.18, axis lines*=left, ymajorgrids, grid style={dividerLine}
 				]
-				\addplot[fill=pathWet, draw=none] coordinates {(I1,3.00) (I2,19.69) (I3,16.01) (I4,12.76)};
-				\addplot[fill=primaryDark!65, draw=none] coordinates {(I1,6.87) (I2,37.58) (I3,40.68) (I4,28.45)};
+				\addplot[fill=pathWet, draw=none] coordinates {(I1,5.0) (I2,32.3) (I3,25.0) (I4,22.2)};
+				\addplot[fill=primaryDark!65, draw=none] coordinates {(I1,10.3) (I2,78.1) (I3,53.7) (I4,46.9)};
 				\draw[hazardRed, dashed, thick] (axis cs:I1,50) -- (axis cs:I4,50);
 				\legend{p50 Latency, p95 Latency}
 			\end{axis}
 		\end{tikzpicture}\par
 		\vspace{2pt}
-		{\fontsize{6.8pt}{8.2pt}\selectfont\textcolor{textMuted}{Compiled Time-Dependent $A^*$ (I4) achieves $p_{50} = 12.76\text{ ms}$ and $p_{95} = 28.45\text{ ms}$ --- well below the $50\text{ ms}$ real-time SLA (red dashed line).}}
+		{\fontsize{6.8pt}{8.2pt}\selectfont\textcolor{textMuted}{Simulation (seed 42). $p_{95}<50$ ms only on benchmark path I4 (compiled snapshot, $46.9$ ms); real \texttt{plan\_route} TD-$A^*$ $p_{95}=53.7$ ms; if the overlay changes every query, $p_{95}>50$ ms for every method (red dashed line = 50 ms).}}
 	\end{frame}
 	
 	% ============================================================================
@@ -1341,7 +1341,7 @@
 					\item \textbf{Search Space Expansion:} Promotes $t_0$ from fixed constant to decision variable $(P, t_0)$ across $[t_{\text{now}}, t_{\text{now}} + 120\text{ min}]$.
 					\item \textbf{9-Slot Discrete Scan:} Evaluates $t_0 = t_{\text{now}} + k \cdot 15\text{ min}$ ($k=0\dots 8$) combining UTide $H_{\text{tide}}(t)$ and traffic profiles $C_{\text{edge}}(t), C_{\text{queue}}(t)$ ($9$ independent $A^*$ runs).
 					\item \textbf{Transparent Metrics:} Compares arrival clock $t_{\text{arrival}} = t_0 + \text{ETA}(P, t_0)$, rolling ETA, waiting time, and floods avoided.
-					\item \textbf{Real Impact:} Departing at 17:30 instead of 17:00 drops trip from 55\,min (2 floods, arrives 17:55) to 22\,min dry (arrives 17:52 --- arriving earlier while dry).
+					\item \textbf{Illustrative example (not a measured result):} Departing at 17:30 instead of 17:00 drops trip from 55\,min (2 floods, arrives 17:55) to 22\,min dry (arrives 17:52 --- arriving earlier while dry).
 				\end{itemize}
 			\end{column}%
 			\hfill
@@ -1350,7 +1350,7 @@
 				\fontsize{7.1pt}{9.0pt}\selectfont
 				\begin{itemize}
 					\setlength{\itemsep}{3.5pt}
-					\item \textbf{Target Problem:} In wide-flood scenario S3, $\sim 9\%$ of scooter trips are completely isolated (\texttt{NO\_SAFE\_ROUTE}).
+					\item \textbf{Target Problem:} In wide-flood scenario S3, $24\%$ of simulated trips are completely isolated (S2: $15\%$) (\texttt{NO\_SAFE\_ROUTE}).
 					\item \textbf{Multilayer Hub Graph:} Adds 5--10 high-ground hubs $V_{\text{hub}}$ (dry parking, Metro/bus hubs: Hang Xanh, Tan Cang, Van Thanh) with transfer edge cost $T_{\text{transfer}}(v_{\text{hub}})$.
 					\item \textbf{Global 2-Leg Optimization:} Evaluates all feasible hubs $v_{\text{hub}} \in V_{\text{hub}}$ (non-greedy) to minimize total cost:
 				\end{itemize}
@@ -1423,11 +1423,11 @@
 			\toprule
 			\textbf{QD} & \textbf{Selected Design Decision} & \textbf{Rejected Alternative(s)} & \textbf{Core Mechanism / CT Justification} & \textbf{Reasoning Mode} \\
 			\midrule
-			\textbf{QD 1} & Time-Dependent $A^*$ at $t_{\text{arr}}$ & Static Dijkstra, CH, RL & Consistent Haversine $h(u)$; cuts $25\%$ nodes ($5{,}011 \to 3{,}760$) & Spatial/Temp, Deductive \\
+			\textbf{QD 1} & Time-Dependent $A^*$ at $t_{\text{arr}}$ & Static Dijkstra, CH, RL & Consistent Haversine $h(u)$; cuts $24.7\%$ nodes ($5{,}084 \to 3{,}830$) & Spatial/Temp, Deductive \\
 			\addlinespace[4.5pt]
-			\textbf{QD 2} & Memoized Signal Hash $D_{\text{base}}[v]$ & On-the-fly node lookup & $O(1)$ lookup cuts $p_{50}$ from $16.01 \to 12.76\text{ ms}$ (Temporal Decomp.) & Inductive, Deductive \\
+			\textbf{QD 2} & Memoized Signal Hash $D_{\text{base}}[v]$ & On-the-fly node lookup & Table alone: no measurable gain; snapshot compilation $p_{50}$ $25.0 \to 22.2\text{ ms}$ (Temporal Decomp.) & Inductive, Deductive \\
 			\addlinespace[4.5pt]
-			\textbf{QD 3A--C} & Vehicle $H_{\text{safe}}$ Tiers + Hard Gate $+\infty$ & Single flood flag; Soft penalty & Decouples $H_{\text{safe}}$ vs. $H_{\text{water}}$ ($O(|E|)$); $0\%$ breach ($\mathcal{I}_1$) vs. $56\%$ V2 & Deontic, Deductive \\
+			\textbf{QD 3A--C} & Vehicle $H_{\text{safe}}$ Tiers + Hard Gate $+\infty$ & Single flood flag; Soft penalty & Decouples $H_{\text{safe}}$ vs. $H_{\text{water}}$ ($O(|E|)$); $0\%$ breach ($\mathcal{I}_1$) vs. $52\%$ V2 & Deontic, Deductive \\
 			\addlinespace[4.5pt]
 			\textbf{QD 4} & Proactive Alerts + $k \le 2$ Alternatives & Single passive route & Opt-in local habitual alerts; Bounded Penalty ($\text{Overlap}<70\%$) + verify & Inductive, Deductive \\
 			\addlinespace[4.5pt]
@@ -1449,7 +1449,7 @@
 			\toprule
 			\textbf{QD} & \textbf{Selected Design Decision} & \textbf{Rejected Alternative(s)} & \textbf{Core Mechanism / CT Justification} & \textbf{Reasoning Mode} \\
 			\midrule
-			\textbf{QD 6} & Decoupled $T_{\text{travel}} = T_{\text{transit}} + T_{\text{signal}}$ & Smoothed $L / V_{\text{avg}}$ (V1/V2) & Structural Decomp.; drops S2 MAPE from $52.9\%$ to $11.59\%$ & Abductive, Deductive \\
+			\textbf{QD 6} & Decoupled $T_{\text{travel}} = T_{\text{transit}} + T_{\text{signal}}$ & Smoothed $L / V_{\text{avg}}$ (V1/V2) & Structural Decomp.; drops S2 MAPE from $53.3\%$ to $11.75\%$ (sim.) & Abductive, Deductive \\
 			\addlinespace[4.5pt]
 			\textbf{QD 7A--B} & Piecewise $\Phi_{\text{water}}$ + $C_{\text{edge}}(t) \in [0.4, 1]$ & Constant drag; static $V_{\text{base}}$ & Continuous at $0.05\text{ m}$; scaled by $(H_{\text{safe}}-0.05)$; separate from $C_{\text{queue}}$ & Inductive, Deductive \\
 			\addlinespace[4.5pt]
@@ -1505,7 +1505,7 @@
 			\addlinespace[6.5pt]
 			\textbf{QD 17} & 9-Slot Departure-Time Optimization & Fixed departure at $t_{\text{now}}$ & Optimizes $(P, t_0)$ across 2\,h window ($\delta=15\text{ min}$) via UTide + traffic & Spatial/Temporal \\
 			\addlinespace[6.5pt]
-			\textbf{QD 18} & Multimodal $V_{\text{hub}}$ + Point of No Return & Stop at \texttt{NO\_SAFE\_ROUTE} & 2-leg hub transfer unlocks $\sim 9\%$ isolated trips; $dH/dt$ escape buffer & Spatial/Temp, Deontic \\
+			\textbf{QD 18} & Multimodal $V_{\text{hub}}$ + Point of No Return & Stop at \texttt{NO\_SAFE\_ROUTE} & 2-leg hub transfer rescues 2/24 (S3), 6/15 (S2) isolated trips; $dH/dt$ escape buffer & Spatial/Temp, Deontic \\
 			\bottomrule
 		\end{tabularx}
 	\end{frame}
@@ -1526,13 +1526,13 @@
 			\toprule
 			\textbf{Model Version} & \textbf{Safe Rate} & \textbf{$H_{\text{safe}}$ Breach} & \textbf{ETA MAPE (S2)} & \textbf{Architectural Mechanism} \\
 			\midrule
-			\textbf{V1 $\cdot$ Smoothed Speed} & 33.0\% & 67\% & 52.88\% & Static length / smoothed speed; ignores floods \& signals \\
-			\textbf{V2 $\cdot$ Soft Penalty Only} & 44.0\% & 56\% & 46\%--53\% & Finite flood penalty on smoothed speed; no hard gate \\
-			\textbf{V3 $\cdot$ SmartRoute Core} & \textbf{91.0\%*} & \textbf{0\% (model $\mathcal{I}_1$)} & \textbf{11.59\%} & \textbf{Hard Gate ($+\infty$) + Decoupled $T_{\text{transit}} + T_{\text{signal}}$} \\
+			\textbf{V1 $\cdot$ Smoothed Speed} & 30.0\% & 64\% & 53.3\% & Static length / smoothed speed; ignores floods \& signals \\
+			\textbf{V2 $\cdot$ Soft Penalty Only} & 42.0\% & 52\% & 45.9\% & Finite flood penalty on smoothed speed; no hard gate \\
+			\textbf{V3 $\cdot$ SmartRoute Core} & \textbf{85.0\%*} & \textbf{0\% (model $\mathcal{I}_1$)} & \textbf{11.75\%} & \textbf{Hard Gate ($+\infty$) + Decoupled $T_{\text{transit}} + T_{\text{signal}}$} \\
 			\bottomrule
 		\end{tabularx}\par
 		\vspace{2pt}
-		{\fontsize{6.2pt}{7.4pt}\selectfont\textcolor{textMuted}{*Remaining $\sim 9\%$ trips in severe wide-flood scenario S3 safely halt (\texttt{NO\_SAFE\_ROUTE}) in V3, then unlocked via v2.0 $V_{\text{hub}}$ transfer (QD 18).}}
+		{\fontsize{6.2pt}{7.4pt}\selectfont\textcolor{textMuted}{*Remaining $15\%$ ($15/100$) trips in S2 safely halt (\texttt{NO\_SAFE\_ROUTE}; V1/V2: $6\%$); $V_{\text{hub}}$ (QD 18) rescues 6 ($85\%\to91\%$). Simulation (seed 42), not field data.}}
 		
 		\vspace{10pt}
 		
@@ -1542,8 +1542,8 @@
 				\fontsize{7.1pt}{9.0pt}\selectfont
 				\begin{itemize}
 					\setlength{\itemsep}{3.5pt}
-					\item \textbf{Unbounded Soft-Penalty Failure:} Any finite penalty in V2 is defeated when detours are long, sending $56\%$ of simulated trips into $H_{\text{water}} \ge H_{\text{safe}}$.
-					\item \textbf{Severe ETA Distortion:} Conflating discrete red-light halts ($V=0$) with rolling velocity yields $46\%\text{--}53\%$ MAPE in peak-hour scenario S2.
+					\item \textbf{Unbounded Soft-Penalty Failure:} Any finite penalty in V2 is defeated when detours are long, sending $52\%$ of simulated trips into $H_{\text{water}} \ge H_{\text{safe}}$.
+					\item \textbf{Severe ETA Distortion:} Conflating discrete red-light halts ($V=0$) with rolling velocity yields $45.9\%\text{--}53.3\%$ MAPE in peak-hour scenario S2.
 				\end{itemize}
 			\end{column}%
 			\hfill
@@ -1553,7 +1553,7 @@
 				\begin{itemize}
 					\setlength{\itemsep}{3.5pt}
 					\item \textbf{Strict Safety Invariant ($\mathcal{I}_1$):} Hard Safety Gate enforces $0\%$ model breach across all runs (real-world safety remains bounded by input depth accuracy).
-					\item \textbf{4.5$\times$ Lower ETA Error:} Structural decoupling ($T_{\text{transit}} + T_{\text{signal}}$) cuts S2 MAPE from $52.88\%$ down to $11.59\%$.
+					\item \textbf{4.5$\times$ Lower ETA Error:} Structural decoupling ($T_{\text{transit}} + T_{\text{signal}}$) cuts S2 MAPE from $53.3\%$ down to $11.75\%$ (simulation, seed 42).
 				\end{itemize}
 			\end{column}
 		\end{columns}
@@ -1581,14 +1581,14 @@
 				legend style={font=\scriptsize, at={(0.5,1.02)}, anchor=south, legend columns=3, draw=none},
 				area legend, enlarge x limits=0.22, axis lines*=left, ymajorgrids, grid style={dividerLine}
 				]
-				\addplot[fill=pathDry, draw=none] coordinates {(V1,33) (V2,44) (V3,91)};
-				\addplot[fill=hazardRed, draw=none] coordinates {(V1,67) (V2,56) (V3,0)};
-				\addplot[fill=accentGold, draw=none] coordinates {(V1,52.88) (V2,49.50) (V3,11.59)};
+				\addplot[fill=pathDry, draw=none] coordinates {(V1,30) (V2,42) (V3,85)};
+				\addplot[fill=hazardRed, draw=none] coordinates {(V1,64) (V2,52) (V3,0)};
+				\addplot[fill=accentGold, draw=none] coordinates {(V1,53.3) (V2,45.9) (V3,11.75)};
 				\legend{Safe Route Rate, Model $H_{\text{safe}}$ Breach, ETA MAPE (S2)}
 			\end{axis}
 		\end{tikzpicture}\par
 		\vspace{2pt}
-		{\fontsize{6.6pt}{8.0pt}\selectfont\textcolor{textMuted}{Note: V2 MAPE plotted at midpoint $49.5\%$ of observed $46\%\text{--}53\%$ range; remaining $9\%$ in V3 are safely halted (\texttt{NO\_SAFE\_ROUTE}).}}
+		{\fontsize{6.6pt}{8.0pt}\selectfont\textcolor{textMuted}{Note: S2, T-base truth, simulation (seed 42); V2 MAPE $45.9\%$; remaining $15\%$ in V3 are safely halted (\texttt{NO\_SAFE\_ROUTE}).}}
 	\end{frame}
 	
 	% ============================================================================
@@ -1604,15 +1604,15 @@
 				\fontsize{7.0pt}{8.8pt}\selectfont
 				\begin{itemize}
 					\setlength{\itemsep}{3.5pt}
-					\item \textbf{Google Maps Ground Truth (7 Binh Thanh Corridors):} Team-collected ETA logs with screenshots across Morning / Noon / Evening on Dien Bien Phu, Xo Viet Nghe Tinh, Nguyen Gia Tri (D2), Dinh Bo Linh, QL13, Thanh Da, and Phan Dang Luu.
+					\item \textbf{Google Maps Comparison (Binh Thanh, 60 trips, 30/11/2026 17:21--17:33):} MAPE $\mathbf{21.60\%}$ on the submitted code (median $14.18\%$; 60/60 trips routed), $23.07\%$ on the build used that evening (56 trips, 4 had no route; cause not identified). SmartRoute $0.86$ min faster on average. Single evening window; Google ETA is integer minutes with live traffic. Flood avoidance vs Google: not measured.
 					\item \textbf{v2.0 Benchmark Metrics (\texttt{tests/evaluation\_results/}):}
 					\begin{itemize}
 						\setlength{\itemsep}{2.5pt}
 						\fontsize{6.8pt}{8.5pt}\selectfont
-						\item \textbf{QD 17 (Departure-Time):} Avg. ETA reduction, floods avoided, and total 9-slot scan latency ($9 \times 12.8\text{ ms} \approx 115\text{ ms}$).
-						\item \textbf{QD 18 ($V_{\text{hub}}$ Transfer):} Recovery of $\sim 9\%$ isolated S3 trips ($91\% \to$ target $\sim 100\%$ safe completion).
+						\item \textbf{QD 17 (Departure-Time):} 64 demo queries: earliest arrival = leave now in 64/64; $-4.93$ min mean in-vehicle time if min-ETA slot chosen; 9-slot scan p50 $\approx 0.25$ s, p95 $\approx 1.9$ s (simulation).
+						\item \textbf{QD 18 ($V_{\text{hub}}$ Transfer):} Completion S3 $76\%\to78\%$ (2/24 rescued), S2 $85\%\to91\%$ (6/15) (simulation, seed 42).
 						\item \textbf{QD 16 (Parser + Guardrails):} Schema match rate \& verified \textbf{0.2\,s} offline Regex fallback.
-						\item \textbf{QD 2 (\texttt{cProfile}):} Quantifying lookup savings behind the $3.25\text{ ms}$ $p_{50}$ drop.
+						\item \textbf{QD 2 (\texttt{cProfile}):} $D_{\text{base}}$ table alone: no measurable gain (T1b); drop $25.0\to22.2$ ms from \texttt{compile\_snapshot}.
 					\end{itemize}
 				\end{itemize}
 			\end{column}%
@@ -1649,7 +1649,7 @@
 			\midrule
 			\textbf{Do Viet Hoang Long} \newline (25125024) &
 			Team Leader; \newline \texttt{M9}, UI &
-			Problem framing (``WHAT'' \& Google Maps blind spots); Streamlit + Folium demo UI, full pipeline integration, v2.0 UI (AI input, Departure chart, RSS, PoNR sim), GMaps data lead. \\
+			Problem framing (``WHAT'' \& Google Maps blind spots); web app (\texttt{server.py}, HTML5/JS PWA, Render config), Week 9 features (AI assistant, departure-advisor endpoint, RSS scanner, voice UI), Google Maps data protocol. \\
 			\addlinespace[5.5pt]
 			\textbf{Nguyen Thai Bao} \newline (25125051) &
 			Core Routing; \newline \texttt{M2, M8, M11} &
@@ -1692,7 +1692,7 @@
 			\addlinespace[7pt]
 			\textbf{Dang Thanh Toan} \newline (25125090) &
 			CT \& Eval; \newline \texttt{M10} &
-			12-module \& 4-layer decomposition, Pattern linkage, Report--Slide alignment; S2/S3 scenarios, Google Maps MAPE script \& v2.0 quantitative benchmarks. \\
+			12-module \& 4-layer decomposition, Pattern linkage, Report--Slide alignment; Google Maps MAPE script, departure-time \& $V_{\text{hub}}$ benchmarks, Week 10 evidence tables, independent re-runs. \\
 			\bottomrule
 		\end{tabularx}
 	\end{frame}

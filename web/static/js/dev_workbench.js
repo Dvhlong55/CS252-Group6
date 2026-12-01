@@ -71,7 +71,7 @@
         <div class="metric-cell"><label>Đồ thị Bình Thạnh</label><strong>${info.graph_nodes.toLocaleString()} nút · ${info.graph_edges.toLocaleString()} cạnh</strong></div>
         <div class="metric-cell"><label>Cạnh cắt tỉa (W = +∞)</label><strong style="color:#dc2626">${info.pruned_edges_safety_gate} / ${info.active_wet_edges} cạnh ướt</strong></div>
         <div class="metric-cell"><label>Độ trễ tìm đường</label><strong>${data.latency_ms} ms</strong></div>
-        <div class="metric-cell"><label>Đổi tuyến né ngập</label><strong>${info.rerouted_vs_dry_baseline ? 'CÓ (Rerouted)' : 'KHÔNG (Đường gốc an toàn)'}</strong></div>
+        <div class="metric-cell"><label>Đổi tuyến né ngập</label><strong>${info.rerouted_vs_dry_baseline ? 'CÓ (Rerouted)' : 'KHÔNG'}</strong></div>
       </div>
     `;
   }
@@ -84,7 +84,7 @@
 
   function renderPonrOverlay(ponr) {
     clearPonrOverlay();
-    if (!ponr || ponr.status !== 'OK' || !mapCtrl) return;
+    if (!ponr || !['OK', 'DEGRADED_DATA'].includes(ponr.status) || !mapCtrl) return;
 
     const layer = mapCtrl.ponrLayer;
     const branches = Array.isArray(ponr.escape_branches) ? ponr.escape_branches : [];
@@ -170,15 +170,16 @@
       const level = String(ponr.alert_level || 'SAFE');
       const isDanger = level === 'CRITICAL' || level === 'WARNING' || ponr.point_of_no_return;
       card.style.display = 'flex';
-      card.style.background = isDanger ? '#fef2f2' : '#f0fdf4';
-      card.style.borderColor = isDanger ? '#fca5a5' : '#86efac';
+      const unknown = Boolean(ponr.flood_coverage?.message_vi);
+      card.style.background = isDanger ? '#fef2f2' : unknown ? '#fffbeb' : '#f0fdf4';
+      card.style.borderColor = isDanger ? '#fca5a5' : unknown ? '#fcd34d' : '#86efac';
       card.innerHTML = `
         <div style="font-weight:800;color:${isDanger ? '#991b1b' : '#166534'}">
           ⚡ M5 PONR Simulation · ${escapeHtml(level)}${ponr.point_of_no_return ? ' (ĐÃ QUA PONR)' : ''}
         </div>
         <div style="font-size:0.74rem;color:#334155">${escapeHtml(ponr.message_vi || '')}</div>
         <div class="metric-grid">
-          <div class="metric-cell"><label>Đệm an toàn (min)</label><strong>${ponr.min_safety_buffer_s != null ? Math.round(ponr.min_safety_buffer_s) + ' giây' : 'An toàn'}</strong></div>
+          <div class="metric-cell"><label>Đệm an toàn (min)</label><strong>${ponr.min_safety_buffer_s != null ? Math.round(ponr.min_safety_buffer_s) + ' giây' : unknown ? 'Chưa xác định' : 'An toàn'}</strong></div>
           <div class="metric-cell"><label>Nhánh thoát hiểm</label><strong style="color:#059669">${branches.length} nhánh</strong></div>
         </div>
       `;
@@ -192,7 +193,7 @@
     mapCtrl.renderRoutes(routeList, selectedIdx, selectRoute);
     mapCtrl.renderBreakdownCard(document.getElementById('routeBreakdownCard'), r);
     document.getElementById('etaValue').textContent = `${r.eta_minutes} phút`;
-    document.getElementById('etaValue').style.color = r.blocked ? '#dc2626' : '#059669';
+    document.getElementById('etaValue').style.color = r.blocked ? '#dc2626' : r.flood_coverage?.message_vi ? '#92400e' : '#059669';
     document.getElementById('etaSub').textContent = `${(r.distance_m / 1000).toFixed(2)} km · ${r.label}`;
     document.getElementById('btnSimDrive').disabled = Boolean(r.blocked);
     document.getElementById('btnInjectRain').disabled = false;
@@ -368,7 +369,7 @@
         }),
       });
       const res = await resp.json();
-      if (!resp.ok || res.status !== 'OK') {
+      if (!resp.ok || !['OK', 'DEGRADED_DATA'].includes(res.status)) {
         showToast(`⚠️ Không đánh giá được PONR: ${res.error || res.detail || 'Lỗi máy chủ'}`);
         return;
       }
@@ -462,10 +463,10 @@
       (data.slots || [])
         .map(
           (slot) => `<button type="button" class="dropdown-item" data-dev-slot="${escapeHtml(slot.time)}" style="border:1px solid ${
-            slot.is_golden ? '#86efac' : '#e2e8f0'
-          };background:${slot.is_golden ? '#f0fdf4' : '#f8fafc'};margin-bottom:5px;flex-direction:row;justify-content:space-between">
+            slot.is_golden && !slot.flood_coverage?.message_vi ? '#86efac' : '#e2e8f0'
+          };background:#f8fafc;margin-bottom:5px;flex-direction:row;justify-content:space-between">
             <span><strong>${escapeHtml(slot.time)}</strong> · Triều ${slot.tide_m ?? '—'}m</span>
-            <span>ETA <strong>${slot.eta_minutes}p</strong> · Ngập <strong>${slot.max_flood_cm} cm</strong></span>
+            <span>ETA <strong>${slot.eta_minutes == null ? '—' : slot.eta_minutes + 'p'}</strong> · ${slot.flood_coverage?.message_vi ? escapeHtml(slot.flood_coverage.message_vi) : `Ngập ${slot.max_flood_cm} cm`}</span>
           </button>`
         )
         .join('');

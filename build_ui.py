@@ -1062,7 +1062,11 @@ html = """<!DOCTYPE html>
     #map.picking-point .leaflet-marker-pane * {pointer-events:none !important;}
     #pickHint {font-size:11.5px; color:#1649ad;}
     #pickHint:not(:empty) {margin-bottom:6px;}
-    #routeDetails, #hydroReading {display:none !important;}
+    #hydroReading {display:none !important;}
+    #routeDetails:not([hidden]) {font-size:0.78rem; color:#334155;}
+    #routeDetails summary {cursor:pointer; font-weight:600;}
+    #routeMetrics {display:grid; grid-template-columns:auto 1fr; gap:4px 12px; margin:8px 0;}
+    #routeMetrics dd {margin:0;}
     .bottom-card {display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 12px; width:min(390px,calc(100vw - 80px)); min-width:0;}
     .bottom-card .eta-header {grid-row:1; grid-column:1;}
     .bottom-card .bottom-card-body {grid-row:1; grid-column:2;}
@@ -1956,6 +1960,13 @@ html = """<!DOCTYPE html>
       if (key === 'map') return mapPoints[role];
       return key && LANDMARKS[key] ? LANDMARKS[key] : mapPoints[role];
     }
+    function requestApi(path, options) {
+      if (location.protocol === 'file:') {
+        return Promise.reject(new Error('Bản ngoại tuyến không có máy chủ API.'));
+      }
+      return fetch(path, options);
+    }
+
     function pickMapPoint(role) {
       pickingRole = pickingRole === role ? null : role;
       document.getElementById('map').classList.toggle('picking-point', !!pickingRole);
@@ -1980,7 +1991,7 @@ html = """<!DOCTYPE html>
       selectPlaceOption(role, 'map', false);
       if (!knownName) {
         try {
-          const resp = await fetch(`/api/reverse_geocode?lat=${lat}&lon=${lon}`);
+          const resp = await requestApi(`/api/reverse_geocode?lat=${lat}&lon=${lon}`);
           if (resp.ok) {
             const rev = await resp.json();
             if (rev && rev.ok && rev.name) {
@@ -2072,7 +2083,7 @@ html = """<!DOCTYPE html>
       // Auto-geocode typed text (like Google Maps Enter)
       try {
         const c = map ? map.getCenter() : {lat: 10.7769, lng: 106.7009};
-        const resp = await fetch(`/api/geocode?q=${encodeURIComponent(text)}&lat=${c.lat}&lon=${c.lng}&limit=1`);
+        const resp = await requestApi(`/api/geocode?q=${encodeURIComponent(text)}&lat=${c.lat}&lon=${c.lng}&limit=1`);
         if (resp.ok) {
           const geo = await resp.json();
           if (geo.results && geo.results.length > 0) {
@@ -2292,7 +2303,7 @@ html = """<!DOCTYPE html>
           if (_placeAbortCtrls[role]) _placeAbortCtrls[role].abort();
           _placeAbortCtrls[role] = new AbortController();
           const c = map ? map.getCenter() : {lat: 10.7769, lng: 106.7009};
-          const resp = await fetch(`/api/geocode?q=${encodeURIComponent(q)}&lat=${c.lat}&lon=${c.lng}&limit=8`, {
+          const resp = await requestApi(`/api/geocode?q=${encodeURIComponent(q)}&lat=${c.lat}&lon=${c.lng}&limit=8`, {
             signal: _placeAbortCtrls[role].signal,
           });
           if (!resp.ok) throw new Error('HTTP ' + resp.status);
@@ -2495,7 +2506,18 @@ html = """<!DOCTYPE html>
     function initMap() {
       map = L.map('map', {
         zoomControl: false
-      }).setView([10.8080, 106.7160], 14);
+      }).setView([10.8118, 106.7160], 14);
+
+      // The standalone graph is the pilot. A hosted demo uses the server's selected area.
+      if (location.protocol === 'http:' || location.protocol === 'https:') {
+        let moved = false;
+        map.once('movestart', () => { moved = true; });
+        fetch('/api/v1/routing/area').then(r => r.ok ? r.json() : null).then(area => {
+          if (!moved && area && Array.isArray(area.map_center)) {
+            map.setView(area.map_center, area.map_zoom, {animate: false});
+          }
+        }).catch(() => {});
+      }
 
       L.control.zoom({ position: 'bottomright' }).addTo(map);
 
@@ -2594,7 +2616,7 @@ html = """<!DOCTYPE html>
 
       // Resolve clearance automatically from backend VehicleDatabase (no manual spec input)
       try {
-        const resp = await fetch(`/api/vehicles?q=${encodeURIComponent(cleanName)}&chosen_tier=${chosenTier}&tier=${chosenTier}`);
+        const resp = await requestApi(`/api/vehicles?q=${encodeURIComponent(cleanName)}&chosen_tier=${chosenTier}&tier=${chosenTier}`);
         if (resp.ok) {
           const data = await resp.json();
           if (data && typeof data.h_safe_m === 'number' && data.h_safe_m > 0) {
@@ -2999,7 +3021,7 @@ html = """<!DOCTYPE html>
       let resp, data, errorMessage;
       const timeout = setTimeout(() => controller.abort(), 20000);
       try {
-        resp = await fetch('/api/m5_flood_map?' + key, { cache: 'no-store', signal: controller.signal });
+        resp = await requestApi('/api/m5_flood_map?' + key, { cache: 'no-store', signal: controller.signal });
         if (!resp.ok) {
           errorMessage = `Máy chủ trả về HTTP ${resp.status}.`;
         } else {
@@ -3254,14 +3276,19 @@ html = """<!DOCTYPE html>
       panel.hidden = !d;
       if (!d) return;
       const fmt = new Intl.NumberFormat('vi-VN', {maximumFractionDigits:1});
+      const coverage = route.flood_coverage?.message_vi;
+      const depth = route.hasFlood ? route.dynamicDepthCm : d.max_depth_cm;
+      const depthText = coverage
+        ? (depth > 0 ? `${fmt.format(depth)} cm trên các đoạn có dữ liệu` : 'Chưa xác định')
+        : fmt.format(depth) + ' cm · thêm ' + fmt.format(d.water_delay_s) + ' giây';
       const entries = [
         ['Đèn tín hiệu', d.signal_count + ' nút · ' + fmt.format(d.signal_s) + ' giây chờ'],
-        ['Ngập trên tuyến', fmt.format(route.hasFlood ? route.dynamicDepthCm : d.max_depth_cm) + ' cm'
-          + (route.hasFlood ? ' · vượt ngưỡng' : ' · thêm ' + fmt.format(d.water_delay_s) + ' giây')],
+        ['Ngập trên tuyến', route.hasFlood ? fmt.format(depth) + ' cm · vượt ngưỡng' : depthText],
         ['Hầm / đường ngầm', d.underpasses.length ? d.underpasses.join(' · ') : '0 đoạn có nhãn OSM'],
         ['Cao độ FABDEM', d.terrain_edges
           ? fmt.format(d.terrain_min_m) + '–' + fmt.format(d.terrain_max_m) + ' m EGM2008 · ' + d.terrain_edges + '/' + d.edge_count + ' cạnh'
-          : 'Chưa có mẫu trên tuyến'],
+            + (d.terrain_edges < d.edge_count ? '. Chưa có dữ liệu cao độ cho đoạn này.' : '')
+          : 'Chưa có dữ liệu cao độ cho đoạn này.'],
         ['Đoạn đường', d.edge_count + ' cạnh có hướng'],
         ['Khoảng cách đến nút đường', 'A · ' + route.snapA + ' m, B · ' + route.snapB + ' m']
       ];
@@ -3276,7 +3303,9 @@ html = """<!DOCTYPE html>
         const levelMap = { NONE: 'An toàn', WARNING: 'Cảnh báo', CRITICAL: 'Point of No Return' };
         entries.splice(2, 0, [
           'M5 Safety Buffer',
-          `${levelMap[s.alert_level] || s.alert_level} · ${rateTxt} · ${bufTxt}`
+          coverage && !['WARNING', 'CRITICAL'].includes(s.alert_level)
+            ? 'Chưa xác định'
+            : `${levelMap[s.alert_level] || s.alert_level} · ${rateTxt} · ${bufTxt}`
         ]);
       }
       const body = document.getElementById('routeMetrics');
@@ -3364,7 +3393,7 @@ html = """<!DOCTYPE html>
     async function syncAccountPreferences(prefs) {
       if (!currentAuthUser) return;
       try {
-        const resp = await fetch('/api/v1/me/preferences', {
+        const resp = await requestApi('/api/v1/me/preferences', {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           credentials: 'same-origin',
@@ -3429,7 +3458,7 @@ html = """<!DOCTYPE html>
         return;
       }
       try {
-        const resp = await fetch('/api/v1/me/places', {
+        const resp = await requestApi('/api/v1/me/places', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           credentials: 'same-origin',
@@ -3468,7 +3497,7 @@ html = """<!DOCTYPE html>
       if (!currentAuthUser) return;
       const isEn = currentLang === 'en';
       try {
-        const resp = await fetch(`/api/v1/me/places/${encodeURIComponent(placeId)}`, {
+        const resp = await requestApi(`/api/v1/me/places/${encodeURIComponent(placeId)}`, {
           method: 'DELETE',
           credentials: 'same-origin',
         });
@@ -3638,7 +3667,7 @@ html = """<!DOCTYPE html>
 
     async function loadAuthSession(applyUserPrefs = true) {
       try {
-        const resp = await fetch('/api/v1/me', { credentials: 'same-origin' });
+        const resp = await requestApi('/api/v1/me', { credentials: 'same-origin' });
         if (!resp.ok) {
           currentAuthUser = null;
           currentAuthCanDev = false;
@@ -3710,7 +3739,7 @@ html = """<!DOCTYPE html>
 
       if (submitBtn) submitBtn.disabled = true;
       try {
-        const resp = await fetch(endpoint, {
+        const resp = await requestApi(endpoint, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           credentials: 'same-origin',
@@ -3742,7 +3771,7 @@ html = """<!DOCTYPE html>
     async function handleAuthLogout() {
       const isEn = currentLang === 'en';
       try {
-        await fetch('/api/v1/auth/logout', { method: 'POST', credentials: 'same-origin' });
+        await requestApi('/api/v1/auth/logout', { method: 'POST', credentials: 'same-origin' });
       } catch (e) {}
       currentAuthUser = null;
       currentAuthCanDev = false;
@@ -3890,8 +3919,8 @@ html = """<!DOCTYPE html>
       // Keep DEGRADED_DATA warning independent of the flood banner (F-0002)
       const degNotice = document.getElementById('degradedNotice');
       if (degNotice) {
-        if (r.degraded) {
-          const degTextVi = 'Cảnh báo DEGRADED_DATA: Dữ liệu ngập hiện có đã cũ hoặc thiếu — cần kiểm tra thực tế.';
+        if (r.degraded || r.flood_coverage?.message_vi) {
+          const degTextVi = r.flood_coverage?.message_vi || 'Cảnh báo DEGRADED_DATA: Dữ liệu ngập hiện có đã cũ hoặc thiếu — cần kiểm tra thực tế.';
           degNotice.dataset.viText = degTextVi;
           degNotice.textContent = degTextVi;
           if (currentLang === 'en') translateDynamicNode(degNotice, degTextVi);
@@ -3971,7 +4000,7 @@ html = """<!DOCTYPE html>
         const drySuffix = r.hasFlood ? (currentLang === 'en' ? ' (dry)' : ' khi khô') : '';
         etaTimeEl.style.display = '';
         etaTimeEl.innerText = `${r.etaMinutes} ${minUnit}${drySuffix}`;
-        etaTimeEl.style.color = r.hasFlood ? '#dc2626' : '#059669';
+        etaTimeEl.style.color = r.hasFlood ? '#dc2626' : r.flood_coverage?.message_vi ? '#92400e' : '#059669';
       }
       if (etaDistEl) {
         etaDistEl.innerText = `• ${r.distKm} km`;
@@ -4082,7 +4111,7 @@ html = """<!DOCTYPE html>
           query.set('rain_surge_mm_h', String(surgeForThisRoute.intensity));
           query.set('surge_pre_min', String(surgeForThisRoute.preMin || 30));
         }
-        const resp = await fetch('/api/route?' + query, {cache: 'no-store'});
+        const resp = await requestApi('/api/route?' + query, {cache: 'no-store'});
         if (resp.ok) {
           data = await resp.json();
         }
@@ -4091,6 +4120,11 @@ html = """<!DOCTYPE html>
       }
 
       if (request !== routingRequest) return;
+      if (!data && !inLocalGraph) {
+        showNoRoute('Bản đồ ngoại tuyến chỉ có mạng đường Bình Thạnh. Hãy kết nối máy chủ để tìm tuyến ngoài phạm vi này.');
+        map.setView([10.8118, 106.7160], 14, {animate: false});
+        return;
+      }
       const now = Date.now();
       const {overlay} = BINH_THANH_GRAPH;
       const localFloods = reportedHazardLayers.filter(h => h.verified && h.type === 'FLOOD'
@@ -4162,7 +4196,8 @@ html = """<!DOCTYPE html>
         hydro.drainageModel = data.hydrology.drainage_model || hydro.drainageModel;
       }
       function displayRoute(route, title, m5Safety = null) {
-        return {engine, degraded:isDegraded, title, coords:route.coords, edges:route.edges || [], arrival_times:route.arrival_times || [],
+        return {engine, degraded:(route.status || data?.status) === 'DEGRADED_DATA', flood_coverage:route.flood_coverage,
+                title, coords:route.coords, edges:route.edges || [], arrival_times:route.arrival_times || [],
                 total_time_s:route.total_time_s, distance_m:route.distance_m,
                 etaMinutes:route.eta_minutes, distKm:(route.distance_m / 1000).toFixed(1),
                 details:route.details, m5Safety:m5Safety || route.m5_safety || null,
@@ -4246,7 +4281,7 @@ html = """<!DOCTYPE html>
           
           const tagText = r.hasFlood
             ? (currentLang === 'en' ? `Dry · Flood ${r.dynamicDepthCm} cm` : `Khi khô · Ngập ${r.dynamicDepthCm} cm`)
-            : (currentLang === 'en' ? (r.title === 'Tuyến thay thế' ? 'Alternative' : (r.title === 'So sánh khi khô' ? 'Dry baseline' : 'Safe route')) : r.title);
+            : (currentLang === 'en' ? (r.title === 'Tuyến thay thế' ? 'Alternative' : (r.title === 'So sánh khi khô' ? 'Dry baseline' : 'Fastest route')) : r.title);
           const minUnit = currentLang === 'en' ? 'min' : 'phút';
           const calloutIcon = L.divIcon({
             className: 'apple-callout-wrapper',
@@ -4552,14 +4587,14 @@ html = """<!DOCTYPE html>
           const pB = selectedPlace('dest', dest);
           body.dest_lat = pB.lat; body.dest_lon = pB.lon;
         }
-        const resp = await fetch('/api/safety_buffer', {
+        const resp = await requestApi('/api/safety_buffer', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(body)
         });
         if (resp.ok) {
           const parsed = await resp.json();
-          if (parsed && parsed.status === 'OK') m5Result = parsed;
+          if (parsed && ['OK', 'DEGRADED_DATA'].includes(parsed.status)) m5Result = parsed;
         }
       } catch (e) {
         console.warn('Backend /api/safety_buffer offline, falling back to local sudden-rain demo:', e);
@@ -4567,6 +4602,13 @@ html = """<!DOCTYPE html>
 
       clearM5PonrLayers();
 
+      if (m5Result?.flood_coverage?.message_vi && !['WARNING', 'CRITICAL'].includes(m5Result.alert_level)) {
+        const notice = document.getElementById('routingNotice');
+        notice.textContent = notice.dataset.viText = m5Result.flood_coverage.message_vi;
+        notice.hidden = false;
+        showFabToast(notice.textContent, 5000);
+        return;
+      }
       if (m5Result) {
         const threatPt = m5Result.threat_point || activeR.coords[Math.min(activeR.coords.length - 1, simCurrentStep + 3)];
         const depthCm = m5Result.first_threat && m5Result.first_threat.peak_depth_m != null
@@ -4686,7 +4728,7 @@ html = """<!DOCTYPE html>
       try {
         let data = null;
         try {
-          const resp = await fetch(`/api/parse_query?text=${encodeURIComponent(query)}`);
+          const resp = await requestApi(`/api/parse_query?text=${encodeURIComponent(query)}`);
           if (resp.ok) data = await resp.json();
         } catch (e) {
           console.warn('Backend /api/parse_query offline, using client regex fallback');
@@ -4887,7 +4929,7 @@ html = """<!DOCTYPE html>
           const pB = selectedPlace('dest', dest);
           q.set('dest_lat', pB.lat); q.set('dest_lon', pB.lon);
         }
-        const resp = await fetch(`/api/departure_advisor?${q.toString()}`);
+        const resp = await requestApi(`/api/departure_advisor?${q.toString()}`);
         if (resp.ok) data = await resp.json();
       } catch (e) {
         console.warn('Backend /api/departure_advisor offline, using local advisor calculation');
@@ -4971,9 +5013,11 @@ html = """<!DOCTYPE html>
       const isEnAdv = currentLang === 'en';
       const engineTag = data.m5_engine ? ` <span style="font-size:0.68rem; background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; padding:1px 6px; border-radius:999px; margin-left:4px;">M5 ${data.m5_engine}</span>` : '';
       let recText = data.recommendation || '';
-      if (isEnAdv && data.slots && data.slots.length > 0) {
+      if (isEnAdv && data.optimal_time && data.slots && data.slots.length > 0) {
         const bestSlot = data.slots.find(x => x.is_golden) || data.slots[0];
-        if (data.time_saved_min && Number(data.time_saved_min) > 0.5) {
+        if (bestSlot.flood_coverage?.message_vi) {
+          recText = `Estimated travel time at ${bestSlot.time}: ${bestSlot.eta_minutes} min. Flood data does not cover the whole route.`;
+        } else if (data.time_saved_min && Number(data.time_saved_min) > 0.5) {
           recText = `Departing at ${bestSlot.time} saves ${Number(data.time_saved_min).toFixed(1)} min (${bestSlot.eta_minutes} min, ${bestSlot.max_flood_cm} cm flood).`;
         } else {
           recText = `Departing now at ${bestSlot.time} is optimal (${bestSlot.eta_minutes} min, ${bestSlot.max_flood_cm} cm flood).`;
@@ -4984,7 +5028,8 @@ html = """<!DOCTYPE html>
       const maxEta = Math.max(15, ...data.slots.map(s => Number(s.eta_minutes) || 0));
       let html = '';
       data.slots.forEach(s => {
-        const isGolden = s.is_golden;
+        const warning = s.flood_coverage?.message_vi;
+        const isGolden = s.is_golden && !warning;
         const barColor = isGolden ? '#16a34a' : ((s.status === 'DANGER_FLOOD' || s.status === 'NO_SAFE_ROUTE') ? '#dc2626' : '#2563eb');
         const bgBox = isGolden ? '#f0fdf4' : '#f8fafc';
         const borderBox = isGolden ? '#86efac' : '#e2e8f0';
@@ -5003,10 +5048,10 @@ html = """<!DOCTYPE html>
                 ${s.time} ${isGolden ? `<span style="background:#16a34a; color:#fff; font-size:0.65rem; padding:1px 6px; border-radius:4px; margin-left:4px;">${goldenBadge}</span>` : ''}
               </div>
               <div style="font-size:0.75rem; color:#475569;">
-                ETA: <strong>${s.eta_minutes != null ? `${s.eta_minutes} ${minLbl}` : (isEnAdv ? 'No safe route' : 'Không có tuyến')}</strong> | ${floodLbl}: <strong style="color:${s.max_flood_cm >= hSafeCm ? '#dc2626' : '#16a34a'};">${s.max_flood_cm} cm</strong>
+                ETA: <strong>${s.eta_minutes != null ? `${s.eta_minutes} ${minLbl}` : (isEnAdv ? 'No route' : 'Không có tuyến')}</strong> · ${warning ? escapeHtmlText(warning) : `${floodLbl}: ${s.max_flood_cm} cm`}
               </div>
             </div>
-            <div style="font-size:0.68rem; color:#64748b; margin-bottom:4px;">${s.arrival_time ? `${isEnAdv ? 'Arrive' : 'Đến nơi'} ${s.arrival_time} · ` : ''}${s.n_flood != null ? `${s.n_flood} ${isEnAdv ? 'flood points' : 'điểm ngập'} · ` : ''}${tideLbl} ${s.tide_m} m${drainInfo}${dhInfo}</div>
+            <div style="font-size:0.68rem; color:#64748b; margin-bottom:4px;">${s.arrival_time ? `${isEnAdv ? 'Arrive' : 'Đến nơi'} ${s.arrival_time} · ` : ''}${s.n_flood != null && (!warning || s.n_flood > 0) ? `${s.n_flood} ${isEnAdv ? 'flood points' : 'điểm ngập'} · ` : ''}${tideLbl} ${s.tide_m} m${drainInfo}${dhInfo}</div>
             <div style="height:6px; background:#e2e8f0; border-radius:3px; overflow:hidden;">
               <div style="width:${pct}%; height:100%; background:${barColor}; border-radius:3px; transition:width 0.3s;"></div>
             </div>
@@ -5073,7 +5118,7 @@ html = """<!DOCTYPE html>
 
       let data = null;
       try {
-        const resp = await fetch('/api/rss_flood_news');
+        const resp = await requestApi('/api/rss_flood_news');
         if (resp.ok) data = await resp.json();
       } catch (e) {
         console.warn('Backend /api/rss_flood_news offline');
@@ -5088,7 +5133,13 @@ html = """<!DOCTYPE html>
       cachedRssArticles = data.articles;
       if (data.articles.length === 0) {
         const scanned = data.raw_entries_scanned || 0;
-        const feeds = data.feeds_checked || 4;
+        const feeds = data.feeds_checked || 0;
+        if (!feeds) {
+          listEl.textContent = currentLang === 'en'
+            ? 'Live RSS feeds have not been checked. Current flood news is unavailable.'
+            : 'Chưa quét nguồn RSS trực tiếp. Chưa có dữ liệu tin ngập hiện tại.';
+          return;
+        }
         listEl.innerHTML = currentLang === 'en'
           ? `<div style="font-size:0.8rem; color:#15803d; background:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px; padding:12px; text-align:center; line-height:1.45;">✅ No active HCMC flood news right now<br><span style="font-size:0.72rem; color:#475569;">Scanned ${scanned} live articles from ${feeds} RSS feeds (VnExpress, Tuoi Tre, Thanh Nien, Nguoi Lao Dong).</span></div>`
           : `<div style="font-size:0.8rem; color:#15803d; background:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px; padding:12px; text-align:center; line-height:1.45;">✅ Hiện không có tin ngập mới tại TP.HCM<br><span style="font-size:0.72rem; color:#475569;">Đã quét trực tiếp ${scanned} bài báo từ ${feeds} nguồn RSS (VnExpress, Tuổi Trẻ, Thanh Niên, Người Lao Động).</span></div>`;
@@ -5120,7 +5171,7 @@ html = """<!DOCTYPE html>
       }
       try {
         const hasFallback = cachedRssArticles.some(a => a.is_fallback);
-        await fetch(`/api/rss_flood_news?inject=1${hasFallback ? '&fallback=1' : ''}`);
+        await requestApi(`/api/rss_flood_news?inject=1${hasFallback ? '&fallback=1' : ''}`);
       } catch (e) {
         console.warn('RSS backend inject skipped:', e);
       }
@@ -5458,7 +5509,7 @@ html = """<!DOCTYPE html>
         reportBody.set('lon', userGPS.lon);
       }
       try {
-        const resp = await fetch('/api/parse_hazard', {
+        const resp = await requestApi('/api/parse_hazard', {
           method: 'POST', body: reportBody,
         });
         if (resp.ok) {
@@ -5747,7 +5798,7 @@ html = """<!DOCTYPE html>
         p7Detail.textContent = '';
       }
       try {
-        const resp = await fetch('/api/hf_analyze', {
+        const resp = await requestApi('/api/hf_analyze', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ text })
@@ -5845,7 +5896,7 @@ html = """<!DOCTYPE html>
       if (googleTranslateCache.has(cacheKey)) return googleTranslateCache.get(cacheKey);
 
       try {
-        const res = await fetch('/api/translate', {
+        const res = await requestApi('/api/translate', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ text: clean, source: sourceLang, target: targetLang })
@@ -6028,7 +6079,7 @@ html = """<!DOCTYPE html>
             if (tagEl) {
               tagEl.textContent = rt.hasFlood
                 ? (currentLang === 'en' ? `Dry · Flood ${rt.dynamicDepthCm} cm` : `Khi khô · Ngập ${rt.dynamicDepthCm} cm`)
-                : (currentLang === 'en' ? (rt.title === 'Tuyến thay thế' ? 'Alternative' : (rt.title === 'So sánh khi khô' ? 'Dry baseline' : 'Safe route')) : rt.title);
+                : (currentLang === 'en' ? (rt.title === 'Tuyến thay thế' ? 'Alternative' : (rt.title === 'So sánh khi khô' ? 'Dry baseline' : 'Fastest route')) : rt.title);
             }
           }
         });

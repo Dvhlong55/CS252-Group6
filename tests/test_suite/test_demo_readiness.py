@@ -108,3 +108,16 @@ def test_advisor_recommends_earliest_arrival_not_shortest_ride(srv):
     assert len(golden) == 1
     assert golden[0]["arrive_at"] == min(s["arrive_at"] for s in routed), golden[0]
     assert res["optimal_time"] == golden[0]["time"]
+
+
+def test_advisor_text_never_claims_zero_minutes_earlier(srv):
+    """A later slot that ties leaving now on arrival must not read "sớm hơn 0.0 phút";
+    a later arrival (leaving now has no safe route) gets no "earlier" claim at all."""
+    phrase = srv._advisor_arrival_phrase
+    assert phrase(2.5) == " đến nơi sớm hơn 2.5 phút so với đi ngay"
+    assert phrase(0.0) == " đến nơi cùng lúc với đi ngay"
+    assert phrase(round(0.04, 1)) == " đến nơi cùng lúc với đi ngay"
+    assert phrase(round(-0.04, 1)) == " đến nơi cùng lúc với đi ngay"  # -0.0
+    assert phrase(-3.0) == ""
+    for v in (0.0, -0.0, -3.0):
+        assert "sớm hơn" not in phrase(v)

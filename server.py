@@ -759,6 +759,19 @@ def _flood_severity_band(depth_cm: float) -> str:
     return "DRY"
 
 
+def _advisor_arrival_phrase(time_saved_min: float) -> str:
+    """Compare the recommended slot's arrival with leaving now (QĐ17 advisor text).
+
+    Only claim "earlier" when it really is: a tie (rounds to 0.0 min) says so, and a
+    later arrival (chosen because leaving now has no safe route) gets no comparison.
+    """
+    if time_saved_min > 0.0:
+        return f" đến nơi sớm hơn {time_saved_min} phút so với đi ngay"
+    if time_saved_min == 0.0:
+        return " đến nơi cùng lúc với đi ngay"
+    return ""
+
+
 def _now_vn_date_time() -> tuple[str, str]:
     now = datetime.fromtimestamp(time.time(), VN_TZ)
     return now.strftime("%Y-%m-%d"), now.strftime("%H:%M")
@@ -2315,7 +2328,7 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
             else 0.0
         )
         rec = (
-            f"Khởi hành lúc {best_slot['time']} đến nơi sớm hơn {max(0.0, time_saved)} phút so với đi ngay "
+            f"Khởi hành lúc {best_slot['time']}{_advisor_arrival_phrase(time_saved)} "
             f"(ngập cực đại {best_slot['max_flood_cm']} cm, C_drain {best_slot['effective_drainage_mm_h']} mm/h)."
             if best_slot and best_slot["offset_min"] > 0
             else f"Khởi hành ngay lúc {eff_time} đang tối ưu ({slots[0]['eta_minutes']} phút, ngập {slots[0]['max_flood_cm']} cm)."

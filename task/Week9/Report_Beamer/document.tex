@@ -860,8 +860,9 @@
 		\begin{itemize}
 			\item \textit{Abductive \& Spatial Reasoning:} Diagnosing alley mis-snapping under GPS drift motivates Name-Guided Disambiguation rather than raw Euclidean projection.
 			\item \textit{Inductive Reasoning:} Localized flood footprints render full-graph reconstruction wasteful.
-			\item \textit{Temporal, Deductive \& Deontic Reasoning:} Storing only vehicle- and source-invariant physical state ($<500\text{ KB}$ RAM) with atomic snapshot swaps, projection-safe decay, Safety Hold ($\lambda=0$), and unified read/purge rules ensures thread-safe $O(1)$ reads while preventing premature mid-storm eviction.
-			\item \textit{Spatial \& Temporal Reasoning:} The overlay is keyed by edge (space) and expires by TTL, and copy-on-write snapshots keep readers consistent over time.
+			\item \textit{Deductive Reasoning:} Storing only vehicle- and source-invariant physical state ($<500\text{ KB}$ RAM) with atomic snapshot swaps ensures thread-safe $O(1)$ reads.
+			\item \textit{Deontic Reasoning:} Safety Hold ($\lambda=0$) and unified read/purge rules prevent premature mid-storm eviction.
+			\item \textit{Spatial \& Temporal Reasoning:} The overlay is keyed by edge (space) and expires by TTL, and copy-on-write snapshots keep readers consistent over time; projection-safe decay of the stored depth is applied over time.
 		\end{itemize}
 	\end{enumerate}
 	
@@ -957,7 +958,9 @@
 		\end{itemize}
 		\item \textbf{Reasoning:}
 		\begin{itemize}
-			\item \textit{Inductive vs.\ Deductive \& Deontic Reasoning:} Because an LLM relies on inductive statistical patterns (probable, never $100\%$ guaranteed), \textit{Deontic Reasoning} enforces a hard prohibition (\textit{``AI is one computational component, not the entire architecture''}; LLM must never emit $H_{\text{safe}}$ or paths), while \textit{Deductive Guardrails} enforce verifiable bounds and \textit{Regex} guarantees availability during outages.
+			\item \textit{Inductive Reasoning:} An LLM relies on inductive statistical patterns, so its output is probable and never $100\%$ guaranteed.
+			\item \textit{Deontic Reasoning:} A hard prohibition applies (\textit{``AI is one computational component, not the entire architecture''}): the LLM must never emit $H_{\text{safe}}$ or paths.
+			\item \textit{Deductive Reasoning:} Guardrails enforce verifiable bounds, and the Regex fallback guarantees availability during outages.
 			\item \textit{Inductive Reasoning:} Grammar-only normalization plus dynamic Wikidata bridging resolves unbounded urban aliases without brittle hardcoded landmark lists.
 		\end{itemize}
 	\end{enumerate}

@@ -65,3 +65,9 @@ web/static/user.html
 ## Test results
 
 At the original PRE, pytest reported 1,052 passed. On the integrated tree it reported 1,072 passed. Both runs had zero failures, six skips, one deselection, 44 passed subtests and 102 library warnings. The six RSS tests (including the three incoming tests) passed under Pydantic 2.14.4. The eight invariant checks and full outputs are in INVARIANTS.md. The full-suite logs preserve the repository’s configured test selection. The post-suite timing/safety JSON writes were restored in the isolated checkout as for the baseline.
+
+## Push receipt
+
+After P1–P8 and the full suite passed, a fresh fetch found `origin/demo_fix` at `873e7f4`. The ordinary push advanced it to `477959c3cffef960b637b8974f19546bec0fa56a` (Git reported `873e7f4..477959c  demo_fix -> demo_fix`). A subsequent fetch confirmed that SHA. A documentation-only commit publishes this observed receipt and the completed step table.
+
+After the upstream author published the original checkout’s edits, that checkout had a clean index and tracked files at 873e7f4. Its three bootstrap audit links were moved aside after verifying their inode identities, and the checkout fast-forwarded to the published merge. Pre-existing untracked work was preserved.

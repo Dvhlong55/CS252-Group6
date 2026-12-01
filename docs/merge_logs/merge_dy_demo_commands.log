@@ -942,3 +942,76 @@ DY_EOF
 2026-12-01T02:05:01+00:00 [22830] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git add -- docs/merge_logs
 2026-12-01T02:05:01+00:00 [22830] exit=0
 2026-12-01T02:05:01+00:00 [22839] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git add -f -- docs/merge_logs/merge_dy_demo_commands.log
+2026-12-01T02:05:01+00:00 [22839] exit=0
+2026-12-01T02:05:02+00:00 [22849] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git diff --cached --name-only 31fa20db57690b8fa54b64f0100085f5692bfe0a
+2026-12-01T02:05:02+00:00 [22849] exit=0
+2026-12-01T02:05:02+00:00 [22858] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git commit -m "docs(merge): log Dy demo merge, invariants and test results"
+2026-12-01T02:05:02+00:00 [22858] exit=0
+2026-12-01T02:05:02+00:00 [22869] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git rev-parse HEAD
+2026-12-01T02:05:02+00:00 [22869] exit=0
+2026-12-01T02:05:02+00:00 [22878] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git fetch origin
+2026-12-01T02:05:04+00:00 [22878] exit=0
+2026-12-01T02:05:04+00:00 [22916] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git rev-parse origin/demo_fix HEAD
+2026-12-01T02:05:04+00:00 [22916] exit=0
+2026-12-01T02:05:04+00:00 [22925] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git merge-base --is-ancestor origin/demo_fix HEAD
+2026-12-01T02:05:04+00:00 [22925] exit=0
+2026-12-01T02:05:04+00:00 [22934] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git push origin demo_fix
+2026-12-01T02:05:09+00:00 [22934] exit=0
+2026-12-01T02:05:25+00:00 [23014] cwd=/Users/bao/Documents/ChatGPT/CS252/CS252-Group6 $ git fetch origin
+2026-12-01T02:05:25+00:00 [23015] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git fetch origin
+2026-12-01T02:05:26+00:00 [23015] exit=0
+2026-12-01T02:05:26+00:00 [23014] exit=0
+2026-12-01T02:05:26+00:00 [23055] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git rev-parse origin/demo_fix
+2026-12-01T02:05:26+00:00 [23055] exit=0
+2026-12-01T02:05:27+00:00 [23064] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ python3 -c 'from pathlib import Path
+import json, re, sys
+p=Path('\''docs/merge_logs/MERGE_DY_DEMO_STATE.md'\'')
+d=json.loads(sys.argv[1])
+s=p.read_text()
+for step, status, sha, detail in d['\''rows'\'']:
+    pattern=r'\''(?m)^(\| '\''+str(step)+r'\''\.[^|]+\|)[^\n]+$'\''
+    s,n=re.subn(pattern,lambda m: m[1]+'\'' '\''+status+'\'' | '\''+sha+'\'' | '\''+detail+'\'' |'\'',s)
+    assert n==1, step
+s=re.sub(r'\''(?m)^Next action .*$'\'',lambda _: '\''Next action — '\''+d['\''next'\''],s)
+if d['\''extra'\'']: s+='\''\n'\''+d['\''extra'\'']+'\''\n'\''
+p.write_text(s)' '{"rows":[[8,"DONE","477959c3cffef960b637b8974f19546bec0fa56a","Normal push accepted from 873e7f4 to 477959c. A subsequent fetch confirmed this exact published SHA."]],"next":"None. The verified merge and W9 evidence are published.","extra":""}'
+2026-12-01T02:05:27+00:00 [23064] exit=0
+2026-12-01T02:05:27+00:00 [23076] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ cat >> 'docs/merge_logs/MERGE_DY_DEMO_NOTES.md' <<'DY_EOF'
+
+## Push receipt
+
+After P1–P8 and the full suite passed, a fresh fetch found `origin/demo_fix` at `873e7f4`. The ordinary push advanced it to `477959c3cffef960b637b8974f19546bec0fa56a` (Git reported `873e7f4..477959c  demo_fix -> demo_fix`). A subsequent fetch confirmed that SHA. A documentation-only commit publishes this observed receipt and the completed step table.
+DY_EOF
+2026-12-01T02:05:27+00:00 [23076] exit=0
+2026-12-01T02:05:27+00:00 [23085] cwd=/Users/bao/Documents/ChatGPT/CS252/CS252-Group6 $ git symbolic-ref --short HEAD
+2026-12-01T02:05:27+00:00 [23087] cwd=/Users/bao/Documents/ChatGPT/CS252/CS252-Group6 $ git diff --cached --name-only
+2026-12-01T02:05:27+00:00 [23093] cwd=/Users/bao/Documents/ChatGPT/CS252/CS252-Group6 $ git diff --name-only
+2026-12-01T02:05:27+00:00 [23086] cwd=/Users/bao/Documents/ChatGPT/CS252/CS252-Group6 $ git rev-parse HEAD origin/demo_fix
+2026-12-01T02:05:27+00:00 [23089] cwd=/Users/bao/Documents/ChatGPT/CS252/CS252-Group6 $ git merge-base --is-ancestor HEAD origin/demo_fix
+2026-12-01T02:05:27+00:00 [23085] exit=0
+2026-12-01T02:05:27+00:00 [23087] exit=0
+2026-12-01T02:05:27+00:00 [23086] exit=0
+2026-12-01T02:05:27+00:00 [23093] exit=0
+2026-12-01T02:05:27+00:00 [23089] exit=0
+2026-12-01T02:07:45+00:00 [23957] cwd=/Users/bao/Documents/ChatGPT/CS252/CS252-Group6 $ python3 -c 'from pathlib import Path
+import shutil, sys
+work=Path(sys.argv[1])/"docs/merge_logs"
+saved=Path(sys.argv[2])/"bootstrap-links"
+original=Path("docs/merge_logs")
+names=("CODEX_PROMPT_merge-dy-demo.md","MERGE_DY_DEMO_STATE.md","merge_dy_demo_commands.log")
+for name in names:
+    if not (original/name).samefile(work/name):
+        raise SystemExit(f"Local file edited independently: {name}")
+saved.mkdir()
+for name in names:
+    shutil.move(str(original/name), str(saved/name))
+print("Relocated the three verified bootstrap hardlinks; the live audit files remain in the isolated checkout.")' '/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6' '/var/folders/lc/mz_cryms1dx3rc8w3gy5ksfw0000gp/T/dy-demo-merge-wzudstuz'
+2026-12-01T02:07:45+00:00 [23957] exit=0
+2026-12-01T02:07:45+00:00 [23966] cwd=/Users/bao/Documents/ChatGPT/CS252/CS252-Group6 $ git merge --ff-only origin/demo_fix
+2026-12-01T02:07:45+00:00 [23966] exit=0
+2026-12-01T02:07:45+00:00 [23978] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ cat >> 'docs/merge_logs/MERGE_DY_DEMO_NOTES.md' <<'DY_EOF'
+
+After the upstream author published the original checkout’s edits, that checkout had a clean index and tracked files at 873e7f4. Its three bootstrap audit links were moved aside after verifying their inode identities, and the checkout fast-forwarded to the published merge. Pre-existing untracked work was preserved.
+DY_EOF
+2026-12-01T02:07:45+00:00 [23978] exit=0
+2026-12-01T02:07:56+00:00 [24046] cwd=/Users/bao/Documents/ChatGPT/CS252/tmp/dy-demo-merge-wzudstuz/CS252-Group6 $ git add -- 'docs/merge_logs/MERGE_DY_DEMO_NOTES.md' 'docs/merge_logs/MERGE_DY_DEMO_STATE.md' 'docs/merge_logs/merge_dy_demo_commands.log'

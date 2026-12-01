@@ -9,9 +9,9 @@
 | 5. W9 fixes and evidence | DONE | a595f2899b5b388cee30a5e20bf43e345d37c79f | Both scenario scripts, chart and offline MAPE reran on 7cd37a7. 11 W9 tests passed. All eight hashes reproduced. |
 | 6. Protected invariants | DONE | a595f2899b5b388cee30a5e20bf43e345d37c79f | P1–P8 PASS. P6 matches 873e7f4 exactly after the published upstream UI update. |
 | 7. Full suite | DONE | a595f2899b5b388cee30a5e20bf43e345d37c79f | 1072 passed, 6 skipped, 1 deselected, 44 subtests passed. Zero failures. All six RSS tests ran with Pydantic. |
-| 8. Push | IN PROGRESS | a595f2899b5b388cee30a5e20bf43e345d37c79f | Both gates passed. Preparing audit commit and checking remote tip before normal push. |
+| 8. Push | DONE | 477959c3cffef960b637b8974f19546bec0fa56a | Normal push accepted from 873e7f4 to 477959c. A subsequent fetch confirmed this exact published SHA. |
 
-Next action — Commit the audit records, fetch again, then push demo_fix.
+Next action — None. The verified merge and W9 evidence are published.
 
 PRE = `31fa20db57690b8fa54b64f0100085f5692bfe0a`.
 

@@ -228,18 +228,29 @@ window.SmartRouteGpsNav = (function () {
           const curPt = coords[bestIdx];
           const nextPt = coords[Math.min(coords.length - 1, bestIdx + 1)];
           const aheadPt = coords[Math.min(coords.length - 1, bestIdx + 3)];
-          const b1 = bearingDeg(curPt[0], curPt[1], nextPt[0], nextPt[1]);
-          const b2 = bearingDeg(nextPt[0], nextPt[1], aheadPt[0], aheadPt[1]);
-          const turnCmd = describeTurn(b1, b2);
+          const isNearEnd = bestIdx >= coords.length - 2 || (nextPt[0] === aheadPt[0] && nextPt[1] === aheadPt[1]);
+          const turnCmd = isNearEnd
+            ? 'Đi thẳng tới điểm đến'
+            : describeTurn(
+                bearingDeg(curPt[0], curPt[1], nextPt[0], nextPt[1]),
+                bearingDeg(nextPt[0], nextPt[1], aheadPt[0], aheadPt[1]),
+              );
           const distStep = Math.round(distanceM(lat, lon, aheadPt[0], aheadPt[1]));
           updateBanner(`🧭 ${turnCmd} sau ~${distStep} m · Còn ${Math.round(distToDest)} m tới đích (GPS ±${Math.round(pos.coords.accuracy)} m)`);
 
-          // 5. Real proximity flood hazard alerts
-          hazards.forEach((h, idx) => {
-            const key = `${h.lat.toFixed(4)},${h.lon.toFixed(4)},${idx}`;
+          // 5. Real proximity flood hazard alerts (ignore points already behind the vehicle)
+          const headingDeg = bearingDeg(curPt[0], curPt[1], nextPt[0], nextPt[1]);
+          hazards.forEach((h) => {
+            const key = `${h.lat.toFixed(4)},${h.lon.toFixed(4)}`;
             if (alertedKeys.has(key)) return;
             const d = distanceM(lat, lon, h.lat, h.lon);
             if (d <= 85) {
+              if (d > 20 && !isNearEnd) {
+                const toHaz = bearingDeg(lat, lon, h.lat, h.lon);
+                let ang = Math.abs(toHaz - headingDeg) % 360;
+                if (ang > 180) ang = 360 - ang;
+                if (ang > 105) return; // behind driver
+              }
               alertedKeys.add(key);
               const depthCm = Math.round(h.depthCm ?? h.depth_cm ?? 20);
               const platform = detectPlatform();

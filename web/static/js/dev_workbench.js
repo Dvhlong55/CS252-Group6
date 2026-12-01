@@ -230,13 +230,23 @@
       radius_m: '5000',
     });
 
-    const [routeResp, mapResp] = await Promise.all([
-      fetch('/api/dev/route?' + params.toString(), { credentials: 'include' }),
-      fetch('/api/dev/flood-map?' + fmapParams.toString(), { credentials: 'include' }),
-    ]);
+    let routeResp, mapResp;
+    try {
+      [routeResp, mapResp] = await Promise.all([
+        fetch('/api/dev/route?' + params.toString(), { credentials: 'include' }),
+        fetch('/api/dev/flood-map?' + fmapParams.toString(), { credentials: 'include' }),
+      ]);
+    } catch (err) {
+      showToast(`⚠️ Lỗi kết nối máy chủ Dev: ${err.message || err}`);
+      return;
+    }
 
     if (routeResp.status === 403) {
       window.location.href = '/dev-login';
+      return;
+    }
+    if (!routeResp.ok) {
+      showToast(`⚠️ Định tuyến Dev lỗi HTTP ${routeResp.status}.`);
       return;
     }
 
@@ -258,9 +268,18 @@
       renderAlgoInspector(null);
       document.getElementById('etaValue').textContent = 'NO_SAFE_ROUTE';
       document.getElementById('etaValue').style.color = '#dc2626';
-      document.getElementById('etaSub').textContent = data.explanation || 'Mọi tuyến đều vượt ngưỡng chịu ngập H_safe.';
+      let subText = data.explanation || 'Mọi tuyến đều vượt ngưỡng chịu ngập H_safe.';
+      if (data.multimodal && data.multimodal.status === 'OK' && data.multimodal.hub) {
+        const mmEta = Math.max(1, Math.round((data.multimodal.total_time_s || 0) / 60));
+        subText += ` · Gợi ý trung chuyển đa phương thức qua ${data.multimodal.hub.name || 'hub'} (~${mmEta} phút).`;
+      }
+      document.getElementById('etaSub').textContent = subText;
       document.getElementById('btnSimDrive').disabled = true;
       document.getElementById('btnInjectRain').disabled = true;
+      if (mapResp.ok) {
+        const fmap = await mapResp.json();
+        if (fmap.status === 'OK') mapCtrl.renderFloodMap(fmap);
+      }
       return;
     }
 
@@ -377,7 +396,16 @@
       document.getElementById('sliderRainSurge').value = String(surgeMmH);
       document.getElementById('rainSurgeLabel').textContent = `${surgeMmH} mm/h`;
       await runDevRouting({ keepPonr: true });
-      renderPonrOverlay(res);
+      const newPrimaryEdges = (routeList[0] && Array.isArray(routeList[0].edges)) ? routeList[0].edges : [];
+      const stillOnThreat = !newPrimaryEdges.length || (res.first_threat_edge_id && newPrimaryEdges.includes(res.first_threat_edge_id));
+      if (stillOnThreat) {
+        renderPonrOverlay(res);
+      } else {
+        ponrLayer.clearLayers();
+        showToast('✅ Đã tự động chuyển sang tuyến an toàn mới né khu vực mưa ngập!', 4000);
+      }
+    } catch (err) {
+      showToast(`⚠️ Lỗi đánh giá PONR: ${err.message || err}`);
     } finally {
       if (btn && routeList.length) btn.disabled = false;
     }

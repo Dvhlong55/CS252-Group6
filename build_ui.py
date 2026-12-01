@@ -17,6 +17,9 @@ html = """<!DOCTYPE html>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>SmartRoute - Điều Hướng & Cảnh Báo Ngập Đô Thị</title>
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" href="/smartroute_icon.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#0F2942">
   <!-- Leaflet CSS & JS -->
   <style>""" + (leaflet / "leaflet.css").read_text(encoding="utf-8") + """</style>
   <script>""" + (leaflet / "leaflet.js").read_text(encoding="utf-8") + """</script>
@@ -2699,6 +2702,15 @@ html = """<!DOCTYPE html>
       updateCurrentVehicleDisplay();
     }
 
+    function _escapeHtmlUi(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
     function renderModalVehicleList(list, currentQuery = '') {
       const container = document.getElementById('modalVehicleList');
       if (!container) return;
@@ -2706,10 +2718,10 @@ html = """<!DOCTYPE html>
       if (list.length === 0) {
         const safeQ = (currentQuery || '').trim();
         if (safeQ) {
-          const escQ = safeQ.replace(/"/g, '&quot;').replace(/'/g, "\\'");
+          const escHtmlQ = _escapeHtmlUi(safeQ);
           container.innerHTML = `
             <div style="padding:14px; text-align:center; background:#f8fafc; border-radius:10px; border:1px dashed #cbd5e1; margin:6px 0;">
-              <div style="font-size:0.84rem; font-weight:600; color:#334155; margin-bottom:4px;">Chưa có xe "${safeQ}" trong danh mục</div>
+              <div style="font-size:0.84rem; font-weight:600; color:#334155; margin-bottom:4px;">Chưa có xe "${escHtmlQ}" trong danh mục</div>
               <div style="font-size:0.75rem; color:#64748b; margin-bottom:10px;">Chọn loại xe để lưu:</div>
               <div style="display:flex; justify-content:center; align-items:center; gap:8px; margin-bottom:12px; flex-wrap:wrap;">
                 <select id="unlistedTierSelect" style="padding:5px 8px; font-size:0.8rem; border-radius:6px; border:1px solid #cbd5e1; background:#fff;">
@@ -2719,11 +2731,15 @@ html = """<!DOCTYPE html>
                   <option value="SUV">SUV / Bán tải</option>
                 </select>
               </div>
-              <button type="button" onclick="addAndSelectUnlistedVehicle('${escQ}')" style="background:#007aff; color:#fff; border:none; border-radius:8px; padding:7px 16px; font-size:0.8rem; font-weight:700; cursor:pointer;">
-                Thêm "${safeQ}"
+              <button type="button" id="btnAddUnlistedVehicle" style="background:#007aff; color:#fff; border:none; border-radius:8px; padding:7px 16px; font-size:0.8rem; font-weight:700; cursor:pointer;">
+                Thêm "${escHtmlQ}"
               </button>
             </div>
           `;
+          const addBtn = document.getElementById('btnAddUnlistedVehicle');
+          if (addBtn) {
+            addBtn.addEventListener('click', () => addAndSelectUnlistedVehicle(safeQ));
+          }
         } else {
           container.innerHTML = '<div style="padding:20px; text-align:center; color:#94a3b8; font-size:0.82rem;">Không tìm thấy xe phù hợp.</div>';
         }
@@ -2735,11 +2751,12 @@ html = """<!DOCTYPE html>
         const isSel = (globalIdx === selectedVehicleIndex);
         const icon = TIER_ICONS[v.tier] || TIER_ICONS.SCOOTER_AUTO;
         const hCm = Math.round(v.h_safe_m * 100);
+        const displayModel = _escapeHtmlUi(v.brand ? (v.brand + ' ' + v.model) : v.model);
         return `
           <div class="modal-veh-item ${isSel ? 'selected' : ''}" onclick="selectModalVehicle(${globalIdx})" id="modalVehItem_${globalIdx}">
             <div class="veh-item-left">
               <span class="veh-icon-badge" style="display:inline-flex;align-items:center;">${icon}</span>
-              <span class="veh-model-name">${v.brand ? (v.brand + ' ' + v.model) : v.model}</span>
+              <span class="veh-model-name">${displayModel}</span>
             </div>
             <div class="veh-badge-hsafe" style="display:inline-flex;align-items:center;gap:3px;">${IOS_ICONS.drop}<span>${hCm} cm</span></div>
           </div>
@@ -2773,8 +2790,30 @@ html = """<!DOCTYPE html>
         console.log("Server offline, using tier default clearance from DB:", err);
       }
       const cmVal = hSafeM * 100.0;
+      let persistedId = null;
+      try {
+        const saveResp = await requestApi('/api/v1/vehicles', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            brand: 'Tự nhập',
+            model: cleanName,
+            tier: chosenTier,
+            h_safe_cm: Math.round(cmVal),
+          }),
+        });
+        if (saveResp.ok) {
+          const saved = await saveResp.json();
+          if (saved && saved.vehicle && saved.vehicle.id) {
+            persistedId = saved.vehicle.id;
+          }
+        }
+      } catch (err) {
+        console.log("Custom vehicle persistence skipped (offline):", err);
+      }
 
       const newVeh = {
+        id: persistedId,
         brand: "Tự nhập",
         model: cleanName,
         tier: chosenTier,
@@ -3348,7 +3387,9 @@ html = """<!DOCTYPE html>
         const label = document.createElement('strong'), detail = document.createElement('span');
         label.textContent = z.name;
         const depth = Math.round(z.depthCm);
-        const vehName = activeVehicle ? activeVehicle.name : 'Xe';
+        const vehName = activeVehicle
+          ? (activeVehicle.name || [activeVehicle.brand, activeVehicle.model].filter(Boolean).join(' ') || 'Xe')
+          : 'Xe';
         const diffCm = depth - hSafeCm;
         const isBlocked = depth >= Math.min(hSafeCm, 50);
         let detailVi = '';
@@ -3471,7 +3512,7 @@ html = """<!DOCTYPE html>
 
       updateCurrentVehicleDisplay();
       if (currentAuthUser) {
-        const vehId = activeVehicle ? (activeVehicle.name || `${activeVehicle.brand || ''} ${activeVehicle.model || ''}`.trim()) : null;
+        const vehId = activeVehicle ? (activeVehicle.id || activeVehicle.name || `${activeVehicle.brand || ''} ${activeVehicle.model || ''}`.trim()) : null;
         syncAccountPreferences({
           preferred_lang: currentLang,
           default_vehicle_id: vehId,
@@ -4926,7 +4967,15 @@ html = """<!DOCTYPE html>
         radiusM: 90
       };
       reportedHazardLayers.push(suddenFlood);
-      renderReportedHazardMarkers();
+      if (typeof map !== 'undefined' && map && typeof L !== 'undefined') {
+        m5PonrLayers.push(L.circle([suddenFlood.lat, suddenFlood.lon], {
+          radius: suddenFlood.radiusM || 90,
+          color: '#dc2626',
+          fillColor: '#ef4444',
+          fillOpacity: 0.25,
+          weight: 2,
+        }).addTo(map));
+      }
 
       let offlinePnr = null;
       if (Array.isArray(activeR.edgeIds) && activeR.edgeIds.length && typeof findBrowserEscapeJunction === 'function') {
@@ -5023,14 +5072,42 @@ html = """<!DOCTYPE html>
         originIsManual = true;
         mapPoints.origin = null;
         mapPoints.dest = null;
-        document.getElementById('originSelect').value = data.origin_key;
+        const origSelEl = document.getElementById('originSelect');
+        const destSelEl = document.getElementById('destSelect');
+        if (
+          Array.isArray(data.origin_coords) && data.origin_coords.length >= 2 &&
+          (data.origin_key === 'custom' || !LANDMARKS[data.origin_key])
+        ) {
+          mapPoints.origin = {
+            lat: Number(data.origin_coords[0]),
+            lon: Number(data.origin_coords[1]),
+            name: data.origin_label || 'Điểm xuất phát',
+            label: data.origin_label || 'Điểm xuất phát',
+          };
+          origSelEl.value = '';
+        } else {
+          origSelEl.value = data.origin_key;
+        }
         if (oBox) {
           oBox.value = data.origin_label;
           oBox.classList.remove('input-ai-filled');
           void oBox.offsetWidth;
           oBox.classList.add('input-ai-filled');
         }
-        document.getElementById('destSelect').value = data.dest_key;
+        if (
+          Array.isArray(data.dest_coords) && data.dest_coords.length >= 2 &&
+          (data.dest_key === 'custom' || !LANDMARKS[data.dest_key])
+        ) {
+          mapPoints.dest = {
+            lat: Number(data.dest_coords[0]),
+            lon: Number(data.dest_coords[1]),
+            name: data.dest_label || 'Điểm đến',
+            label: data.dest_label || 'Điểm đến',
+          };
+          destSelEl.value = '';
+        } else {
+          destSelEl.value = data.dest_key;
+        }
         if (dBox) {
           dBox.value = data.dest_label;
           dBox.classList.remove('input-ai-filled');
@@ -6399,20 +6476,22 @@ html = """<!DOCTYPE html>
       loadAuthSession();
       clearRouteDisplayForFloodOnly(null);
       initGpsAndFloodCache();
+      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+        navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
+      }
     });
   </script>
 </body>
 </html>
 """
 
-targets = [
-    ROOT / "smartroute_demo.html",
-    ROOT.parent / "smartroute_demo.html",
-    ROOT.parent / "CS252-25125024" / "25125024_W04" / "src" / "smartroute_demo.html",
-]
-
-if "--repo-only" in sys.argv:
-    targets = [ROOT / "smartroute_demo.html"]
+targets = [ROOT / "smartroute_demo.html"]
+if "--all-targets" in sys.argv:
+    targets = [
+        ROOT / "smartroute_demo.html",
+        ROOT.parent / "smartroute_demo.html",
+        ROOT.parent / "CS252-25125024" / "25125024_W04" / "src" / "smartroute_demo.html",
+    ]
 
 for t in targets:
     if t.parent.exists():

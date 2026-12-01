@@ -253,9 +253,9 @@
         if (top) {
           const picked = {
             key: 'map',
-            label: top.matched_address,
-            lat: top.latitude,
-            lon: top.longitude,
+            label: top.matched_address || top.display_name || top.name || text,
+            lat: top.latitude ?? top.lat,
+            lon: top.longitude ?? top.lon,
           };
           if (inputEl) inputEl.value = picked.label;
           Geo.saveRecent(picked);
@@ -884,11 +884,13 @@
       );
     });
 
-    // Live GPS Navigation button
+    // Live GPS Navigation button (pause idle GPS watch to avoid duplicate watchPosition streams)
     document.getElementById('btnStartGpsNav').addEventListener('click', () => {
       if (navigatorCtrl.isRunning()) {
         navigatorCtrl.stop(true);
+        startIdleGpsTracking();
       } else {
+        stopIdleGpsTracking();
         navigatorCtrl.start(routeList[selectedRouteIdx], lastVerifiedFloods);
       }
     });

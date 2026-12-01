@@ -102,13 +102,13 @@ window.SmartRouteGeocoder = (function () {
         if (!resp.ok || myReq !== reqCounter) return;
         const data = await resp.json();
         const remote = (data.candidates || []).map((c) => ({
-          label: c.matched_address,
-          sub: `OSM Photon · ${c.match_quality || 'address'}`,
-          lat: c.latitude,
-          lon: c.longitude,
+          label: c.matched_address || c.display_name || c.name || '',
+          sub: `${c.provider || 'OSM Photon'} · ${c.match_quality || c.address || 'address'}`,
+          lat: c.latitude ?? c.lat,
+          lon: c.longitude ?? c.lon,
           key: 'map',
           icon: '🗺️',
-        }));
+        })).filter((c) => c.label && Number.isFinite(Number(c.lat)) && Number.isFinite(Number(c.lon)));
         renderItems([...merged.slice(0, 3), ...remote].slice(0, 10));
       } catch (e) {
         if (!merged.length) renderItems([]);

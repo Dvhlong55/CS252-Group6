@@ -30,6 +30,7 @@ from smartroute.db import (
     VehicleRepository,
     WeatherSnapshotRepository,
 )
+from smartroute.routing.areas import get_area
 from smartroute.routing.config import CONFIG
 from smartroute.routing.fallback import (
     astar_usable,
@@ -316,6 +317,7 @@ LANDMARK_ALIASES: dict[str, str] = {
 _HEAVY_LOCK = threading.Lock()
 _SHARED_GRAPH: Any = None
 _SHARED_GRAPH_TRIED = False
+_SHARED_GRAPH_AREA: str | None = None
 _SHARED_FLOOD_EDGES: tuple[tuple[int, int, int], ...] = ()
 _SHARED_M5_BASE: Any = None
 _SHARED_M5_TRIED = False
@@ -330,24 +332,21 @@ _SHARED_PRECOMPUTED: dict[str, dict[str, Any]] | None = None
 
 
 def get_shared_graph() -> tuple[Any, tuple[tuple[int, int, int], ...]]:
-    global _SHARED_GRAPH, _SHARED_GRAPH_TRIED, _SHARED_FLOOD_EDGES
-    if _SHARED_GRAPH_TRIED:
-        return _SHARED_GRAPH, _SHARED_FLOOD_EDGES
+    global _SHARED_GRAPH, _SHARED_GRAPH_TRIED, _SHARED_GRAPH_AREA, _SHARED_FLOOD_EDGES
     with _HEAVY_LOCK:
-        if _SHARED_GRAPH_TRIED:
+        area_id = get_area().area_id
+        if _SHARED_GRAPH_TRIED and _SHARED_GRAPH_AREA == area_id:
             return _SHARED_GRAPH, _SHARED_FLOOD_EDGES
-        _SHARED_GRAPH_TRIED = True
-        if not ROUTING_IMPORTS_OK or default_graph is None:
-            return None, ()
-        try:
-            g = default_graph()
-            fe = tuple(demo_flood_edges(g))
-            _SHARED_GRAPH = g
-            _SHARED_FLOOD_EDGES = fe
-        except Exception:
-            _SHARED_GRAPH = None
-            _SHARED_FLOOD_EDGES = ()
-        return _SHARED_GRAPH, _SHARED_FLOOD_EDGES
+        graph, flood_edges = None, ()
+        if ROUTING_IMPORTS_OK and default_graph is not None:
+            try:
+                graph = default_graph()
+                flood_edges = tuple(demo_flood_edges(graph))
+            except Exception:
+                graph, flood_edges = None, ()
+        _SHARED_GRAPH, _SHARED_FLOOD_EDGES = graph, flood_edges
+        _SHARED_GRAPH_AREA, _SHARED_GRAPH_TRIED = area_id, True
+        return graph, flood_edges
 
 
 def get_shared_parser() -> Any:

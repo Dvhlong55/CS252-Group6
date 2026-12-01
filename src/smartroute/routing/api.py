@@ -76,13 +76,17 @@ class SnapshotOverlay:
 
 
 @lru_cache(maxsize=1)
-def default_graph() -> nx.MultiDiGraph:
-    """Lazily load the configured area's checksum-validated graph; no download.
+def _load_area_graph(area_id: str) -> nx.MultiDiGraph:
+    return load_graph(get_area(area_id).motorbike_graph)
 
-    The area is ``SMARTROUTE_ROUTING_AREA`` or, by default, the HCMC city graph
-    when present (see ``areas.default_area_id``).
-    """
-    return load_graph(get_area().motorbike_graph)
+
+def default_graph() -> nx.MultiDiGraph:
+    """Lazily load the currently configured area's checksum-validated graph."""
+    return _load_area_graph(get_area().area_id)
+
+
+# Existing callers clear the lazy graph (e.g. when replacing a cache file).
+default_graph.cache_clear = _load_area_graph.cache_clear  # type: ignore[attr-defined]
 
 
 def _snap(

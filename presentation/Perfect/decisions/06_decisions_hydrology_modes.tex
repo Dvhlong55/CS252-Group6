@@ -1,0 +1,301 @@
+% OWNER: Phạm Tiến Dũng (25125041) — Xem chi tiết phân công trong SLIDE_REVISION_PLAN.md
+
+% ============================================================================
+% DECISION 4 (1/2): Multi-Mode alpha Calibration via alpha*
+% ============================================================================
+\begin{frame}{Decision 4: Multi-Mode $\alpha$ Calibration via Phase Threshold $\alpha^*$ (1/2)}
+	\fontsize{8.0pt}{10.0pt}\selectfont
+	\textbf{1. Observation:} At the same shallow flood below stall depth (e.g., $15\text{ cm} < H_{\text{safe}}$), an urgent commuter willingly wades through to save time, whereas a cautious commuter prefers a longer dry detour to protect their vehicle. A single fixed time formula forces one trade-off on everyone.\par
+	\vspace{7pt}
+	\textbf{2. Pattern:}
+	\begin{itemize}
+		\setlength{\itemsep}{3pt}
+		\item \textit{Grouping \& Classification:} Commuter routing psychology under shallow flood risk clusters consistently into 3 recurring demand groups (Safe / Balanced / Urgent), marked by a route-switching phase transition at threshold $\alpha^*$ when varying the weight between travel time and risk.
+	\end{itemize}
+	\vspace{7pt}
+	\textbf{3. Plan Solution (Decision Plan):}
+	\begin{itemize}
+		\setlength{\itemsep}{3pt}
+		\item \textit{Single Fixed Weight:} Optimize pure travel time only $\implies$ forces cautious commuters through shallow water.
+		\item \textit{Sensitivity Sweep \& 3 Operational Modes (Chosen):} Run a Monte Carlo sensitivity sweep ($N = 1{,}000$) to locate $\alpha^* \approx 0.55$, then standardize into 3 UI modes ($\alpha < \alpha^*$, $\alpha \approx \alpha^*$, $\alpha > \alpha^*$) with cost breakdown and Green $\to$ Amber $\to$ Red coloring.
+	\end{itemize}
+\end{frame}
+
+% ============================================================================
+% DECISION 4 (2/2): Multi-Mode alpha Calibration via alpha*
+% ============================================================================
+\begin{frame}{Decision 4: Multi-Mode $\alpha$ Calibration via Phase Threshold $\alpha^*$ (2/2)}
+	\fontsize{7.8pt}{9.7pt}\selectfont
+	\textbf{4. Abstraction:} Abstract driver risk appetite into a single continuous scalar $\alpha \in [0, 1]$ (\textit{Time-Priority Factor}), representing the weight placed on travel time versus mechanical wading penalty.\par
+	\vspace{5pt}
+	\textbf{5. Algorithm:} Expand feasible edge cost ($H_{\text{water}} < H_{\text{safe}}$) as a convex combination of $\alpha$:
+	\[
+		W_{\text{eff}}(e, t) = \alpha \cdot T_{\text{travel}}(e, t) + (1 - \alpha) \cdot \text{RiskPenalty}(e, t) \quad (H_{\text{water}}(e, t) < H_{\text{safe}})
+	\]
+	Sweep $N = 1{,}000$ samples $\alpha \sim \text{Uniform}(0, 1)$ to identify the bifurcation threshold $\alpha^* \approx 0.55$, mapping to 3 quick-select modes: \textit{Safe} ($\alpha < \alpha^*$), \textit{Balanced} ($\alpha \approx \alpha^*$), and \textit{Urgent} ($\alpha > \alpha^*)$.\par
+	\vspace{5pt}
+	\textbf{6. Reasoning:}
+	\begin{itemize}
+		\setlength{\itemsep}{2pt}
+		\item \textit{Inductive:} Observed rainy-season behavior (urgent riders wading vs. cautious riders detouring) generalizes into a continuous $\alpha \in [0, 1]$ spectrum grouped into 3 intuitive modes.
+		\item \textit{Deductive (Sensitivity Analysis):} Across $1{,}000$ bottleneck samples, once $\alpha$ crosses $\alpha^* \approx 0.55$, the $A^*$ optimum $P^*$ deterministically shifts from the dry detour to the shorter shallow-flood path while preserving the hard gate ($+\infty$ if $H_{\text{water}} \ge H_{\text{safe}}$).
+	\end{itemize}
+\end{frame}
+
+% ============================================================================
+% DECISION 6a: Piecewise Hydrodynamic Impedance Function Phi_water
+% ============================================================================
+\begin{frame}{Decision 6a: Piecewise Hydrodynamic Drag Function ($\Phi_{\text{water}}$)}
+	\begin{columns}[T, onlytextwidth]
+		\begin{column}{0.465\textwidth}
+			\fontsize{7.3pt}{9.0pt}\selectfont
+			\textbf{1. Observation:} Thin surface puddles do not slow traffic, but once water rises past a threshold, vehicle speed drops noticeably long before deep-flood engine stall.\par
+			\vspace{4pt}
+			\textbf{2. Pattern:}
+			\begin{itemize}
+				\setlength{\itemsep}{2pt}
+				\item \textit{Small-Puddle Threshold:} Water $< 5\text{ cm}$ creates negligible drag and does not alter speed.
+				\item \textit{Margin-Based Slowdown:} In passable water, speed depends not on raw depth alone, but on how close water is to the vehicle's limit: low-clearance bikes crawl cautiously while SUVs keep steady speed.
+			\end{itemize}
+			\vspace{4pt}
+			\textbf{3. Plan Solution (Decision Plan):}
+			\begin{itemize}
+				\setlength{\itemsep}{2pt}
+				\item \textit{Constant Penalty:} Over-penalizes $< 5\text{ cm}$ puddles and treats bikes and SUVs identically.
+				\item \textit{Piecewise Impedance (Chosen):} Scale drag by remaining clearance margin $(H_{\text{safe}} - 0.05)$.
+			\end{itemize}
+		\end{column}
+		\begin{column}{0.02\textwidth}\centering\textcolor{dividerLine}{\rule{0.6pt}{0.60\textheight}}\end{column}
+		\begin{column}{0.465\textwidth}
+			\fontsize{7.3pt}{9.0pt}\selectfont
+			\textbf{4. Abstraction:} Compress water drag into a scalar speed-reduction factor $\Phi_{\text{water}}(e, t) \ge 1.0$ dividing base road speed $V_{\text{base}}(e)$.\par
+			\vspace{4pt}
+			\textbf{5. Algorithm:} Compute piecewise drag and wading speed $V_{\text{real}}(e, t)$:
+			{\scriptsize
+			\[
+				\Phi_{\text{water}}(e, t) = \begin{cases}
+					1.0, & H < 0.05\text{ m} \\
+					1 + 2\frac{H - 0.05}{H_{\text{safe}} - 0.05}, & 0.05\text{ m} \le H < H_{\text{safe}} \\
+					+\infty, & H \ge H_{\text{safe}}
+				\end{cases}
+			\]
+			\[
+				\implies V_{\text{real}}(e, t) = \frac{V_{\text{base}}(e)}{\Phi_{\text{water}}(e, t)}
+			\]
+			}
+			\textbf{6. Reasoning:}
+			\begin{itemize}
+				\setlength{\itemsep}{2pt}
+				\item \textit{Inductive:} Observing 3 distinct urban regimes (damp, axle-deep wading, and stalling) shows a uniform slowdown fails; speed must follow a 3-zone piecewise curve scaled by each vehicle's safety margin.
+			\end{itemize}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+% ============================================================================
+% DECISION 6b (1/2): Time-Dependent Traffic Congestion Multiplier C_traffic(t)
+% ============================================================================
+\begin{frame}{Decision 6b: Time-Dependent Traffic Multiplier $C_{\text{traffic}}(t)$ (1/2)}
+	\fontsize{8.0pt}{10.0pt}\selectfont
+	\textbf{1. Observation:} Even on dry sunny days with zero flooding, actual driving speeds on HCMC roads never stay at posted design speeds; they drop sharply during morning commute and evening rush hours as vehicle density surges.\par
+	\vspace{7pt}
+	\textbf{2. Pattern:}
+	\begin{itemize}
+		\setlength{\itemsep}{3pt}
+		\item \textit{Trend \& Sequence Analysis (Daily Congestion Cycles):} Urban traffic volume repeats on a daily cycle with two fixed peak congestion windows (morning and evening rush hours), pulling traffic flow far below off-peak speeds, whereas off-peak hours stay close to each road tier's base speed.
+	\end{itemize}
+	\vspace{7pt}
+	\textbf{3. Plan Solution (Decision Plan):}
+	\begin{itemize}
+		\setlength{\itemsep}{3pt}
+		\item \textit{Static Base Speed $V_{\text{base}}$:} Ignores time-of-day density $\implies$ severely underestimates rush-hour ETA and intersection queueing.
+		\item \textit{Time-Dependent Traffic Multiplier (Chosen):} Model hourly traffic density as a scalar multiplier $C_{\text{traffic}}(t) \in [0.4, 1.0]$ affecting both rolling speed and intersection queue wait.
+	\end{itemize}
+\end{frame}
+
+% ============================================================================
+% DECISION 6b (2/2): Time-Dependent Traffic Congestion Multiplier C_traffic(t)
+% ============================================================================
+\begin{frame}{Decision 6b: Time-Dependent Traffic Multiplier $C_{\text{traffic}}(t)$ (2/2)}
+	\fontsize{7.8pt}{9.7pt}\selectfont
+	\textbf{4. Abstraction:} Represent time-varying traffic density at time $t$ as a dimensionless flow factor $C_{\text{traffic}}(t) \in [0.4, 1.0]$, where $1.0$ represents free-flow traffic and $0.4$ represents heavy peak-hour congestion.\par
+	\vspace{5pt}
+	\textbf{5. Algorithm:} Compute real rolling speed $V_{\text{real}}(e, t)$ by combining base speed $V_{\text{base}}(e)$, traffic factor $C_{\text{traffic}}(t)$, and flood drag $\Phi_{\text{water}}(e, t)$:
+	\[
+		V_{\text{real}}(e, t) = \frac{V_{\text{base}}(e) \cdot C_{\text{traffic}}(t)}{\Phi_{\text{water}}(e, t)} \quad \Longrightarrow \quad T_{\text{transit}}(e, t) = \frac{\text{Length}(e)}{V_{\text{real}}(e, t)}
+	\]
+	\vspace{3pt}
+	\textbf{6. Reasoning:}
+	\begin{itemize}
+		\setlength{\itemsep}{2pt}
+		\item \textit{Inductive:} Multi-day urban observation confirms congestion recurs predictably during morning/evening peaks, motivating a macroscopic time-dependent multiplier.
+		\item \textit{Deductive:} Because traffic density and flood drag are independent physical mechanisms that compound when occurring together, they act as separate factors in $V_{\text{real}}$; bounding $C_{\text{traffic}}(t) \ge 0.4$ ($\approx 12\text{ km/h}$ urban crawl) keeps $V > 0$ and preserves FIFO monotonicity.
+	\end{itemize}
+\end{frame}
+
+% ============================================================================
+% DECISION 8 (1/2): Harmonic Tidal Forecasting with UTide
+% ============================================================================
+\begin{frame}{Decision 8: Harmonic Tidal Forecasting with UTide (1/2)}
+	\fontsize{8.0pt}{10.0pt}\selectfont
+	\textbf{1. Observation:} Saigon River water levels rise and fall daily in mixed semi-diurnal tides and surge late in the year. However, weather bulletins only publish 2--4 discrete high/low tide extrema per day, which cannot give water depth at any arbitrary future departure minute $t$.\par
+	\vspace{7pt}
+	\textbf{2. Pattern:}
+	\begin{itemize}
+		\setlength{\itemsep}{3pt}
+		\item \textit{Semi-Diurnal Cycle \& 2--3h Propagation Lag:} Saigon River tides oscillate periodically with lunar cycles; tidal waves entering from the East Sea take a consistent $2\text{--}3\text{ hours}$ to reach central stations (Phú An), creating a stable spatio-temporal phase lag.
+		\item \textit{Seasonal Compounding:} Late-year months (lunar months 9--12) consistently bring annual peak tides as astronomical tides combine with northeast monsoon winds and upstream river discharge.
+	\end{itemize}
+	\vspace{7pt}
+	\textbf{3. Plan Solution (Decision Plan):}
+	\begin{itemize}
+		\setlength{\itemsep}{3pt}
+		\item \textit{Static Tide Table / Linear Interpolation:} Misses the $2\text{--}3\text{ h}$ river phase lag and seasonal monsoon/discharge baseline rise.
+		\item \textit{Harmonic Tidal Analysis with UTide (Chosen):} Fit harmonic constituents on at least $30\text{ days}$ of continuous station observations (gaps $\le 3\text{ h}$) to reconstruct a continuous water-level curve.
+	\end{itemize}
+\end{frame}
+
+% ============================================================================
+% DECISION 8 (2/2): Harmonic Tidal Forecasting with UTide
+% ============================================================================
+\begin{frame}{Decision 8: Harmonic Tidal Forecasting with UTide (2/2)}
+	\fontsize{7.8pt}{9.7pt}\selectfont
+	\textbf{4. Abstraction:} Abstract discrete river-gauge readings into a continuous time-dependent function $H_{\text{tide}}(t)$ (metres, referenced to the national Hòn Dấu vertical datum) using a linear sum of 4 dominant astronomical constituents $(M_2, S_2, K_1, O_1)$ plus the rolling baseline water level.\par
+	\vspace{5pt}
+	\textbf{5. Algorithm:} Fit amplitudes and phases of $(M_2, S_2, K_1, O_1)$ plus mean baseline using \texttt{UTide} over the latest $30\text{-day}$ observed window. At query time $t$, use live gauge readings if $t \approx t_{\text{now}}$, or evaluate $H_{\text{tide}}(t)$ for future departure queries.\par
+	\vspace{5pt}
+	\textbf{6. Reasoning:}
+	\begin{itemize}
+		\setlength{\itemsep}{2pt}
+		\item \textit{Inductive:} Phú An and Nhà Bè gauge series show tidal oscillation combines fixed astronomical periods ($M_2, S_2, K_1, O_1$) with seasonal baseline elevation.
+		\item \textit{Spatiotemporal:} A $30\text{-day}$ sliding window is long enough to separate lunar $M_2$ ($12.42\text{ h}$) from solar $S_2$ ($12.00\text{ h}$) over a full lunar cycle while tracking seasonal monsoon rise and the $2\text{--}3\text{ h}$ inland lag.
+	\end{itemize}
+\end{frame}
+
+% ============================================================================
+% DECISION 9A: Compound Hydrological Flood Depth (Tide + Rain)
+% ============================================================================
+\begin{frame}{Decision 9A: Compound Flood Depth Model (Tide + Rain on DEM)}
+	\begin{columns}[T, onlytextwidth]
+		\begin{column}{0.465\textwidth}
+			\fontsize{7.3pt}{9.0pt}\selectfont
+			\textbf{1. Observation:} Low canal-side streets (e.g., Trần Xuân Soạn) flood even on sunny days from high tides, while higher inland streets flood when heavy rain exceeds sewer capacity; when rain hits at peak tide, blocked drainage causes rapid flooding.\par
+			\vspace{4pt}
+			\textbf{2. Pattern:}
+			\begin{itemize}
+				\setlength{\itemsep}{2pt}
+				\item \textit{Spatial Concentration (P2):} Tidal flooding concentrates strictly on low-elevation roads within river/canal basins.
+				\item \textit{Rain--Drainage Interaction (P3):} Rainwater ponds only when rainfall exceeds local drainage capacity; high tide blocks outlets and traps excess runoff.
+			\end{itemize}
+			\vspace{3pt}
+			\textbf{3. Plan Solution (Decision Plan):}
+			\begin{itemize}
+				\setlength{\itemsep}{1.5pt}
+				\item \textit{Max(Tide, Rain):} Underestimates compound tide + rain floods.
+				\item \textit{Additive Compound Model (Chosen):} Sum both terms over DEM road elevation $z(e)$.
+			\end{itemize}
+		\end{column}
+		\begin{column}{0.02\textwidth}\centering\textcolor{dividerLine}{\rule{0.6pt}{0.60\textheight}}\end{column}
+		\begin{column}{0.465\textwidth}
+			\fontsize{7.3pt}{9.0pt}\selectfont
+			\textbf{4. Abstraction:} Represent each edge's hydrology by DEM elevation $z(e)$ (m), basin flag $I_{\text{basin}}(e) \in \{0, 1\}$, and drainage rate $C_{\text{drain}}(e)$ ($\text{mm/h}$).\par
+			\vspace{4pt}
+			\textbf{5. Algorithm:} Compute flood depth $H_{\text{water}}$ (metres):
+			{\scriptsize
+			\begin{align*}
+				H_{\text{water}} &= I_{\text{basin}}\max(0, H_{\text{tide}} + \text{offset} - z(e)) \\
+				&\quad + \frac{\max(0, R_{\text{total}} - C_{\text{drain}}\Delta t)}{1000}
+			\end{align*}
+			}
+			\vspace{-2pt}
+			\textbf{6. Reasoning:}
+			\begin{itemize}
+				\setlength{\itemsep}{2pt}
+				\item \textit{Inductive:} HCMC's dual flooding modes (canal overflow vs. inland ponding) generalize into two additive physical terms.
+				\item \textit{Spatiotemporal:} $I_{\text{basin}}$ prevents false tidal alerts on high inland roads, while the second term activates only above drainage capacity $C_{\text{drain}} \Delta t$ (divided by $1{,}000$ to convert $\text{mm} \to \text{m}$).
+			\end{itemize}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+% ============================================================================
+% DECISION 9B: Fail-Closed Safety Policy on Missing Data
+% ============================================================================
+\begin{frame}{Decision 9B: Fail-Closed Safety Policy on Missing Sensor Data}
+	\begin{columns}[T, onlytextwidth]
+		\begin{column}{0.465\textwidth}
+			\fontsize{7.3pt}{9.1pt}\selectfont
+			\textbf{1. Observation:} During severe storms or peak tides, river-gauge stations or weather radar APIs sometimes suffer packet delays, temporary outages, or missing fields.\par
+			\vspace{5pt}
+			\textbf{2. Pattern:}
+			\begin{itemize}
+				\setlength{\itemsep}{2pt}
+				\item \textit{Coincident Outage Risk:} Sensor and weather feed dropouts do not happen uniformly---they occur most often during severe storms, which is precisely when real-world flood risk is highest.
+			\end{itemize}
+			\vspace{4pt}
+			\textbf{3. Plan Solution (Decision Plan):}
+			\begin{itemize}
+				\setlength{\itemsep}{2pt}
+				\item \textit{Fail-Open ($H_{\text{water}} = 0$):} Assume roads are dry when data is missing $\implies$ creates a false-safe illusion and routes scooters into deep floods.
+				\item \textit{Fail-Closed Policy (Chosen):} Enforce ``missing inputs never mean dry'', retaining the latest known hazard state and flagging degraded confidence.
+			\end{itemize}
+		\end{column}
+		\begin{column}{0.02\textwidth}\centering\textcolor{dividerLine}{\rule{0.6pt}{0.60\textheight}}\end{column}
+		\begin{column}{0.465\textwidth}
+			\fontsize{7.3pt}{9.1pt}\selectfont
+			\textbf{4. Abstraction:} Represent data integrity per routing response via status flag $\texttt{status} \in \{\texttt{OK},\, \texttt{DEGRADED\_DATA},\, \texttt{NO\_SAFE\_ROUTE}\}$ and diagnostic \texttt{reason\_codes}.\par
+			\vspace{5pt}
+			\textbf{5. Algorithm:} Validate all inputs before edge weighting; if tide or rain feeds are missing, never set $H_{\text{water}} = 0$---retain the latest cached overlay/historical state, set \texttt{DEGRADED\_DATA}, and attach \texttt{reason\_codes} to warn the user.\par
+			\vspace{5pt}
+			\textbf{6. Reasoning:}
+			\begin{itemize}
+				\setlength{\itemsep}{2pt}
+				\item \textit{Deontic (Safety-First):} Error costs are asymmetric: a cautious warning during an outage only prompts driver vigilance, whereas assuming ``dry'' during a storm can cause engine hydrolock. Thus fail-closed is mandatory.
+			\end{itemize}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+% ============================================================================
+% DECISION 10: Early Underpass & Tunnel Trap Detection via OSM Tags
+% ============================================================================
+\begin{frame}{Decision 10: Early Underpass \& Tunnel Trap Detection via OSM Tags}
+	\begin{columns}[T, onlytextwidth]
+		\begin{column}{0.465\textwidth}
+			\fontsize{7.3pt}{9.1pt}\selectfont
+			\textbf{1. Observation:} Underpasses, bridge undercrossings, and box culverts are local depressions where rainwater collects rapidly during heavy rain---often flooding before crowd reports or sensors update.\par
+			\vspace{5pt}
+			\textbf{2. Pattern:}
+			\begin{itemize}
+				\setlength{\itemsep}{2pt}
+				\item \textit{Topographical Road Tags (P6):} Sub-surface road structures consistently form local basins acting as dangerous water traps during heavy rain regardless of surrounding district elevation.
+			\end{itemize}
+			\vspace{4pt}
+			\textbf{3. Plan Solution (Decision Plan):}
+			\begin{itemize}
+				\setlength{\itemsep}{2pt}
+				\item \textit{DEM + Live Reports Only:} Coarse DEMs smooth out narrow underpasses, and crowd reports lag behind rapid underpass flooding.
+				\item \textit{Static OSM Tag Matching (Chosen):} Pre-tag sub-surface structures from OpenStreetMap during graph construction.
+			\end{itemize}
+		\end{column}
+		\begin{column}{0.02\textwidth}\centering\textcolor{dividerLine}{\rule{0.6pt}{0.60\textheight}}\end{column}
+		\begin{column}{0.465\textwidth}
+			\fontsize{7.3pt}{9.1pt}\selectfont
+			\textbf{4. Abstraction:} Represent each edge's structural profile by its OSM tag set $\mathcal{T}(e)$ and relative vertical layer index $L(e)$.\par
+			\vspace{5pt}
+			\textbf{5. Algorithm:} Scan every edge during offline graph preprocessing:
+			{\tiny
+			\[
+				\big(\mathcal{T}(e) \cap \{\texttt{tunnel},\, \texttt{building\_passage},\, \texttt{culvert}\} \neq \emptyset\big) \lor (L(e) < 0)
+			\]
+			}
+			Flag matching edges as potential flood traps; during heavy rain, emit tailored structural warnings even without local sensors.\par
+			\vspace{5pt}
+			\textbf{6. Reasoning:}
+			\begin{itemize}
+				\setlength{\itemsep}{2pt}
+				\item \textit{Spatial \& Deductive:} By gravity, sub-grade structures ($L(e) < 0$ or enclosed tunnels) accumulate runoff first; pre-tagging at startup costs $0\text{ ms}$ at query time and covers coarse-DEM blind spots.
+			\end{itemize}
+		\end{column}
+	\end{columns}
+\end{frame}

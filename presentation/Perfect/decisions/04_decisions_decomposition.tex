@@ -1,0 +1,88 @@
+% DECISIONS FOR SECTION 4: System Decomposition & Unified CT Pipeline
+
+% ============================================================================
+% DECISION 2C: Hard Safety Gate (+infinity Cost) Above Vehicle Limit
+% ============================================================================
+\begin{frame}{Decision 2C: Hard Safety Gate ($+\infty$ Cost) Above Vehicle Limit}
+	\begin{columns}[T, onlytextwidth]
+		\begin{column}{0.465\textwidth}
+			\fontsize{7.4pt}{9.2pt}\selectfont
+			\textbf{1. Observation:} If deep flood segments only receive a finite time penalty, the routing algorithm may still risk crossing deep water whenever the dry detour is sufficiently long.\par
+			\vspace{5pt}
+			\textbf{2. Pattern:}
+			\begin{itemize}
+				\setlength{\itemsep}{2pt}
+				\item \textit{Behavioral Avoidance Pattern:} In practice, most commuters refuse to drive through water deeper than their vehicle's limit, regardless of detour length.
+			\end{itemize}
+			\vspace{4pt}
+			\textbf{3. Plan Solution (Decision Plan):}
+			\begin{itemize}
+				\setlength{\itemsep}{2pt}
+				\item \textit{V2 (Soft Penalty Only):} Finite delay penalty still routes vehicles into deep water when detours are long ($56\%$ engine-stall rate).
+				\item \textit{V3 (Hard Safety Gate --- Chosen):} Completely remove edges exceeding vehicle limit from the search space.
+			\end{itemize}
+		\end{column}
+		\begin{column}{0.02\textwidth}\centering\textcolor{dividerLine}{\rule{0.6pt}{0.60\textheight}}\end{column}
+		\begin{column}{0.465\textwidth}
+			\fontsize{7.4pt}{9.2pt}\selectfont
+			\textbf{4. Abstraction:} Reduce vehicle protection to a binary comparison between road water depth $H_{\text{water}}(e, t)$ and vehicle limit $H_{\text{safe}}$, separating the infeasible region ($+\infty$) from time optimization.\par
+			\vspace{5pt}
+			\textbf{5. Algorithm:} Before expanding an edge, check the hard cutoff:
+			{\scriptsize
+			\[
+				\text{if } H_{\text{water}}(e, t) \ge H_{\text{safe}} \implies W_{\text{eff}}(e, t) = +\infty \quad (\text{Pruned})
+			\]
+			}
+			\vspace{-2pt}
+			\textbf{6. Reasoning:}
+			\begin{itemize}
+				\setlength{\itemsep}{2pt}
+				\item \textit{Deontic Reasoning:} Deep water enters the intake/exhaust, causing engine hydrolock, costly repairs, stranding in dirty water, and health risks; thus prohibition ($H_{\text{water}} \ge H_{\text{safe}} \Rightarrow +\infty$) is a mandatory top-priority constraint.
+				\item \textit{Deductive Reasoning:} Any finite penalty can be outweighed by a long detour; hence only $+\infty$ guarantees $0\%$ engine stall.
+			\end{itemize}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+% ============================================================================
+% DECISION 5: Additive Travel Time Decomposition
+% ============================================================================
+\begin{frame}{Decision 5: Separating Rolling Transit \& Signal Wait ($T_{\text{travel}} = T_{\text{transit}} + T_{\text{signal}}$)}
+	\begin{columns}[T, onlytextwidth]
+		\begin{column}{0.465\textwidth}
+			\fontsize{7.4pt}{9.2pt}\selectfont
+			\textbf{1. Observation:} At signalized intersections (e.g., Hàng Xanh), vehicles drop to near-zero speed or full stop ($V = 0$), which is physically distinct from rolling along a road segment ($V > 0$).\par
+			\vspace{5pt}
+			\textbf{2. Pattern:}
+			\begin{itemize}
+				\setlength{\itemsep}{2pt}
+				\item \textit{Feature Extraction \& Trend Analysis:} Stationary stops repeat cyclically at signalized junctions, so total travel time is not proportional to road length alone, but increases in discrete steps at each intersection.
+			\end{itemize}
+			\vspace{4pt}
+			\textbf{3. Plan Solution (Decision Plan):}
+			\begin{itemize}
+				\setlength{\itemsep}{2pt}
+				\item \textit{V1/V2 (Smoothed Velocity):} $T = \text{Length} / V_{\text{avg}}$ ignores consecutive red-light stops, causing $46\%\text{--}53\%$ MAPE.
+				\item \textit{V3 (Additive Physical Decomposition --- Chosen):} Split into two independent additive components on distinct graph entities.
+			\end{itemize}
+		\end{column}
+		\begin{column}{0.02\textwidth}\centering\textcolor{dividerLine}{\rule{0.6pt}{0.60\textheight}}\end{column}
+		\begin{column}{0.465\textwidth}
+			\fontsize{7.4pt}{9.2pt}\selectfont
+			\textbf{4. Abstraction:} Discretize all intersection waiting delays onto vertices $v \in V$ ($T_{\text{signal}}$) and assign all rolling resistance onto edges $e \in E$ ($T_{\text{transit}}$).\par
+			\vspace{5pt}
+			\textbf{5. Algorithm:} Compute real-world edge traversal time additively:
+			\[
+				T_{\text{travel}}(e, t) = T_{\text{transit}}(e, t) + T_{\text{signal}}(v, t)
+			\]
+			reducing Scenario S2 ETA MAPE from $46\%\text{--}53\%$ down to $11.59\%$.\par
+			\vspace{5pt}
+			\textbf{6. Reasoning:}
+			\begin{itemize}
+				\setlength{\itemsep}{2pt}
+				\item \textit{Inductive Reasoning:} Repeated zero-speed stops at red lights show urban travel time stems from two separate physical mechanisms: junction waiting and road rolling.
+				\item \textit{Deductive Reasoning (Physical Attribution):} Signal wait depends on junction count and cycle timing (not segment length), whereas rolling transit depends on length and drag; separating them prevents double-counting.
+			\end{itemize}
+		\end{column}
+	\end{columns}
+\end{frame}

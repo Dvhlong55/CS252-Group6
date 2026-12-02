@@ -1393,8 +1393,13 @@ html = """<!DOCTYPE html>
     </div>
   </div>
 
-  <!-- Floating Rain Simulation Icon Button (appears only during simulation) -->
-  <div id="demoControlPill" class="demo-control-pill" style="display:none;">
+  <!-- Floating Rain Simulation Controls (appears only during simulation) -->
+  <div id="demoControlPill" class="demo-control-pill" style="display:none; gap:6px; align-items:center;">
+    <select id="simRainIntensitySelect" title="Cường độ mưa giả (mm/h)" style="border:none; background:rgba(255,255,255,0.92); color:#0f172a; font-size:0.75rem; font-weight:700; border-radius:999px; padding:4px 8px; cursor:pointer;">
+      <option value="60">60 mm/h</option>
+      <option value="120" selected>120 mm/h</option>
+      <option value="150">150 mm/h</option>
+    </select>
     <button type="button" id="btnInjectRain" onclick="injectSuddenRain()" title="Mô phỏng mưa đột ngột" aria-label="Mô phỏng mưa đột ngột">
       <svg style="width:18px; height:18px;" viewBox="0 0 24 24" fill="currentColor"><path d="M13.3 2.3a.8.8 0 0 0-1.45-.18L4.7 13.1a.8.8 0 0 0 .67 1.24h5.4l-1.1 7.45a.8.8 0 0 0 1.46.55l7.95-11.2a.8.8 0 0 0-.65-1.26h-5.38l.25-7.58Z"/></svg>
     </button>
@@ -3163,7 +3168,7 @@ html = """<!DOCTYPE html>
 
     async function fetchM5Map(key, controller, forceRefresh, cacheMeta = null) {
       let resp, data, errorMessage;
-      const timeout = setTimeout(() => controller.abort(), 20000);
+      const timeout = setTimeout(() => controller.abort(), 90000);
       try {
         resp = await requestApi('/api/m5_flood_map?' + key, { cache: 'no-store', signal: controller.signal });
         if (!resp.ok) {
@@ -4790,7 +4795,8 @@ html = """<!DOCTYPE html>
       const vehTier = activeVehicle ? activeVehicle.tier : 'SCOOTER_AUTO';
       const hSafeM = activeVehicle ? activeVehicle.h_safe_m : 0.20;
       const progressRatio = simCurrentStep / Math.max(1, activeR.coords.length - 1);
-      const surgeIntensity = 120.0;
+      const rainSel = document.getElementById('simRainIntensitySelect');
+      const surgeIntensity = Number(rainSel ? rainSel.value : 120) || 120.0;
       const surgePreMin = 30.0;
 
       let m5Result = null;

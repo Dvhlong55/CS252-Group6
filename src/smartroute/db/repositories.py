@@ -746,6 +746,14 @@ class HazardRepository:
             )
         return cur.rowcount
 
+    def clear_shared_sim_hazards(self) -> int:
+        """Delete dev-injected simulated hazards shared with user sessions (keeps real crowd/RSS reports)."""
+        with self.db.transaction() as conn:
+            cur = conn.execute(
+                "DELETE FROM hazard_reports WHERE environment = 'prod' AND source_type = 'sim'"
+            )
+        return cur.rowcount
+
     def purge_expired(self, now: float | None = None, *, dev_max_age_s: float = 21600.0) -> int:
         ts = now if now is not None else time.time()
         with self.db.transaction() as conn:

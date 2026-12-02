@@ -3990,12 +3990,13 @@ html = """<!DOCTYPE html>
     let communitySnapshot = [];
     const sharedDevMode = location.pathname === '/dev';
     let sharedRain = 0;
+    let lastSharedFloodSig = null;
     let readingConditions = false;
     let conditionsVersion = 0;
     let publishingRain = false;
 
     async function applySharedRain(value) {
-      if (sharedRain === value) return;
+      if (sharedRain === value) return false;
       sharedRain = value;
       const label = document.getElementById('sharedRainLabel');
       label.hidden = !value;
@@ -4007,6 +4008,7 @@ html = """<!DOCTYPE html>
         await executeRouting();
         if (!currentRouteList.length) refreshM5FloodMap(true);
       }
+      return true;
     }
 
     async function pollSharedConditions() {
@@ -4018,9 +4020,16 @@ html = """<!DOCTYPE html>
         if (!response.ok || version !== conditionsVersion) return;
         const state = await response.json();
         if (version !== conditionsVersion) return;
-        communitySnapshot = state.verified_floods;
+        const nextFloods = state.verified_floods || [];
+        const floodSig = JSON.stringify(nextFloods);
+        const floodsChanged = lastSharedFloodSig !== null && lastSharedFloodSig !== floodSig;
+        lastSharedFloodSig = floodSig;
+        communitySnapshot = nextFloods;
         renderVerifiedFloodOverlays(communitySnapshot);
-        await applySharedRain(state.rain_surge_mm_h);
+        const rainApplied = await applySharedRain(state.rain_surge_mm_h);
+        if (floodsChanged && !rainApplied && !isSimulating && currentRouteList.length > 0) {
+          await executeRouting();
+        }
       } catch (err) {
         console.debug('Shared conditions unavailable', err);
       } finally {

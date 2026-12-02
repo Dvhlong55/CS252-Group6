@@ -1,4 +1,4 @@
-/* SmartRoute Dev Simulation Workbench (Strictly /api/dev/* & Isolated Sandbox Partition) */
+/* SmartRoute Dev Simulation Workbench (Synced with User Session) */
 (function () {
   const { escapeHtml, showToast, createController, bearingDeg } = window.SmartRouteMap;
   const Geo = window.SmartRouteGeocoder;
@@ -9,11 +9,58 @@
   let routeList = [];
   let selectedIdx = 0;
   let floodVisible = true;
+  let publishingRain = false;
+  let lastSharedSig = null;
 
-  // Simulated Drive state (strictly Dev Mode only)
+  // Simulated Drive state
   let simTimer = null;
   let simMarker = null;
   let simStep = 0;
+
+  async function publishSharedRain(intensity) {
+    const val = Math.max(0, Math.min(300, Number(intensity) || 0));
+    publishingRain = true;
+    try {
+      const resp = await fetch('/api/dev/shared-rain', {
+        method: 'PUT',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ intensity: val }),
+      });
+      if (!resp.ok) throw new Error(String(resp.status));
+    } catch (err) {
+      showToast('⚠️ Không đồng bộ được mưa sang User: ' + err.message);
+    } finally {
+      publishingRain = false;
+    }
+  }
+
+  async function syncSharedConditionsFromServer({ rerouteOnChange = false } = {}) {
+    if (publishingRain || document.hidden) return;
+    try {
+      const resp = await fetch('/api/shared-conditions', { cache: 'no-store' });
+      if (!resp.ok) return;
+      const state = await resp.json();
+      const serverRain = Math.max(0, Math.min(300, Number(state.rain_surge_mm_h) || 0));
+      const sig = JSON.stringify({
+        rain: serverRain,
+        floods: state.verified_floods || [],
+      });
+      const changed = lastSharedSig !== null && lastSharedSig !== sig;
+      lastSharedSig = sig;
+      const slider = document.getElementById('sliderRainSurge');
+      const label = document.getElementById('rainSurgeLabel');
+      if (slider && Number(slider.value) !== serverRain) {
+        slider.value = String(serverRain);
+        if (label) label.textContent = `${serverRain} mm/h`;
+      }
+      if (rerouteOnChange && changed && !simTimer) {
+        await runDevRouting();
+      }
+    } catch (err) {
+      console.debug('Shared conditions sync unavailable', err);
+    }
+  }
 
   const endpoints = {
     origin: { key: 'hang_xanh', label: 'Ngã tư Hàng Xanh', lat: 10.8016, lon: 106.7115 },
@@ -227,6 +274,7 @@
       time: s.timeVal,
       rain_surge_mm_h: String(s.rainSurge),
       sim_session_id: simSessionId,
+      include_prod: String(s.includeProd),
       radius_m: '5000',
     });
 
@@ -373,9 +421,10 @@
         showToast(`⚠️ Không đánh giá được PONR: ${res.error || res.detail || 'Lỗi máy chủ'}`);
         return;
       }
-      showToast(`⚡ M5 ${res.alert_level}: ${res.message_vi || `Đã bơm mưa +${surgeMmH} mm/h!`}`, 5500);
+      showToast(`⚡ M5 ${res.alert_level}: ${res.message_vi || `Đã bơm mưa +${surgeMmH} mm/h (đồng bộ sang User)!`}`, 5500);
       document.getElementById('sliderRainSurge').value = String(surgeMmH);
       document.getElementById('rainSurgeLabel').textContent = `${surgeMmH} mm/h`;
+      await publishSharedRain(surgeMmH);
       await runDevRouting({ keepPonr: true });
       renderPonrOverlay(res);
     } finally {
@@ -398,10 +447,11 @@
         lon,
         is_official: official,
         sim_session_id: simSessionId,
+        share_with_user: true,
       }),
     });
     const data = await resp.json();
-    showToast(`🧪 Đã thêm ngập ${data.depth_cm} cm vào sandbox ${simSessionId} (${data.verified ? 'verified' : 'pending'})`);
+    showToast(`🌊 Đã thả điểm ngập ${data.depth_cm} cm (đồng bộ sang User · ${data.verified ? 'verified' : 'pending'})`);
     await runDevRouting();
   }
 
@@ -421,23 +471,25 @@
           lon: a.lon,
           is_official: true,
           sim_session_id: simSessionId,
+          share_with_user: true,
         }),
       });
     }
-    showToast(`📰 Đã nạp ${(data.articles || []).length} tin ngập mẫu vào sandbox Dev (Prod không bị ảnh hưởng)!`);
+    showToast(`📰 Đã nạp ${(data.articles || []).length} tin ngập mẫu (đã đồng bộ sang User)!`);
     await runDevRouting();
   }
 
   async function resetSandbox() {
     clearPonrOverlay();
-    const resp = await fetch(`/api/dev/session/${encodeURIComponent(simSessionId)}`, {
+    const resp = await fetch(`/api/dev/session/${encodeURIComponent(simSessionId)}?include_shared=true`, {
       method: 'DELETE',
       credentials: 'include',
     });
     const data = await resp.json();
     document.getElementById('sliderRainSurge').value = '0';
     document.getElementById('rainSurgeLabel').textContent = '0 mm/h';
-    showToast(`🧹 Đã xóa ${data.cleared_hazards} điểm ngập giả trong sandbox ${simSessionId}`);
+    showToast(`🧹 Đã xóa ${data.cleared_hazards} điểm ngập mô phỏng & tắt mưa (đồng bộ cả User)`);
+    await syncSharedConditionsFromServer({ rerouteOnChange: false });
     await runDevRouting();
   }
 
@@ -454,6 +506,8 @@
       tier: s.tier,
       custom_h: String(s.hSafeM),
       sim_session_id: simSessionId,
+      include_prod: String(s.includeProd),
+      rain_surge_mm_h: String(s.rainSurge),
     });
     buildEndpointParams(params);
     const resp = await fetch('/api/dev/departure-advisor?' + params.toString(), { credentials: 'include' });
@@ -500,16 +554,23 @@
       mapCtrl.setFloodVisible(floodVisible);
     });
 
-    // What-If Sliders (debounced live reroute)
-    let sliderTimer = null;
-    const onSlider = () => {
+    // What-If Sliders (debounced live reroute; rain surge syncs to User sessions)
+    let hSafeTimer = null;
+    let rainTimer = null;
+    document.getElementById('sliderHSafe').addEventListener('input', () => {
       document.getElementById('hSafeLabel').textContent = `${document.getElementById('sliderHSafe').value} cm`;
-      document.getElementById('rainSurgeLabel').textContent = `${document.getElementById('sliderRainSurge').value} mm/h`;
-      clearTimeout(sliderTimer);
-      sliderTimer = setTimeout(runDevRouting, 220);
-    };
-    document.getElementById('sliderHSafe').addEventListener('input', onSlider);
-    document.getElementById('sliderRainSurge').addEventListener('input', onSlider);
+      clearTimeout(hSafeTimer);
+      hSafeTimer = setTimeout(runDevRouting, 220);
+    });
+    document.getElementById('sliderRainSurge').addEventListener('input', () => {
+      const val = Number(document.getElementById('sliderRainSurge').value || 0);
+      document.getElementById('rainSurgeLabel').textContent = `${val} mm/h`;
+      clearTimeout(rainTimer);
+      rainTimer = setTimeout(async () => {
+        await publishSharedRain(val);
+        await runDevRouting();
+      }, 260);
+    });
     ['devDate', 'devTime', 'chkDemoScenario', 'chkIncludeProd'].forEach((id) => {
       document.getElementById(id).addEventListener('change', runDevRouting);
     });
@@ -598,6 +659,12 @@
     });
 
     bindEvents();
-    runDevRouting();
+    syncSharedConditionsFromServer({ rerouteOnChange: false }).finally(() => {
+      runDevRouting();
+    });
+    setInterval(() => syncSharedConditionsFromServer({ rerouteOnChange: true }), 5000);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) syncSharedConditionsFromServer({ rerouteOnChange: true });
+    });
   });
 })();

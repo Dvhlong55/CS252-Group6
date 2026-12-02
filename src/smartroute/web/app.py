@@ -153,6 +153,7 @@ class DevHazardSubmitRequest(BaseModel):
     lon: float | None = Field(default=None, ge=-180.0, le=180.0)
     is_official: bool = Field(default=False)
     sim_session_id: str = Field(default="default_dev", min_length=1, max_length=64)
+    share_with_user: bool = Field(default=False)
 
 
 class DevSafetyBufferRequest(BaseModel):
@@ -512,13 +513,8 @@ def create_app(
         raise HTTPException(status_code=404, detail="Favicon unavailable.")
 
     @app.get("/dev", include_in_schema=False)
-    def serve_dev_ui(_gate: dict[str, Any] = Depends(require_dev_access)):
-        page = serve_user_ui()
-        page.headers["X-SmartRoute-Mode"] = "dev"
-        return page
-
     @app.get("/dev/workbench", include_in_schema=False)
-    def serve_dev_workbench(_gate: dict[str, Any] = Depends(require_dev_access)):
+    def serve_dev_ui(_gate: dict[str, Any] = Depends(require_dev_access)):
         dev_html = cfg.static_dir / "dev.html"
         if dev_html.is_file():
             return FileResponse(
@@ -1070,6 +1066,14 @@ def create_app(
         except ValueError as exc:
             return JSONResponse(status_code=400, content={"status": "INVALID_INPUT", "coords": [], "explanation": str(exc)})
 
+    def _set_shared_rain_value(intensity: float) -> None:
+        with res.db.transaction() as conn:
+            conn.execute(
+                "INSERT INTO shared_rain(id, intensity, expires_at) VALUES (1, ?, ?) "
+                "ON CONFLICT(id) DO UPDATE SET intensity=excluded.intensity, expires_at=excluded.expires_at",
+                (float(intensity), time.time() + 7200),
+            )
+
     @app.get("/api/dev/flood-map")
     def dev_flood_map(
         lat: float | None = Query(default=None),
@@ -1083,6 +1087,7 @@ def create_app(
         rain_surge_mm_h: float = Query(default=0.0, ge=0.0, le=500.0),
         surge_pre_min: float = Query(default=25.0, ge=0.0, le=180.0),
         sim_session_id: str = Query(default="default_dev"),
+        include_prod: bool = Query(default=False),
         _gate: dict[str, Any] = Depends(require_dev_access),
     ):
         try:
@@ -1099,6 +1104,7 @@ def create_app(
                 custom_h_safe_m=h_safe_m,
                 radius_m=radius_m,
                 sim_session_id=sim_session_id,
+                include_prod_in_dev=include_prod,
                 rain_surge_mm_h=rain_surge_mm_h,
                 surge_pre_min=surge_pre_min,
             )
@@ -1159,10 +1165,11 @@ def create_app(
             hazard_type=hazard_type,
             reporter_id=f"sim_{secrets.token_hex(6)}",
         )
+        target_env = "prod" if body.share_with_user else "dev"
         ingested = res.hazards.ingest_report(
             rep,
-            environment="dev",
-            sim_session_id=body.sim_session_id,
+            environment=target_env,
+            sim_session_id=None if body.share_with_user else body.sim_session_id,
             reporter_id=rep.reporter_id or "sim",
             source_type="sim",
             raw_text=body.text or f"[DEV SIM] {street} {body.depth_cm}cm",
@@ -1170,7 +1177,8 @@ def create_app(
         )
         return {
             "id": ingested["id"],
-            "environment": "dev",
+            "environment": target_env,
+            "shared_with_user": bool(body.share_with_user),
             "sim_session_id": body.sim_session_id,
             "street": street,
             "hazard_type": hazard_type,
@@ -1186,10 +1194,21 @@ def create_app(
     @app.delete("/api/dev/session/{sim_session_id}")
     def reset_dev_session(
         sim_session_id: str,
+        include_shared: bool = Query(default=False),
         _gate: dict[str, Any] = Depends(require_dev_access),
     ):
-        cleared = res.hazards.clear_dev_session(sim_session_id)
-        return {"sim_session_id": sim_session_id, "cleared_hazards": cleared}
+        cleared_dev = res.hazards.clear_dev_session(sim_session_id)
+        cleared_shared = 0
+        if include_shared:
+            cleared_shared = res.hazards.clear_shared_sim_hazards()
+            _set_shared_rain_value(0.0)
+        return {
+            "sim_session_id": sim_session_id,
+            "cleared_hazards": cleared_dev + cleared_shared,
+            "cleared_dev_hazards": cleared_dev,
+            "cleared_shared_hazards": cleared_shared,
+            "rain_surge_mm_h": 0.0 if include_shared else shared_rain(),
+        }
 
     @app.post("/api/dev/safety-buffer")
     def dev_safety_buffer(
@@ -1312,6 +1331,8 @@ def create_app(
         horizon_min: int = Query(default=120, ge=15, le=120),
         step_min: int = Query(default=15, ge=15, le=60),
         sim_session_id: str = Query(default="default_dev"),
+        include_prod: bool = Query(default=False),
+        rain_surge_mm_h: float = Query(default=0.0, ge=0.0, le=500.0),
         _gate: dict[str, Any] = Depends(require_dev_access),
     ):
         try:
@@ -1330,6 +1351,8 @@ def create_app(
                 horizon_min=horizon_min,
                 step_min=step_min,
                 sim_session_id=sim_session_id,
+                include_prod_in_dev=include_prod,
+                rain_surge_mm_h=rain_surge_mm_h,
             )
         except ValueError as exc:
             return JSONResponse(status_code=400, content={"status": "INVALID_INPUT", "error": str(exc)})
@@ -1362,12 +1385,7 @@ def create_app(
 
     @app.put("/api/dev/shared-rain")
     def set_shared_rain(body: SharedRainRequest, _gate: dict = Depends(require_dev_access)):
-        with res.db.transaction() as conn:
-            conn.execute(
-                "INSERT INTO shared_rain(id, intensity, expires_at) VALUES (1, ?, ?) "
-                "ON CONFLICT(id) DO UPDATE SET intensity=excluded.intensity, expires_at=excluded.expires_at",
-                (body.intensity, time.time() + 7200),
-            )
+        _set_shared_rain_value(body.intensity)
         return {"rain_surge_mm_h": body.intensity}
 
     @app.get("/api/shared-conditions")

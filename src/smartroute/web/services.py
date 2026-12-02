@@ -1968,6 +1968,7 @@ class RuntimeResources:
         min_depth_cm: float = 1.0,
         max_segments: int = 1600,
         sim_session_id: str | None = None,
+        include_prod_in_dev: bool = False,
         rain_surge_mm_h: float = 0.0,
         surge_pre_min: float = 25.0,
         force_refresh: bool = False,
@@ -1998,6 +1999,7 @@ class RuntimeResources:
                 time.time(),
                 environment="dev",
                 sim_session_id=sim_session_id,
+                include_prod_in_dev=include_prod_in_dev,
             )
 
         if fc is None:
@@ -2043,6 +2045,8 @@ class RuntimeResources:
         horizon_min: int = 120,
         step_min: int = 15,
         sim_session_id: str | None = None,
+        include_prod_in_dev: bool = False,
+        rain_surge_mm_h: float = 0.0,
     ) -> dict[str, Any]:
         """Evaluate departure windows using strict REAL_ONLY (prod) or scenario (dev) hydrology."""
         # QĐ17: delta = 15 min over at most Delta T = 120 min (9 departures by default).
@@ -2083,9 +2087,17 @@ class RuntimeResources:
             floods = self.hazards.list_active_floods(time.time(), environment="prod")
             policy = "REAL_ONLY"
         else:
-            m5_fc, _, weather_meta, _ = self.resolve_dev_hydrology(base_dt_vn, use_demo_scenario=True)
+            m5_fc, _, weather_meta, _ = self.resolve_dev_hydrology(
+                base_dt_vn,
+                use_demo_scenario=True,
+                rain_surge_mm_h=rain_surge_mm_h,
+                surge_pre_minutes=30.0 if rain_surge_mm_h > 0.0 else 0.0,
+            )
             floods = self.hazards.list_active_floods(
-                time.time(), environment="dev", sim_session_id=sim_session_id
+                time.time(),
+                environment="dev",
+                sim_session_id=sim_session_id,
+                include_prod_in_dev=include_prod_in_dev,
             )
             policy = "DEV_SIMULATION"
 

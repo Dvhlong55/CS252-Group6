@@ -208,9 +208,10 @@ def test_dev_login_unlock_flow_and_separated_user_dev_html(phase34_env):
     dev_page = client.get("/dev")
     assert dev_page.status_code == 200
     assert dev_page.headers.get("X-SmartRoute-Mode") == "dev"
-    assert dev_page.content == home.content
-    assert "sharedDevControls" in dev_page.text
+    assert "/static/js/dev_workbench.js" in dev_page.text
+    assert "sliderHSafe" in dev_page.text
     assert "btnInjectRain" in dev_page.text
+    assert "algoInspectorBox" in dev_page.text
     assert "algoInspectorBox" in client.get("/dev/workbench").text
 
     # 5. Triggering dev ingestion pass works cleanly via cookie auth
@@ -243,6 +244,37 @@ def test_shared_rain_and_verified_reports_across_sessions(phase34_env, monkeypat
     assert dev.put("/api/dev/shared-rain", json={"intensity":0}).is_success
     assert observer.get("/api/route").json()["rain_surge_mm_h"] == 0
     assert observer.get("/api/shared-conditions").json()["verified_floods"]
+
+    # Dev Sandbox dropping a flood with share_with_user=True is visible to User sessions
+    drop = dev.post(
+        "/api/dev/hazards",
+        json={
+            "street": "Dev Dropped Flood",
+            "hazard_type": "FLOOD",
+            "depth_cm": 45.0,
+            "lat": 10.8055,
+            "lon": 106.7165,
+            "is_official": True,
+            "sim_session_id": "shared_demo_session",
+            "share_with_user": True,
+        },
+    )
+    assert drop.status_code == 200
+    assert drop.json()["verified"] is True
+    assert drop.json()["shared_with_user"] is True
+    shared_after_drop = observer.get("/api/shared-conditions").json()["verified_floods"]
+    assert any(abs(f["lat"] - 10.8055) < 1e-4 and abs(f["lon"] - 106.7165) < 1e-4 for f in shared_after_drop)
+
+    # Resetting Dev Sandbox with include_shared=true clears dev-injected floods & resets rain, keeping crowd reports
+    assert dev.put("/api/dev/shared-rain", json={"intensity":90}).is_success
+    reset = dev.delete("/api/dev/session/shared_demo_session", params={"include_shared": "true"})
+    assert reset.status_code == 200
+    assert reset.json()["cleared_shared_hazards"] == 1
+    assert reset.json()["rain_surge_mm_h"] == 0.0
+    after_reset = observer.get("/api/shared-conditions").json()
+    assert after_reset["rain_surge_mm_h"] == 0.0
+    assert not any(abs(f["lat"] - 10.8055) < 1e-4 and abs(f["lon"] - 106.7165) < 1e-4 for f in after_reset["verified_floods"])
+    assert len(after_reset["verified_floods"]) >= 1  # real crowd report remains intact
 
 
 def test_merged_integrated_server_endpoints_on_fastapi(phase34_env):

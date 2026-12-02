@@ -15,14 +15,14 @@
     <strong>⚠️ Không tải được CSS/JS của Dev Workbench!</strong><br>
     Hãy khởi động lại server bằng <code>.venv\Scripts\python.exe run_web.py</code> và truy cập <strong>http://127.0.0.1:8000/dev-login</strong>.
   </div>
-  <!-- Distinct Dev Sandbox Banner -->
+  <!-- Dev Sandbox Banner (Synced with User Session) -->
   <div class="dev-mode-banner">
-    <span>🧪 DEV SIMULATION MODE · Sandbox: <code id="simSessionBadge">...</code> · Cách ly hoàn toàn khỏi User thật</span>
+    <span>🧪 DEV SANDBOX · <code id="simSessionBadge">...</code> · Đồng bộ trực tiếp với phiên User (/)</span>
     <div style="display:flex;gap:6px;align-items:center">
       <button id="btnResetSandbox" type="button">🧹 Reset Sandbox</button>
       <button id="btnTriggerIngestion" type="button">🔄 Chạy Ingestion</button>
       <a href="/api/dev/docs" target="_blank" rel="noopener">📘 Swagger Docs</a>
-      <a href="/">👤 Sang User App</a>
+      <a href="/" target="_blank" rel="noopener">👤 Mở User App</a>
     </div>
   </div>
 
@@ -78,17 +78,17 @@
             <label for="sliderRainSurge">Bơm mưa đột ngột (Rain Surge)</label>
             <strong id="rainSurgeLabel">0 mm/h</strong>
           </div>
-          <input id="sliderRainSurge" type="range" min="0" max="150" step="10" value="0">
+          <input id="sliderRainSurge" type="range" min="0" max="300" step="10" value="0">
         </div>
         <div style="display:flex;gap:10px;flex-wrap:wrap;font-size:0.72rem">
           <label><input id="chkDemoScenario" type="checkbox" checked> Bật kịch bản demo_hydrology</label>
-          <label><input id="chkIncludeProd" type="checkbox"> Hiển thị ngập thật (read-only)</label>
+          <label><input id="chkIncludeProd" type="checkbox" checked> Đồng bộ ngập chung với User</label>
         </div>
       </div>
 
       <!-- Sandbox Hazard Injector -->
       <div class="dev-card" style="background:#f8fafc;border-color:#e2e8f0">
-        <div style="font-weight:700">🌊 Thả điểm ngập giả / Nạp RSS mẫu (Chỉ trong Sandbox)</div>
+        <div style="font-weight:700">🌊 Thả điểm ngập / Nạp RSS mẫu (Đồng bộ sang User)</div>
         <div class="input-row">
           <input id="devFloodDepthInput" type="number" class="input-box" value="40" min="5" max="150" style="width:74px" title="Độ sâu (cm)">
           <label style="font-size:0.72rem;white-space:nowrap"><input id="chkDevOfficial" type="checkbox" checked> Official</label>
@@ -140,6 +140,6 @@
   <script src="/assets/leaflet-1.9.4/leaflet.js?v=3"></script>
   <script src="/static/js/map_core.js?v=4"></script>
   <script src="/static/js/geocoder_search.js?v=3"></script>
-  <script src="/static/js/dev_workbench.js?v=5"></script>
+  <script src="/static/js/dev_workbench.js?v=6"></script>
 </body>
 </html>

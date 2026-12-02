@@ -83,3 +83,117 @@
 		\bottomrule
 	\end{tabularx}
 \end{frame}
+
+% ============================================================================
+% FORMAL SPECIFICATION TABLES (FROM BEAMER.TEX: SYSTEM INPUTS 1/2 & 2/2, OUTPUTS 1/2 & 2/2)
+% ============================================================================
+\begin{frame}[t, fragile]
+	\frametitle{Formal Specification: System Inputs (1/2)}
+	\framesubtitle{Detailed Data Types \& Domains --- Groups 1--2: User Query \& Static Infrastructure}
+
+	\fontsize{7.2pt}{9.2pt}\selectfont
+	\setlength{\tabcolsep}{4pt}
+	\begin{tabularx}{\linewidth}{@{}L{2.35cm} L{3.1cm} L{3.0cm} Y@{}}
+		\toprule
+		\textbf{Input Group} & \textbf{Parameter / Field Name} & \textbf{Formal Data Type} & \textbf{Domain, Units, Role \& Example} \\
+		\midrule
+		\textbf{1. User Query} \newline (\texttt{Module 1}) &
+		\texttt{raw\_query} $\to$ \texttt{\{origin, destination, departure\_time, vehicle\_class, alpha\}} &
+		\texttt{str} $\to$ \texttt{Dict} of \texttt{Tuple[float,float]}, \texttt{datetime}, \texttt{Enum}, \texttt{float} &
+		Coordinates $(\text{lat}, \text{lon})$ in HCMC; $t_0$ (ISO-8601); \texttt{vehicle\_class} $\in \{\texttt{scooter}, \texttt{sedan}, \texttt{manual\_moto}, \texttt{suv}\}$ deterministically mapped to $H_{\text{safe}} \in \{0.20, 0.25, 0.30, 0.50\}\text{ m}$; $\alpha \in [0.20, 1.0]$. \\
+		\addlinespace[6pt]
+		\textbf{2. Static Infrastructure} \newline (\texttt{Module 2}) &
+		Base graph $G_{\text{base}}=(V,E)$, elevation $z(e)$, basin mask $I_{\text{basin}}(e)$, underpass tag, transfer hubs $V_{\text{hub}}$ &
+		\texttt{MultiDiGraph}, \texttt{float}, \texttt{int} $\in \{0,1\}$, \texttt{bool}, \texttt{List[HubNode]} &
+		HCMC road network from OSM; edge length (m), free-flow $V_{\text{base}}$ (m/s); DEM $z(e)$ (m); static flag $(\texttt{tunnel} \lor \texttt{layer} < 0)$; 5--10 fixed hubs (e.g., Hang Xanh, Tan Cang Metro) with $T_{\text{transfer}}$ (s). \\
+		\bottomrule
+	\end{tabularx}
+	\vspace{6pt}
+	\hrule\vspace{3pt}
+	{\fontsize{7.0pt}{8.8pt}\selectfont
+		\textbf{\textcolor{primaryDark}{How inputs combine (one rule per road):}}
+		if water $\ge H_{\text{safe}}$ the road is removed; otherwise cost $= \alpha\cdot$time $+ (1-\alpha)\cdot$risk, where time $=$ moving $+$ red-light waiting, read at the moment the rider arrives.\par}
+\end{frame}
+
+\begin{frame}[t, fragile]
+	\frametitle{Formal Specification: System Inputs (2/2)}
+	\framesubtitle{Detailed Data Types \& Domains --- Groups 3--4: Cyclic Traffic \& Dynamic Hydrology}
+
+	\fontsize{7.2pt}{9.2pt}\selectfont
+	\setlength{\tabcolsep}{4pt}
+	\begin{tabularx}{\linewidth}{@{}L{2.35cm} L{3.1cm} L{3.0cm} Y@{}}
+		\toprule
+		\textbf{Input Group} & \textbf{Parameter / Field Name} & \textbf{Formal Data Type} & \textbf{Domain, Units, Role \& Example} \\
+		\midrule
+		\textbf{3. Cyclic \& Traffic Data} \newline (\texttt{Modules 3, 7}) &
+		Signal cycles $(R_v, G_v)$ for $v \in V_{\text{signal}}$, lookup $D_{\text{base}}[v]$, speed/queue multipliers $C_{\text{edge}}(t), C_{\text{queue}}(t)$ &
+		\texttt{Dict[int, Tuple[float,float]]}, \texttt{Dict[int, float]}, \texttt{Callable[[datetime], float]} &
+		$R_v, G_v, D_{\text{base}}[v]$ in seconds (s); $C_{\text{edge}}(t), C_{\text{queue}}(t) \in [0.4, 1.0]$ scaling free-flow ($1.0$) to heavy rush hour ($0.4$), calibrated independently to avoid double-counting. \\
+		\addlinespace[6pt]
+		\textbf{4. Dynamic Hydro \& Hazard Feeds} \newline (\texttt{Modules 4--6}) &
+		Tide gauge series, rainfall $R_{\text{total}}$, RSS/crowd \texttt{HazardReport}, sparse overlay $\Delta_{\text{overlay}}$ &
+		\texttt{TimeSeries[float]}, \texttt{float} (mm), \texttt{List[HazardReport]}, \texttt{Dict[EdgeID, Record]} &
+		$H_{\text{tide}}(t)$ (m, Hon Dau datum, 30-day rolling window); \texttt{HazardReport} = \texttt{(lat, lon, t\_report, type, H\_est, p\_i)}; overlay record = \texttt{\{H\_peak, t\_report, TTL, flags\}}. \\
+		\bottomrule
+	\end{tabularx}
+	\vspace{6pt}
+	\hrule\vspace{3pt}
+	{\fontsize{7.0pt}{8.8pt}\selectfont
+		\textbf{\textcolor{primaryDark}{Model Safety Invariant Note ($\mathcal{I}_1$):}}
+		All safety claims in this specification denote a strict model invariant ($\forall e \in P^*,\; H_{\text{water}}(e,t) < H_{\text{safe}}$). Real-world field safety additionally depends on rainfall/gauge accuracy, DEM elevation precision, and driver behavior.\par}
+\end{frame}
+
+\begin{frame}[t, fragile]
+	\frametitle{Formal Specification: System Outputs (1/2)}
+	\framesubtitle{Detailed Data Types \& Constraints --- Groups 1--3: Primary Route, Breakdown \& Alternatives}
+
+	\fontsize{7.2pt}{9.1pt}\selectfont
+	\setlength{\tabcolsep}{4pt}
+	\begin{tabularx}{\linewidth}{@{}L{2.4cm} L{3.05cm} L{2.75cm} Y@{}}
+		\toprule
+		\textbf{Output Group} & \textbf{Field Name} & \textbf{Formal Data Type} & \textbf{Semantics, Constraints \& Display Format} \\
+		\midrule
+		\textbf{1. Primary Route} \newline (\texttt{Module 8}) &
+		\texttt{path} $P^*$, \texttt{eta\_pure}, \texttt{status}, \texttt{reason\_codes} &
+		\texttt{List[EdgeID]}, \texttt{float} (s), \texttt{Enum}, \texttt{List[str]} &
+		\texttt{status} $\in \{\texttt{OK}, \texttt{DEGRADED\_DATA}, \texttt{NO\_SAFE\_ROUTE}\}$; satisfies model invariant $\mathcal{I}_1$ ($H_{\text{water}} < H_{\text{safe}}$); pure ETA verified via \texttt{verify\_route()}. \\
+		\addlinespace[6pt]
+		\textbf{2. Cost Breakdown} \newline (\texttt{Module 9}) &
+		$T_{\text{transit}}$, $T_{\text{signal}}$, \texttt{wade\_dist}, $H_{\max}$ &
+		\texttt{Dict[str, float]} &
+		Explicit attribution of travel time (s) and Green $\to$ Yellow $\to$ Red risk spectrum across 3 $\alpha$ UX modes ($\{0.30, 0.60, 0.85\}$). \\
+		\addlinespace[6pt]
+		\textbf{3. Alternatives} \newline (\texttt{Module 8}) &
+		Up to $k=2$ routes with \texttt{Overlap}, $\Delta\text{Dist}$, $\Delta\text{ETA}$ &
+		\texttt{List[RouteOption]} \newline (len $\le 2$) &
+		Bounded diversity: $\text{Overlap}(A,B) < 70\%$ and $\text{ETA}_{\text{pure}} \le 1.5\times$ primary route, recomputed on raw unpenalized weights. \\
+		\bottomrule
+	\end{tabularx}
+\end{frame}
+
+\begin{frame}[t, fragile]
+	\frametitle{Formal Specification: System Outputs (2/2)}
+	\framesubtitle{Detailed Data Types \& Constraints --- Groups 4--5: Departure Schedule, Multimodal \& Alerts}
+
+	\fontsize{7.3pt}{9.2pt}\selectfont
+	\setlength{\tabcolsep}{4pt}
+	\begin{tabularx}{\linewidth}{@{}L{2.5cm} L{3.1cm} L{2.8cm} Y@{}}
+		\toprule
+		\textbf{Output Group} & \textbf{Field Name} & \textbf{Formal Data Type} & \textbf{Semantics, Constraints \& Display Format} \\
+		\midrule
+		\textbf{4. Departure Schedule \& Multimodal} \newline (\texttt{Module 11}) &
+		\texttt{DepartureSlot} table \texttt{(t\_0, t\_arr, ETA, n\_flood)}; 2-leg \texttt{MultiModalRoute} &
+		\texttt{List[DepartureSlot]}, \texttt{MultiModalRoute} &
+		9 candidate slots ($\delta=15\text{ min}$ across $120\text{ min}$); 2-leg fallback $(A \to v_{\text{hub}}) + T_{\text{transfer}} + (v_{\text{hub}} \to B)$ when personal-vehicle paths are isolated. \\
+		\addlinespace[8pt]
+		\textbf{5. Alert Payload} \newline (\texttt{Module 12}) &
+		\texttt{\{level, channels, distance\_m, time\_to\_hazard\_s, message\}} &
+		\texttt{Enum}, \texttt{List[Channel]}, \texttt{float}, \texttt{float}, \texttt{str} &
+		\texttt{level} $\in \{\texttt{INFO}, \texttt{WARNING}, \texttt{CRITICAL}\}$; \texttt{channels} $\subseteq \{\texttt{POPUP}, \texttt{SOUND}, \texttt{VIBRATION}\}$; triggers Point-of-No-Return escape turn alert. \\
+		\bottomrule
+	\end{tabularx}
+	\vspace{8pt}
+	\hrule\vspace{3pt}
+	{\fontsize{7.0pt}{8.8pt}\selectfont
+		\textbf{\textcolor{primaryDark}{Type Integrity Across Module Boundaries:}} Every runtime schema above is validated deterministically at module boundaries (\texttt{M1} Guardrails $\to$ \texttt{M8} \texttt{verify\_route()} $\to$ \texttt{M9/M12} renderers), ensuring zero silent type mismatches or unverified ETA values.\par}
+\end{frame}

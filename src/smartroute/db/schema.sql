@@ -145,3 +145,8 @@ CREATE INDEX IF NOT EXISTS idx_weather_latest ON weather_snapshots(provider, are
 CREATE INDEX IF NOT EXISTS idx_rss_status ON rss_articles(status, fetched_at_epoch DESC);
 CREATE INDEX IF NOT EXISTS idx_feedback_env ON trip_feedback(environment, created_at_epoch DESC);
 CREATE INDEX IF NOT EXISTS idx_saved_places_user ON saved_places(user_id);
+CREATE TABLE IF NOT EXISTS shared_rain (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    intensity REAL NOT NULL,
+    expires_at REAL NOT NULL
+);

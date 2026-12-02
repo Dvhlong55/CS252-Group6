@@ -1405,6 +1405,16 @@ html = """<!DOCTYPE html>
 
   <!-- Floating Action Rail (Right Vertical Floating Controls Stack) -->
   <div class="floating-action-rail" id="floatingActionRail">
+    <div id="sharedDevControls" hidden>
+      <details style="background:white;border-radius:12px;padding:8px;max-width:185px">
+        <summary>Dev ⚙</summary>
+        <label>Mưa mô phỏng (mm/h) <input id="sharedRainInput" type="number" min="1" max="300" value="120" style="width:4em"></label>
+        <button type="button" onclick="publishDevRain()">Bơm mưa cho mọi phiên</button>
+        <button type="button" onclick="publishDevRain(0)">Tắt mưa</button>
+        <a href="/dev/workbench">Mở sandbox riêng</a>
+      </details>
+    </div>
+    <output id="sharedRainLabel" hidden style="background:white;border-radius:8px;padding:5px"></output>
     <!-- 1. Info Hub FAB (Top) -->
     <button id="fabInfoHubBtn" class="fab-circle-btn fab-info-btn" onclick="openInfoHubModal()" title="Bảng tin" aria-label="Bảng tin">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
@@ -3978,6 +3988,69 @@ html = """<!DOCTYPE html>
     let routeServerSeen = false;
     let navigationHazards = [];
     let communitySnapshot = [];
+    const sharedDevMode = location.pathname === '/dev';
+    let sharedRain = 0;
+    let readingConditions = false;
+    let conditionsVersion = 0;
+    let publishingRain = false;
+
+    async function applySharedRain(value) {
+      if (sharedRain === value) return;
+      sharedRain = value;
+      const label = document.getElementById('sharedRainLabel');
+      label.hidden = !value;
+      label.textContent = value ? `Mưa mô phỏng · ${value} mm/h` : '';
+      if (isSimulating && value) {
+        await injectSuddenRain(value);
+        refreshM5FloodMap(true);
+      } else {
+        await executeRouting();
+        if (!currentRouteList.length) refreshM5FloodMap(true);
+      }
+    }
+
+    async function pollSharedConditions() {
+      if (readingConditions || publishingRain || document.hidden) return;
+      readingConditions = true;
+      const version = conditionsVersion;
+      try {
+        const response = await requestApi('/api/shared-conditions', {cache:'no-store'});
+        if (!response.ok || version !== conditionsVersion) return;
+        const state = await response.json();
+        if (version !== conditionsVersion) return;
+        communitySnapshot = state.verified_floods;
+        renderVerifiedFloodOverlays(communitySnapshot);
+        await applySharedRain(state.rain_surge_mm_h);
+      } catch (err) {
+        console.debug('Shared conditions unavailable', err);
+      } finally {
+        readingConditions = false;
+      }
+    }
+
+    async function publishDevRain(value) {
+      if (!sharedDevMode || publishingRain) return;
+      unlockMobileAudioAndSpeech();
+      const input = document.getElementById('sharedRainInput');
+      if (value === undefined && !input.reportValidity()) return;
+      const intensity = value ?? input.valueAsNumber;
+      if (!Number.isFinite(intensity)) return;
+      publishingRain = true;
+      conditionsVersion++;
+      try {
+        const response = await requestApi('/api/dev/shared-rain', {
+          method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({intensity})
+        });
+        if (!response.ok) throw new Error(String(response.status));
+        if (sharedRain === intensity && isSimulating && intensity) await injectSuddenRain(intensity);
+        else await applySharedRain(intensity);
+        showFabToast(intensity ? 'Đã bơm mưa cho mọi phiên.' : 'Đã tắt mưa mô phỏng.', 2500);
+      } catch (err) {
+        showFabToast('Không cập nhật được mưa mô phỏng: ' + err.message, 3500);
+      } finally {
+        publishingRain = false;
+      }
+    }
     let m5PonrLayers = [];
     let pendingRainSurge = null;
 
@@ -4318,7 +4391,7 @@ html = """<!DOCTYPE html>
       }
       navigationHazards = [
         ...hydro.zones.filter(z => z.depthCm > 0),
-        ...reports.map((r,i) => ({...r, id:'report_' + i, name:'ngập nước'})),
+        ...offlineReports.map(r => ({...r, id:'offline_' + r.lat + ',' + r.lon, name:'ngập nước'})),
         ...reportedHazardLayers.filter(h => h.type !== 'FLOOD' && h.verified && now - h.when < overlay.ttl_s * 1000)
       ];
 
@@ -4714,8 +4787,6 @@ html = """<!DOCTYPE html>
       if (simCarMarker) map.removeLayer(simCarMarker);
       simCarMarker = L.marker(startCoord, { icon: navPuckIcon, zIndexOffset: 1000 }).addTo(map);
 
-      const hazardsToMonitor = navigationHazards;
-
       const totalSteps = activeR.coords.length;
       simInterval = setInterval(() => {
         if (simCurrentStep >= totalSteps) {
@@ -4737,16 +4808,37 @@ html = """<!DOCTYPE html>
           }
         }
 
-        hazardsToMonitor.forEach(h => {
-          if (!alertedHazards.has(h.id)) {
-            const dist = calculateDistanceM(curr[0], curr[1], h.lat, h.lon);
-            const triggerDist = Math.max(150, (h.radiusM || 85) + 45);
-            if (dist <= triggerDist) {
-              alertedHazards.add(h.id);
-              triggerHapticAndVoiceAlert(dist, h.depthCm, h.name);
+        const sharedHazards = communitySnapshot.map(r => ({
+          ...r, id:'report_' + r.lat + ',' + r.lon, name:'ngập nước'
+        }));
+        const safety = activeR.m5Safety;
+        const ponrPoint = safety?.decision_point || safety?.threat_point;
+        const previous = activeR.coords[Math.max(0, simCurrentStep - 1)];
+        if (safety?.point_of_no_return && !alertedHazards.has('ponr') &&
+            (!ponrPoint || segmentTouchesDisk(previous, curr, {lat:ponrPoint[0], lon:ponrPoint[1], radiusM:150}))) {
+          alertedHazards.add('ponr');
+          triggerHapticAndVoiceAlert(safety.distance_to_threat_m,
+            Math.round((safety.first_threat?.peak_depth_m || 0) * 100), 'ngập nước', {
+              isCritical:true, customVoice:'Cảnh báo khẩn. Đã qua điểm không thể quay đầu. ' + (safety.message_vi || '')
+            });
+        } else {
+          const hazard = [...sharedHazards, ...navigationHazards].find(h =>
+            !alertedHazards.has(h.id) && segmentTouchesDisk(previous, curr,
+              {...h, radiusM:Math.max(150, (h.radiusM || 85) + 45)}));
+          if (hazard) {
+            alertedHazards.add(hazard.id);
+            triggerHapticAndVoiceAlert(calculateDistanceM(...curr, hazard.lat, hazard.lon), hazard.depthCm, hazard.name);
+          } else {
+            const vicinity = {lat:curr[0], lon:curr[1], radiusM:35};
+            const segment = currentM5FloodMap?.segments?.find(s =>
+              s.depth_cm > 0 && !alertedHazards.has('street_' + (s.name || s.edge_id)) &&
+              s.coords?.some((p, i) => i > 0 && segmentTouchesDisk(s.coords[i-1], p, vicinity)));
+            if (segment) {
+              alertedHazards.add('street_' + (segment.name || segment.edge_id));
+              triggerHapticAndVoiceAlert(35, Math.round(segment.depth_cm), escapeHtmlText(segment.name || 'ngập nước'));
             }
           }
-        });
+        }
 
         simCurrentStep++;
       }, 350);
@@ -4776,7 +4868,8 @@ html = """<!DOCTYPE html>
       if (demoPill) demoPill.style.display = 'none';
     }
 
-    async function injectSuddenRain() {
+    async function injectSuddenRain(intensity) {
+      if (sharedDevMode && intensity === undefined) return publishDevRain();
       if (!isSimulating || !currentRouteList || currentRouteList.length === 0) return;
       const activeR = currentRouteList[selectedRouteIndex];
       if (!activeR || !activeR.coords || activeR.coords.length <= simCurrentStep + 2) return;
@@ -4790,7 +4883,7 @@ html = """<!DOCTYPE html>
       const vehTier = activeVehicle ? activeVehicle.tier : 'SCOOTER_AUTO';
       const hSafeM = activeVehicle ? activeVehicle.h_safe_m : 0.20;
       const progressRatio = simCurrentStep / Math.max(1, activeR.coords.length - 1);
-      const surgeIntensity = 120.0;
+      const surgeIntensity = intensity ?? 120.0;
       const surgePreMin = 30.0;
 
       let m5Result = null;
@@ -4834,9 +4927,9 @@ html = """<!DOCTYPE html>
 
       clearM5PonrLayers();
 
-      if (m5Result?.flood_coverage?.message_vi && !['WARNING', 'CRITICAL'].includes(m5Result.alert_level)) {
+      if (m5Result && !m5Result.point_of_no_return && !['WARNING', 'CRITICAL'].includes(m5Result.alert_level)) {
         const notice = document.getElementById('routingNotice');
-        notice.textContent = notice.dataset.viText = m5Result.flood_coverage.message_vi;
+        notice.textContent = notice.dataset.viText = m5Result.flood_coverage?.message_vi || m5Result.message_vi || 'Chưa phát hiện nguy cơ trên tuyến.';
         notice.hidden = false;
         showFabToast(notice.textContent, 5000);
         return;
@@ -4888,7 +4981,9 @@ html = """<!DOCTYPE html>
           }
         });
 
-        const msgVi = 'Cảnh báo: Mưa lớn đột ngột phía trước, đang tìm lối rẽ tránh ngập.';
+        const msgVi = m5Result.point_of_no_return
+          ? 'Cảnh báo khẩn. Đã qua điểm không thể quay đầu. ' + (m5Result.message_vi || '')
+          : 'Cảnh báo: Mưa lớn đột ngột phía trước, đang tìm lối rẽ tránh ngập.';
         const noticeEl = document.getElementById('routingNotice');
         if (noticeEl) {
           noticeEl.dataset.viText = msgVi;
@@ -6399,6 +6494,12 @@ html = """<!DOCTYPE html>
       loadAuthSession();
       clearRouteDisplayForFloodOnly(null);
       initGpsAndFloodCache();
+      document.getElementById('sharedDevControls').hidden = !sharedDevMode;
+      if (location.protocol !== 'file:') {
+        pollSharedConditions();
+        setInterval(pollSharedConditions, 5000);
+        document.addEventListener('visibilitychange', pollSharedConditions);
+      }
     });
   </script>
 </body>

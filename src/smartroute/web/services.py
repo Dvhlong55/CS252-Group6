@@ -3311,6 +3311,7 @@ class RuntimeResources:
         horizon_min: int = 120,
         step_min: int = 15,
         use_live: bool = False,
+        rain_surge_mm_h: float = 0.0,
     ) -> dict[str, Any]:
         """Integrated /api/departure_advisor with M5 dH/dt + demo_hydrology + A* route checks."""
         try:
@@ -3378,6 +3379,8 @@ class RuntimeResources:
             base_dt,
             rain_series=rain_by_hour,
             live_mode="live" if use_live else "scenario",
+            rain_surge_mm_h=rain_surge_mm_h,
+            surge_pre_minutes=30 if rain_surge_mm_h else 0,
         )
         m5_curve: dict[datetime, dict[str, float | None]] = {}
         if m5_fc is not None and dry_edges:

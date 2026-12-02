@@ -42,6 +42,7 @@ from .rate_limit import SlidingWindowRateLimiter
 from .services import (
     CITYWIDE_GEOCODER_AVAILABLE,
     LANDMARKS,
+    REPORT_RADIUS_M,
     VN_TZ,
     RuntimeResources,
     _path_coverage,
@@ -111,6 +112,10 @@ class RegisterRequest(BaseModel):
 class LoginRequest(BaseModel):
     username: str
     password: str
+
+
+class SharedRainRequest(BaseModel):
+    intensity: float = Field(ge=0, le=300, allow_inf_nan=False)
 
 
 class PreferencesUpdateRequest(BaseModel):
@@ -508,6 +513,12 @@ def create_app(
 
     @app.get("/dev", include_in_schema=False)
     def serve_dev_ui(_gate: dict[str, Any] = Depends(require_dev_access)):
+        page = serve_user_ui()
+        page.headers["X-SmartRoute-Mode"] = "dev"
+        return page
+
+    @app.get("/dev/workbench", include_in_schema=False)
+    def serve_dev_workbench(_gate: dict[str, Any] = Depends(require_dev_access)):
         dev_html = cfg.static_dir / "dev.html"
         if dev_html.is_file():
             return FileResponse(
@@ -1342,13 +1353,52 @@ def create_app(
     # INTEGRATED UI COMPATIBILITY & MERGED SERVER.PY ENDPOINTS (/api/*)
     # =========================================================================
 
+    def shared_rain() -> float:
+        with res.db.read_conn() as conn:
+            row = conn.execute(
+                "SELECT intensity FROM shared_rain WHERE id = 1 AND expires_at > ?", (time.time(),)
+            ).fetchone()
+        return float(row["intensity"]) if row else 0.0
+
+    @app.put("/api/dev/shared-rain")
+    def set_shared_rain(body: SharedRainRequest, _gate: dict = Depends(require_dev_access)):
+        with res.db.transaction() as conn:
+            conn.execute(
+                "INSERT INTO shared_rain(id, intensity, expires_at) VALUES (1, ?, ?) "
+                "ON CONFLICT(id) DO UPDATE SET intensity=excluded.intensity, expires_at=excluded.expires_at",
+                (body.intensity, time.time() + 7200),
+            )
+        return {"rain_surge_mm_h": body.intensity}
+
+    @app.get("/api/shared-conditions")
+    def shared_conditions():
+        floods = res.list_active_floods_at(time.time())
+        return {
+            "rain_surge_mm_h": shared_rain(),
+            "verified_floods": [
+                {"lat": lat, "lon": lon, "depthCm": round(depth * 100, 1), "radiusM": REPORT_RADIUS_M}
+                for (lat, lon), depth in sorted(floods.items())
+            ],
+        }
+
+    def with_shared_rain(params: dict) -> dict:
+        intensity = shared_rain()
+        if intensity:
+            try:
+                local = float(_param_str(params, "rain_surge_mm_h", "0"))
+            except (ValueError, TypeError):
+                return params
+            if intensity >= local:
+                return {**params, "rain_surge_mm_h": intensity, "surge_pre_min": 30}
+        return params
+
     @app.get("/api/route")
     def integrated_route(
         request: Request,
         user: dict[str, Any] | None = Depends(get_optional_user),
     ):
         enforce_rate_limit(request, "route", cfg.rate_limit_routes_per_min, 60.0)
-        p = dict(request.query_params)
+        p = with_shared_rain(dict(request.query_params))
         try:
             orig_lat = _param_opt_float(p, "orig_lat")
             orig_lon = _param_opt_float(p, "orig_lon")
@@ -1666,18 +1716,20 @@ def create_app(
             horizon_min=horizon_min,
             step_min=step_min,
             use_live=_param_str(params, "live", "0") == "1",
+            rain_surge_mm_h=shared_rain(),
         )
 
     @app.api_route("/api/safety_buffer", methods=["GET", "POST"])
     def integrated_safety_buffer(params: dict[str, Any] = Depends(_extract_request_params)):
-        return res.compute_integrated_safety_buffer(params)
+        return res.compute_integrated_safety_buffer(with_shared_rain(params))
 
     @app.api_route("/api/m5_forecast", methods=["GET", "POST"])
     def integrated_m5_forecast(params: dict[str, Any] = Depends(_extract_request_params)):
-        return res.compute_m5_forecast(params)
+        return res.compute_m5_forecast(with_shared_rain(params))
 
     @app.api_route("/api/m5_flood_map", methods=["GET", "POST"])
     def integrated_m5_flood_map(params: dict[str, Any] = Depends(_extract_request_params)):
+        params = with_shared_rain(params)
         try:
             lat = _param_opt_float(params, "lat")
             lon = _param_opt_float(params, "lon")

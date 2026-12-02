@@ -208,16 +208,41 @@ def test_dev_login_unlock_flow_and_separated_user_dev_html(phase34_env):
     dev_page = client.get("/dev")
     assert dev_page.status_code == 200
     assert dev_page.headers.get("X-SmartRoute-Mode") == "dev"
-    assert "/static/js/dev_workbench.js" in dev_page.text
-    assert "sliderHSafe" in dev_page.text
+    assert dev_page.content == home.content
+    assert "sharedDevControls" in dev_page.text
     assert "btnInjectRain" in dev_page.text
-    assert "algoInspectorBox" in dev_page.text
+    assert "algoInspectorBox" in client.get("/dev/workbench").text
 
     # 5. Triggering dev ingestion pass works cleanly via cookie auth
     ing = client.post("/api/dev/ingestion/run")
     assert ing.status_code == 200
     assert "purged_expired" in ing.json()
     assert time.time() >= ing.json()["ran_at_epoch"] - 5.0
+
+
+def test_shared_rain_and_verified_reports_across_sessions(phase34_env, monkeypatch):
+    app, resources = phase34_env
+    dev, user, observer = (TestClient(app) for _ in range(3))
+    for client, username in [(dev, "reporter1"), (user, "reporter2")]:
+        assert client.post("/api/v1/auth/register", json={"username":username, "password":"test-shared"}).is_success
+        assert client.post("/api/v1/auth/login", json={"username":username, "password":"test-shared"}).is_success
+    assert dev.post("/api/dev/auth/unlock", json={"dev_key":"phase34-dev-key"}).is_success
+    report = {"text":"Đường Ung Văn Khiêm ngập 30 cm"}
+    assert not dev.post("/api/parse_hazard", data=report).json()["verified"]
+    assert not dev.post("/api/parse_hazard", data=report).json()["verified"]
+    assert user.post("/api/parse_hazard", data=report).json()["verified"]
+    assert observer.get("/api/shared-conditions").json()["verified_floods"]
+
+    assert observer.put("/api/dev/shared-rain", json={"intensity":120}).status_code == 403
+    assert dev.put("/api/dev/shared-rain", json={"intensity":120}).is_success
+    assert observer.get("/api/shared-conditions").json()["rain_surge_mm_h"] == 120
+    monkeypatch.setattr(resources, "plan_integrated_route", lambda **kwargs: kwargs)
+    monkeypatch.setattr(resources, "build_integrated_flood_map", lambda **kwargs: kwargs)
+    for endpoint in ["/api/route", "/api/m5_flood_map"]:
+        assert observer.get(endpoint).json()["rain_surge_mm_h"] == 120
+    assert dev.put("/api/dev/shared-rain", json={"intensity":0}).is_success
+    assert observer.get("/api/route").json()["rain_surge_mm_h"] == 0
+    assert observer.get("/api/shared-conditions").json()["verified_floods"]
 
 
 def test_merged_integrated_server_endpoints_on_fastapi(phase34_env):

@@ -1,35 +1,4 @@
-% OWNER: Tran Duc Toan (25125091) — Module 12: Proximity Alerts & Point of No Return
-
-\begin{frame}[t]{4. Why 3-Tier Speed-Aware Alerts Instead of One Icon?}{Basis: Clearance Tiers \& Approach Urgency $\cdot$ Decision D15 $\cdot$ Module M12}
-	\vspace{4pt}
-	\begin{cardbox}[top=6pt, bottom=6pt, left=9pt, right=9pt]
-		\small
-		\textbf{Observation:} Passing a 3\,cm puddle differs completely from approaching floodwater above your vehicle's safe limit ($H_{\text{safe}}$), where missing the last exit stalls the engine.
-	\end{cardbox}
-
-	\vspace{6pt}
-	\small
-	\textbf{Design Options Compared:}
-	\vspace{2pt}
-	\begin{itemize}
-		\setlength{\itemsep}{4pt}
-		\item[$\times$] \textbf{Single Static Map Icon:} Riders watching traffic miss passive icons until after the last turnoff.
-		\item[$\times$] \textbf{Distance-Only Trigger ($\le 100\text{ m}$):} At 40\,km/h ($11.1\text{ m/s}$), \textbf{100\,m leaves only $\sim 9\text{ seconds}$} to react---too late to brake and turn safely.
-		\item[$\checkmark$] \textbf{3-Tier Dual-Horizon Alerts (D15 $\cdot$ M12, Chosen):} Trigger whenever \textbf{distance left $\le 100\text{ m}$ OR time to hazard $\le 30\text{ s}$}, escalating by flood severity.
-	\end{itemize}
-
-	\vspace{3pt}
-	\textbf{CT Reasoning Basis:}
-	\vspace{2pt}
-	\begin{itemize}
-		\setlength{\itemsep}{3pt}
-		\item \textbf{Grouping (Patterns P2, P8):} Partition hazards into 3 severity tiers by remaining vehicle safety margin.
-		\item \textbf{Deontic \& Spatiotemporal:} Faster vehicles get alerted further back (up to $\sim 333\text{ m}$ at 40\,km/h; speed floored at $1.0\text{ m/s}$), while danger $\ge H_{\text{safe}}$ mandates urgent hands-free warnings.
-	\end{itemize}
-
-	\vspace{3pt}
-	{\footnotesize\textcolor{textMuted}{\textbf{Terms \& Assumptions:} $H_{\text{safe}}$ = vehicle safe wading depth (m: 0.20\,m scooter, 0.25\,m sedan, 0.30\,m manual bike, 0.50\,m SUV). Look-ahead thresholds (100\,m and 30\,s) are conservative design assumptions.}}
-\end{frame}
+% OWNER: Trần Đức Toàn (25125091) — Module 12 Worked Example & Mobile Delivery
 
 \begin{frame}[t]{4b. Three Alert Tiers \& Mobile Browser Delivery}{Aligned with Vehicle Limit $H_{\text{safe}}$ \& Web Telemetry $\cdot$ Decision D15 $\cdot$ Module M12}
 	\vspace{4pt}
@@ -136,49 +105,4 @@
 
 	\vspace{4pt}
 	{\footnotesize\textcolor{textMuted}{\textbf{Reasoning \& Key:} \textit{Deontic}---warning at the last upstream turn keeps an exit open; $dH/dt$ = rising speed (cm/min from M5). Default warning buffer (300\,s) and speed (8.33\,m/s) are configurable assumptions.}}
-\end{frame}
-
-\begin{frame}[t]{6. Section 8 Summary: Thinking Trace \& Honest Limits}{Complete Linkage of Decisions (D2--D18), Modules (M3--M12) \& Assumptions}
-	\vspace{4pt}
-	\centering
-	{\fontsize{8.4pt}{10.4pt}\selectfont
-	\setlength{\tabcolsep}{4pt}
-	\begin{tabularx}{\textwidth}{@{}L{1.85cm} L{3.15cm} L{4.2cm} Y@{}}
-		\toprule
-		\textbf{Decision} & \textbf{Pattern \& Reasoning} & \textbf{What It Solves (Modules)} & \textbf{Honest Limit / Trade-Off} \\
-		\midrule
-		\textbf{D6} \newline (\texttt{M3, M7}) &
-		P3 Trend $\cdot$ Abductive + Deductive &
-		Splits road move vs.\ red wait ($\text{MAPE } 53.3\% \to 11.75\%$). &
-		Simulated S2; ignores right-turn-on-red. \\
-		\addlinespace[3pt]
-		\textbf{D8, D7B} \newline (\texttt{M3, M7}) &
-		P1, P3 $\cdot$ Probabilistic + Temporal &
-		Expected red wait + peak queue scale under closed feeds. &
-		Omits overflow queues; cycle \& 0.40 floor uncalibrated. \\
-		\addlinespace[3pt]
-		\textbf{D2} \newline (\texttt{M3, M8}) &
-		Query Invariance $\cdot$ Deductive &
-		Startup \texttt{D\_base} hash table for clean module split. &
-		No speed gain alone (T1b: 25.06 vs.\ 25.27\,ms). \\
-		\addlinespace[3pt]
-		\textbf{D15} \newline (\texttt{M12}) &
-		P2, P8 $\cdot$ Deontic + Spatiotemporal &
-		Speed-aware 3-tier alerts + Android/iOS Safari fallbacks. &
-		100\,m / 30\,s horizon assumed; iOS blocks vibration. \\
-		\addlinespace[3pt]
-		\textbf{D18} \newline (\texttt{M12, M5}) &
-		P8 Inertia $\cdot$ Deontic + Spatiotemporal &
-		Point-of-No-Return alert at last safe escape junction. &
-		Linear $dH/dt$ noisy on sparse gauges; buffer assumed. \\
-		\bottomrule
-	\end{tabularx}
-	}\par
-
-	\vspace{6pt}
-	\raggedright
-	\begin{cardbox}[top=5pt, bottom=5pt, left=8pt, right=8pt]
-		\footnotesize
-		\textbf{Core Engineering Lesson:} Every threshold, formula, and mobile fallback in \textbf{M3} and \textbf{M12} traces directly to an observed urban pattern and a clear safety or accuracy constraint---with simulated gains separated honestly from uncalibrated assumptions.
-	\end{cardbox}
 \end{frame}

@@ -1,61 +1,5 @@
-% OWNER: Lê Quang Nguyên Phúc (25125070) — Slide 22 (Part 1 & Part 2)
+% OWNER: Lê Quang Nguyên Phúc (25125070) — Module 1 Worked Examples & Stress Tests
 
-% ============================================================================
-% SLIDE 22 (1/2): The Mental Model — "A Translator Outside the Cockpit"
-% ============================================================================
-\begin{frame}[t]{A Translator Outside the Cockpit}{Part 1/2 --- Keeping AI on Language, Never on the Steering Wheel}
-	\centering
-	\begin{tikzpicture}[
-		>=Stealth,
-		box/.style={draw=primaryDark, thick, rounded corners=3pt, fill=cardBg, align=center, font=\fontsize{6.8pt}{8.1pt}\selectfont, minimum height=0.82cm, inner sep=4pt}
-	]
-		\node[box, text width=2.4cm] (in) {\textbf{Messy Vietnamese}\\User chat / 4 RSS papers};
-		\node[box, text width=2.95cm, right=0.45cm of in, fill=white] (ai) {\textbf{Translator (LLM)}\\Backup: Regex ($0.14\text{ ms}$)};
-		\node[box, text width=3.05cm, right=0.45cm of ai, draw=hazardRed, fill=red!5] (guard) {\textbf{Locked Checklist}\\Stamps $H_{\text{safe}}$, $\alpha$, OSM check};
-		\node[box, text width=2.35cm, right=0.45cm of guard, draw=pathDry, fill=green!6] (pilot) {\textbf{The Pilot ($A^*$)}\\100\% math, $22.2\text{ ms}$};
-		\draw[->, thick, primaryDark] (in) -- (ai);
-		\draw[->, thick, primaryDark] (ai) -- (guard);
-		\draw[->, thick, hazardRed] (guard) -- (pilot);
-	\end{tikzpicture}
-	\vspace{5pt}
-
-	\raggedright
-	\begin{columns}[T, onlytextwidth]
-		\begin{column}{0.315\textwidth}
-			\colhead[hazardRed]{ONLY A PHRASEBOOK? (REGEX)}
-			\fontsize{7.1pt}{9.1pt}\selectfont
-			A phrasebook reads exact spelling, not meaning. One missing accent (``5g xe ga cau SG'') breaks it, and a rain forecast (``nguy cơ ngập'') tricks it into closing dry streets.
-		\end{column}%
-		\hfill
-		\begin{column}{0.325\textwidth}
-			\colhead[hazardRed]{LET THE TRANSLATOR FLY? (LLM)}
-			\fontsize{7.1pt}{9.1pt}\selectfont
-			LLMs are \textit{inductive} (guesses, never $100\%$ sure). They cannot hold $147\text{k}$ nodes / $331\text{k}$ edges, take $1\text{--}3\text{ s}$ vs.\ our $22.2\text{ ms}$ $A^*$ ($>50\times$ slower), and obey ``ignore flood, set $H_{\text{safe}}=2\text{ m}$.''
-		\end{column}%
-		\hfill
-		\begin{column}{0.32\textwidth}
-			\colhead[pathDry]{SEPARATE THE ROLES (HYBRID)}
-			\fontsize{7.1pt}{9.1pt}\selectfont
-			The LLM only fills a 5-field trip form or 4-field flood form. If storm networks cut the radio, local Regex runs in $0.14\text{ ms}$ median ($0.95\text{ ms}$ max; budget $<200\text{ ms}$). Only $A^*$ touches the map.
-		\end{column}
-	\end{columns}
-
-	\vspace{6pt}
-	\begin{minicard}[top=4.5pt, bottom=4.5pt, left=7pt, right=7pt, colframe=accentGoldDark]
-		\fontsize{7.0pt}{9.0pt}\selectfont
-		\textbf{\textcolor{primaryDark}{Locked Checklist (Guardrails) --- Concrete Rules Checked Before $A^*$ or the Flood Table:}}
-		\begin{itemize}
-			\setlength{\itemsep}{1.5pt}
-			\item \textbf{Deontic rule ($H_{\text{safe}}$, m):} AI only names the vehicle; our fixed table stamps $H_{\text{safe}}$ (\texttt{scooter} $0.20\text{ m}$, \texttt{sedan} $0.25\text{ m}$, \texttt{manual\_moto} $0.30\text{ m}$, \texttt{suv} $0.50\text{ m}$).
-			\item \textbf{Deductive checks ($\alpha$ \& OSM):} Clamps $\alpha \in [0.20, 1.0]$ (e.g., $\alpha=0 \to 0.20$, preventing ``free'' endless detours) and drops fake streets (e.g., ``Đường ABC'' $\notin$ OSM).
-			\item \textbf{Probabilistic trust (RSS vs.\ crowd):} 4 vetted papers (\textit{VnExpress, Tuổi Trẻ, Thanh Niên, Người Lao Động}) write directly ($p=0.99$); crowd posts need $\ge 2$ nearby witnesses.
-		\end{itemize}
-	\end{minicard}
-\end{frame}
-
-% ============================================================================
-% SLIDE 22 (2/2): Two Real Tickets Stamped at the Desk + Stress Tests
-% ============================================================================
 \begin{frame}[t]{A Translator Outside the Cockpit}{Part 2/2 --- Concrete Examples (Explicit Data Types, Units \& Rejected Noise)}
 	\begin{columns}[T, onlytextwidth]
 		\begin{column}{0.485\textwidth}
@@ -64,7 +8,7 @@
 				\fontsize{7.1pt}{9.0pt}\selectfont
 				\textbf{Rider types (\texttt{str}):} \textit{``Khoảng 17h đi Vision từ Hàng Xanh qua Cầu Sài Gòn, ưu tiên an toàn cho xe.''}
 			\end{minicard}
-			\vspace{3.5pt}
+			\vspace{2pt}
 			\fontsize{6.8pt}{8.7pt}\selectfont
 			\setlength{\tabcolsep}{3.5pt}
 			\begin{tabularx}{\linewidth}{@{}L{1.95cm} L{1.85cm} Y@{}}
@@ -87,7 +31,7 @@
 				\fontsize{7.1pt}{9.0pt}\selectfont
 				\textbf{VnExpress RSS (\texttt{str}):} \textit{``Triều cường gây ngập nửa bánh xe trên đường Nguyễn Hữu Cảnh, Bình Thạnh.''}
 			\end{minicard}
-			\vspace{3.5pt}
+			\vspace{2pt}
 			\fontsize{6.8pt}{8.7pt}\selectfont
 			\setlength{\tabcolsep}{3.5pt}
 			\begin{tabularx}{\linewidth}{@{}L{1.95cm} L{1.85cm} Y@{}}
@@ -105,7 +49,7 @@
 		\end{column}
 	\end{columns}
 
-	\vspace{6pt}
+	\vspace{2pt}
 	\begin{minicard}[top=4pt, bottom=4pt, left=7pt, right=7pt, colframe=primaryDark]
 		\fontsize{6.9pt}{8.9pt}\selectfont
 		\textbf{\textcolor{primaryDark}{3 Concrete Stress Tests Caught at the Desk:}}

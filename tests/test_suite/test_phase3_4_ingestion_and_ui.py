@@ -210,9 +210,13 @@ def test_dev_login_unlock_flow_and_separated_user_dev_html(phase34_env):
     assert dev_page.headers.get("X-SmartRoute-Mode") == "dev"
     assert "/static/js/dev_workbench.js" in dev_page.text
     assert "sliderHSafe" in dev_page.text
-    assert "btnInjectRain" in dev_page.text
-    assert "algoInspectorBox" in dev_page.text
-    assert "algoInspectorBox" in client.get("/dev/workbench").text
+    assert "btnDropSimFlood" in dev_page.text
+    assert "btnResetSandbox" in dev_page.text
+    assert "btnInjectRain" not in dev_page.text
+    assert "btnTriggerIngestion" not in dev_page.text
+    assert "algoInspectorBox" not in dev_page.text
+    assert "devProvenance" not in dev_page.text
+    assert "btnDropSimFlood" in client.get("/dev/workbench").text
 
     # 5. Triggering dev ingestion pass works cleanly via cookie auth
     ing = client.post("/api/dev/ingestion/run")

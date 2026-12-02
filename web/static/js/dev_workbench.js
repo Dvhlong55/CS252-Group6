@@ -238,12 +238,13 @@
     selectedIdx = idx;
     const r = routeList[idx];
     mapCtrl.renderRoutes(routeList, selectedIdx, selectRoute);
-    mapCtrl.renderBreakdownCard(document.getElementById('routeBreakdownCard'), r);
+    mapCtrl.renderBreakdownCard(document.getElementById('routeBreakdownCard'), r, { compact: true });
     document.getElementById('etaValue').textContent = `${r.eta_minutes} phút`;
     document.getElementById('etaValue').style.color = r.blocked ? '#dc2626' : r.flood_coverage?.message_vi ? '#92400e' : '#059669';
     document.getElementById('etaSub').textContent = `${(r.distance_m / 1000).toFixed(2)} km · ${r.label}`;
     document.getElementById('btnSimDrive').disabled = Boolean(r.blocked);
-    document.getElementById('btnInjectRain').disabled = false;
+    const rainBtn = document.getElementById('btnInjectRain');
+    if (rainBtn) rainBtn.disabled = false;
   }
 
   async function runDevRouting(opts = {}) {
@@ -290,12 +291,14 @@
 
     const data = await routeResp.json();
     const prov = document.getElementById('devProvenance');
-    const wf = data.weather_forecast || {};
-    prov.className = 'provenance-card sim';
-    prov.innerHTML = `
-      <div><strong>🧪 DEV SIMULATION (${escapeHtml(s.dateVal)} ${escapeHtml(s.timeVal)})</strong> · Sandbox: <code>${escapeHtml(simSessionId)}</code></div>
-      <div>Triều: <strong>${wf.tide_level_m ?? '—'} m</strong> · Mưa: <strong>${wf.rainfall_1h_mm ?? 0} mm</strong> (+${s.rainSurge} mm/h surge) · C_drain: <strong>${wf.effective_drainage_mm_h ?? '—'} mm/h</strong></div>
-    `;
+    if (prov) {
+      const wf = data.weather_forecast || {};
+      prov.className = 'provenance-card sim';
+      prov.innerHTML = `
+        <div><strong>🧪 DEV SIMULATION (${escapeHtml(s.dateVal)} ${escapeHtml(s.timeVal)})</strong> · Sandbox: <code>${escapeHtml(simSessionId)}</code></div>
+        <div>Triều: <strong>${wf.tide_level_m ?? '—'} m</strong> · Mưa: <strong>${wf.rainfall_1h_mm ?? 0} mm</strong> (+${s.rainSurge} mm/h surge) · C_drain: <strong>${wf.effective_drainage_mm_h ?? '—'} mm/h</strong></div>
+      `;
+    }
 
     mapCtrl.renderVerifiedHazards(data.verified_floods || []);
 
@@ -308,7 +311,8 @@
       document.getElementById('etaValue').style.color = '#dc2626';
       document.getElementById('etaSub').textContent = data.explanation || 'Mọi tuyến đều vượt ngưỡng chịu ngập H_safe.';
       document.getElementById('btnSimDrive').disabled = true;
-      document.getElementById('btnInjectRain').disabled = true;
+      const rainBtn = document.getElementById('btnInjectRain');
+      if (rainBtn) rainBtn.disabled = true;
       return;
     }
 
@@ -338,7 +342,8 @@
     const btn = document.getElementById('btnSimDrive');
     btn.classList.add('running');
     btn.textContent = '⏹ Dừng mô phỏng';
-    document.getElementById('btnInjectRain').style.display = 'inline-flex';
+    const rainBtn = document.getElementById('btnInjectRain');
+    if (rainBtn) rainBtn.style.display = 'inline-flex';
 
     const icon = L.divIcon({
       className: 'sim-car',
@@ -542,12 +547,15 @@
     document.getElementById('btnResetSandbox').addEventListener('click', resetSandbox);
     document.getElementById('btnInjectMockRss').addEventListener('click', injectMockRss);
     document.getElementById('btnDevAdvisor').addEventListener('click', openDevAdvisor);
-    document.getElementById('btnTriggerIngestion').addEventListener('click', async () => {
-      showToast('⏳ Đang chạy 1 vòng thu thập dữ liệu thật (Open-Meteo + RSS + TTL)...');
-      const r = await fetch('/api/dev/ingestion/run', { method: 'POST', credentials: 'include' });
-      const d = await r.json();
-      showToast(`✅ Đã dọn ${d.purged_expired} hết hạn · Weather: ${d.weather_status}`);
-    });
+    const ingBtn = document.getElementById('btnTriggerIngestion');
+    if (ingBtn) {
+      ingBtn.addEventListener('click', async () => {
+        showToast('⏳ Đang chạy 1 vòng thu thập dữ liệu thật (Open-Meteo + RSS + TTL)...');
+        const r = await fetch('/api/dev/ingestion/run', { method: 'POST', credentials: 'include' });
+        const d = await r.json();
+        showToast(`✅ Đã dọn ${d.purged_expired} hết hạn · Weather: ${d.weather_status}`);
+      });
+    }
     document.getElementById('btnToggleFloodLayer').addEventListener('click', (e) => {
       floodVisible = !floodVisible;
       e.currentTarget.classList.toggle('active', floodVisible);
@@ -594,7 +602,8 @@
       if (simTimer) stopSimDrive();
       else startSimDrive();
     });
-    document.getElementById('btnInjectRain').addEventListener('click', injectSuddenRainPonr);
+    const rainBtn = document.getElementById('btnInjectRain');
+    if (rainBtn) rainBtn.addEventListener('click', injectSuddenRainPonr);
 
     document.querySelectorAll('[data-close-modal]').forEach((btn) => {
       btn.addEventListener('click', () => {

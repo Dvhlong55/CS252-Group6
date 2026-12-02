@@ -15,14 +15,11 @@
     <strong>⚠️ Không tải được CSS/JS của Dev Workbench!</strong><br>
     Hãy khởi động lại server bằng <code>.venv\Scripts\python.exe run_web.py</code> và truy cập <strong>http://127.0.0.1:8000/dev-login</strong>.
   </div>
-  <!-- Dev Sandbox Banner (Synced with User Session) -->
+  <!-- Dev Sandbox Banner -->
   <div class="dev-mode-banner">
-    <span>🧪 DEV SANDBOX · <code id="simSessionBadge">...</code> · Đồng bộ trực tiếp với phiên User (/)</span>
+    <span>🧪 DEV SANDBOX · <code id="simSessionBadge">...</code></span>
     <div style="display:flex;gap:6px;align-items:center">
       <button id="btnResetSandbox" type="button">🧹 Reset Sandbox</button>
-      <button id="btnTriggerIngestion" type="button">🔄 Chạy Ingestion</button>
-      <a href="/api/dev/docs" target="_blank" rel="noopener">📘 Swagger Docs</a>
-      <a href="/" target="_blank" rel="noopener">👤 Mở User App</a>
     </div>
   </div>
 
@@ -61,7 +58,6 @@
 
       <!-- Scenario Date/Time & Flags -->
       <div class="dev-card">
-        <div style="font-weight:800;color:#9a3412">🎛️ Kịch bản & What-If Sliders (Abstraction)</div>
         <div class="input-row">
           <input id="devDate" type="date" class="input-box">
           <input id="devTime" type="time" class="input-box">
@@ -101,12 +97,10 @@
         </div>
       </div>
 
-      <div id="devProvenance" class="provenance-card sim">Đang tải kịch bản mô phỏng...</div>
       <button id="btnRunDevRoute" type="button" class="btn-primary dev">Chạy định tuyến mô phỏng (Dev A*)</button>
 
-      <!-- Algorithm Inspector, PONR Status & Route Cost Breakdown -->
+      <!-- PONR Status & Route Cost Breakdown -->
       <div id="ponrStatusCard" class="dev-card" style="display:none;background:#fef2f2;border-color:#fca5a5"></div>
-      <div id="algoInspectorBox" class="dev-card" style="display:none"></div>
       <div id="routeBreakdownCard" class="breakdown-card" style="display:none"></div>
     </div>
   </aside>
@@ -120,7 +114,6 @@
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">
         <button id="btnSimDrive" type="button" class="nav-btn">▶️ Mô phỏng lái xe</button>
-        <button id="btnInjectRain" type="button" class="nav-btn" style="background:#ea580c" title="Bơm mưa đột ngột +120 mm/h để kiểm tra điểm không thể quay đầu (PONR) & nhánh thoát hiểm">⚡ Bơm mưa PONR</button>
       </div>
     </div>
   </div>
@@ -138,8 +131,8 @@
   </div>
 
   <script src="/assets/leaflet-1.9.4/leaflet.js?v=3"></script>
-  <script src="/static/js/map_core.js?v=4"></script>
+  <script src="/static/js/map_core.js?v=5"></script>
   <script src="/static/js/geocoder_search.js?v=3"></script>
-  <script src="/static/js/dev_workbench.js?v=6"></script>
+  <script src="/static/js/dev_workbench.js?v=8"></script>
 </body>
 </html>

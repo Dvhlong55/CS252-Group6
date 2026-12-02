@@ -275,12 +275,13 @@ window.SmartRouteMap = (function () {
       }
     }
 
-    function renderBreakdownCard(containerEl, routeData) {
+    function renderBreakdownCard(containerEl, routeData, opts = {}) {
       if (!containerEl) return;
       if (!routeData || !routeData.details) {
         containerEl.style.display = 'none';
         return;
       }
+      const compact = Boolean(opts && opts.compact);
       const d = routeData.details;
       const warning = routeData.flood_coverage?.message_vi;
       const depth = warning
@@ -293,7 +294,7 @@ window.SmartRouteMap = (function () {
 
       const u = routeData.uncertainty;
       const uncertHtml =
-        u && u.h_p10_cm != null && u.h_p90_cm != null
+        !compact && u && u.h_p10_cm != null && u.h_p90_cm != null
           ? `<div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:6px 8px;font-size:0.71rem;color:#1e3a8a">
                <strong>Biên độ tin cậy ngập (P10–P90):</strong> ${u.h_p10_cm} – ${u.h_p90_cm} cm (trung vị ${u.h_p50_cm} cm)
                ${u.tidal_depth_cm != null ? `<br/>Phân rã: Triều ${u.tidal_depth_cm} cm + Mưa đọng ${u.rain_ponding_cm ?? 0} cm` : ''}
@@ -301,9 +302,16 @@ window.SmartRouteMap = (function () {
           : '';
 
       const m5 = routeData.m5_safety;
-      const m5Html = m5
-        ? `<div class="metric-cell"><label>M5 Safety Buffer</label><strong>${escapeHtml(m5.alert_level)} · ${
-            m5.min_safety_buffer_s != null ? Math.round(m5.min_safety_buffer_s / 60) + ' phút' : warning ? 'Chưa xác định' : '> 2 giờ'
+      const m5Html =
+        !compact && m5
+          ? `<div class="metric-cell"><label>M5 Safety Buffer</label><strong>${escapeHtml(m5.alert_level)} · ${
+              m5.min_safety_buffer_s != null ? Math.round(m5.min_safety_buffer_s / 60) + ' phút' : warning ? 'Chưa xác định' : '> 2 giờ'
+            }</strong></div>`
+          : '';
+
+      const terrainHtml = !compact
+        ? `<div class="metric-cell"><label>Cao độ FABDEM</label><strong>${
+            d.terrain_min_m != null ? `${d.terrain_min_m} – ${d.terrain_max_m} m · ${d.terrain_edges}/${d.edge_count} cạnh${d.terrain_edges < d.edge_count ? '. Chưa có dữ liệu cao độ cho đoạn này.' : ''}` : 'Chưa có dữ liệu cao độ cho đoạn này.'
           }</strong></div>`
         : '';
 
@@ -326,9 +334,7 @@ window.SmartRouteMap = (function () {
         </div>
         <div class="metric-grid">
           <div class="metric-cell"><label>Ngập lớn nhất trên tuyến</label><strong>${depth}</strong></div>
-          <div class="metric-cell"><label>Cao độ FABDEM</label><strong>${
-            d.terrain_min_m != null ? `${d.terrain_min_m} – ${d.terrain_max_m} m · ${d.terrain_edges}/${d.edge_count} cạnh${d.terrain_edges < d.edge_count ? '. Chưa có dữ liệu cao độ cho đoạn này.' : ''}` : 'Chưa có dữ liệu cao độ cho đoạn này.'
-          }</strong></div>
+          ${terrainHtml}
           <div class="metric-cell"><label>Hầm chui / đường ngầm</label><strong>${
             d.underpasses && d.underpasses.length ? escapeHtml(d.underpasses.join(', ')) : 'Không đi qua'
           }</strong></div>

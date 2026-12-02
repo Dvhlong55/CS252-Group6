@@ -1,108 +1,147 @@
-\begin{frame}{Decision 1: LLM Semantic Parser, Regex Fallback \& Guardrails (1/3)}
-	\fontsize{8.0pt}{10.0pt}\selectfont
-	\textbf{1. Observation:} Users ask for routes and report floods in diverse natural Vietnamese with local slang (e.g., ``half-wheel deep'', ``riding Vision around 5 PM''). However, letting an LLM directly compute map routes causes hallucinations, invented streets, and violations of physical safety constraints.\par
-	\vspace{7pt}
+% ============================================================================
+% DECISION 1 (1/3): Using AI (LLM) to Read Text, Not to Find Routes
+% ============================================================================
+\begin{frame}{Decision 1: Using AI (LLM) to Read Text, Not to Find Routes (1/3)}
+	\vspace{2pt}
+	{\fontsize{7.6pt}{9.3pt}\selectfont\textbf{Question:} \textit{Should we let an AI (LLM) find the route directly from a user's Vietnamese message, or only use it to read the text?}\par}
+	\vspace{5pt}
+	\fontsize{7.4pt}{9.1pt}\selectfont
+	\textbf{1. Observation:} Users ask for routes and report floods in casual Vietnamese slang (e.g., ``ngập nửa bánh xe'', ``tầm 5h chiều chạy Vision''). However, if we let an AI directly pick roads on a map, it often invents fake street names and sends vehicles into dangerous deep water.\par
+	\vspace{5pt}
 	\textbf{2. Pattern:}
 	\begin{itemize}
-		\setlength{\itemsep}{3pt}
-		\item \textit{Feature Extraction (Invariant Entity Schema):} Regardless of how varied user phrasing or news articles are, routing-relevant content always reduces to a fixed set of structured entities (origin, destination, time, vehicle or street name, flood depth).
-		\item \textit{Direct Template Matching (Urban Keyword Patterns):} Common Vietnamese phrases for vehicles, times, and flood levels follow recognizable lexical patterns that can be matched offline via regular expressions (\textit{Regex}).
-	\end{itemize}
-	\vspace{7pt}
-	\textbf{3. Plan Solution (Decision Plan):}
-	\begin{itemize}
-		\setlength{\itemsep}{3pt}
-		\item \textit{End-to-End LLM Routing:} Feed road network into LLM context $\implies$ high token cost, high latency, street hallucinations, and zero safety/optimality guarantees.
-		\item \textit{LLM Semantic Parser + Regex Fallback + Guardrails (Chosen):} Strictly separate language understanding from routing; use LLM (plus offline Regex fallback and Guardrails validation) only to structure text/RSS news before passing to deterministic $A^*$.
-	\end{itemize}
-\end{frame}
-
-\begin{frame}{Decision 1: End-to-End LLM vs. Semantic Parser + Guardrails (2/3)}
-	\framesubtitle{Offline Latency, Hallucination Control \& Deterministic Safety}
-	\vspace{4pt}
-	\fontsize{7.8pt}{9.8pt}\selectfont
-	\textbf{Why Semantic Parser + Regex Fallback + Guardrails Wins:} Keeps routing $100\%$ deterministic under $A^*$ with OSM-verified street matching and sub-millisecond offline fallback.\par
-	\vspace{8pt}
-	\fontsize{7.2pt}{8.9pt}\selectfont
-	\begin{tabularx}{\linewidth}{@{}Y c c c@{}}
-		\toprule
-		\textbf{NLP Architecture} & \textbf{Offline Latency (100 sent.)} & \textbf{Street Hallucination} & \textbf{$H_{\text{safe}}$ Safety Control} \\
-		\midrule
-		\textbf{Opt. 1:} End-to-End LLM & Unavailable offline & \textcolor{hazardRed}{High risk} & Unbounded prompt output \\
-		\addlinespace[4pt]
-		\textbf{Opt. 2:} Parser + Regex + Guardrails (\textbf{Chosen}) & \textcolor{pathDry}{\textbf{$p_{50}=0.14\text{ ms}$, max $0.95\text{ ms}$}} & \textcolor{pathDry}{\textbf{0\% (OSM-verified)}} & \textcolor{pathDry}{\textbf{Deterministic lookup}} \\
-		\bottomrule
-	\end{tabularx}
-	\vspace{8pt}
-	\fontsize{7.3pt}{9.2pt}\selectfont
-	\textbf{Key Takeaway:} AI handles ambiguous Vietnamese phrasing; deterministic Guardrails + $A^*$ guarantee zero invented streets and strict $H_{\text{safe}}$ enforcement.
-\end{frame}
-
-\begin{frame}{Decision 1: LLM Semantic Parser, Regex Fallback \& Guardrails (3/3)}
-	\fontsize{7.8pt}{9.7pt}\selectfont
-	\textbf{4. Abstraction:} Map unstructured natural language to strict formal JSON schemas with typed fields and valid bounds:
-	\begin{itemize}
 		\setlength{\itemsep}{2pt}
-		\item \textit{User Query Schema:} $\{\texttt{origin},\; \texttt{destination},\; \texttt{departure\_time},\; \texttt{vehicle},\; H_{\text{safe}},\; \alpha\}$.
-		\item \textit{Incident Report Schema (Crowd \& RSS):} $\{\texttt{street\_name},\; \texttt{estimated\_depth\_cm},\; \texttt{severity},\; \texttt{source\_type}\}$.
+		\item \textit{Feature Extraction (Fixed Info Set):} No matter how differently people phrase a message or news article, routing only ever needs the same fixed pieces of information (start point, destination, time, vehicle type, or street name and flood depth).
+		\item \textit{Direct Template Matching (Common Keywords):} Everyday Vietnamese words for vehicles, hours, and flood levels follow repeatable patterns that a simple offline keyword rule (\textit{Regex}) can catch without internet.
 	\end{itemize}
 	\vspace{5pt}
-	\textbf{5. Algorithm:}
+	\textbf{3. Plan Solution:}
 	\begin{itemize}
 		\setlength{\itemsep}{2pt}
-		\item \textit{Step 1 (Semantic Extraction):} Send query or keyword-filtered RSS article to LLM (\texttt{application/json}); on timeout or offline state, fall back automatically to local \textit{Regex Fallback} ($p_{50} = 0.14\text{ ms}$, max $0.95\text{ ms}$).
-		\item \textit{Step 2 (Guardrails Validation):} Verify data types and valid bounds ($H_{\text{safe}} > 0$, $\alpha \in [0, 1]$, vehicle-to-height mapping) and match street names against the OpenStreetMap index; reject or ask clarification if an entity does not exist before touching $A^*$ or $\Delta_{\text{overlay}}$.
+		\item \textit{Solution 1 (Let AI Find the Route):} Feed the whole road map into the AI $\implies$ slow, expensive, invents non-existent streets, and gives zero safety guarantee.
+		\item \textit{Solution 2 (AI Text Reader, Offline Filter, Safety Checks --- Chosen):} Separate ``reading human text'' from ``finding the route''; use AI (with an offline keyword filter and strict input checks) only to turn text/RSS news into clean inputs for the $A^*$ routing algorithm.
 	\end{itemize}
-	\vspace{5pt}
-	\textbf{6. Reasoning:}
-	\begin{itemize}
-		\setlength{\itemsep}{2pt}
-		\item \textit{Deontic (Strict Boundary of AI):} AI is only one computational component, not the architecture---use AI for ambiguous human language, keep routing $100\%$ deterministic with $A^*$ to eliminate route hallucination.
-		\item \textit{Deductive (Defense-in-Depth):} Guardrails block malformed data or fake streets from entering graph weights, while sub-millisecond Regex fallback guarantees availability even offline.
-	\end{itemize}
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{Terms on this slide:} \textbf{LLM}: Large Language Model (AI text reader); \textbf{Regex}: offline keyword/pattern matching rules; \textbf{Guardrails}: strict input validation rules; \textbf{RSS}: automated local news feeds; \textbf{$A^*$}: shortest-path routing algorithm.}}
 \end{frame}
 
-\begin{frame}{Decision 2: Separating Rolling Transit \& Signal Wait (1/2)}
+% ============================================================================
+% DECISION 1 (2/3): How Text Becomes Safe Map Inputs — Abstraction
+% ============================================================================
+\begin{frame}{Decision 1: How Text Becomes Safe Map Inputs (2/3)}
+	\vspace{2pt}
+	\fontsize{7.8pt}{9.6pt}\selectfont
+	\textbf{4. Abstraction:} Turn messy Vietnamese text into two fixed, structured data forms (\texttt{JSON} key-value format) with clear variables:\par
+	\vspace{6pt}
 	\begin{columns}[T, onlytextwidth]
 		\begin{column}{0.465\textwidth}
-			\fontsize{7.4pt}{9.2pt}\selectfont
-			\textbf{1. Observation:} At signalized intersections (e.g., Hàng Xanh), vehicles drop to near-zero speed or full stop, which is physically distinct from rolling along a road segment.\par
-			\vspace{5pt}
-			\textbf{2. Pattern:}
+			\colhead{USER QUERY SCHEMA}
+			\fontsize{7.4pt}{9.4pt}\selectfont
 			\begin{itemize}
-				\setlength{\itemsep}{2pt}
-				\item \textit{Feature Extraction \& Trend Analysis:} Stationary stops repeat cyclically at signalized junctions, so total travel time is not proportional to road length alone, but increases in discrete steps at each intersection.
-			\end{itemize}
-			\vspace{4pt}
-			\textbf{3. Plan Solution (Decision Plan):}
-			\begin{itemize}
-				\setlength{\itemsep}{2pt}
-				\item \textit{Solution 1 (Smoothed Velocity):} $T = \text{Length} / V_{\text{avg}}$ ignores consecutive red-light stops, causing $46\%\text{--}53\%$ MAPE.
-				\item \textit{Solution 2 (Additive Physical Decomposition --- Chosen):} Split into two independent additive components on distinct graph entities.
+				\setlength{\itemsep}{4pt}
+				\item \texttt{origin}, \texttt{destination}: start \& end points.
+				\item \texttt{departure\_time}: planned start time.
+				\item \texttt{vehicle}: vehicle type (e.g., scooter, SUV).
+				\item $H_{\text{safe}}$: max safe water depth in meters (mapped from \texttt{vehicle}, e.g., Vision $\to 0.20\text{ m}$).
+				\item $\alpha \in [0, 1]$: speed-vs.-safety preference ($\alpha = 1$: fastest route; $\alpha = 0$: driest/safest route).
 			\end{itemize}
 		\end{column}
-		\begin{column}{0.02\textwidth}\centering\textcolor{dividerLine}{\rule{0.6pt}{0.60\textheight}}\end{column}
+		\begin{column}{0.02\textwidth}\centering\textcolor{dividerLine}{\rule{0.6pt}{0.46\textheight}}\end{column}
 		\begin{column}{0.465\textwidth}
-			\fontsize{7.4pt}{9.2pt}\selectfont
-			\textbf{4. Abstraction:} Discretize all intersection waiting delays onto vertices $v \in V$ ($T_{\text{signal}}$) and assign all rolling resistance onto edges $e \in E$ ($T_{\text{transit}}$).\par
-			\vspace{5pt}
-			\textbf{5. Algorithm:} Compute real-world edge traversal time additively:
-			\[
-				T_{\text{travel}}(e, t) = T_{\text{transit}}(e, t) + T_{\text{signal}}(v, t)
-			\]
-			reducing Scenario S2 ETA MAPE from $46\%\text{--}53\%$ down to $11.59\%$.\par
-			\vspace{5pt}
-			\textbf{6. Reasoning:}
+			\colhead{INCIDENT REPORT SCHEMA (CROWD \& RSS)}
+			\fontsize{7.4pt}{9.4pt}\selectfont
 			\begin{itemize}
-				\setlength{\itemsep}{2pt}
-				\item \textit{Inductive Reasoning:} Repeated zero-speed stops at red lights show urban travel time stems from two separate physical mechanisms: junction waiting and road rolling.
-				\item \textit{Deductive Reasoning (Physical Attribution):} Signal wait depends on junction count and cycle timing (not segment length), whereas rolling transit depends on length and drag; separating them prevents double-counting.
+				\setlength{\itemsep}{4pt}
+				\item \texttt{street\_name}: road name matched to OSM.
+				\item \texttt{estimated\_depth\_cm}: flood depth in cm (e.g., ``nửa bánh xe'' $\to 25\text{ cm}$).
+				\item \texttt{severity}: flood risk level (low / medium / high).
+				\item \texttt{source\_type}: report source (user vs. RSS news).
 			\end{itemize}
 		\end{column}
 	\end{columns}
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{System Terms:} \textbf{JSON}: structured key-value data format; \textbf{OSM}: OpenStreetMap road database; \textbf{RSS}: automated local news feeds; \textbf{$H_{\text{safe}}$}: vehicle safe water limit (m); \textbf{$\alpha$}: speed-vs.-safety weight.}}
 \end{frame}
 
-\begin{frame}{Decision 2: Smoothed Velocity vs. Additive Decomposition (2/2)}
+% ============================================================================
+% DECISION 1 (3/3): How Text Becomes Safe Map Inputs — Algorithm & Reasoning
+% ============================================================================
+\begin{frame}{Decision 1: How Text Becomes Safe Map Inputs (3/3)}
+	\vspace{2pt}
+	\fontsize{7.8pt}{9.8pt}\selectfont
+	\textbf{5. Algorithm:}
+	\begin{itemize}
+		\setlength{\itemsep}{4pt}
+		\item \textit{Step 1 (Semantic Extraction):} Send the user query or keyword-filtered RSS article to the LLM (\texttt{application/json}) to fill out the form; if slow or offline, automatically switch to local \textit{Regex} keyword rules ($p_{50} = 0.14\text{ ms}$, max $0.95\text{ ms}$).
+		\item \textit{Step 2 (Guardrails Validation):} Check valid number ranges ($H_{\text{safe}} > 0$, $\alpha \in [0, 1]$, vehicle-to-height lookup) and verify \texttt{street\_name} exists on OpenStreetMap (OSM); reject bad data and ask the user to clarify before running $A^*$ or updating $\Delta_{\text{overlay}}$.
+	\end{itemize}
+	\vspace{8pt}
+	\textbf{6. Reasoning:}
+	\begin{itemize}
+		\setlength{\itemsep}{4pt}
+		\item \textit{Deontic Reasoning:} we use AI to read human language, but forbid it from computing routes so it can never invent fake roads.
+		\item \textit{Deductive Reasoning:} If invalid numbers or fake streets enter the map, routing fails; blocking errors at the door plus a sub-millisecond offline backup guarantees reliable routing even without signal.
+	\end{itemize}
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{System Terms:} \textbf{Guardrails}: strict data validation rules; \textbf{OSM}: OpenStreetMap road database; \textbf{$p_{50}$ / max}: median ($0.14\text{ ms}$) and slowest ($0.95\text{ ms}$) offline Regex speed; \textbf{$A^*$}: shortest-path algorithm; \textbf{$\Delta_{\text{overlay}}$}: live flooded road weight table.}}
+\end{frame}
+
+% ============================================================================
+% DECISION 2 (1/3): Separating Driving Time & Red-Light Wait Time
+% ============================================================================
+\begin{frame}{Decision 2: Separating Driving Time \& Red-Light Wait Time (1/3)}
+	\vspace{2pt}
+	{\fontsize{7.8pt}{9.5pt}\selectfont\textbf{Question:} \textit{Why not just divide road length by a single average speed to estimate travel time in the city?}\par}
+	\vspace{6pt}
+	\fontsize{7.8pt}{9.8pt}\selectfont
+	\textbf{1. Observation:} At traffic-light intersections (like Hàng Xanh), vehicles slow down to zero and wait at a full stop --- which is completely different from rolling smoothly along a road segment.\par
+	\vspace{6pt}
+	\textbf{2. Pattern:}
+	\begin{itemize}
+		\setlength{\itemsep}{3pt}
+		\item \textit{Feature Extraction \& Trend Analysis:} Red-light stops repeat cyclically at every signalized intersection, so travel time does not grow smoothly with distance alone --- it jumps in discrete steps at each junction.
+	\end{itemize}
+	\vspace{6pt}
+	\textbf{3. Plan Solution:}
+	\begin{itemize}
+		\setlength{\itemsep}{3pt}
+		\item \textit{Solution 1 (Average Speed Formula):} Using $T = \text{Length} / V_{\text{avg}}$ ignores back-to-back red lights, causing $46\%\text{--}53\%$ arrival-time error (MAPE).
+		\item \textit{Solution 2 (Split Road \& Intersection --- Chosen):} Calculate road rolling time and red-light waiting time separately, then add them together.
+	\end{itemize}
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Variables \& Metrics:} \textbf{$V_{\text{avg}}$}: single average speed; \textbf{MAPE}: average $\%$ prediction error.}}
+\end{frame}
+
+% ============================================================================
+% DECISION 2 (2/3): Separating Driving Time & Red-Light Wait Time
+% ============================================================================
+\begin{frame}{Decision 2: Separating Driving Time \& Red-Light Wait Time (2/3)}
+	\vspace{2pt}
+	\fontsize{7.8pt}{9.8pt}\selectfont
+	\textbf{4. Abstraction:} Put all red-light waiting delays on intersection nodes $v \in V$ ($T_{\text{signal}}$), and put all rolling driving time on road segments $e \in E$ ($T_{\text{transit}}$).\par
+	\vspace{6pt}
+	\textbf{5. Algorithm:} Add the two parts to get real travel time:
+	\[
+		T_{\text{travel}}(e, t) = T_{\text{transit}}(e, t) + T_{\text{signal}}(v, t)
+	\]
+	cutting Scenario S2 arrival-time error (ETA MAPE) from $46\%\text{--}53\%$ down to $11.75\%$ (simulation, seed 42).\par
+	\vspace{6pt}
+	\textbf{6. Reasoning:}
+	\begin{itemize}
+		\setlength{\itemsep}{3pt}
+		\item \textit{Inductive Reasoning:} Repeated zero-speed stops across city trips show that urban travel time comes from two distinct causes: rolling on roads and waiting at intersections.
+		\item \textit{Deductive Reasoning:} Red-light wait depends on junction count and light cycles (not road length), while rolling time depends on road length and water drag; separating them avoids double-counting or missing delays.
+	\end{itemize}
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Variables \& Metrics:} \textbf{$e \in E$}: road segment; \textbf{$v \in V$}: intersection node at end of $e$; \textbf{$t$}: arrival time; \textbf{$T_{\text{travel}}$}: total traversal time (s); \textbf{$T_{\text{transit}}$}: rolling time (s); \textbf{$T_{\text{signal}}$}: red-light wait (s); \textbf{ETA}: estimated arrival time; \textbf{Scenario S2}: flooded multi-signal benchmark.}}
+\end{frame}
+
+\begin{frame}{Decision 2: Smoothed Velocity vs. Additive Decomposition (3/3)}
 	\framesubtitle{Measured ETA Accuracy Comparison Across Model Generations}
 	\vspace{4pt}
 	\fontsize{7.8pt}{9.8pt}\selectfont
@@ -125,47 +164,43 @@
 	\textbf{Key Takeaway:} Separating vertex red-light delay from edge rolling drag cuts ETA MAPE by \textbf{34.15--41.55 percentage points} ($53.3\% / 45.9\% \to 11.75\%$).
 \end{frame}
 
-\begin{frame}{Decision 3: Precomputed $O(1)$ Intersection Delay Lookup Table (1/2)}
-	\begin{columns}[T, onlytextwidth]
-		\begin{column}{0.465\textwidth}
-			\fontsize{7.4pt}{9.1pt}\selectfont
-			\textbf{1. Observation:} In one query, $A^*$ expands $\sim 3{,}760$ nodes and calls \texttt{weight()} tens of thousands of times across major junctions, keeping p50 latency at $16.01\text{ ms}$ if signal delay is recomputed per edge.\par
-			\vspace{5pt}
-			\textbf{2. Pattern:}
-			\begin{itemize}
-				\setlength{\itemsep}{2pt}
-				\item \textit{Shared Repetition:} Signal cycles $(R_v, G_v)$ at junctions are mostly fixed by road tier and repeat identically, completely invariant across user queries.
-			\end{itemize}
-			\vspace{4pt}
-			\textbf{3. Plan Solution (Decision Plan):}
-			\begin{itemize}
-				\setlength{\itemsep}{2pt}
-				\item \textit{On-the-fly Computation:} Recompute $\frac{R_v^2}{2(R_v + G_v)}$ inside \texttt{weight()} on every edge relaxation ($16.01\text{ ms}$ p50).
-				\item \textit{Precomputed $O(1)$ Hash Lookup (Chosen):} Compute base delay once at graph load and store in a hash table keyed by \texttt{node\_id}.
-			\end{itemize}
-		\end{column}
-		\begin{column}{0.02\textwidth}\centering\textcolor{dividerLine}{\rule{0.6pt}{0.60\textheight}}\end{column}
-		\begin{column}{0.465\textwidth}
-			\fontsize{7.4pt}{9.1pt}\selectfont
-			\textbf{4. Abstraction:} Static mapping from signalized junctions to base delay $D_{\text{base}}: V_{\text{signal}} \to \mathbb{R}_{\ge 0}$ (seconds), decoupled from dynamic edge weight $W(e, t)$.\par
-			\vspace{5pt}
-			\textbf{5. Algorithm:} Precompute $D_{\text{base}}[v] = \frac{R_v^2}{2(R_v + G_v)}$ at graph load; inside the $A^*$ loop, delay at time $t$ is a single $O(1)$ lookup and scaling:
-			\[
-				T_{\text{signal}}(v, t) = D_{\text{base}}[v] \cdot \frac{1}{C_{\text{traffic}}(t)}
-			\]
-			cutting p50 latency from $16.01\text{ ms}$ to $12.76\text{ ms}$.\par
-			\vspace{5pt}
-			\textbf{6. Reasoning:}
-			\begin{itemize}
-				\setlength{\itemsep}{2pt}
-				\item \textit{Inductive:} Invariant $(R_v, G_v)$ cycles imply base delay is independent of route or query time.
-				\item \textit{Deductive:} Memoizing $D_{\text{base}}[v]$ in an $O(1)$ table is mathematically identical to direct division while eliminating repeated arithmetic in the hot search loop.
-			\end{itemize}
-		\end{column}
-	\end{columns}
+\begin{frame}{Decision 3: Precomputed $O(1)$ Intersection Delay Lookup Table (1/3)}
+	\fontsize{7.9pt}{9.9pt}\selectfont
+	\textbf{1. Observation:} In one query, $A^*$ expands $\sim 3{,}760$ nodes and calls \texttt{weight()} tens of thousands of times across major junctions, keeping $p_{50}$ latency at $16.01\text{ ms}$ if signal delay is recomputed per edge.\par
+	\vspace{7pt}
+	\textbf{2. Pattern:}
+	\begin{itemize}
+		\setlength{\itemsep}{3pt}
+		\item \textit{Shared Repetition:} Signal cycles $(R_v, G_v)$ at junctions are mostly fixed by road tier and repeat identically, completely invariant across user queries.
+	\end{itemize}
+	\vspace{7pt}
+	\textbf{3. Plan Solution (Decision Plan):}
+	\begin{itemize}
+		\setlength{\itemsep}{3pt}
+		\item \textit{On-the-fly Computation:} Recompute $\frac{R_v^2}{2(R_v + G_v)}$ inside \texttt{weight()} on every edge relaxation ($16.01\text{ ms}$ $p_{50}$).
+		\item \textit{Precomputed $O(1)$ Hash Lookup (Chosen):} Compute base delay once at graph load and store in a hash table keyed by \texttt{node\_id}.
+	\end{itemize}
 \end{frame}
 
-\begin{frame}{Decision 3: On-the-Fly vs. Precomputed $D_{\text{base}}[v]$ Comparison (2/2)}
+\begin{frame}{Decision 3: Precomputed $O(1)$ Intersection Delay Lookup Table (2/3)}
+	\fontsize{7.9pt}{9.9pt}\selectfont
+	\textbf{4. Abstraction:} Static mapping from signalized junctions to base delay $D_{\text{base}}: V_{\text{signal}} \to \mathbb{R}_{\ge 0}$ (seconds), decoupled from dynamic edge weight $W(e, t)$.\par
+	\vspace{6pt}
+	\textbf{5. Algorithm:} Precompute $D_{\text{base}}[v] = \frac{R_v^2}{2(R_v + G_v)}$ at graph load; inside the $A^*$ loop, delay at time $t$ is a single $O(1)$ lookup and scaling:
+	\[
+		T_{\text{signal}}(v, t) = D_{\text{base}}[v] \cdot \frac{1}{C_{\text{traffic}}(t)}
+	\]
+	cutting $p_{50}$ latency from $16.01\text{ ms}$ to $12.76\text{ ms}$.\par
+	\vspace{6pt}
+	\textbf{6. Reasoning:}
+	\begin{itemize}
+		\setlength{\itemsep}{3pt}
+		\item \textit{Inductive:} Invariant $(R_v, G_v)$ cycles imply base delay is independent of route or query time.
+		\item \textit{Deductive:} Memoizing $D_{\text{base}}[v]$ in an $O(1)$ table is mathematically identical to direct division while eliminating repeated arithmetic in the hot search loop.
+	\end{itemize}
+\end{frame}
+
+\begin{frame}{Decision 3: On-the-Fly vs. Precomputed $D_{\text{base}}[v]$ Comparison (3/3)}
 	\framesubtitle{Measured Hot-Loop Latency Reduction ($I_3 \to I_4$)}
 	\vspace{4pt}
 	\fontsize{7.8pt}{9.8pt}\selectfont

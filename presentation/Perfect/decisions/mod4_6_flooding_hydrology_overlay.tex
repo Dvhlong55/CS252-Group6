@@ -154,61 +154,84 @@
 	\end{itemize}
 \end{frame}
 
-\begin{frame}{Decision 9: In-Memory Delta Overlay vs. Graph Rebuild (1/2)}
-	\fontsize{7.7pt}{9.5pt}\selectfont
-	\textbf{1. Observation:} Real-world flood depths and incidents change minute by minute during rain or tide cycles, whereas the underlying urban street topology ($21{,}928$ edges) is completely invariant. Rebuilding and reloading the entire graph on every update freezes the system for several seconds and interrupts active routing queries.\par
-	\vspace{4pt}
+\begin{frame}{Decision 9: Keeping Live Flood Notes Separate from the Base Map (1/3)}
+	\vspace{2pt}
+	{\fontsize{7.8pt}{9.5pt}\selectfont\textbf{Question:} \textit{When flood reports arrive every minute, should we rebuild the whole city road map or store live flood notes separately?}\par}
+	\vspace{5pt}
+	\fontsize{7.7pt}{9.6pt}\selectfont
+	\textbf{1. Observation:} Flood depths change minute by minute during storms or high tides, while the city's street layout ($21{,}928$ road segments) stays fixed. Rebuilding and reloading the whole map on every update freezes the app for seconds and blocks active route searches.\par
+	\vspace{6pt}
 	\textbf{2. Pattern:}
 	\begin{itemize}
-		\setlength{\itemsep}{2pt}
-		\item \textit{Feature Extraction (Spatial Sparsity):} At any moment, the vast majority of city roads remain dry at baseline state; only a small, localized subset of low-lying segments is temporarily affected by water or obstacles.
-		\item \textit{Direct Template Matching (P9 --- Incremental Graph Update):} Shortest-path search on a large graph with localized dynamic weights repeats the pattern of separating the massive static backbone from small, high-frequency deltas.
+		\setlength{\itemsep}{3pt}
+		\item \textit{Localized Flooding (Spatial Sparsity):} At any moment, most city streets stay dry; only a small subset of low-lying roads is temporarily flooded.
+		\item \textit{Fixed Backbone + Small Changes:} Routing on a big map with local delays repeats the pattern of keeping the large static map untouched and tracking only small live changes.
 	\end{itemize}
-	\vspace{4pt}
-	\textbf{3. Plan Solution (Decision Plan):}
+	\vspace{6pt}
+	\textbf{3. Plan Solution:}
 	\begin{itemize}
-		\setlength{\itemsep}{2pt}
-		\item \textit{Track G-A (Full Graph Rebuilding):} Recompile and re-serialize the entire network every $60\text{ s}$ $\implies$ causes CPU stalls ($15\text{--}30\text{ s}$), blocks concurrent reads, and forces per-vehicle graph copies.
-		\item \textit{Track G-B (In-Memory Sparse Delta Overlay --- Chosen):} Keep the base graph immutable in RAM and store only affected edges in a sparse in-memory hash table, merging weights on the fly during edge expansion.
+		\setlength{\itemsep}{3pt}
+		\item \textit{Solution 1 (Full Map Rebuild):} Rebuild the whole road network every $60\text{ s}$ $\implies$ freezes CPU ($15\text{--}30\text{ s}$), blocks queries, and forces separate map copies per vehicle type.
+		\item \textit{Solution 2 (Live Flood Table --- Chosen):} Keep the base map fixed in memory and store only flooded roads in a small live table, merged on the fly during routing.
 	\end{itemize}
-	\vspace{4pt}
-	\fontsize{7.1pt}{8.7pt}\selectfont
-	\begin{tabularx}{\linewidth}{@{}L{3.5cm} c c c c@{}}
-		\toprule
-		\textbf{Architecture Option} & \textbf{Update Latency} & \textbf{Read Blocking} & \textbf{Extra RAM} & \textbf{Vehicle Scaling} \\
-		\midrule
-		\textbf{Track G-A:} Full Rebuild & $15\text{--}30\text{ s}$ stall & Yes (freezes queries) & $O(k \cdot |E|)$ & Linearly duplicated \\
-		\textbf{Track G-B:} Sparse Overlay (\textbf{Chosen}) & \textcolor{pathDry}{\textbf{$< 1\text{ ms}$}} & \textcolor{pathDry}{\textbf{None (lock-free)}} & \textcolor{pathDry}{\textbf{$< 500\text{ KB}$}} & \textcolor{pathDry}{\textbf{Single shared $O(|E|)$}} \\
-		\bottomrule
-	\end{tabularx}
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{Terms on this slide:} \textbf{Base Map}: static street network ($21{,}928$ edges); \textbf{Live Flood Table} ($\Delta_{\text{overlay}}$): small in-memory table of currently flooded roads.}}
 \end{frame}
 
-\begin{frame}{Decision 9: In-Memory Delta Overlay vs. Graph Rebuild (2/2)}
-	\fontsize{7.8pt}{9.7pt}\selectfont
-	\textbf{4. Abstraction:} Decompose network state into two independent layers:
+\begin{frame}{Decision 9: Full Map Rebuild vs. Live Flood Table (2/3)}
+	\framesubtitle{Design Trade-Offs: Update Speed, Memory \& Concurrent Queries}
+	\vspace{4pt}
+	\fontsize{7.8pt}{9.8pt}\selectfont
+	\textbf{Why Solution 2 (Live Flood Table) Wins:} Because only a small fraction of streets flood at once, updating a small lookup table avoids freezing the router and lets all vehicle types share one base map.\par
+	\vspace{8pt}
+	\fontsize{7.3pt}{9.1pt}\selectfont
+	\begin{tabularx}{\linewidth}{@{}L{3.6cm} c c c Y@{}}
+		\toprule
+		\textbf{Architecture Option} & \textbf{Update Time} & \textbf{Blocks Search?} & \textbf{Extra RAM} & \textbf{Vehicle Scaling} \\
+		\midrule
+		\textbf{Solution 1:} Full Rebuild & $15\text{--}30\text{ s}$ stall & Yes (freezes queries) & $O(k \cdot |E|)$ & Duplicated per vehicle ($k$ copies) \\
+		\addlinespace[5pt]
+		\textbf{Solution 2:} Live Flood Table (\textbf{Chosen}) & \textcolor{pathDry}{\textbf{$< 1\text{ ms}$}} & \textcolor{pathDry}{\textbf{No (lock-free)}} & \textcolor{pathDry}{\textbf{$< 500\text{ KB}$}} & \textcolor{pathDry}{\textbf{Single shared $O(|E|)$ map}} \\
+		\bottomrule
+	\end{tabularx}
+	\vspace{8pt}
+	\fontsize{7.4pt}{9.4pt}\selectfont
+	\textbf{Key Takeaway:} Separating static roads from live flood notes cuts update stalls from \textbf{15--30 seconds down to $< 1\text{ ms}$} using under $500\text{ KB}$ of extra memory.
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{Terms \& Complexity:} \textbf{$|E|$}: number of road segments ($21{,}928$); \textbf{$k$}: number of vehicle types ($4$); \textbf{Lock-free}: active searches keep reading safely during updates.}}
+\end{frame}
+
+\begin{frame}{Decision 9: How the Live Flood Table Works (3/3)}
+	\vspace{2pt}
+	\fontsize{7.7pt}{9.5pt}\selectfont
+	\textbf{4. Abstraction:} Split network data into two independent layers:
 	\begin{itemize}
 		\setlength{\itemsep}{2pt}
-		\item Immutable base graph $G_{\text{base}} = (V, E)$ storing road geometry, base speed $V_{\text{base}}(e)$, and elevation $z(e)$.
-		\item Sparse dynamic overlay $\Delta_{\text{overlay}}$ mapping affected edge IDs to incident records:
+		\item Fixed base map $G_{\text{base}} = (V, E)$ holding road layout, base speed $V_{\text{base}}(e)$, and ground height $z(e)$.
+		\item Live flood table $\Delta_{\text{overlay}}$ mapping only flooded road IDs to physical flood state:
 		\[
 			\text{EdgeID} \longrightarrow \{H_{\text{peak}},\, t_{\text{report}},\, \text{TTL},\, \text{flags}\}
 		\]
-		storing vehicle-independent peak depth $H_{\text{peak}}$, report timestamp $t_{\text{report}}$, Time-To-Live $\text{TTL}$, and flags (e.g., \texttt{CLOSED}).
 	\end{itemize}
-	\vspace{5pt}
+	\vspace{4pt}
 	\textbf{5. Algorithm:}
 	\begin{itemize}
 		\setlength{\itemsep}{2pt}
-		\item \textit{Asynchronous Update ($< 1\text{ ms}$):} Write verified flood records directly into hash table $\Delta_{\text{overlay}}[e]$; auto-evict when depth recedes below $0.05\text{ m}$ or $\text{TTL}$ expires.
-		\item \textit{Search Lookup ($O(1)$):} During edge expansion, check $\Delta_{\text{overlay}}[e]$ in constant $O(1)$ time; if absent use $G_{\text{base}}$ static weight, otherwise apply the user's vehicle limit $H_{\text{safe}}$.
+		\item \textit{Fast Write ($< 1\text{ ms}$):} Write verified flood reports into $\Delta_{\text{overlay}}[e]$; auto-clear when water drops below $0.05\text{ m}$ or $\text{TTL}$ expires.
+		\item \textit{Instant Check ($O(1)$):} During route search, check $\Delta_{\text{overlay}}[e]$; if dry, use $G_{\text{base}}$, otherwise compare $H_{\text{peak}}$ against the user's vehicle limit $H_{\text{safe}}$.
 	\end{itemize}
-	\vspace{5pt}
+	\vspace{4pt}
 	\textbf{6. Reasoning:}
 	\begin{itemize}
 		\setlength{\itemsep}{2pt}
-		\item \textit{Inductive Reasoning:} Because urban flooding only affects a small fraction of the $21{,}928$ edges at any time, copying or rebuilding the whole graph is wasteful.
-		\item \textit{Deductive Reasoning:} Since $\Delta_{\text{overlay}}$ stores only physical depth $H_{\text{peak}}$ on changed edges, one single hash table ($< 500\text{ KB}$ RAM) serves all vehicle classes with lock-free concurrent reads, $< 1\text{ ms}$ updates, and real-time query speed.
+		\item \textit{Inductive:} Because floods hit only a small part of the $21{,}928$ roads at once, rebuilding the whole map is wasteful.
+		\item \textit{Deductive:} Storing only physical depth $H_{\text{peak}}$ lets one $< 500\text{ KB}$ table serve all vehicles with $< 1\text{ ms}$ updates and zero blocked queries.
 	\end{itemize}
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Variables:} \textbf{$G_{\text{base}}$}: static road graph; \textbf{$\Delta_{\text{overlay}}$}: live flood table; \textbf{$H_{\text{peak}}$}: peak water depth (m); \textbf{$t_{\text{report}}$}: report time; \textbf{TTL}: expiry time; \textbf{$H_{\text{safe}}$}: vehicle limit (m); \textbf{$O(1)$}: constant-time lookup.}}
 \end{frame}
 
 \begin{frame}{Decision 10: Fail-Closed Safety Policy on Missing Sensor Data (1/2)}

@@ -1,9 +1,9 @@
 % OWNER: Nguyễn Thái Bảo (25125051) — Xem chi tiết phân công trong SLIDE_REVISION_PLAN.md
 
 % ============================================================================
-% DECISION 1A: Time-Dependent A* vs. Dijkstra / RL
+% DECISION 14 (1/2): Time-Dependent A* vs. Dijkstra / RL
 % ============================================================================
-\begin{frame}{Decision 1A: Time-Dependent $A^*$ vs. Dijkstra / RL}
+\begin{frame}{Decision 18: Time-Dependent $A^*$ vs. Dijkstra / RL (1/2)}
 	\begin{columns}[T, onlytextwidth]
 		\begin{column}{0.465\textwidth}
 			\fontsize{7.3pt}{9.0pt}\selectfont
@@ -43,9 +43,35 @@
 \end{frame}
 
 % ============================================================================
-% DECISION 3 (1/2): Proactive Awareness & Multi-Route Comparison
+% DECISION 14 (2/2): Routing Candidate Comparison (Dijkstra vs. RL vs. TD-A*)
 % ============================================================================
-\begin{frame}{Decision 3: Proactive Awareness \& Multi-Route Comparison (1/2)}
+\begin{frame}{Decision 18: Routing Candidate Comparison (2/2)}
+	\framesubtitle{Measured Latency, Node Expansions \& Safety Guarantees}
+	\vspace{4pt}
+	\fontsize{7.8pt}{9.8pt}\selectfont
+	\textbf{Why Track R-C (Time-Dependent $A^*$) Wins:} Combines exact Hard-Gate safety with goal-directed pruning, cutting node expansions by $25\%$ ($5{,}011 \to 3{,}760$) and meeting the $< 50\text{ ms}$ real-time target.\par
+	\vspace{8pt}
+	\fontsize{7.2pt}{8.9pt}\selectfont
+	\begin{tabularx}{\linewidth}{@{}L{2.9cm} c c c Y@{}}
+		\toprule
+		\textbf{Routing Track} & \textbf{Nodes Expanded} & \textbf{Latency $p_{50}$ / $p_{95}$} & \textbf{Hard-Gate $\mathcal{I}_1$} & \textbf{Dynamic Flood Handling} \\
+		\midrule
+		\textbf{Track R-A:} Dijkstra ($I_2$) & $5{,}011$ & $19.69$ / $37.58\text{ ms}$ & Yes & No heuristic pruning ($32.3$ / $78.1\text{ ms}$ pilot) \\
+		\addlinespace[4pt]
+		\textbf{Track R-B:} RL Policy & N/A (policy) & Slow retrain & \textcolor{hazardRed}{\textbf{Not guaranteed}} & Fails under sudden RSS/crowd updates \\
+		\addlinespace[4pt]
+		\textbf{Track R-C:} TD-$A^*$ ($I_3 \to I_4$, \textbf{Chosen}) & \textcolor{pathDry}{\textbf{$3{,}760$ ($-25\%$)}} & \textcolor{pathDry}{\textbf{$16.01 \to 12.76\text{ ms}$}} & \textcolor{pathDry}{\textbf{Yes ($0\%$ breach)}} & Evaluates $W_{\text{eff}}(e, t_{\text{arr}})$ on-the-fly ($25.0$ / $53.7\text{ ms}$ pilot) \\
+		\bottomrule
+	\end{tabularx}
+	\vspace{8pt}
+	\fontsize{7.3pt}{9.2pt}\selectfont
+	\textbf{Key Takeaway:} TD-$A^*$ achieves deterministic safety with $25\%$ fewer node expansions than Dijkstra and $p_{95} = 28.45\text{ ms}$ after $I_4$ precomputation.
+\end{frame}
+
+% ============================================================================
+% DECISION 17 (1/2): Proactive Awareness & Multi-Route Comparison
+% ============================================================================
+\begin{frame}{Decision 19: Proactive Awareness \& Multi-Route Comparison (1/2)}
 	\fontsize{8.0pt}{10.0pt}\selectfont
 	\textbf{1. Observation:} Daily commuters already know their usual route and rarely open turn-by-turn search, easily riding into new floods or gridlock. Even when they do search, showing only one unfamiliar detour without alternatives makes them distrust the app and turn back onto their old road.\par
 	\vspace{7pt}
@@ -64,9 +90,9 @@
 \end{frame}
 
 % ============================================================================
-% DECISION 3 (2/2): Proactive Awareness & Multi-Route Comparison
+% DECISION 17 (2/2): Proactive Awareness & Multi-Route Comparison
 % ============================================================================
-\begin{frame}{Decision 3: Proactive Awareness \& Multi-Route Comparison (2/2)}
+\begin{frame}{Decision 19: Proactive Awareness \& Multi-Route Comparison (2/2)}
 	\fontsize{7.7pt}{9.5pt}\selectfont
 	\textbf{4. Abstraction:} Two decision-support layers:
 	\begin{itemize}
@@ -91,9 +117,9 @@
 \end{frame}
 
 % ============================================================================
-% DECISION 15 (1/2): Departure-Time Optimization
+% DECISION 17 (1/2): Departure-Time Optimization
 % ============================================================================
-\begin{frame}{Decision 15: Departure-Time Optimization (1/2)}
+\begin{frame}{Decision 20: Departure-Time Optimization (1/2)}
 	\fontsize{8.0pt}{10.0pt}\selectfont
 	\textbf{1. Observation:} On the same evening commute, departing right at $17{:}00$ (peak tide + rush hour) can take $55\text{ minutes}$ with detours around 2 floods, whereas waiting until $17{:}45$ when tide recedes and traffic eases takes only $22\text{ minutes}$ on a dry direct route.\par
 	\vspace{7pt}
@@ -109,12 +135,22 @@
 		\item \textit{Fixed-Departure Routing at $t_{\text{now}}$:} Optimizes only at the click instant $\implies$ forces users through peak tide/gridlock unaware of a much faster window shortly after.
 		\item \textit{Discrete Departure-Time Window Search (Chosen):} Promote departure time $t_0$ from a constant to a search variable over $[t_{\text{now}}, t_{\text{now}} + \Delta T]$.
 	\end{itemize}
+	\vspace{6pt}
+	\fontsize{7.1pt}{8.7pt}\selectfont
+	\begin{tabularx}{\linewidth}{@{}Y c c c@{}}
+		\toprule
+		\textbf{Departure Strategy} & \textbf{Earliest Arrival} & \textbf{On-Road ETA Saving} & \textbf{Scan Overhead (9 slots)} \\
+		\midrule
+		\textbf{Opt. 1:} Fixed at $t_{\text{now}}$ & $64/64$ queries & Baseline ($0\text{ min}$) & $1 \times A^*$ ($\approx 25\text{ ms}$) \\
+		\textbf{Opt. 2:} 9-Slot Window (\textbf{Chosen}) & Advises wait if tide peaks & \textcolor{pathDry}{\textbf{$-4.93\text{ min}$}} (lowest-ETA slot) & $p_{50} \approx 0.25\text{ s}$, $p_{95} \approx 1.9\text{ s}$ \\
+		\bottomrule
+	\end{tabularx}
 \end{frame}
 
 % ============================================================================
-% DECISION 15 (2/2): Departure-Time Optimization
+% DECISION 17 (2/2): Departure-Time Optimization
 % ============================================================================
-\begin{frame}{Decision 15: Departure-Time Optimization (2/2)}
+\begin{frame}{Decision 20: Departure-Time Optimization (2/2)}
 	\fontsize{7.8pt}{9.7pt}\selectfont
 	\textbf{4. Abstraction:} Expand search from path $P$ at fixed $t_{\text{now}}$ to joint optimization over $(P, t_0)$ with $t_0 \in [t_{\text{now}}, t_{\text{now}} + \Delta T]$, evaluating predicted $\text{ETA}(P, t_0)$, wait time $(t_0 - t_{\text{now}})$, and flood risk profile.\par
 	\vspace{5pt}
@@ -128,31 +164,41 @@
 \end{frame}
 
 % ============================================================================
-% DECISION 16 (1/2): Multi-Modal Hub Transfer (V_hub) & Point of No Return
+% DECISION 17 (1/2): Multi-Modal Hub Transfer (V_hub) & Point of No Return
 % ============================================================================
-\begin{frame}{Decision 16: Multi-Modal Hub Transfer ($V_{\text{hub}}$) \& Point of No Return (1/2)}
-	\fontsize{7.9pt}{9.8pt}\selectfont
+\begin{frame}{Decision 21: Multi-Modal Hub Transfer ($V_{\text{hub}}$) \& Point of No Return (1/2)}
+	\fontsize{7.5pt}{9.2pt}\selectfont
 	\textbf{1. Observation:} In severe wide-area floods, $\sim 9\%$ of scooter trips are completely isolated (\texttt{NO\_SAFE\_ROUTE}) because all exits exceed $H_{\text{safe}}$. Also, sudden heavy rain can raise water mid-trip faster than expected, trapping drivers with no turnback.\par
-	\vspace{6pt}
+	\vspace{4pt}
 	\textbf{2. Pattern:}
 	\begin{itemize}
-		\setlength{\itemsep}{2.5pt}
+		\setlength{\itemsep}{2pt}
 		\item \textit{Transport-Tier Passability:} Public/elevated transit (Metro, buses, high-clearance cabs) can cross flooded corridors that block low-clearance scooters.
 		\item \textit{Hydrological Inertia:} Road water rises with measurable inertia ($dH/dt$), allowing prediction before the vehicle enters a flood sink from the preceding intersection.
 	\end{itemize}
-	\vspace{6pt}
+	\vspace{4pt}
 	\textbf{3. Plan Solution (Decision Plan):}
 	\begin{itemize}
-		\setlength{\itemsep}{2.5pt}
+		\setlength{\itemsep}{2pt}
 		\item \textit{Single-Modal + Passive Mid-Route Alert:} Returns dead-end error on $9\%$ isolated trips and warns too late inside the flood.
 		\item \textit{Multi-Modal Hub Transfer + Predictive Safety Buffer (Chosen):} Add elevated/dry transfer hubs $V_{\text{hub}}$ for 2-leg routing, and monitor rise rate $dH/dt$ at the last intersection before a flood sink.
 	\end{itemize}
+	\vspace{4pt}
+	\fontsize{7.1pt}{8.7pt}\selectfont
+	\begin{tabularx}{\linewidth}{@{}Y c c c@{}}
+		\toprule
+		\textbf{Resilience Strategy} & \textbf{S3 Completion} & \textbf{S2 Completion} & \textbf{PoNR Escape Lead} \\
+		\midrule
+		\textbf{Opt. 1:} Single-Modal Only & $76\%$ & $85\%$ & Late (inside flood) \\
+		\textbf{Opt. 2:} $V_{\text{hub}}$ + PoNR Buffer (\textbf{Chosen}) & \textcolor{pathDry}{\textbf{$78\%$ ($+2/24$)}} & \textcolor{pathDry}{\textbf{$91\%$ ($+6/15$)}} & \textcolor{pathDry}{\textbf{Before last turn}} \\
+		\bottomrule
+	\end{tabularx}
 \end{frame}
 
 % ============================================================================
-% DECISION 16 (2/2): Multi-Modal Hub Transfer (V_hub) & Point of No Return
+% DECISION 17 (2/2): Multi-Modal Hub Transfer (V_hub) & Point of No Return
 % ============================================================================
-\begin{frame}{Decision 16: Multi-Modal Hub Transfer ($V_{\text{hub}}$) \& Point of No Return (2/2)}
+\begin{frame}{Decision 21: Multi-Modal Hub Transfer ($V_{\text{hub}}$) \& Point of No Return (2/2)}
 	\fontsize{7.6pt}{9.4pt}\selectfont
 	\textbf{4. Abstraction:} Augment graph with transfer hubs $V_{\text{hub}}$ (elevated parking, Metro/bus stops) and transfer edges (cost $T_{\text{transfer}}$), and define remaining safe window $t_{\text{exceed}} = \frac{H_{\text{safe}} - H_{\text{water}}}{dH/dt}$ ($dH/dt > 0$).\par
 	\vspace{4pt}

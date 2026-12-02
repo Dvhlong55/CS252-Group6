@@ -1,9 +1,9 @@
 % OWNER: Phạm Trung Duy (25125010) — Xem chi tiết phân công trong SLIDE_REVISION_PLAN.md
 
 % ============================================================================
-% DECISION 2A: Decoupling Vehicle Limit from Road Water Depth
+% DECISION 3: Decoupling Vehicle Limit from Road Water Depth
 % ============================================================================
-\begin{frame}{Decision 2A: Decoupling Vehicle Limit ($H_{\text{safe}}$) from Road Depth ($H_{\text{water}}$)}
+\begin{frame}{Decision 9: Decoupling Vehicle Limit ($H_{\text{safe}}$) from Road Depth ($H_{\text{water}}$)}
 	\begin{columns}[T, onlytextwidth]
 		\begin{column}{0.465\textwidth}
 			\fontsize{7.4pt}{9.2pt}\selectfont
@@ -40,9 +40,9 @@
 \end{frame}
 
 % ============================================================================
-% DECISION 2B: Standardizing H_safe Across 4 Vehicle Segments
+% DECISION 4: Standardizing H_safe Across 4 Vehicle Segments
 % ============================================================================
-\begin{frame}{Decision 2B: Standardizing Flood Limits Across 4 Vehicle Segments}
+\begin{frame}{Decision 10: Standardizing Flood Limits Across 4 Vehicle Segments}
 	\begin{columns}[T, onlytextwidth]
 		\begin{column}{0.465\textwidth}
 			\fontsize{7.4pt}{9.1pt}\selectfont
@@ -86,31 +86,115 @@
 \end{frame}
 
 % ============================================================================
-% DECISION 11 (1/2): In-Memory Delta Overlay vs. Full Graph Rebuild
+% DECISION 11: Blocking Roads Flooded Above Vehicle Limit (1/2)
 % ============================================================================
-\begin{frame}{Decision 11: In-Memory Delta Overlay vs. Graph Rebuild (1/2)}
-	\fontsize{8.0pt}{10.0pt}\selectfont
-	\textbf{1. Observation:} Real-world flood depths and incidents change minute by minute during rain or tide cycles, whereas the underlying urban street topology ($21{,}928$ edges) is completely invariant. Rebuilding and reloading the entire graph on every update freezes the system for several seconds and interrupts active routing queries.\par
-	\vspace{7pt}
-	\textbf{2. Pattern:}
-	\begin{itemize}
-		\setlength{\itemsep}{3pt}
-		\item \textit{Feature Extraction (Spatial Sparsity):} At any moment, the vast majority of city roads remain dry at baseline state; only a small, localized subset of low-lying segments is temporarily affected by water or obstacles.
-		\item \textit{Direct Template Matching (P9 --- Incremental Graph Update):} Shortest-path search on a large graph with localized dynamic weights repeats the pattern of separating the massive static backbone from small, high-frequency deltas.
-	\end{itemize}
-	\vspace{7pt}
-	\textbf{3. Plan Solution (Decision Plan):}
-	\begin{itemize}
-		\setlength{\itemsep}{3pt}
-		\item \textit{Track G-A (Full Graph Rebuilding):} Recompile and re-serialize the entire network every $60\text{ s}$ $\implies$ causes CPU stalls ($15\text{--}30\text{ s}$), blocks concurrent reads, and forces per-vehicle graph copies.
-		\item \textit{Track G-B (In-Memory Sparse Delta Overlay --- Chosen):} Keep the base graph immutable in RAM and store only affected edges in a sparse in-memory hash table, merging weights on the fly during edge expansion.
-	\end{itemize}
+\begin{frame}{Decision 11: Blocking Roads Flooded Above Vehicle Limit (1/2)}
+	\vspace{2pt}
+	{\fontsize{7.8pt}{9.5pt}\selectfont\textbf{Question:} \textit{When a road floods above a vehicle's limit, how much time penalty should we add?}\par}
+	\vspace{1pt}
+	\begin{columns}[T, onlytextwidth]
+		\begin{column}{0.465\textwidth}
+			\fontsize{7.4pt}{9.2pt}\selectfont
+			\textbf{1. Observation:} If we only add a finite time penalty, the router still treats it as a normal road and will still suggest crossing deep water whenever the dry detour is longer.\par
+			\vspace{5pt}
+			\textbf{2. Pattern:}
+			\begin{itemize}
+				\setlength{\itemsep}{2pt}
+				\item \textit{Grouping \& Classification (Behavioral Repetition):} In practice, commuters split into two clear behaviors at a threshold: they accept shallow water, but almost everyone turns around or detours once water exceeds their vehicle's limit.
+			\end{itemize}
+			\vspace{4pt}
+			\textbf{3. Plan Solution:}
+			\begin{itemize}
+				\setlength{\itemsep}{2pt}
+				\item \textit{Solution 1 (Finite Penalty):} Adding extra delay time still routes vehicles into deep floodwater on long detours.
+				\item \textit{Solution 2 (Hard Block --- Chosen):} Completely exclude flooded segments above the vehicle limit from route search.
+			\end{itemize}
+		\end{column}
+		\begin{column}{0.02\textwidth}\centering\textcolor{dividerLine}{\rule{0.6pt}{0.52\textheight}}\end{column}
+		\begin{column}{0.465\textwidth}
+			\fontsize{7.4pt}{9.2pt}\selectfont
+			\textbf{4. Reasoning:}
+			\begin{itemize}
+				\setlength{\itemsep}{2pt}
+				\item \textit{Deontic Reasoning:} Deep water stalls the engine, causes expensive repairs, and exposes riders to dirty water and illness --- so crossing must be strictly forbidden.
+				\item \textit{Deductive Reasoning:} With any finite penalty, a long enough detour will still have a higher total time than the flooded road; only $+\infty$ guarantees the system never picks unsafe deep water.
+			\end{itemize}
+			\vspace{5pt}
+			\textbf{5. Abstraction:} Ignore road surface or driver skill, and directly compare road water depth $H_{\text{water}}(e, t)$ against the vehicle's safe limit $H_{\text{safe}}$ to classify each road segment as passable or blocked ($+\infty$).\par
+			\vspace{5pt}
+			\textbf{6. Algorithm:} Before exploring a road segment, check:
+			{\scriptsize
+				\[
+				\text{if } H_{\text{water}}(e, t) \ge H_{\text{safe}} \implies W_{\text{eff}}(e, t) = +\infty
+				\]
+			}
+		\end{column}
+	\end{columns}
+	\vspace{4pt}
+	\hrule\vspace{2pt}
+	{\fontsize{6.2pt}{7.5pt}\selectfont\textcolor{gray}{$H_{\text{water}}(e, t)$: water depth on road segment $e$ at time $t$;\quad $H_{\text{safe}}$: max safe water depth of vehicle;\quad $W_{\text{eff}}(e, t)$: effective travel cost.}}
 \end{frame}
 
 % ============================================================================
-% DECISION 11 (2/2): In-Memory Delta Overlay vs. Full Graph Rebuild
+% DECISION 11 (2/2): Solution Comparison (Finite Penalty vs. Hard Block)
 % ============================================================================
-\begin{frame}{Decision 11: In-Memory Delta Overlay vs. Graph Rebuild (2/2)}
+\begin{frame}{Decision 11: Finite Penalty vs. Hard Block Comparison (2/2)}
+	\framesubtitle{Measured Simulation Benchmark (Binh Thanh Graph, Seed 42)}
+	\vspace{4pt}
+	\fontsize{7.8pt}{9.8pt}\selectfont
+	\textbf{Why Solution 2 (Hard Block $+\infty$) Wins:} Any finite penalty still routes vehicles into deep floodwater whenever the dry detour exceeds that penalty. Enforcing $+\infty$ guarantees $0\%$ model $H_{\text{safe}}$ breaches.\par
+	\vspace{8pt}
+	\fontsize{7.4pt}{9.2pt}\selectfont
+	\begin{tabularx}{\linewidth}{@{}L{3.2cm} c c c Y@{}}
+		\toprule
+		\textbf{Candidate Approach} & \textbf{Safe Completion} & \textbf{$H_{\text{safe}}$ Breach} & \textbf{ETA MAPE (S2)} & \textbf{Observed Behavior} \\
+		\midrule
+		\textbf{Solution 1:} Finite Soft Penalty (V2) & $42\%$ & \textcolor{hazardRed}{\textbf{$52\%$}} & $45.9\%$ & Crosses deep water on long detours; high hydrolock risk \\
+		\addlinespace[5pt]
+		\textbf{Solution 2:} Hard Block $+\infty$ (V3 --- \textbf{Chosen}) & \textcolor{pathDry}{\textbf{$85\%$ ($91\%$ w/ hub)}} & \textcolor{pathDry}{\textbf{$0\%$}} & \textcolor{pathDry}{\textbf{$11.75\%$}} & Zero unsafe segments; detours or escalates to $V_{\text{hub}}$ \\
+		\bottomrule
+	\end{tabularx}
+	\vspace{10pt}
+	\fontsize{7.4pt}{9.4pt}\selectfont
+	\textbf{Key Takeaway:} Hard Block cuts hydrolock breaches from \textbf{52\% down to 0\%} while doubling safe trip completion ($42\% \to 85\%$, reaching $91\%$ with multimodal hub fallback).
+\end{frame}
+
+% ============================================================================
+% DECISION 12 (1/2): In-Memory Delta Overlay vs. Full Graph Rebuild
+% ============================================================================
+\begin{frame}{Decision 12: In-Memory Delta Overlay vs. Graph Rebuild (1/2)}
+	\fontsize{7.7pt}{9.5pt}\selectfont
+	\textbf{1. Observation:} Real-world flood depths and incidents change minute by minute during rain or tide cycles, whereas the underlying urban street topology ($21{,}928$ edges) is completely invariant. Rebuilding and reloading the entire graph on every update freezes the system for several seconds and interrupts active routing queries.\par
+	\vspace{4pt}
+	\textbf{2. Pattern:}
+	\begin{itemize}
+		\setlength{\itemsep}{2pt}
+		\item \textit{Feature Extraction (Spatial Sparsity):} At any moment, the vast majority of city roads remain dry at baseline state; only a small, localized subset of low-lying segments is temporarily affected by water or obstacles.
+		\item \textit{Direct Template Matching (P9 --- Incremental Graph Update):} Shortest-path search on a large graph with localized dynamic weights repeats the pattern of separating the massive static backbone from small, high-frequency deltas.
+	\end{itemize}
+	\vspace{4pt}
+	\textbf{3. Plan Solution (Decision Plan):}
+	\begin{itemize}
+		\setlength{\itemsep}{2pt}
+		\item \textit{Track G-A (Full Graph Rebuilding):} Recompile and re-serialize the entire network every $60\text{ s}$ $\implies$ causes CPU stalls ($15\text{--}30\text{ s}$), blocks concurrent reads, and forces per-vehicle graph copies.
+		\item \textit{Track G-B (In-Memory Sparse Delta Overlay --- Chosen):} Keep the base graph immutable in RAM and store only affected edges in a sparse in-memory hash table, merging weights on the fly during edge expansion.
+	\end{itemize}
+	\vspace{4pt}
+	\fontsize{7.1pt}{8.7pt}\selectfont
+	\begin{tabularx}{\linewidth}{@{}L{3.5cm} c c c c@{}}
+		\toprule
+		\textbf{Architecture Option} & \textbf{Update Latency} & \textbf{Read Blocking} & \textbf{Extra RAM} & \textbf{Vehicle Scaling} \\
+		\midrule
+		\textbf{Track G-A:} Full Rebuild & $15\text{--}30\text{ s}$ stall & Yes (freezes queries) & $O(k \cdot |E|)$ & Linearly duplicated \\
+		\textbf{Track G-B:} Sparse Overlay (\textbf{Chosen}) & \textcolor{pathDry}{\textbf{$< 1\text{ ms}$}} & \textcolor{pathDry}{\textbf{None (lock-free)}} & \textcolor{pathDry}{\textbf{$< 500\text{ KB}$}} & \textcolor{pathDry}{\textbf{Single shared $O(|E|)$}} \\
+		\bottomrule
+	\end{tabularx}
+\end{frame}
+
+% ============================================================================
+% DECISION 5 (2/2): In-Memory Delta Overlay vs. Full Graph Rebuild
+% ============================================================================
+\begin{frame}{Decision 12: In-Memory Delta Overlay vs. Graph Rebuild (2/2)}
 	\fontsize{7.8pt}{9.7pt}\selectfont
 	\textbf{4. Abstraction:} Decompose network state into two independent layers:
 	\begin{itemize}
@@ -139,31 +223,41 @@
 \end{frame}
 
 % ============================================================================
-% DECISION 12 (1/2): Spatio-Temporal Crowd Consensus & Noisy-OR
+% DECISION 6 (1/2): Spatio-Temporal Crowd Consensus & Noisy-OR
 % ============================================================================
-\begin{frame}{Decision 12: Spatio-Temporal Consensus \& Noisy-OR (1/2)}
-	\fontsize{8.0pt}{10.0pt}\selectfont
+\begin{frame}{Decision 13: Spatio-Temporal Consensus \& Noisy-OR (1/2)}
+	\fontsize{7.5pt}{9.2pt}\selectfont
 	\textbf{1. Observation:} Social/crowd hazard reports often contain noise, GPS drift, reposted old photos, or malicious fake reports; conversely, official channels (traffic police, VOV, mainstream news) have very high reliability but update slower than on-the-ground commuters.\par
-	\vspace{7pt}
+	\vspace{4pt}
 	\textbf{2. Pattern:}
 	\begin{itemize}
-		\setlength{\itemsep}{3pt}
+		\setlength{\itemsep}{2pt}
 		\item \textit{Grouping \& Classification (P7 --- Crowdsource Consensus):} Real-world floods or roadblocks consistently trigger a spatio-temporal cluster of reports (multiple independent commuters reporting the same location within minutes), unlike isolated fake reports.
 		\item \textit{Feature Extraction (Source Reliability Tiers):} Incoming data separates into two distinct classes: verified official/editorial feeds (near-certain reliability) and spontaneous crowd reports (fast but noisy).
 	\end{itemize}
-	\vspace{7pt}
+	\vspace{4pt}
 	\textbf{3. Plan Solution (Decision Plan):}
 	\begin{itemize}
-		\setlength{\itemsep}{3pt}
+		\setlength{\itemsep}{2pt}
 		\item \textit{Trust Every Single Report:} Update graph immediately on any single report $\implies$ fake reports or GPS errors falsely block arterial roads.
 		\item \textit{Dual-Track Validation (Official Bypass + Spatio-Temporal Noisy-OR --- Chosen):} Split validation: official reports enter the overlay directly, while crowd reports must pass spatio-temporal clustering and a combined probability threshold.
 	\end{itemize}
+	\vspace{4pt}
+	\fontsize{7.1pt}{8.7pt}\selectfont
+	\begin{tabularx}{\linewidth}{@{}L{3.7cm} c c Y@{}}
+		\toprule
+		\textbf{Ingestion Strategy} & \textbf{Single Fake Report} & \textbf{2 Crowd ($p=0.6$)} & \textbf{Official Bulletin ($p=0.99$)} \\
+		\midrule
+		\textbf{Opt. 1:} Trust Every Report & \textcolor{hazardRed}{Falsely blocks road} & Accepted & Accepted \\
+		\textbf{Opt. 2:} Dual-Track + Noisy-OR (\textbf{Chosen}) & \textcolor{pathDry}{\textbf{Blocked ($K < 2$)}} & \textcolor{pathDry}{\textbf{$P = 84\%$ (accepted)}} & \textcolor{pathDry}{\textbf{Direct bypass ($<1\text{ ms}$)}} \\
+		\bottomrule
+	\end{tabularx}
 \end{frame}
 
 % ============================================================================
-% DECISION 12 (2/2): Spatio-Temporal Crowd Consensus & Noisy-OR
+% DECISION 6 (2/2): Spatio-Temporal Crowd Consensus & Noisy-OR
 % ============================================================================
-\begin{frame}{Decision 12: Spatio-Temporal Consensus \& Noisy-OR (2/2)}
+\begin{frame}{Decision 13: Spatio-Temporal Consensus \& Noisy-OR (2/2)}
 	\fontsize{7.7pt}{9.5pt}\selectfont
 	\textbf{4. Abstraction:} Normalize every raw report into a \texttt{HazardReport} record: GPS coordinates $(\text{lat}, \text{lon})$, timestamp $t_{\text{report}}$, hazard type, estimated depth, and base source reliability $p_i \in (0, 1)$ ($p_{\text{official}} = 0.99$ for official bulletins; lower $p_i$ for crowd).\par
 	\vspace{5pt}

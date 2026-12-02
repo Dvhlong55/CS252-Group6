@@ -154,7 +154,7 @@
 	\end{itemize}
 \end{frame}
 
-\begin{frame}{Decision 9: Keeping Live Flood Notes Separate from the Base Map (1/3)}
+\begin{frame}{Decision 9: Keeping Live Flood Notes Separate from the Base Map (1/4)}
 	\vspace{2pt}
 	{\fontsize{7.8pt}{9.5pt}\selectfont\textbf{Question:} \textit{When flood reports arrive every minute, should we rebuild the whole city road map or store live flood notes separately?}\par}
 	\vspace{5pt}
@@ -179,7 +179,7 @@
 	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{Terms on this slide:} \textbf{Base Map}: static street network ($21{,}928$ edges); \textbf{Live Flood Table} ($\Delta_{\text{overlay}}$): small in-memory table of currently flooded roads.}}
 \end{frame}
 
-\begin{frame}{Decision 9: Full Map Rebuild vs. Live Flood Table (2/3)}
+\begin{frame}{Decision 9: Full Map Rebuild vs. Live Flood Table (2/4)}
 	\framesubtitle{Design Trade-Offs: Update Speed, Memory \& Concurrent Queries}
 	\vspace{4pt}
 	\fontsize{7.8pt}{9.8pt}\selectfont
@@ -203,35 +203,58 @@
 	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{Terms \& Complexity:} \textbf{$|E|$}: number of road segments ($21{,}928$); \textbf{$k$}: number of vehicle types ($4$); \textbf{Lock-free}: active searches keep reading safely during updates.}}
 \end{frame}
 
-\begin{frame}{Decision 9: How the Live Flood Table Works (3/3)}
+\begin{frame}{Decision 9: How the Live Flood Table Works (3/4)}
 	\vspace{2pt}
-	\fontsize{7.7pt}{9.5pt}\selectfont
-	\textbf{4. Abstraction:} Split network data into two independent layers:
-	\begin{itemize}
-		\setlength{\itemsep}{2pt}
-		\item Fixed base map $G_{\text{base}} = (V, E)$ holding road layout, base speed $V_{\text{base}}(e)$, and ground height $z(e)$.
-		\item Live flood table $\Delta_{\text{overlay}}$ mapping only flooded road IDs to physical flood state:
-		\[
-			\text{EdgeID} \longrightarrow \{H_{\text{peak}},\, t_{\text{report}},\, \text{TTL},\, \text{flags}\}
-		\]
-	\end{itemize}
-	\vspace{4pt}
+	\fontsize{7.8pt}{9.6pt}\selectfont
+	\textbf{4. Abstraction:} Split network data into two independent layers with clear variables:\par
+	\vspace{6pt}
+	\begin{columns}[T, onlytextwidth]
+		\begin{column}{0.465\textwidth}
+			\colhead{FIXED BASE MAP ($G_{\text{base}} = (V, E)$)}
+			\fontsize{7.4pt}{9.4pt}\selectfont
+			\begin{itemize}
+				\setlength{\itemsep}{4pt}
+				\item $V$: road intersections (nodes).
+				\item $E$: directed road segments (edges $e \in E$).
+				\item $V_{\text{base}}(e)$: normal free-flow speed on road $e$ (m/s).
+				\item $z(e)$: ground elevation of road $e$ (m).
+			\end{itemize}
+		\end{column}
+		\begin{column}{0.02\textwidth}\centering\textcolor{dividerLine}{\rule{0.6pt}{0.46\textheight}}\end{column}
+		\begin{column}{0.465\textwidth}
+			\colhead{LIVE FLOOD TABLE ($\Delta_{\text{overlay}}$)}
+			\fontsize{7.4pt}{9.4pt}\selectfont
+			\begin{itemize}
+				\setlength{\itemsep}{4pt}
+				\item \texttt{EdgeID}: ID of the flooded road segment $e$.
+				\item $H_{\text{peak}}$: peak physical water depth (m, same for all vehicles).
+				\item $t_{\text{report}}$: report timestamp (s).
+				\item \texttt{TTL}: expiry duration before auto-clear (s).
+				\item \texttt{flags}: road status tag (e.g., \texttt{CLOSED}).
+			\end{itemize}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+\begin{frame}{Decision 9: How the Live Flood Table Works (4/4)}
+	\vspace{2pt}
+	\fontsize{7.8pt}{9.8pt}\selectfont
 	\textbf{5. Algorithm:}
 	\begin{itemize}
-		\setlength{\itemsep}{2pt}
-		\item \textit{Fast Write ($< 1\text{ ms}$):} Write verified flood reports into $\Delta_{\text{overlay}}[e]$; auto-clear when water drops below $0.05\text{ m}$ or $\text{TTL}$ expires.
-		\item \textit{Instant Check ($O(1)$):} During route search, check $\Delta_{\text{overlay}}[e]$; if dry, use $G_{\text{base}}$, otherwise compare $H_{\text{peak}}$ against the user's vehicle limit $H_{\text{safe}}$.
+		\setlength{\itemsep}{4pt}
+		\item \textit{Fast Write ($< 1\text{ ms}$):} Write verified flood records into $\Delta_{\text{overlay}}[e]$; auto-clear when water drops below $0.05\text{ m}$ or \texttt{TTL} expires.
+		\item \textit{Instant Check ($O(1)$):} During route search, check $\Delta_{\text{overlay}}[e]$; if absent, use $G_{\text{base}}$, otherwise compare $H_{\text{peak}}$ against the user's vehicle safe depth $H_{\text{safe}}$ (m).
 	\end{itemize}
-	\vspace{4pt}
+	\vspace{8pt}
 	\textbf{6. Reasoning:}
 	\begin{itemize}
-		\setlength{\itemsep}{2pt}
+		\setlength{\itemsep}{4pt}
 		\item \textit{Inductive:} Because floods hit only a small part of the $21{,}928$ roads at once, rebuilding the whole map is wasteful.
 		\item \textit{Deductive:} Storing only physical depth $H_{\text{peak}}$ lets one $< 500\text{ KB}$ table serve all vehicles with $< 1\text{ ms}$ updates and zero blocked queries.
 	\end{itemize}
 	\vfill
 	\hrule\vspace{2pt}
-	{\fontsize{5.8pt}{7.0pt}\selectfont\textcolor{gray}{\textbf{Variables:} \textbf{$G_{\text{base}}=(V,E)$}: static road graph (nodes $V$, road edges $E$); \textbf{$e \in E$}: road segment; \textbf{$V_{\text{base}}(e)$}: normal speed (m/s); \textbf{$z(e)$}: road elevation (m); \textbf{$\Delta_{\text{overlay}}$}: live flood table; \textbf{EdgeID}: road ID; \textbf{$H_{\text{peak}}$}: peak water depth (m); \textbf{$t_{\text{report}}$}: report timestamp (s); \textbf{TTL}: expiry duration (s); \textbf{flags}: road status (e.g.\ \texttt{CLOSED}); \textbf{$H_{\text{safe}}$}: vehicle safe depth (m); \textbf{$O(1)$}: constant-time lookup.}}
+	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{Terms on this slide:} \textbf{$O(1)$}: constant-time hash lookup regardless of map size; \textbf{$H_{\text{safe}}$}: max safe wading depth of the user's vehicle (m).}}
 \end{frame}
 
 \begin{frame}{Decision 10: Fail-Closed Safety Policy on Missing Sensor Data (1/2)}

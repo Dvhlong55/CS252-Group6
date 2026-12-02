@@ -28,6 +28,9 @@
 		\item \textit{Inductive Reasoning:} From observing one vehicle pass and another stall in the same puddle, passability depends on both road surface and vehicle traits.
 		\item \textit{Deductive Reasoning:} Because $H_{\text{water}}$ belongs to the environment and $H_{\text{safe}}$ to each vehicle, separating them lets the system compute $H_{\text{water}}$ once to serve all vehicles without duplicating the graph.
 	\end{itemize}
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Variables:} \textbf{$H_{\text{water}}(e,t)$}: physical road flood depth at time $t$ (m); \textbf{$H_{\text{safe}}$}: max safe wading depth of the user's vehicle (m).}}
 \end{frame}
 
 \begin{frame}{Decision 12: Standardizing Flood Limits Across 4 Vehicle Segments (1/2)}
@@ -65,6 +68,9 @@
 		\item \textit{Inductive Reasoning:} Consistent wheel-size and component-height alignment across commercial models generalizes into 4 stable height clusters.
 		\item \textit{Deductive Reasoning:} Because safe wading per segment is governed by axle and drivetrain height, 4 constants eliminate manual measurement while preserving mechanical safety.
 	\end{itemize}
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Variables:} \textbf{class}: user vehicle category (\texttt{scooter}, \texttt{sedan}, \texttt{manual\_moto}, \texttt{suv}); \textbf{$H_{\text{safe}}$}: standardized max safe water depth (m).}}
 \end{frame}
 
 \begin{frame}{Decision 13: Blocking Roads Flooded Above Vehicle Limit (1/2)}
@@ -147,6 +153,9 @@
 		\setlength{\itemsep}{3pt}
 		\item \textit{Inductive:} Observing 3 distinct urban regimes (damp, axle-deep wading, and stalling) shows a uniform slowdown fails; speed must follow a 3-zone piecewise curve scaled by each vehicle's safety margin.
 	\end{itemize}
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Variables:} \textbf{$\Phi_{\text{water}}(e,t)$}: water drag slowdown factor ($\ge 1.0$); \textbf{$H$}: water depth $H_{\text{water}}(e,t)$ (m); \textbf{$H_{\text{safe}}$}: vehicle limit (m); \textbf{$V_{\text{base}}(e)$}: dry speed (m/s); \textbf{$V_{\text{real}}(e,t)$}: wading speed (m/s).}}
 \end{frame}
 
 \begin{frame}{Decision 15: Time-Dependent Traffic Multiplier $C_{\text{traffic}}(t)$ (1/2)}
@@ -182,6 +191,9 @@
 		\item \textit{Inductive:} Multi-day urban observation confirms congestion recurs predictably during morning/evening peaks, motivating a macroscopic time-dependent multiplier.
 		\item \textit{Deductive:} Because traffic density and flood drag are independent physical mechanisms that compound when occurring together, they act as separate factors in $V_{\text{real}}$; bounding $C_{\text{traffic}}(t) \ge 0.4$ ($\approx 12\text{ km/h}$ urban crawl) keeps $V > 0$ and preserves FIFO monotonicity.
 	\end{itemize}
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{5.8pt}{7.0pt}\selectfont\textcolor{gray}{\textbf{Variables:} \textbf{$C_{\text{traffic}}(t)$}: rush-hour speed factor $\in [0.4,1.0]$; \textbf{$V_{\text{base}}(e)$}: dry speed (m/s); \textbf{$\Phi_{\text{water}}$}: flood drag; \textbf{$V_{\text{real}}(e,t)$}: actual speed (m/s); \textbf{$T_{\text{transit}}(e,t)$}: rolling time (s); \textbf{FIFO}: no overtaking.}}
 \end{frame}
 
 \begin{frame}{Decision 16: Multi-Mode $\alpha$ Calibration via Phase Threshold $\alpha^*$ (1/2)}
@@ -218,6 +230,9 @@
 		\item \textit{Inductive:} Observed rainy-season behavior (urgent riders wading vs. cautious riders detouring) generalizes into a continuous $\alpha \in [0, 1]$ spectrum grouped into 3 intuitive modes.
 		\item \textit{Deductive (Sensitivity Analysis):} Across $1{,}000$ bottleneck samples, once $\alpha$ crosses $\alpha^* \approx 0.55$, the $A^*$ optimum $P^*$ deterministically shifts from the dry detour to the shorter shallow-flood path while preserving the hard gate ($+\infty$ if $H_{\text{water}} \ge H_{\text{safe}}$).
 	\end{itemize}
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{5.8pt}{7.0pt}\selectfont\textcolor{gray}{\textbf{Variables:} \textbf{$\alpha$}: time-vs.-safety priority $\in [0,1]$; \textbf{$\alpha^*$}: phase-switch threshold ($\approx 0.55$); \textbf{$W_{\text{eff}}(e,t)$}: weighted edge cost; \textbf{$T_{\text{travel}}(e,t)$}: traversal time (s); \textbf{$P^*$}: optimal route.}}
 \end{frame}
 
 \begin{frame}{Decision 17: Time-Dependent $A^*$ vs. Dijkstra / RL (1/2)}
@@ -253,6 +268,9 @@
 		\item \textit{Spatiotemporal:} Grid corridors + max speed $V_{\max}$ + FIFO guarantee backward branches never beat forward paths.
 		\item \textit{Deductive:} Admissible $h(u) \le h^*(u)$ + FIFO guarantees global optimality without node re-expansion.
 	\end{itemize}
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{5.8pt}{7.0pt}\selectfont\textcolor{gray}{\textbf{Variables:} \textbf{$G=(V,E,W(t))$}: time-dependent graph; \textbf{$g(u)$}: travel time from start to $u$ (s); \textbf{$h(u)$}: straight-line estimate to destination $B$ (s); \textbf{$d_{\text{euclid}}$}: straight-line distance (m); \textbf{$V_{\max}$}: max network speed (m/s).}}
 \end{frame}
 
 \begin{frame}{Decision 18: Proactive Awareness \& Multi-Route Comparison (1/2)}
@@ -295,4 +313,7 @@
 		\item \textit{Inductive:} Habitual corridor patterns show passive map warnings plus $\le 2$ alternatives help drivers spot danger even without routing.
 		\item \textit{Deductive:} Sharing \texttt{DeltaOverlay} and the hard gate ($+\infty$) guarantees every suggested alternative preserves $0\%$ deep-flood risk.
 	\end{itemize}
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{5.8pt}{7.0pt}\selectfont\textcolor{gray}{\textbf{Variables:} \textbf{$\mathcal{F}$}: active hazard list; \textbf{$\text{Overlap}(A,B)$}: shared length ratio between routes $A, B$; \textbf{$L_e, L_A, L_B$}: edge \& route lengths (m); \textbf{TTL}: expiry time (s); \textbf{$k$}: max alternative routes ($2$).}}
 \end{frame}

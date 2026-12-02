@@ -27,6 +27,9 @@
 		\setlength{\itemsep}{2pt}
 		\item \textit{Spatiotemporal:} Searching over $t_0$ exploits the phase offset between receding tide (\texttt{UTide}) and easing rush hour to trade brief origin waiting for major flood/congestion savings. Discretizing into $15\text{-min}$ steps over $2\text{ h}$ bounds the search to exactly $9$ fast $A^*$ calls.
 	\end{itemize}
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{5.8pt}{7.0pt}\selectfont\textcolor{gray}{\textbf{Variables:} \textbf{$P$}: route; \textbf{$t_{\text{now}}$}: current time; \textbf{$t_0$}: candidate departure time; \textbf{$\Delta T$}: search window ($120\text{ min}$); \textbf{$\delta$}: step size ($15\text{ min}$); \textbf{$H_{\text{tide}}(t)$}: tide height (m); \textbf{$C_{\text{traffic}}(t)$}: traffic factor.}}
 \end{frame}
 
 \begin{frame}{Decision 20: Multi-Modal Hub Transfer ($V_{\text{hub}}$) \& Point of No Return (1/2)}
@@ -65,6 +68,9 @@
 		\item \textit{Spatiotemporal:} Combining scooter micro-reach on dry roads with high-clearance transit resolves the $9\%$ isolated trips, while comparing $t_{\text{cross}}$ vs. $dH/dt$ anticipates rising water.
 		\item \textit{Deontic:} Alerting at the last junction guarantees the driver always retains a safe escape turn.
 	\end{itemize}
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{5.8pt}{7.0pt}\selectfont\textcolor{gray}{\textbf{Variables:} \textbf{$V_{\text{hub}}$}: elevated dry transit hubs; \textbf{$T_{\text{transfer}}$}: mode-switch wait (s); \textbf{$dH/dt$}: water rise rate (m/s); \textbf{$t_{\text{exceed}}$}: time until water reaches $H_{\text{safe}}$ (s); \textbf{$t_{\text{cross}}$}: dip crossing time (s).}}
 \end{frame}
 
 \begin{frame}{Decision 21: 3-Tier Proximity \& Multi-Channel Alerting (1/2)}
@@ -104,4 +110,7 @@
 		\item \textit{Deontic:} Exceeding $H_{\text{safe}}$ risks engine failure, requiring maximum multi-sensory escalation without taking eyes off the road.
 		\item \textit{Spatiotemporal:} Combining distance and time-to-hazard scales warning lead time with speed (earlier at high speed, suppressed when stopped in traffic), while Visual Flash + Beep ensures iOS Safari compatibility.
 	\end{itemize}
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{5.8pt}{7.0pt}\selectfont\textcolor{gray}{\textbf{Variables:} \textbf{$d_{\text{rem}}$}: remaining distance to hazard (m); \textbf{$\tau_{\text{arr}}$}: estimated time to hazard (s); \textbf{$H_{\text{water}}$}: flood depth (m); \textbf{$H_{\text{safe}}$}: vehicle limit (m); \textbf{AlertPayload}: standardized UI alert object.}}
 \end{frame}

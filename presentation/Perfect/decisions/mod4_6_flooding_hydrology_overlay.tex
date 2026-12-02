@@ -20,7 +20,7 @@
 \begin{frame}{Decision 5: Spatio-Temporal Consensus \& Noisy-OR (2/2)}
 	\fontsize{7.7pt}{9.5pt}\selectfont
 	\textbf{4. Abstraction:} Normalize every raw report into a \texttt{HazardReport} record: GPS coordinates $(\text{lat}, \text{lon})$, timestamp $t_{\text{report}}$, hazard type, estimated depth, and base source reliability $p_i \in (0, 1)$ ($p_{\text{official}} = 0.99$ for official bulletins; lower $p_i$ for crowd).\par
-	\vspace{5pt}
+	\vspace{3pt}
 	\textbf{5. Algorithm:}
 	\begin{itemize}
 		\setlength{\itemsep}{2pt}
@@ -38,6 +38,9 @@
 		\item \textit{Inductive:} Natural crowd convergence around real incidents generalizes to the cluster rule $(K \ge 2,\; d \le 50\text{ m},\; \Delta t \le 300\text{ s})$ to filter isolated noise and stale reports.
 		\item \textit{Probabilistic:} Treating each report as independent evidence with reliability $p_i$ (error $1 - p_i$), two crowd reports with $p_1 = p_2 = 0.60$ yield $P_{\text{event}} = 1 - (0.40)^2 = 0.84$ ($84\%$), while a single fake report ($K < 2$) is blocked completely.
 	\end{itemize}
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{5.8pt}{7.0pt}\selectfont\textcolor{gray}{\textbf{Variables:} \textbf{$p_i$}: trust score of report $i \in (0,1)$; \textbf{$K$}: number of independent reports; \textbf{$d$}: Haversine distance (m); \textbf{$\Delta t$}: time window (s); \textbf{$P_{\text{event}}$}: combined flood certainty; \textbf{$\tau_{\text{conf}}$}: confirmation threshold ($80\%$); \textbf{$\Delta_{\text{overlay}}$}: live flood table; \textbf{TTL}: expiry duration (s).}}
 \end{frame}
 
 \begin{frame}{Decision 6: Harmonic Tidal Forecasting with UTide (1/2)}
@@ -71,6 +74,9 @@
 		\item \textit{Inductive:} Phú An and Nhà Bè gauge series show tidal oscillation combines fixed astronomical periods ($M_2, S_2, K_1, O_1$) with seasonal baseline elevation.
 		\item \textit{Spatiotemporal:} A $30\text{-day}$ sliding window is long enough to separate lunar $M_2$ ($12.42\text{ h}$) from solar $S_2$ ($12.00\text{ h}$) over a full lunar cycle while tracking seasonal monsoon rise and the $2\text{--}3\text{ h}$ inland lag.
 	\end{itemize}
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Variables \& Terms:} \textbf{$H_{\text{tide}}(t)$}: river tide height at time $t$ (m, Hòn Dấu datum); \textbf{$M_2, S_2, K_1, O_1$}: 4 main lunar/solar tidal cycles; \textbf{UTide}: harmonic tidal fitting library; \textbf{$t_{\text{now}}$}: current query time.}}
 \end{frame}
 
 \begin{frame}{Decision 7: Compound Flood Depth Model (Tide + Rain on DEM) (1/2)}
@@ -107,6 +113,9 @@
 		\item \textit{Inductive:} HCMC's dual flooding modes (canal overflow vs. inland ponding) generalize into two additive physical terms.
 		\item \textit{Spatiotemporal:} $I_{\text{basin}}$ prevents false tidal alerts on high inland roads, while the second term activates only above drainage capacity $C_{\text{drain}} \Delta t$ (divided by $1{,}000$ to convert $\text{mm} \to \text{m}$).
 	\end{itemize}
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{5.8pt}{7.0pt}\selectfont\textcolor{gray}{\textbf{Variables:} \textbf{$H_{\text{water}}$}: road flood depth (m); \textbf{$H_{\text{tide}}$}: river tide height (m); \textbf{offset}: datum offset (m); \textbf{$z(e)$}: road DEM elevation (m); \textbf{$I_{\text{basin}}$}: canal-basin flag $\{0,1\}$; \textbf{$R_{\text{total}}$}: total rainfall (mm); \textbf{$C_{\text{drain}}$}: drainage rate (mm/h); \textbf{$\Delta t$}: rain duration (h).}}
 \end{frame}
 
 \begin{frame}{Decision 8: Early Underpass \& Tunnel Trap Detection via OSM Tags (1/2)}
@@ -142,6 +151,9 @@
 		\setlength{\itemsep}{3pt}
 		\item \textit{Spatial \& Deductive:} By gravity, sub-grade structures ($L(e) < 0$ or enclosed tunnels) accumulate runoff first; pre-tagging at startup costs $0\text{ ms}$ at query time and covers coarse-DEM blind spots.
 	\end{itemize}
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Variables \& Terms:} \textbf{$\mathcal{T}(e)$}: OpenStreetMap tag set of road segment $e$; \textbf{$L(e)$}: vertical layer index ($<0$ means underground); \textbf{DEM}: Digital Elevation Model.}}
 \end{frame}
 
 \begin{frame}{Decision 9: Keeping Live Flood Notes Separate from the Base Map (1/3)}
@@ -252,4 +264,7 @@
 		\setlength{\itemsep}{3pt}
 		\item \textit{Deontic (Safety-First):} Error costs are asymmetric: a cautious warning during an outage only prompts driver vigilance, whereas assuming ``dry'' during a storm can cause engine hydrolock. Thus fail-closed is mandatory.
 	\end{itemize}
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Variables \& Status:} \textbf{$H_{\text{water}}$}: road flood depth (m); \textbf{\texttt{OK}}: live data valid; \textbf{\texttt{DEGRADED\_DATA}}: missing/stale feeds (keep last hazard state); \textbf{\texttt{NO\_SAFE\_ROUTE}}: all routes blocked.}}
 \end{frame}

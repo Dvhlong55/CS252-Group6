@@ -157,6 +157,9 @@
 		\item \textit{On-the-fly Computation:} Recompute $\frac{R_v^2}{2(R_v + G_v)}$ inside \texttt{weight()} on every edge relaxation ($16.01\text{ ms}$ $p_{50}$).
 		\item \textit{Precomputed $O(1)$ Hash Lookup (Chosen):} Compute base delay once at graph load and store in a hash table keyed by \texttt{node\_id}.
 	\end{itemize}
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Variables \& Terms:} \textbf{$A^*$}: shortest-path algorithm; \textbf{$(R_v, G_v)$}: red \& green light duration at junction $v$ (s); \textbf{$p_{50}$}: median query latency (ms); \textbf{$O(1)$}: constant-time lookup.}}
 \end{frame}
 
 \begin{frame}{Decision 3: Precomputed $O(1)$ Intersection Delay Lookup Table (2/2)}
@@ -175,6 +178,9 @@
 		\item \textit{Inductive:} Invariant $(R_v, G_v)$ cycles imply base delay is independent of route or query time.
 		\item \textit{Deductive:} Memoizing $D_{\text{base}}[v]$ in an $O(1)$ table is mathematically identical to direct division while eliminating repeated arithmetic in the hot search loop.
 	\end{itemize}
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Variables:} \textbf{$D_{\text{base}}[v]$}: precomputed base red-light wait at junction $v$ (s); \textbf{$V_{\text{signal}}$}: set of signalized junctions; \textbf{$W(e,t)$}: edge cost at time $t$; \textbf{$T_{\text{signal}}(v,t)$}: scaled red-light wait (s); \textbf{$C_{\text{traffic}}(t)$}: traffic speed factor $\in [0.4, 1.0]$.}}
 \end{frame}
 
 \begin{frame}{Decision 4: Expected Webster Signal Delay vs. Real-Time SPaT (1/2)}
@@ -194,6 +200,9 @@
 		\item \textit{Track S-A (Real-Time SPaT Sync):} Requires second-by-second controller feeds $\implies$ infeasible infrastructure and fails under manual police control.
 		\item \textit{Track S-B (Stochastic Expected Delay --- Chosen):} Use Webster's expected delay scaled by time-dependent traffic factor $C_{\text{traffic}}(t)$.
 	\end{itemize}
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Variables \& Terms:} \textbf{SPaT}: live Signal Phase and Timing API; \textbf{$(R_v, G_v)$}: red \& green duration at junction $v$ (s); \textbf{$C_{\text{traffic}}(t)$}: rush-hour traffic factor $\in [0.4, 1.0]$.}}
 \end{frame}
 
 \begin{frame}{Decision 4: Expected Webster Signal Delay vs. Real-Time SPaT (2/2)}
@@ -212,4 +221,7 @@
 		\item \textit{Probabilistic:} For uniform arrival over cycle $R_v + G_v$, red-light probability is $\frac{R_v}{R_v + G_v}$ and average red wait is $\frac{R_v}{2}$, yielding exact expectation $\frac{R_v^2}{2(R_v + G_v)}$. Using the expected value leaves a natural $\sim 11\%$ variance across single trips while staying immune to manual overrides.
 		\item \textit{Deductive:} Multiplying by $\frac{1}{C_{\text{traffic}}(t)}$ captures multi-cycle rush-hour queueing ($2.5\times$ wait at $C_{\text{traffic}} = 0.4$) while preserving FIFO monotonicity.
 	\end{itemize}
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Variables \& Terms:} \textbf{$T_{\text{signal}}(v,t)$}: expected red-light wait at junction $v$ (s); \textbf{$(R_v, G_v)$}: red \& green durations (s); \textbf{$C_{\text{traffic}}(t)$}: traffic factor ($1.0$ free-flow, $0.4$ peak); \textbf{FIFO}: First-In-First-Out (no overtaking).}}
 \end{frame}

@@ -231,7 +231,7 @@
 	\end{itemize}
 	\vfill
 	\hrule\vspace{2pt}
-	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Variables:} \textbf{$G_{\text{base}}$}: static road graph; \textbf{$\Delta_{\text{overlay}}$}: live flood table; \textbf{$H_{\text{peak}}$}: peak water depth (m); \textbf{$t_{\text{report}}$}: report time; \textbf{TTL}: expiry time; \textbf{$H_{\text{safe}}$}: vehicle limit (m); \textbf{$O(1)$}: constant-time lookup.}}
+	{\fontsize{5.8pt}{7.0pt}\selectfont\textcolor{gray}{\textbf{Variables:} \textbf{$G_{\text{base}}=(V,E)$}: static road graph (nodes $V$, road edges $E$); \textbf{$e \in E$}: road segment; \textbf{$V_{\text{base}}(e)$}: normal speed (m/s); \textbf{$z(e)$}: road elevation (m); \textbf{$\Delta_{\text{overlay}}$}: live flood table; \textbf{EdgeID}: road ID; \textbf{$H_{\text{peak}}$}: peak water depth (m); \textbf{$t_{\text{report}}$}: report timestamp (s); \textbf{TTL}: expiry duration (s); \textbf{flags}: road status (e.g.\ \texttt{CLOSED}); \textbf{$H_{\text{safe}}$}: vehicle safe depth (m); \textbf{$O(1)$}: constant-time lookup.}}
 \end{frame}
 
 \begin{frame}{Decision 10: Fail-Closed Safety Policy on Missing Sensor Data (1/2)}

@@ -9,6 +9,7 @@ include external endpoint nodes; these are truncated before simplifying.
 from __future__ import annotations
 
 import argparse
+import gc
 import gzip
 import hashlib
 import json
@@ -16,6 +17,7 @@ import logging
 import math
 import os
 import re
+import sys
 import xml.etree.ElementTree as ET
 from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
@@ -187,15 +189,38 @@ def save_graph(graph: nx.MultiDiGraph, path: Path, metadata: dict[str, Any]) -> 
     _meta_path(path).write_text(json.dumps(meta, indent=2, ensure_ascii=False) + "\n")
 
 
+_INTERN_STR_ATTRS = frozenset({
+    "highway", "name", "oneway", "access", "bridge", "tunnel", "layer",
+    "elevation_status", "motor_vehicle", "motorcar", "motorcycle",
+    "service", "maxspeed", "width", "junction", "landuse", "lanes", "ref",
+})
+
+
 def _read_graphml_stream(path: Path) -> nx.MultiDiGraph:
-    """Read typed GraphML incrementally; avoid a second full XML graph in RAM."""
+    """Read typed GraphML incrementally; release XML shells and batch WKT decoding."""
     graph: nx.MultiDiGraph = nx.MultiDiGraph()
     keys: dict[str, tuple[str, str]] = {}
     namespace = "{http://graphml.graphdrawing.org/xmlns}"
+    data_tag = namespace + "data"
+    key_tag = namespace + "key"
+    node_tag = namespace + "node"
+    edge_tag = namespace + "edge"
+    graph_tag = namespace + "graph"
+    graph_el: ET.Element | None = None
+    pending_geom_attrs: list[dict[str, Any]] = []
+    pending_geom_wkts: list[str] = []
+
+    def _flush_geometries() -> None:
+        if not pending_geom_wkts:
+            return
+        for attrs, geom in zip(pending_geom_attrs, from_wkt(pending_geom_wkts)):
+            attrs["geometry"] = geom
+        pending_geom_attrs.clear()
+        pending_geom_wkts.clear()
 
     def attributes(element: ET.Element) -> dict[str, Any]:
         values: dict[str, Any] = {}
-        for item in element.findall(namespace + "data"):
+        for item in element.findall(data_tag):
             name, kind = keys[item.attrib["key"]]
             raw = item.text or ""
             if kind in ("long", "int"):
@@ -205,53 +230,77 @@ def _read_graphml_stream(path: Path) -> nx.MultiDiGraph:
             elif kind == "boolean":
                 value = raw.lower() in ("true", "1")
             else:
-                value = raw
+                if raw.startswith("json:"):
+                    value = json.loads(raw[5:])
+                elif name in _INTERN_STR_ATTRS:
+                    value = sys.intern(raw)
+                else:
+                    value = raw
             values[name] = value
         return values
 
     opener = gzip.open if path.suffix == ".gz" else open
     with opener(path, "rb") as stream:
-        # End events suffice: discard each node/edge's attributes immediately.
-        # Only empty element shells remain until </graph>, avoiding the start
-        # event/parent-stack work for every GraphML data field.
-        for _, element in ET.iterparse(stream, events=("end",)):
+        for event, element in ET.iterparse(stream, events=("start", "end")):
             tag = element.tag
-            if tag == namespace + "key":
+            if event == "start":
+                if tag == graph_tag:
+                    if element.attrib.get("edgedefault") != "directed":
+                        raise ValueError("Expected directed multigraph")
+                    graph_el = element
+                continue
+            if tag == key_tag:
                 keys[element.attrib["id"]] = (
-                    element.attrib["attr.name"],
-                    element.attrib["attr.type"],
+                    sys.intern(element.attrib["attr.name"]),
+                    sys.intern(element.attrib["attr.type"]),
                 )
                 element.clear()
-            elif tag == namespace + "node":
+            elif tag == node_tag:
                 graph.add_node(int(element.attrib["id"]), **attributes(element))
                 element.clear()
-            elif tag == namespace + "edge":
+                if graph_el is not None and len(graph_el) and graph_el[-1] is element:
+                    del graph_el[-1]
+            elif tag == edge_tag:
+                attrs = attributes(element)
+                wkt = attrs.get("geometry")
                 graph.add_edge(
                     int(element.attrib["source"]),
                     int(element.attrib["target"]),
                     key=int(element.attrib.get("id", "0")),
-                    **attributes(element),
+                    **attrs,
                 )
+                if isinstance(wkt, str):
+                    u = int(element.attrib["source"])
+                    v = int(element.attrib["target"])
+                    k = int(element.attrib.get("id", "0"))
+                    pending_geom_attrs.append(graph.edges[u, v, k])
+                    pending_geom_wkts.append(wkt)
+                    if len(pending_geom_wkts) >= 4096:
+                        _flush_geometries()
                 element.clear()
-            elif tag == namespace + "graph":
-                if element.attrib.get("edgedefault") != "directed":
-                    raise ValueError("Expected directed multigraph")
+                if graph_el is not None and len(graph_el) and graph_el[-1] is element:
+                    del graph_el[-1]
+            elif tag == graph_tag:
                 graph.graph.update(attributes(element))
                 element.clear()
+    _flush_geometries()
     return graph
+
+
+def _sha256_file(path: Path, *, normalize_crlf: bool = False) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        while chunk := f.read(1 << 20):
+            h.update(chunk.replace(b"\r\n", b"\n") if normalize_crlf else chunk)
+    return h.hexdigest()
 
 
 def load_graph(path: Path | str = DEFAULT_CACHE) -> nx.MultiDiGraph:
     """Load and validate committed cache entirely offline (metres/m/s/seconds)."""
     path = Path(path)
     meta = json.loads(_meta_path(path).read_text())
-    raw_bytes = path.read_bytes()
-    if hashlib.sha256(raw_bytes).hexdigest() != meta["sha256"]:
-        if (
-            path.suffix == ".gz"
-            or hashlib.sha256(raw_bytes.replace(b"\r\n", b"\n")).hexdigest()
-            != meta["sha256"]
-        ):
+    if _sha256_file(path) != meta["sha256"]:
+        if path.suffix == ".gz" or _sha256_file(path, normalize_crlf=True) != meta["sha256"]:
             raise ValueError("Graph checksum mismatch")
     graph = _read_graphml_stream(path)
     if not isinstance(graph, nx.MultiDiGraph):
@@ -264,23 +313,7 @@ def load_graph(path: Path | str = DEFAULT_CACHE) -> nx.MultiDiGraph:
             u, v, k = edge_from_string(edge_id)
             graph.edges[u, v, k].setdefault("layer", layer)
         graph.graph["underpass_layer_source"] = CONFIG_NAME
-    geometry_attrs = []
-    for attrs in [
-        graph.graph,
-        *(d for _, d in graph.nodes(data=True)),
-        *(d for *_, d in graph.edges(data=True, keys=True)),
-    ]:
-        for key, value in list(attrs.items()):
-            if isinstance(value, str) and value.startswith("json:"):
-                attrs[key] = json.loads(value[5:])
-        if "geometry" in attrs:
-            geometry_attrs.append(attrs)
-    # Shapely's array API avoids a Python wrapper call per edge, still raising
-    # on invalid WKT (the default) and preserving the stored edge geometry.
-    for attrs, geometry in zip(
-        geometry_attrs, from_wkt([a["geometry"] for a in geometry_attrs])
-    ):
-        attrs["geometry"] = geometry
+    gc.collect()
     if (
         meta["schema_version"] != 1
         or len(graph) != meta["nodes"]

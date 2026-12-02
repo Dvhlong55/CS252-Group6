@@ -14,6 +14,9 @@
 		\item \textit{Fixed-Departure Routing at $t_{\text{now}}$:} Optimizes only at the click instant $\implies$ forces users through peak tide/gridlock unaware of a much faster window shortly after.
 		\item \textit{Discrete Departure-Time Window Search (Chosen):} Promote departure time $t_0$ from a constant to a search variable over $[t_{\text{now}}, t_{\text{now}} + \Delta T]$.
 	\end{itemize}
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Variables:} \textbf{$t_{\text{now}}$}: current time; \textbf{$t_0$}: candidate departure time; \textbf{$\Delta T$}: search window ($120\text{ min}$).}}
 \end{frame}
 
 \begin{frame}{Decision 19: Departure-Time Optimization (2/2)}
@@ -49,6 +52,9 @@
 		\item \textit{Single-Modal + Passive Mid-Route Alert:} Returns dead-end error on $9\%$ isolated trips and warns too late inside the flood.
 		\item \textit{Multi-Modal Hub Transfer + Predictive Safety Buffer (Chosen):} Add elevated/dry transfer hubs $V_{\text{hub}}$ for 2-leg routing, and monitor rise rate $dH/dt$ at the last intersection before a flood sink.
 	\end{itemize}
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Variables:} \textbf{$H_{\text{safe}}$}: vehicle safe water depth (m); \textbf{$V_{\text{hub}}$}: elevated dry transit hubs; \textbf{$dH/dt$}: water rise speed (m/s); \textbf{\texttt{NO\_SAFE\_ROUTE}}: all exits flooded.}}
 \end{frame}
 
 \begin{frame}{Decision 20: Multi-Modal Hub Transfer ($V_{\text{hub}}$) \& Point of No Return (2/2)}
@@ -90,6 +96,9 @@
 		\item \textit{Single-Tier Passive Icon:} Static map icon $\implies$ drivers watching the road miss it until passing the last escape turn.
 		\item \textit{3-Tier Proximity \& Multi-Channel Alerting (Chosen):} Classify by vehicle margin and combine distance + time-to-hazard to trigger cross-platform visual, voice, and haptic alerts.
 	\end{itemize}
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Variables:} \textbf{$H_{\text{safe}}$}: vehicle safe depth (m); \textbf{$H_{\text{water}}$}: road flood depth (m); \textbf{$H_{\text{safe}} - H_{\text{water}}$}: remaining clearance margin (m).}}
 \end{frame}
 
 \begin{frame}{Decision 21: 3-Tier Proximity \& Multi-Channel Alerting (2/2)}

@@ -15,6 +15,9 @@
 		\item \textit{Trust Every Single Report:} Update graph immediately on any single report $\implies$ fake reports or GPS errors falsely block arterial roads.
 		\item \textit{Dual-Track Validation (Official Bypass + Spatio-Temporal Noisy-OR --- Chosen):} Split validation: official reports enter the overlay directly, while crowd reports must pass spatio-temporal clustering and a combined probability threshold.
 	\end{itemize}
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Terms on this slide:} \textbf{VOV}: Voice of Vietnam traffic radio; \textbf{Noisy-OR}: probabilistic formula combining independent reports; \textbf{Overlay} ($\Delta_{\text{overlay}}$): live flood table.}}
 \end{frame}
 
 \begin{frame}{Decision 5: Spatio-Temporal Consensus \& Noisy-OR (2/2)}
@@ -96,6 +99,9 @@
 		\item \textit{Max(Tide, Rain):} Underestimates compound tide + rain floods.
 		\item \textit{Additive Compound Model (Chosen):} Sum both terms over DEM road elevation $z(e)$.
 	\end{itemize}
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Variables \& Terms:} \textbf{DEM}: Digital Elevation Model (ground height map); \textbf{$z(e)$}: elevation of road segment $e$ (m).}}
 \end{frame}
 
 \begin{frame}{Decision 7: Compound Flood Depth Model (Tide + Rain on DEM) (2/2)}
@@ -251,6 +257,9 @@
 		\item \textit{Fail-Open ($H_{\text{water}} = 0$):} Assume roads are dry when data is missing $\implies$ creates a false-safe illusion and routes scooters into deep floods.
 		\item \textit{Fail-Closed Policy (Chosen):} Enforce ``missing inputs never mean dry'', retaining the latest known hazard state and flagging degraded confidence.
 	\end{itemize}
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Variables:} \textbf{$H_{\text{water}}$}: estimated road flood depth (m); \textbf{Fail-Closed}: keep last known flood state when sensors drop out.}}
 \end{frame}
 
 \begin{frame}{Decision 10: Fail-Closed Safety Policy on Missing Sensor Data (2/2)}

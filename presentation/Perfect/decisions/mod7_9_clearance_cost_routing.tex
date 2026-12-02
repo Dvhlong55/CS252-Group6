@@ -14,6 +14,9 @@
 		\item \textit{Single Road Flag:} Mark edges open/closed globally $\implies$ blocks SUVs unfairly or endangers scooters.
 		\item \textit{Decoupled Vehicle Layer (Chosen):} Separate vehicle flood limit ($H_{\text{safe}}$) from environment water depth ($H_{\text{water}}$) at query intake.
 	\end{itemize}
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Variables:} \textbf{$H_{\text{safe}}$}: max safe wading depth of vehicle (m); \textbf{$H_{\text{water}}$}: physical road flood depth (m).}}
 \end{frame}
 
 \begin{frame}{Decision 11: Decoupling Vehicle Limit ($H_{\text{safe}}$) from Road Depth ($H_{\text{water}}$) (2/2)}
@@ -131,6 +134,9 @@
 		\item \textit{Constant Penalty:} Over-penalizes $< 5\text{ cm}$ puddles and treats bikes and SUVs identically.
 		\item \textit{Piecewise Impedance (Chosen):} Scale drag by remaining clearance margin $(H_{\text{safe}} - 0.05)$.
 	\end{itemize}
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Variables:} \textbf{$\Phi_{\text{water}}$}: water drag slowdown factor ($\ge 1.0$); \textbf{$H_{\text{safe}}$}: vehicle safe water limit (m); \textbf{$0.05\text{ m}$}: $5\text{ cm}$ shallow-puddle threshold.}}
 \end{frame}
 
 \begin{frame}{Decision 14: Piecewise Hydrodynamic Drag Function ($\Phi_{\text{water}}$) (2/2)}
@@ -174,6 +180,9 @@
 		\item \textit{Static Base Speed $V_{\text{base}}$:} Ignores time-of-day density $\implies$ severely underestimates rush-hour ETA and intersection queueing.
 		\item \textit{Time-Dependent Traffic Multiplier (Chosen):} Model hourly traffic density as a scalar multiplier $C_{\text{traffic}}(t) \in [0.4, 1.0]$ affecting both rolling speed and intersection queue wait.
 	\end{itemize}
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Variables:} \textbf{$C_{\text{traffic}}(t)$}: rush-hour speed factor ($1.0$ free-flow, $0.4$ peak); \textbf{$V_{\text{base}}$}: dry base speed (m/s); \textbf{ETA}: estimated arrival time.}}
 \end{frame}
 
 \begin{frame}{Decision 15: Time-Dependent Traffic Multiplier $C_{\text{traffic}}(t)$ (2/2)}
@@ -212,6 +221,9 @@
 		\item \textit{Single Fixed Weight:} Optimize pure travel time only $\implies$ forces cautious commuters through shallow water.
 		\item \textit{Sensitivity Sweep \& 3 Operational Modes (Chosen):} Run a Monte Carlo sensitivity sweep ($N = 1{,}000$) to locate $\alpha^* \approx 0.55$, then standardize into 3 UI modes ($\alpha < \alpha^*$, $\alpha \approx \alpha^*$, $\alpha > \alpha^*$) with cost breakdown and Green $\to$ Amber $\to$ Red coloring.
 	\end{itemize}
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Variables:} \textbf{$H_{\text{safe}}$}: vehicle safe depth (m); \textbf{$\alpha$}: speed-vs.-safety priority $\in [0,1]$; \textbf{$\alpha^*$}: route-switching threshold ($\approx 0.55$); \textbf{$N$}: test sample count.}}
 \end{frame}
 
 \begin{frame}{Decision 16: Multi-Mode $\alpha$ Calibration via Phase Threshold $\alpha^*$ (2/2)}
@@ -253,6 +265,9 @@
 		\item \textit{Track R-B (RL):} Cannot guarantee hard flood safety under sudden updates.
 		\item \textit{Track R-C (Time-Dependent $A^*$ --- Chosen):} Goal-directed search with arrival-time edge weights.
 	\end{itemize}
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Terms on this slide:} \textbf{$p_{50}$}: median query latency (ms); \textbf{FIFO}: First-In-First-Out (no overtaking); \textbf{RL}: Reinforcement Learning.}}
 \end{frame}
 
 \begin{frame}{Decision 17: Time-Dependent $A^*$ vs. Dijkstra / RL (2/2)}
@@ -289,6 +304,9 @@
 		\item \textit{Single Passive Route:} Return only 1 path on search $\implies$ misses habitual commuters and lacks comparison trust.
 		\item \textit{Dual-Layer Awareness (Live Incident Feed + Bounded Penalty Alternatives --- Chosen):} Combine (1) a live incident feed \& map overlay for non-searching commuters, and (2) up to $k = 2$ corridor-distinct alternative routes for comparison.
 	\end{itemize}
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Variables:} \textbf{$A \to B$}: origin to destination; \textbf{$k$}: max number of alternative routes ($2$).}}
 \end{frame}
 
 \begin{frame}{Decision 18: Proactive Awareness \& Multi-Route Comparison (2/2)}

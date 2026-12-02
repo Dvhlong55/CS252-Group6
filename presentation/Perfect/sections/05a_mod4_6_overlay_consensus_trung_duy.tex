@@ -1,92 +1,42 @@
-% OWNER: Phạm Trung Duy (25125010) — Slide 14-15
-% Section 5: Vehicle Clearance, Temporary Flood Table & Crowd Consensus
-
-% ============================================================================
-% SLIDE 14: 4 Vehicle Flood Limits & Temporary Flood Table (Delta Overlay)
-% ============================================================================
-\begin{frame}{Vehicle Flood Limits \& Temporary Flood Table}{Why 4 Standard Limits \& Instant Updates Without Rebuilding the Map}
+% OWNER: Phạm Trung Duy (25125010) — Worked Examples (Vehicle Limits & Crowd Consensus)
+\begin{frame}{Worked Examples: Vehicle Limits \& Crowd Consensus}
+	\framesubtitle{Real-World Presets (138 Models) \& Noisy-OR Numerical Check}
+	\vspace{2pt}
 	\begin{columns}[T, onlytextwidth]
-		\begin{column}{0.48\textwidth}
-			\begin{cardbox}
-				\colhead{1. Four Vehicle Flood Limits (No Manual Measuring)}
-				\fontsize{7.1pt}{8.7pt}\selectfont
-				\textbf{Evidence-backed presets:} Across $138$ Vietnamese commercial models, wheel/intake heights cluster stably into 4 limits:\par
-				\vspace{3pt}
-				\renewcommand{\arraystretch}{1.12}
-				\begin{tabularx}{\textwidth}{@{} L{2.4cm} L{1.5cm} Y @{}}
-					\toprule
-					\textbf{Vehicle Group} & \textbf{Max Depth} & \textbf{Physical Reason} \\
-					\midrule
-					Scooter (Vision) & $20\text{ cm}$ ($0.20\text{ m}$) & Low air intake \& belt \\
-					Sedan (Vios) & $25\text{ cm}$ ($0.25\text{ m}$) & Low floor \& electronics \\
-					Manual (Wave) & $30\text{ cm}$ ($0.30\text{ m}$) & Higher intake/exhaust \\
-					SUV (Fortuner) & $50\text{ cm}$ ($0.50\text{ m}$) & High axle clearance \\
-					\bottomrule
-				\end{tabularx}
-				\vspace{3pt}
-				\textbf{Safety Rule:} Any road with water $\ge$ the vehicle's max depth is blocked completely ($+\infty$ cost) to guarantee $0\%$ stall risk.
-			\end{cardbox}
+		\begin{column}{0.465\textwidth}
+			\colhead{1. VEHICLE PRESETS (138 VN MODELS)}
+			\fontsize{7.2pt}{8.9pt}\selectfont
+			Across $138$ Vietnamese commercial models, wheel/intake heights cluster into $4$ limits:\par
+			\vspace{4pt}
+			\renewcommand{\arraystretch}{1.15}
+			\begin{tabularx}{\linewidth}{@{}L{2.3cm} L{1.5cm} Y@{}}
+				\toprule
+				\textbf{Vehicle Group} & \textbf{Max Depth} & \textbf{Physical Reason} \\
+				\midrule
+				Scooter (Vision) & $20\text{ cm}$ ($0.20\text{ m}$) & Low air intake \& belt \\
+				Sedan (Vios) & $25\text{ cm}$ ($0.25\text{ m}$) & Low floor \& electronics \\
+				Manual (Wave) & $30\text{ cm}$ ($0.30\text{ m}$) & Higher intake/exhaust \\
+				SUV (Fortuner) & $50\text{ cm}$ ($0.50\text{ m}$) & High axle clearance \\
+				\bottomrule
+			\end{tabularx}
+			\vspace{5pt}
+			\textbf{Example ($28\text{ cm}$ flood):} Scooter ($20\text{ cm}$) and Sedan ($25\text{ cm}$) are blocked ($+\infty$); Manual ($30\text{ cm}$) and SUV ($50\text{ cm}$) can pass.
 		\end{column}
-		\begin{column}{0.48\textwidth}
-			\begin{cardbox}
-				\colhead{2. Temporary Flood Notes (\texttt{DeltaOverlay})}
-				\fontsize{7.1pt}{8.8pt}\selectfont
-				\begin{itemize}
-					\setlength{\itemsep}{2.5pt}
-					\item \textbf{Problem:} City street layout ($21{,}928$ roads) does not change every minute. Rebuilding the whole map per flood report stalls the app for \textbf{$15\text{--}30\text{ s}$}.
-					\item \textbf{Solution (Sticky Notes on a Fixed Map):} Keep the base map untouched and maintain a small temporary table in fast memory listing \textit{only} flooded roads: \texttt{Road ID $\to$ \{Peak Depth (m), Time (s), Expiry (2 h)\}}.
-					\item \textbf{Speed \& Memory:} Updates take \textbf{$< 1\text{ ms}$}; each road is checked by direct lookup (constant speed regardless of map size, $< 500\text{ KB}$).
-					\item \textbf{One Table, All Vehicles:} Stores water depth once in metres so all 4 vehicle groups share the same table.
-					\item \textbf{Auto-Cleanup:} Depth decays over time and clears automatically once $< 5\text{ cm}$ or after $2\text{ h}$ without confirmation.
-				\end{itemize}
-			\end{cardbox}
-		\end{column}
-	\end{columns}
-\end{frame}
-
-% ============================================================================
-% SLIDE 15: Crowd Consensus & Trusted News Verification
-% ============================================================================
-\begin{frame}{Filtering Real vs. Fake Flood Reports}{Combining Trusted News Instant Alerts with Multi-User Consensus}
-	\begin{columns}[T, onlytextwidth]
-		\begin{column}{0.48\textwidth}
-			\begin{cardbox}
-				\colhead{1. Two Verification Tracks (Why Each Rule Exists)}
-				\fontsize{7.1pt}{8.7pt}\selectfont
-				\begin{itemize}
-					\setlength{\itemsep}{2pt}
-					\item \textbf{Official / Major News ($99\%$ trust):} Police, flood boards, and vetted RSS news enter the temporary table right away; duplicate article links count only once.
-					\item \textbf{At Least $K \ge 2$ Independent Riders:} One user may have GPS error or send fake spam. Repeated posts from the same user/device still count as $1$.
-					\item \textbf{Spatial Radius $\le 50\text{ m}$:} Grounded in typical HCMC flood-pocket / junction scale ($\approx 50\text{ m}$), ensuring both riders report the same spot.
-					\item \textbf{Time Window $\le 5\text{ min}$ ($300\text{ s}$):} Grounded in flash-flood rise/drain dynamics so stale reports do not block reopened roads.
-					\item \textbf{Depth Tie-Break \& $80\%$ Threshold:} Take the safer weighted depth bound when reports differ; $80\%$ blocks lone reports ($60\%$) while verifying $2$ matching riders ($84\%$).
-				\end{itemize}
-			\end{cardbox}
-		\end{column}
-		\begin{column}{0.48\textwidth}
-			\begin{cardbox}
-				\colhead{2. Combined Certainty Formula \& Worked Example}
-				\fontsize{7.0pt}{8.6pt}\selectfont
-				\[
-					P_{\text{real}} = 1 - \prod_{i=1}^{K} (1 - p_i)
-				\]
-				\textbf{What Every Symbol Means:}
-				\begin{itemize}
-					\setlength{\itemsep}{1.2pt}
-					\item $K$: number of independent reporters (people, $K \ge 2$).
-					\item $p_i$: trust score of person $i$ ($0\text{--}1$); $(1 - p_i)$: chance person $i$ is wrong.
-					\item $\prod (1 - p_i)$: chance \textbf{all $K$ people are wrong at the same time}.
-					\item $P_{\text{real}}$: certainty the flood is real ($100\%$ minus all-wrong).
-				\end{itemize}
-				\cardrule
-				\textbf{Direct Numerical Example:}
-				\begin{itemize}
-					\setlength{\itemsep}{1.2pt}
-					\item \textit{1 lone report} ($p_1 = 60\%$): $60\% < 80\% \implies$ \textbf{Held waiting} (blocks single-user fake spam).
-					\item \textit{2 independent riders} ($p_1 = p_2 = 60\%$):
-					$P_{\text{real}} = 1 - (0.40 \times 0.40) = 1 - 0.16 = \mathbf{84\%} \ge 80\% \implies$ \textbf{Confirmed} onto the temporary flood table ($< 1\text{ ms}$).
-				\end{itemize}
-			\end{cardbox}
+		\begin{column}{0.02\textwidth}\centering\textcolor{dividerLine}{\rule{0.6pt}{0.56\textheight}}\end{column}
+		\begin{column}{0.465\textwidth}
+			\colhead{2. NOISY-OR WORKED EXAMPLE}
+			\fontsize{7.2pt}{8.9pt}\selectfont
+			Combined certainty from $K$ independent riders ($p_i = 60\%$, threshold $80\%$):
+			\[
+				P_{\text{real}} = 1 - \prod_{i=1}^{K} (1 - p_i)
+			\]
+			\begin{itemize}
+				\setlength{\itemsep}{3pt}
+				\item \textbf{1 lone report ($K=1$, $p_1 = 60\%$):}\\
+				$P_{\text{real}} = 60\% < 80\% \implies$ \textbf{Held waiting} (blocks single-user fake spam).
+				\item \textbf{2 independent riders ($K=2$, $p_1 = p_2 = 60\%$):}\\
+				$P_{\text{real}} = 1 - (0.40 \times 0.40) = 1 - 0.16 = \mathbf{84\%} \ge 80\% \implies$ \textbf{Confirmed} onto the live flood table ($< 1\text{ ms}$).
+			\end{itemize}
 		\end{column}
 	\end{columns}
 \end{frame}

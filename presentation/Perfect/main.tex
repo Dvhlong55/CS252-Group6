@@ -1,0 +1,158 @@
+\documentclass[aspectratio=169, 10pt]{beamer}
+
+% Load custom Group 6 template
+\input{template}
+
+\usepackage[vietnamese]{babel}
+\AtBeginDocument{\shorthandoff{"}}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{ragged2e}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+
+\newcolumntype{L}[1]{>{\RaggedRight\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\RaggedRight\arraybackslash}X}
+
+% --- HEADER & SPACING ---
+\makeatletter
+\setbeamertemplate{frametitle}{%
+	\vskip 0.14cm%
+	\begin{minipage}[t]{\textwidth}
+		{\fontsize{12.8pt}{14pt}\selectfont\bfseries\textcolor{primaryDark}{\insertframetitle}}\par
+		\vspace{2.5pt}%
+		{\color{accentGold}\hrule width 3.2cm height 2.0pt}\par
+		\ifx\beamer@framesubtitle\@empty\else
+			\vspace{2.5pt}%
+			{\fontsize{8.5pt}{10pt}\selectfont\bfseries\textcolor{textMuted}{\insertframesubtitle}}\par
+		\fi
+	\end{minipage}%
+	\vskip -0.15cm%
+}
+\makeatother
+
+\tcbset{before skip=2pt, after skip=2pt}
+
+\newcommand{\colhead}[2][primaryDark]{%
+	{\fontsize{7.8pt}{9.4pt}\selectfont\bfseries\textcolor{#1}{#2}}\par
+	\vspace{2.5pt}%
+	{\color{dividerLine}\hrule height 0.8pt}%
+	\vspace{4pt}%
+}
+
+\AtBeginDocument{%
+	\setlength{\abovedisplayskip}{3.5pt}%
+	\setlength{\belowdisplayskip}{3.5pt}%
+	\setlength{\abovedisplayshortskip}{2pt}%
+	\setlength{\belowdisplayshortskip}{2pt}%
+}
+
+% --- TABLE OF CONTENTS & SECTION DIVIDER SLIDES ---
+\setbeamertemplate{section in toc}{\inserttocsectionnumber.~\inserttocsection}
+\setbeamercolor{section in toc}{fg=primaryDark}
+
+\AtBeginSection[]{
+	\begin{frame}[plain]
+		\centering
+		\vspace{1.8cm}
+		{\fontsize{10pt}{12pt}\selectfont\bfseries\textcolor{accentGoldDark}{SECTION \insertsectionnumber}}\par
+		\vspace{0.3cm}
+		{\fontsize{18pt}{22pt}\selectfont\bfseries\textcolor{primaryDark}{\insertsectionhead}}\par
+		\vspace{0.5cm}
+		\textcolor{accentGold}{\rule{4cm}{2pt}}
+	\end{frame}
+}
+
+\title{SmartRoute: Dynamic Risk-Aware Urban Navigation}
+\subtitle{CS252 --- Computational Thinking (Final Re-Defense)}
+\author{Group 06 --- APCS}
+\date{\today}
+
+\begin{document}
+
+% ============================================================================
+% SLIDE 1: Title Slide
+% ============================================================================
+\begin{frame}[plain]
+	\centering
+	\vspace{1.6cm}
+	{\fontsize{10pt}{12pt}\selectfont\bfseries\textcolor{accentGoldDark}{CS252 $\cdot$ COMPUTATIONAL THINKING $\cdot$ FINAL PRESENTATION}}\par
+	\vspace{0.45cm}
+	{\fontsize{21pt}{25pt}\selectfont\bfseries\textcolor{primaryDark}{Group 6 $\cdot$ Smart Route}}\par
+	\vspace{0.3cm}
+	{\fontsize{11.5pt}{14pt}\selectfont\textcolor{textMuted}{Context-Aware Dynamic Routing Assistant}}\par
+	\vspace{0.8cm}
+	\textcolor{accentGold}{\rule{5cm}{2pt}}\par
+	\vspace{0.5cm}
+	{\small\textcolor{textMuted}{December 02 2026}}
+\end{frame}
+
+% ============================================================================
+% SLIDE 2: Group Members & Student IDs
+% ============================================================================
+\begin{frame}{Group 06 --- Team Members}
+	\centering
+	\vspace{0.3cm}
+	\begin{cardbox}[width=0.72\textwidth]
+		\centering
+		\renewcommand{\arraystretch}{1.35}
+		\begin{tabular}{c l l}
+			\toprule
+			\textbf{No.} & \textbf{Full Name} & \textbf{Student ID} \\
+			\midrule
+			1 & Đỗ Viết Hoàng Long & \texttt{25125024} \\
+			2 & Phạm Trung Duy & \texttt{25125010} \\
+			3 & Phạm Tiến Dũng & \texttt{25125041} \\
+			4 & Nguyễn Thái Bảo & \texttt{25125051} \\
+			5 & Trần Đức Toàn & \texttt{25125091} \\
+			6 & Lê Quang Nguyên Phúc & \texttt{25125070} \\
+			7 & Đặng Thanh Toàn & \texttt{25125090} \\
+			\bottomrule
+		\end{tabular}
+	\end{cardbox}
+\end{frame}
+
+% ============================================================================
+% SLIDE 3: Presentation Outline (Table of Contents)
+% ============================================================================
+\begin{frame}{Presentation Outline}
+	\tableofcontents
+\end{frame}
+
+% ============================================================================
+% MODULAR SECTIONS (1 FILE PER LOGICAL TOPIC — EXACT SLIDE ORDER 1 -> 25)
+% ============================================================================
+\section{Problem Definition}
+\input{sections/01_problem_definition_hoang_long}
+
+\section{Abstraction of Problem Definition into Formal Specification}
+\input{sections/02_formal_specification_trung_duy}
+
+\section{Boundaries, Non-Goals \& Success KPIs}
+\input{sections/03_kpis_boundaries_tien_dung}
+
+\section{System Decomposition \& Unified CT Pipeline}
+\input{sections/04_decomposition_and_ct_pipeline_hoang_long}
+
+\section{Vehicle Clearance, Delta Overlay \& Crowd Consensus}
+\input{sections/05_clearance_and_consensus_trung_duy}
+
+\section{Hydrology Forecast, Water Drag \& Riding Modes}
+\input{sections/06_hydrology_and_modes_tien_dung}
+
+\section{Time-Dependent Routing, Departure Advisor \& Hub Transfer}
+\input{sections/07_routing_and_transfer_thai_bao}
+
+\section{Signal Delay, Proximity Alerts \& Point of No Return}
+\input{sections/08_signals_and_alerts_duc_toan}
+
+\section{AI Semantic Parser, Guardrails \& RSS Feed}
+\input{sections/09_nlp_guardrails_and_rss_nguyen_phuc}
+
+\section{Empirical Evaluation, Limitations \& Contributions}
+\input{sections/10_evaluation_and_limitations_thanh_toan}
+
+\section{5-Minute Live Demo}
+\input{sections/11_live_demo_hoang_long}
+
+\end{document}

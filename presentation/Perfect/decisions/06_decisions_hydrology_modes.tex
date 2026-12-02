@@ -1,9 +1,9 @@
 % OWNER: Phạm Tiến Dũng (25125041) — Xem chi tiết phân công trong SLIDE_REVISION_PLAN.md
 
 % ============================================================================
-% DECISION 4 (1/2): Multi-Mode alpha Calibration via alpha*
+% DECISION 7 (1/2): Multi-Mode alpha Calibration via alpha*
 % ============================================================================
-\begin{frame}{Decision 4: Multi-Mode $\alpha$ Calibration via Phase Threshold $\alpha^*$ (1/2)}
+\begin{frame}{Decision 2: Multi-Mode $\alpha$ Calibration via Phase Threshold $\alpha^*$ (1/2)}
 	\fontsize{8.0pt}{10.0pt}\selectfont
 	\textbf{1. Observation:} At the same shallow flood below stall depth (e.g., $15\text{ cm} < H_{\text{safe}}$), an urgent commuter willingly wades through to save time, whereas a cautious commuter prefers a longer dry detour to protect their vehicle. A single fixed time formula forces one trade-off on everyone.\par
 	\vspace{7pt}
@@ -22,9 +22,9 @@
 \end{frame}
 
 % ============================================================================
-% DECISION 4 (2/2): Multi-Mode alpha Calibration via alpha*
+% DECISION 7 (2/2): Multi-Mode alpha Calibration via alpha*
 % ============================================================================
-\begin{frame}{Decision 4: Multi-Mode $\alpha$ Calibration via Phase Threshold $\alpha^*$ (2/2)}
+\begin{frame}{Decision 2: Multi-Mode $\alpha$ Calibration via Phase Threshold $\alpha^*$ (2/2)}
 	\fontsize{7.8pt}{9.7pt}\selectfont
 	\textbf{4. Abstraction:} Abstract driver risk appetite into a single continuous scalar $\alpha \in [0, 1]$ (\textit{Time-Priority Factor}), representing the weight placed on travel time versus mechanical wading penalty.\par
 	\vspace{5pt}
@@ -43,9 +43,9 @@
 \end{frame}
 
 % ============================================================================
-% DECISION 6a: Piecewise Hydrodynamic Impedance Function Phi_water
+% DECISION 8: Piecewise Hydrodynamic Impedance Function Phi_water
 % ============================================================================
-\begin{frame}{Decision 6a: Piecewise Hydrodynamic Drag Function ($\Phi_{\text{water}}$)}
+\begin{frame}{Decision 3: Piecewise Hydrodynamic Drag Function ($\Phi_{\text{water}}$)}
 	\begin{columns}[T, onlytextwidth]
 		\begin{column}{0.465\textwidth}
 			\fontsize{7.3pt}{9.0pt}\selectfont
@@ -93,9 +93,9 @@
 \end{frame}
 
 % ============================================================================
-% DECISION 6b (1/2): Time-Dependent Traffic Congestion Multiplier C_traffic(t)
+% DECISION 9 (1/2): Time-Dependent Traffic Congestion Multiplier C_traffic(t)
 % ============================================================================
-\begin{frame}{Decision 6b: Time-Dependent Traffic Multiplier $C_{\text{traffic}}(t)$ (1/2)}
+\begin{frame}{Decision 4: Time-Dependent Traffic Multiplier $C_{\text{traffic}}(t)$ (1/2)}
 	\fontsize{8.0pt}{10.0pt}\selectfont
 	\textbf{1. Observation:} Even on dry sunny days with zero flooding, actual driving speeds on HCMC roads never stay at posted design speeds; they drop sharply during morning commute and evening rush hours as vehicle density surges.\par
 	\vspace{7pt}
@@ -114,9 +114,9 @@
 \end{frame}
 
 % ============================================================================
-% DECISION 6b (2/2): Time-Dependent Traffic Congestion Multiplier C_traffic(t)
+% DECISION 9 (2/2): Time-Dependent Traffic Congestion Multiplier C_traffic(t)
 % ============================================================================
-\begin{frame}{Decision 6b: Time-Dependent Traffic Multiplier $C_{\text{traffic}}(t)$ (2/2)}
+\begin{frame}{Decision 4: Time-Dependent Traffic Multiplier $C_{\text{traffic}}(t)$ (2/2)}
 	\fontsize{7.8pt}{9.7pt}\selectfont
 	\textbf{4. Abstraction:} Represent time-varying traffic density at time $t$ as a dimensionless flow factor $C_{\text{traffic}}(t) \in [0.4, 1.0]$, where $1.0$ represents free-flow traffic and $0.4$ represents heavy peak-hour congestion.\par
 	\vspace{5pt}
@@ -134,9 +134,9 @@
 \end{frame}
 
 % ============================================================================
-% DECISION 8 (1/2): Harmonic Tidal Forecasting with UTide
+% DECISION 10 (1/2): Harmonic Tidal Forecasting with UTide
 % ============================================================================
-\begin{frame}{Decision 8: Harmonic Tidal Forecasting with UTide (1/2)}
+\begin{frame}{Decision 5: Harmonic Tidal Forecasting with UTide (1/2)}
 	\fontsize{8.0pt}{10.0pt}\selectfont
 	\textbf{1. Observation:} Saigon River water levels rise and fall daily in mixed semi-diurnal tides and surge late in the year. However, weather bulletins only publish 2--4 discrete high/low tide extrema per day, which cannot give water depth at any arbitrary future departure minute $t$.\par
 	\vspace{7pt}
@@ -156,9 +156,9 @@
 \end{frame}
 
 % ============================================================================
-% DECISION 8 (2/2): Harmonic Tidal Forecasting with UTide
+% DECISION 10 (2/2): Harmonic Tidal Forecasting with UTide
 % ============================================================================
-\begin{frame}{Decision 8: Harmonic Tidal Forecasting with UTide (2/2)}
+\begin{frame}{Decision 5: Harmonic Tidal Forecasting with UTide (2/2)}
 	\fontsize{7.8pt}{9.7pt}\selectfont
 	\textbf{4. Abstraction:} Abstract discrete river-gauge readings into a continuous time-dependent function $H_{\text{tide}}(t)$ (metres, referenced to the national Hòn Dấu vertical datum) using a linear sum of 4 dominant astronomical constituents $(M_2, S_2, K_1, O_1)$ plus the rolling baseline water level.\par
 	\vspace{5pt}
@@ -173,9 +173,9 @@
 \end{frame}
 
 % ============================================================================
-% DECISION 9A: Compound Hydrological Flood Depth (Tide + Rain)
+% DECISION 11: Compound Hydrological Flood Depth (Tide + Rain)
 % ============================================================================
-\begin{frame}{Decision 9A: Compound Flood Depth Model (Tide + Rain on DEM)}
+\begin{frame}{Decision 6: Compound Flood Depth Model (Tide + Rain on DEM)}
 	\begin{columns}[T, onlytextwidth]
 		\begin{column}{0.465\textwidth}
 			\fontsize{7.3pt}{9.0pt}\selectfont
@@ -219,9 +219,9 @@
 \end{frame}
 
 % ============================================================================
-% DECISION 9B: Fail-Closed Safety Policy on Missing Data
+% DECISION 12: Fail-Closed Safety Policy on Missing Data
 % ============================================================================
-\begin{frame}{Decision 9B: Fail-Closed Safety Policy on Missing Sensor Data}
+\begin{frame}{Decision 7: Fail-Closed Safety Policy on Missing Sensor Data}
 	\begin{columns}[T, onlytextwidth]
 		\begin{column}{0.465\textwidth}
 			\fontsize{7.3pt}{9.1pt}\selectfont
@@ -257,9 +257,9 @@
 \end{frame}
 
 % ============================================================================
-% DECISION 10: Early Underpass & Tunnel Trap Detection via OSM Tags
+% DECISION 13: Early Underpass & Tunnel Trap Detection via OSM Tags
 % ============================================================================
-\begin{frame}{Decision 10: Early Underpass \& Tunnel Trap Detection via OSM Tags}
+\begin{frame}{Decision 8: Early Underpass \& Tunnel Trap Detection via OSM Tags}
 	\begin{columns}[T, onlytextwidth]
 		\begin{column}{0.465\textwidth}
 			\fontsize{7.3pt}{9.1pt}\selectfont

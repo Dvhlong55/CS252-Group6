@@ -1,0 +1,234 @@
+\begin{frame}{Decision 1: LLM Semantic Parser, Regex Fallback \& Guardrails (1/3)}
+	\fontsize{8.0pt}{10.0pt}\selectfont
+	\textbf{1. Observation:} Users ask for routes and report floods in diverse natural Vietnamese with local slang (e.g., ``half-wheel deep'', ``riding Vision around 5 PM''). However, letting an LLM directly compute map routes causes hallucinations, invented streets, and violations of physical safety constraints.\par
+	\vspace{7pt}
+	\textbf{2. Pattern:}
+	\begin{itemize}
+		\setlength{\itemsep}{3pt}
+		\item \textit{Feature Extraction (Invariant Entity Schema):} Regardless of how varied user phrasing or news articles are, routing-relevant content always reduces to a fixed set of structured entities (origin, destination, time, vehicle or street name, flood depth).
+		\item \textit{Direct Template Matching (Urban Keyword Patterns):} Common Vietnamese phrases for vehicles, times, and flood levels follow recognizable lexical patterns that can be matched offline via regular expressions (\textit{Regex}).
+	\end{itemize}
+	\vspace{7pt}
+	\textbf{3. Plan Solution (Decision Plan):}
+	\begin{itemize}
+		\setlength{\itemsep}{3pt}
+		\item \textit{End-to-End LLM Routing:} Feed road network into LLM context $\implies$ high token cost, high latency, street hallucinations, and zero safety/optimality guarantees.
+		\item \textit{LLM Semantic Parser + Regex Fallback + Guardrails (Chosen):} Strictly separate language understanding from routing; use LLM (plus offline Regex fallback and Guardrails validation) only to structure text/RSS news before passing to deterministic $A^*$.
+	\end{itemize}
+\end{frame}
+
+\begin{frame}{Decision 1: End-to-End LLM vs. Semantic Parser + Guardrails (2/3)}
+	\framesubtitle{Offline Latency, Hallucination Control \& Deterministic Safety}
+	\vspace{4pt}
+	\fontsize{7.8pt}{9.8pt}\selectfont
+	\textbf{Why Semantic Parser + Regex Fallback + Guardrails Wins:} Keeps routing $100\%$ deterministic under $A^*$ with OSM-verified street matching and sub-millisecond offline fallback.\par
+	\vspace{8pt}
+	\fontsize{7.2pt}{8.9pt}\selectfont
+	\begin{tabularx}{\linewidth}{@{}Y c c c@{}}
+		\toprule
+		\textbf{NLP Architecture} & \textbf{Offline Latency (100 sent.)} & \textbf{Street Hallucination} & \textbf{$H_{\text{safe}}$ Safety Control} \\
+		\midrule
+		\textbf{Opt. 1:} End-to-End LLM & Unavailable offline & \textcolor{hazardRed}{High risk} & Unbounded prompt output \\
+		\addlinespace[4pt]
+		\textbf{Opt. 2:} Parser + Regex + Guardrails (\textbf{Chosen}) & \textcolor{pathDry}{\textbf{$p_{50}=0.14\text{ ms}$, max $0.95\text{ ms}$}} & \textcolor{pathDry}{\textbf{0\% (OSM-verified)}} & \textcolor{pathDry}{\textbf{Deterministic lookup}} \\
+		\bottomrule
+	\end{tabularx}
+	\vspace{8pt}
+	\fontsize{7.3pt}{9.2pt}\selectfont
+	\textbf{Key Takeaway:} AI handles ambiguous Vietnamese phrasing; deterministic Guardrails + $A^*$ guarantee zero invented streets and strict $H_{\text{safe}}$ enforcement.
+\end{frame}
+
+\begin{frame}{Decision 1: LLM Semantic Parser, Regex Fallback \& Guardrails (3/3)}
+	\fontsize{7.8pt}{9.7pt}\selectfont
+	\textbf{4. Abstraction:} Map unstructured natural language to strict formal JSON schemas with typed fields and valid bounds:
+	\begin{itemize}
+		\setlength{\itemsep}{2pt}
+		\item \textit{User Query Schema:} $\{\texttt{origin},\; \texttt{destination},\; \texttt{departure\_time},\; \texttt{vehicle},\; H_{\text{safe}},\; \alpha\}$.
+		\item \textit{Incident Report Schema (Crowd \& RSS):} $\{\texttt{street\_name},\; \texttt{estimated\_depth\_cm},\; \texttt{severity},\; \texttt{source\_type}\}$.
+	\end{itemize}
+	\vspace{5pt}
+	\textbf{5. Algorithm:}
+	\begin{itemize}
+		\setlength{\itemsep}{2pt}
+		\item \textit{Step 1 (Semantic Extraction):} Send query or keyword-filtered RSS article to LLM (\texttt{application/json}); on timeout or offline state, fall back automatically to local \textit{Regex Fallback} ($p_{50} = 0.14\text{ ms}$, max $0.95\text{ ms}$).
+		\item \textit{Step 2 (Guardrails Validation):} Verify data types and valid bounds ($H_{\text{safe}} > 0$, $\alpha \in [0, 1]$, vehicle-to-height mapping) and match street names against the OpenStreetMap index; reject or ask clarification if an entity does not exist before touching $A^*$ or $\Delta_{\text{overlay}}$.
+	\end{itemize}
+	\vspace{5pt}
+	\textbf{6. Reasoning:}
+	\begin{itemize}
+		\setlength{\itemsep}{2pt}
+		\item \textit{Deontic (Strict Boundary of AI):} AI is only one computational component, not the architecture---use AI for ambiguous human language, keep routing $100\%$ deterministic with $A^*$ to eliminate route hallucination.
+		\item \textit{Deductive (Defense-in-Depth):} Guardrails block malformed data or fake streets from entering graph weights, while sub-millisecond Regex fallback guarantees availability even offline.
+	\end{itemize}
+\end{frame}
+
+\begin{frame}{Decision 2: Separating Rolling Transit \& Signal Wait (1/2)}
+	\begin{columns}[T, onlytextwidth]
+		\begin{column}{0.465\textwidth}
+			\fontsize{7.4pt}{9.2pt}\selectfont
+			\textbf{1. Observation:} At signalized intersections (e.g., Hàng Xanh), vehicles drop to near-zero speed or full stop, which is physically distinct from rolling along a road segment.\par
+			\vspace{5pt}
+			\textbf{2. Pattern:}
+			\begin{itemize}
+				\setlength{\itemsep}{2pt}
+				\item \textit{Feature Extraction \& Trend Analysis:} Stationary stops repeat cyclically at signalized junctions, so total travel time is not proportional to road length alone, but increases in discrete steps at each intersection.
+			\end{itemize}
+			\vspace{4pt}
+			\textbf{3. Plan Solution (Decision Plan):}
+			\begin{itemize}
+				\setlength{\itemsep}{2pt}
+				\item \textit{Solution 1 (Smoothed Velocity):} $T = \text{Length} / V_{\text{avg}}$ ignores consecutive red-light stops, causing $46\%\text{--}53\%$ MAPE.
+				\item \textit{Solution 2 (Additive Physical Decomposition --- Chosen):} Split into two independent additive components on distinct graph entities.
+			\end{itemize}
+		\end{column}
+		\begin{column}{0.02\textwidth}\centering\textcolor{dividerLine}{\rule{0.6pt}{0.60\textheight}}\end{column}
+		\begin{column}{0.465\textwidth}
+			\fontsize{7.4pt}{9.2pt}\selectfont
+			\textbf{4. Abstraction:} Discretize all intersection waiting delays onto vertices $v \in V$ ($T_{\text{signal}}$) and assign all rolling resistance onto edges $e \in E$ ($T_{\text{transit}}$).\par
+			\vspace{5pt}
+			\textbf{5. Algorithm:} Compute real-world edge traversal time additively:
+			\[
+				T_{\text{travel}}(e, t) = T_{\text{transit}}(e, t) + T_{\text{signal}}(v, t)
+			\]
+			reducing Scenario S2 ETA MAPE from $46\%\text{--}53\%$ down to $11.59\%$.\par
+			\vspace{5pt}
+			\textbf{6. Reasoning:}
+			\begin{itemize}
+				\setlength{\itemsep}{2pt}
+				\item \textit{Inductive Reasoning:} Repeated zero-speed stops at red lights show urban travel time stems from two separate physical mechanisms: junction waiting and road rolling.
+				\item \textit{Deductive Reasoning (Physical Attribution):} Signal wait depends on junction count and cycle timing (not segment length), whereas rolling transit depends on length and drag; separating them prevents double-counting.
+			\end{itemize}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+\begin{frame}{Decision 2: Smoothed Velocity vs. Additive Decomposition (2/2)}
+	\framesubtitle{Measured ETA Accuracy Comparison Across Model Generations}
+	\vspace{4pt}
+	\fontsize{7.8pt}{9.8pt}\selectfont
+	\textbf{Why Solution 2 ($T_{\text{transit}} + T_{\text{signal}}$) Wins:} Short urban segments with dense traffic lights fail under length-proportional $L/V_{\text{avg}}$, systematically underestimating ETA by nearly half.\par
+	\vspace{8pt}
+	\fontsize{7.4pt}{9.2pt}\selectfont
+	\begin{tabularx}{\linewidth}{@{}L{3.6cm} c c Y@{}}
+		\toprule
+		\textbf{ETA Model Candidate} & \textbf{S2 ETA MAPE} & \textbf{Signal Double-Count?} & \textbf{Physical Fidelity} \\
+		\midrule
+		\textbf{Solution 1a:} Static $L / V_{\text{avg}}$ (V1) & $53.3\%$ & N/A (omitted) & Ignores red-light halts ($V=0$) \\
+		\addlinespace[4pt]
+		\textbf{Solution 1b:} Smoothed Drag + Penalty (V2) & $45.9\%$ & Yes (conflated) & Scales stops by edge length instead of junction count \\
+		\addlinespace[4pt]
+		\textbf{Solution 2:} $T_{\text{transit}}(e,t) + T_{\text{signal}}(v,t)$ (V3 --- \textbf{Chosen}) & \textcolor{pathDry}{\textbf{$11.75\%$}} & \textcolor{pathDry}{\textbf{No}} & Explicit $V=0$ vertex wait + $V>0$ edge rolling \\
+		\bottomrule
+	\end{tabularx}
+	\vspace{10pt}
+	\fontsize{7.4pt}{9.4pt}\selectfont
+	\textbf{Key Takeaway:} Separating vertex red-light delay from edge rolling drag cuts ETA MAPE by \textbf{34.15--41.55 percentage points} ($53.3\% / 45.9\% \to 11.75\%$).
+\end{frame}
+
+\begin{frame}{Decision 3: Precomputed $O(1)$ Intersection Delay Lookup Table (1/2)}
+	\begin{columns}[T, onlytextwidth]
+		\begin{column}{0.465\textwidth}
+			\fontsize{7.4pt}{9.1pt}\selectfont
+			\textbf{1. Observation:} In one query, $A^*$ expands $\sim 3{,}760$ nodes and calls \texttt{weight()} tens of thousands of times across major junctions, keeping p50 latency at $16.01\text{ ms}$ if signal delay is recomputed per edge.\par
+			\vspace{5pt}
+			\textbf{2. Pattern:}
+			\begin{itemize}
+				\setlength{\itemsep}{2pt}
+				\item \textit{Shared Repetition:} Signal cycles $(R_v, G_v)$ at junctions are mostly fixed by road tier and repeat identically, completely invariant across user queries.
+			\end{itemize}
+			\vspace{4pt}
+			\textbf{3. Plan Solution (Decision Plan):}
+			\begin{itemize}
+				\setlength{\itemsep}{2pt}
+				\item \textit{On-the-fly Computation:} Recompute $\frac{R_v^2}{2(R_v + G_v)}$ inside \texttt{weight()} on every edge relaxation ($16.01\text{ ms}$ p50).
+				\item \textit{Precomputed $O(1)$ Hash Lookup (Chosen):} Compute base delay once at graph load and store in a hash table keyed by \texttt{node\_id}.
+			\end{itemize}
+		\end{column}
+		\begin{column}{0.02\textwidth}\centering\textcolor{dividerLine}{\rule{0.6pt}{0.60\textheight}}\end{column}
+		\begin{column}{0.465\textwidth}
+			\fontsize{7.4pt}{9.1pt}\selectfont
+			\textbf{4. Abstraction:} Static mapping from signalized junctions to base delay $D_{\text{base}}: V_{\text{signal}} \to \mathbb{R}_{\ge 0}$ (seconds), decoupled from dynamic edge weight $W(e, t)$.\par
+			\vspace{5pt}
+			\textbf{5. Algorithm:} Precompute $D_{\text{base}}[v] = \frac{R_v^2}{2(R_v + G_v)}$ at graph load; inside the $A^*$ loop, delay at time $t$ is a single $O(1)$ lookup and scaling:
+			\[
+				T_{\text{signal}}(v, t) = D_{\text{base}}[v] \cdot \frac{1}{C_{\text{traffic}}(t)}
+			\]
+			cutting p50 latency from $16.01\text{ ms}$ to $12.76\text{ ms}$.\par
+			\vspace{5pt}
+			\textbf{6. Reasoning:}
+			\begin{itemize}
+				\setlength{\itemsep}{2pt}
+				\item \textit{Inductive:} Invariant $(R_v, G_v)$ cycles imply base delay is independent of route or query time.
+				\item \textit{Deductive:} Memoizing $D_{\text{base}}[v]$ in an $O(1)$ table is mathematically identical to direct division while eliminating repeated arithmetic in the hot search loop.
+			\end{itemize}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+\begin{frame}{Decision 3: On-the-Fly vs. Precomputed $D_{\text{base}}[v]$ Comparison (2/2)}
+	\framesubtitle{Measured Hot-Loop Latency Reduction ($I_3 \to I_4$)}
+	\vspace{4pt}
+	\fontsize{7.8pt}{9.8pt}\selectfont
+	\textbf{Why Precomputed $O(1)$ Hash Lookup Wins:} Removing repeated signal-cycle arithmetic from the $A^*$ relaxation loop reduces both median and tail latency with zero loss in numerical accuracy.\par
+	\vspace{8pt}
+	\fontsize{7.3pt}{9.0pt}\selectfont
+	\begin{tabularx}{\linewidth}{@{}L{4.0cm} c c c L{3.6cm}@{}}
+		\toprule
+		\textbf{Signal Evaluation Strategy} & \textbf{Iter. $p_{50}$} & \textbf{Iter. $p_{95}$} & \textbf{Standalone Bench} & \textbf{Hot-Loop Profile Note} \\
+		\midrule
+		\textbf{Opt. 1:} On-the-fly ($I_3$) & $16.01\text{ ms}$ & $40.68\text{ ms}$ & $25.27\text{ ms}$ & Recomputes $\frac{R_v^2}{2(R_v+G_v)}$ per edge \\
+		\addlinespace[4pt]
+		\textbf{Opt. 2:} $O(1)$ $D_{\text{base}}[v]$ ($I_4$, \textbf{Chosen}) & \textcolor{pathDry}{\textbf{$12.76\text{ ms}$}} & \textcolor{pathDry}{\textbf{$28.45\text{ ms}$}} & $25.06\text{ ms}$ & \texttt{compile\_snapshot} drops $25.0 \to 22.2\text{ ms}$ \\
+		\bottomrule
+	\end{tabularx}
+	\vspace{8pt}
+	\fontsize{7.3pt}{9.2pt}\selectfont
+	\textbf{Key Takeaway:} Precomputing $D_{\text{base}}[v]$ cuts iteration $p_{50}$ by \textbf{20.3\%} and $p_{95}$ tail latency by \textbf{30.1\%} while keeping exact mathematical equivalence.
+\end{frame}
+
+\begin{frame}{Decision 4: Expected Webster Signal Delay vs. Real-Time SPaT (1/2)}
+	\fontsize{7.4pt}{9.1pt}\selectfont
+	\textbf{1. Observation:} Real-time traffic signal phase APIs (SPaT) are unavailable across HCMC intersections. Moreover, during peak hours traffic police frequently direct traffic manually, overriding automated countdown timers, whereas off-peak junctions keep stable Red/Green cycles by road class.\par
+	\vspace{4pt}
+	\textbf{2. Pattern:}
+	\begin{itemize}
+		\setlength{\itemsep}{1.5pt}
+		\item \textit{Uniform Arrival in Stable Cycles:} Under automated control, a vehicle's arrival time at an intersection is uniformly distributed within a fixed Red--Green cycle $(R_v, G_v)$, producing a predictable statistical expected wait.
+		\item \textit{Manual Control \& Peak Queue Spillover:} During daily rush hours, surging volume brings manual police control (breaking fixed timers) and multi-cycle queues at stop lines.
+	\end{itemize}
+	\vspace{4pt}
+	\textbf{3. Plan Solution (Decision Plan):}
+	\begin{itemize}
+		\setlength{\itemsep}{1.5pt}
+		\item \textit{Track S-A (Real-Time SPaT Sync):} Requires second-by-second controller feeds $\implies$ infeasible infrastructure and fails under manual police control.
+		\item \textit{Track S-B (Stochastic Expected Delay --- Chosen):} Use Webster's expected delay scaled by time-dependent traffic factor $C_{\text{traffic}}(t)$.
+	\end{itemize}
+	\vspace{4pt}
+	\fontsize{7.1pt}{8.7pt}\selectfont
+	\begin{tabularx}{\linewidth}{@{}Y c c c@{}}
+		\toprule
+		\textbf{Signal Model Track} & \textbf{HCMC Feasibility} & \textbf{Manual Police Override} & \textbf{Measured S2 MAPE} \\
+		\midrule
+		\textbf{Track S-A:} Real-Time SPaT & Unavailable (no public API) & Breaks countdown sync & N/A \\
+		\textbf{Track S-B:} Webster + $C_{\text{traffic}}$ (\textbf{Chosen}) & \textcolor{pathDry}{\textbf{100\% OSM-ready}} & \textcolor{pathDry}{\textbf{Immune (statistical)}} & \textcolor{pathDry}{\textbf{$11.75\%$}} \\
+		\bottomrule
+	\end{tabularx}
+\end{frame}
+
+\begin{frame}{Decision 4: Expected Webster Signal Delay vs. Real-Time SPaT (2/2)}
+	\fontsize{7.8pt}{9.7pt}\selectfont
+	\textbf{4. Abstraction:} Abstract physical signal phases and intersection queues at each junction $v$ into static cycle parameters $(R_v, G_v)$ (seconds) and time-varying traffic factor $C_{\text{traffic}}(t) \in (0, 1]$.\par
+	\vspace{5pt}
+	\textbf{5. Algorithm:} Compute expected intersection waiting time at node $v$ at time $t$:
+	\[
+		T_{\text{signal}}(v, t) = \frac{R_v^2}{2(R_v + G_v)} \cdot \frac{1}{C_{\text{traffic}}(t)}
+	\]
+	where peak congestion $C_{\text{traffic}}(t) = 0.4$ amplifies queue wait by $2.5\times$ compared to off-peak.\par
+	\vspace{5pt}
+	\textbf{6. Reasoning:}
+	\begin{itemize}
+		\setlength{\itemsep}{2pt}
+		\item \textit{Probabilistic:} For uniform arrival over cycle $R_v + G_v$, red-light probability is $\frac{R_v}{R_v + G_v}$ and average red wait is $\frac{R_v}{2}$, yielding exact expectation $\frac{R_v^2}{2(R_v + G_v)}$. Using the expected value leaves a natural $\sim 11\%$ variance across single trips while staying immune to manual overrides.
+		\item \textit{Deductive:} Multiplying by $\frac{1}{C_{\text{traffic}}(t)}$ captures multi-cycle rush-hour queueing ($2.5\times$ wait at $C_{\text{traffic}} = 0.4$) while preserving FIFO monotonicity.
+	\end{itemize}
+\end{frame}

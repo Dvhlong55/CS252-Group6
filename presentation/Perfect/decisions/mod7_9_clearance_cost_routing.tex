@@ -1,0 +1,368 @@
+\begin{frame}{Decision 11: Decoupling Vehicle Limit ($H_{\text{safe}}$) from Road Depth ($H_{\text{water}}$)}
+	\begin{columns}[T, onlytextwidth]
+		\begin{column}{0.465\textwidth}
+			\fontsize{7.4pt}{9.2pt}\selectfont
+			\textbf{1. Observation:} At the same $25\text{ cm}$ flood on Trần Xuân Soạn St., a scooter stalls while a high-clearance SUV passes normally. A single road ``flooded/open'' flag cannot serve all vehicle types simultaneously.\par
+			\vspace{5pt}
+			\textbf{2. Pattern:}
+			\begin{itemize}
+				\setlength{\itemsep}{2pt}
+				\item \textit{Vehicle-Dependent Passability (P4):} On the same flooded road at the same water depth, passability differs across vehicles---some continue safely while others stall.
+			\end{itemize}
+			\vspace{4pt}
+			\textbf{3. Plan Solution (Decision Plan):}
+			\begin{itemize}
+				\setlength{\itemsep}{2pt}
+				\item \textit{Single Road Flag:} Mark edges open/closed globally $\implies$ blocks SUVs unfairly or endangers scooters.
+				\item \textit{Decoupled Vehicle Layer (Chosen):} Separate vehicle flood limit ($H_{\text{safe}}$) from environment water depth ($H_{\text{water}}$) at query intake.
+			\end{itemize}
+		\end{column}
+		\begin{column}{0.02\textwidth}\centering\textcolor{dividerLine}{\rule{0.6pt}{0.60\textheight}}\end{column}
+		\begin{column}{0.465\textwidth}
+			\fontsize{7.4pt}{9.2pt}\selectfont
+			\textbf{4. Abstraction:} Split into two independent spaces: infrastructure flood state $H_{\text{water}}(e, t)$ in metres (vehicle-invariant) and intrinsic vehicle wading limit $H_{\text{safe}}$ in metres.\par
+			\vspace{5pt}
+			\textbf{5. Algorithm:} Initialize an independent state variable $H_{\text{safe}}$ per user query, completely separated from the graph's flood depth layer $H_{\text{water}}(e, t)$.\par
+			\vspace{5pt}
+			\textbf{6. Reasoning:}
+			\begin{itemize}
+				\setlength{\itemsep}{2pt}
+				\item \textit{Inductive Reasoning:} From observing one vehicle pass and another stall in the same puddle, passability depends on both road surface and vehicle traits.
+				\item \textit{Deductive Reasoning:} Because $H_{\text{water}}$ belongs to the environment and $H_{\text{safe}}$ to each vehicle, separating them lets the system compute $H_{\text{water}}$ once to serve all vehicles without duplicating the graph.
+			\end{itemize}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+\begin{frame}{Decision 12: Standardizing Flood Limits Across 4 Vehicle Segments}
+	\begin{columns}[T, onlytextwidth]
+		\begin{column}{0.465\textwidth}
+			\fontsize{7.4pt}{9.1pt}\selectfont
+			\textbf{1. Observation:} Hundreds of scooter and car models exist on city streets; asking users to measure exhaust or air-intake height with a ruler is impractical.\par
+			\vspace{5pt}
+			\textbf{2. Pattern:}
+			\begin{itemize}
+				\setlength{\itemsep}{2pt}
+				\item \textit{Feature Extraction (Wheel-Axle Threshold):} On internal-combustion vehicles, sensitive drivetrain/electrical parts sit near wheel-axle height ($\approx$ half wheel diameter).
+				\item \textit{Grouping \& Classification:} Commercial wheel sizes cluster stably into 4 urban groups: scooters ($20\text{ cm}$), sedans ($25\text{ cm}$), underbone bikes ($30\text{ cm}$), and SUVs/pickups ($50\text{ cm}$).
+			\end{itemize}
+			\vspace{4pt}
+			\textbf{3. Plan Solution (Decision Plan):}
+			\begin{itemize}
+				\setlength{\itemsep}{2pt}
+				\item \textit{Manual Entry:} High user friction and error-prone.
+				\item \textit{4-Segment Standardization (Chosen):} Group vehicles into 4 classes mapped to 4 standard height constants.
+			\end{itemize}
+		\end{column}
+		\begin{column}{0.02\textwidth}\centering\textcolor{dividerLine}{\rule{0.6pt}{0.60\textheight}}\end{column}
+		\begin{column}{0.465\textwidth}
+			\fontsize{7.4pt}{9.1pt}\selectfont
+			\textbf{4. Abstraction:} Abstract complex mechanical specs of hundreds of commercial models into 4 standard height constants $H_{\text{safe}}$ (metres).\par
+			\vspace{5pt}
+			\textbf{5. Algorithm:} Map the user's selected vehicle class via a static lookup table:
+			{\scriptsize
+			\[
+				\text{map}(\text{class}) \rightarrow H_{\text{safe}} \in \{0.20\,\text{m},\, 0.25\,\text{m},\, 0.30\,\text{m},\, 0.50\,\text{m}\}
+			\]
+			}
+			for Scooter ($0.20\text{ m}$), Sedan ($0.25\text{ m}$), Underbone ($0.30\text{ m}$), and SUV ($0.50\text{ m}$).\par
+			\vspace{5pt}
+			\textbf{6. Reasoning:}
+			\begin{itemize}
+				\setlength{\itemsep}{2pt}
+				\item \textit{Inductive Reasoning:} Consistent wheel-size and component-height alignment across commercial models generalizes into 4 stable height clusters.
+				\item \textit{Deductive Reasoning:} Because safe wading per segment is governed by axle and drivetrain height, 4 constants eliminate manual measurement while preserving mechanical safety.
+			\end{itemize}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+\begin{frame}{Decision 13: Blocking Roads Flooded Above Vehicle Limit (1/2)}
+	\vspace{2pt}
+	{\fontsize{7.8pt}{9.5pt}\selectfont\textbf{Question:} \textit{When a road floods above a vehicle's limit, how much time penalty should we add?}\par}
+	\vspace{1pt}
+	\begin{columns}[T, onlytextwidth]
+		\begin{column}{0.465\textwidth}
+			\fontsize{7.4pt}{9.2pt}\selectfont
+			\textbf{1. Observation:} If we only add a finite time penalty, the router still treats it as a normal road and will still suggest crossing deep water whenever the dry detour is longer.\par
+			\vspace{5pt}
+			\textbf{2. Pattern:}
+			\begin{itemize}
+				\setlength{\itemsep}{2pt}
+				\item \textit{Grouping \& Classification (Behavioral Repetition):} In practice, commuters split into two clear behaviors at a threshold: they accept shallow water, but almost everyone turns around or detours once water exceeds their vehicle's limit.
+			\end{itemize}
+			\vspace{4pt}
+			\textbf{3. Plan Solution:}
+			\begin{itemize}
+				\setlength{\itemsep}{2pt}
+				\item \textit{Solution 1 (Finite Penalty):} Adding extra delay time still routes vehicles into deep floodwater on long detours.
+				\item \textit{Solution 2 (Hard Block --- Chosen):} Completely exclude flooded segments above the vehicle limit from route search.
+			\end{itemize}
+		\end{column}
+		\begin{column}{0.02\textwidth}\centering\textcolor{dividerLine}{\rule{0.6pt}{0.52\textheight}}\end{column}
+		\begin{column}{0.465\textwidth}
+			\fontsize{7.4pt}{9.2pt}\selectfont
+			\textbf{4. Reasoning:}
+			\begin{itemize}
+				\setlength{\itemsep}{2pt}
+				\item \textit{Deontic Reasoning:} Deep water stalls the engine, causes expensive repairs, and exposes riders to dirty water and illness --- so crossing must be strictly forbidden.
+				\item \textit{Deductive Reasoning:} With any finite penalty, a long enough detour will still have a higher total time than the flooded road; only $+\infty$ guarantees the system never picks unsafe deep water.
+			\end{itemize}
+			\vspace{5pt}
+			\textbf{5. Abstraction:} Ignore road surface or driver skill, and directly compare road water depth $H_{\text{water}}(e, t)$ against the vehicle's safe limit $H_{\text{safe}}$ to classify each road segment as passable or blocked ($+\infty$).\par
+			\vspace{5pt}
+			\textbf{6. Algorithm:} Before exploring a road segment, check:
+			{\scriptsize
+				\[
+				\text{if } H_{\text{water}}(e, t) \ge H_{\text{safe}} \implies W_{\text{eff}}(e, t) = +\infty
+				\]
+			}
+		\end{column}
+	\end{columns}
+	\vspace{4pt}
+	\hrule\vspace{2pt}
+	{\fontsize{6.2pt}{7.5pt}\selectfont\textcolor{gray}{$H_{\text{water}}(e, t)$: water depth on road segment $e$ at time $t$;\quad $H_{\text{safe}}$: max safe water depth of vehicle;\quad $W_{\text{eff}}(e, t)$: effective travel cost.}}
+\end{frame}
+
+\begin{frame}{Decision 13: Finite Penalty vs. Hard Block Comparison (2/2)}
+	\framesubtitle{Measured Simulation Benchmark (Binh Thanh Graph, Seed 42)}
+	\vspace{4pt}
+	\fontsize{7.8pt}{9.8pt}\selectfont
+	\textbf{Why Solution 2 (Hard Block $+\infty$) Wins:} Any finite penalty still routes vehicles into deep floodwater whenever the dry detour exceeds that penalty. Enforcing $+\infty$ guarantees $0\%$ model $H_{\text{safe}}$ breaches.\par
+	\vspace{8pt}
+	\fontsize{7.4pt}{9.2pt}\selectfont
+	\begin{tabularx}{\linewidth}{@{}L{3.2cm} c c c Y@{}}
+		\toprule
+		\textbf{Candidate Approach} & \textbf{Safe Completion} & \textbf{$H_{\text{safe}}$ Breach} & \textbf{ETA MAPE (S2)} & \textbf{Observed Behavior} \\
+		\midrule
+		\textbf{Solution 1:} Finite Soft Penalty (V2) & $42\%$ & \textcolor{hazardRed}{\textbf{$52\%$}} & $45.9\%$ & Crosses deep water on long detours; high hydrolock risk \\
+		\addlinespace[5pt]
+		\textbf{Solution 2:} Hard Block $+\infty$ (V3 --- \textbf{Chosen}) & \textcolor{pathDry}{\textbf{$85\%$ ($91\%$ w/ hub)}} & \textcolor{pathDry}{\textbf{$0\%$}} & \textcolor{pathDry}{\textbf{$11.75\%$}} & Zero unsafe segments; detours or escalates to $V_{\text{hub}}$ \\
+		\bottomrule
+	\end{tabularx}
+	\vspace{10pt}
+	\fontsize{7.4pt}{9.4pt}\selectfont
+	\textbf{Key Takeaway:} Hard Block cuts hydrolock breaches from \textbf{52\% down to 0\%} while doubling safe trip completion ($42\% \to 85\%$, reaching $91\%$ with multimodal hub fallback).
+\end{frame}
+
+\begin{frame}{Decision 14: Piecewise Hydrodynamic Drag Function ($\Phi_{\text{water}}$)}
+	\begin{columns}[T, onlytextwidth]
+		\begin{column}{0.465\textwidth}
+			\fontsize{7.3pt}{9.0pt}\selectfont
+			\textbf{1. Observation:} Thin surface puddles do not slow traffic, but once water rises past a threshold, vehicle speed drops noticeably long before deep-flood engine stall.\par
+			\vspace{4pt}
+			\textbf{2. Pattern:}
+			\begin{itemize}
+				\setlength{\itemsep}{2pt}
+				\item \textit{Small-Puddle Threshold:} Water $< 5\text{ cm}$ creates negligible drag and does not alter speed.
+				\item \textit{Margin-Based Slowdown:} In passable water, speed depends not on raw depth alone, but on how close water is to the vehicle's limit: low-clearance bikes crawl cautiously while SUVs keep steady speed.
+			\end{itemize}
+			\vspace{4pt}
+			\textbf{3. Plan Solution (Decision Plan):}
+			\begin{itemize}
+				\setlength{\itemsep}{2pt}
+				\item \textit{Constant Penalty:} Over-penalizes $< 5\text{ cm}$ puddles and treats bikes and SUVs identically.
+				\item \textit{Piecewise Impedance (Chosen):} Scale drag by remaining clearance margin $(H_{\text{safe}} - 0.05)$.
+			\end{itemize}
+		\end{column}
+		\begin{column}{0.02\textwidth}\centering\textcolor{dividerLine}{\rule{0.6pt}{0.60\textheight}}\end{column}
+		\begin{column}{0.465\textwidth}
+			\fontsize{7.3pt}{9.0pt}\selectfont
+			\textbf{4. Abstraction:} Compress water drag into a scalar speed-reduction factor $\Phi_{\text{water}}(e, t) \ge 1.0$ dividing base road speed $V_{\text{base}}(e)$.\par
+			\vspace{4pt}
+			\textbf{5. Algorithm:} Compute piecewise drag and wading speed $V_{\text{real}}(e, t)$:
+			{\scriptsize
+			\[
+				\Phi_{\text{water}}(e, t) = \begin{cases}
+					1.0, & H < 0.05\text{ m} \\
+					1 + 2\frac{H - 0.05}{H_{\text{safe}} - 0.05}, & 0.05\text{ m} \le H < H_{\text{safe}} \\
+					+\infty, & H \ge H_{\text{safe}}
+				\end{cases}
+			\]
+			\[
+				\implies V_{\text{real}}(e, t) = \frac{V_{\text{base}}(e)}{\Phi_{\text{water}}(e, t)}
+			\]
+			}
+			\textbf{6. Reasoning:}
+			\begin{itemize}
+				\setlength{\itemsep}{2pt}
+				\item \textit{Inductive:} Observing 3 distinct urban regimes (damp, axle-deep wading, and stalling) shows a uniform slowdown fails; speed must follow a 3-zone piecewise curve scaled by each vehicle's safety margin.
+			\end{itemize}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+\begin{frame}{Decision 15: Time-Dependent Traffic Multiplier $C_{\text{traffic}}(t)$ (1/2)}
+	\fontsize{8.0pt}{10.0pt}\selectfont
+	\textbf{1. Observation:} Even on dry sunny days with zero flooding, actual driving speeds on HCMC roads never stay at posted design speeds; they drop sharply during morning commute and evening rush hours as vehicle density surges.\par
+	\vspace{7pt}
+	\textbf{2. Pattern:}
+	\begin{itemize}
+		\setlength{\itemsep}{3pt}
+		\item \textit{Trend \& Sequence Analysis (Daily Congestion Cycles):} Urban traffic volume repeats on a daily cycle with two fixed peak congestion windows (morning and evening rush hours), pulling traffic flow far below off-peak speeds, whereas off-peak hours stay close to each road tier's base speed.
+	\end{itemize}
+	\vspace{7pt}
+	\textbf{3. Plan Solution (Decision Plan):}
+	\begin{itemize}
+		\setlength{\itemsep}{3pt}
+		\item \textit{Static Base Speed $V_{\text{base}}$:} Ignores time-of-day density $\implies$ severely underestimates rush-hour ETA and intersection queueing.
+		\item \textit{Time-Dependent Traffic Multiplier (Chosen):} Model hourly traffic density as a scalar multiplier $C_{\text{traffic}}(t) \in [0.4, 1.0]$ affecting both rolling speed and intersection queue wait.
+	\end{itemize}
+\end{frame}
+
+\begin{frame}{Decision 15: Time-Dependent Traffic Multiplier $C_{\text{traffic}}(t)$ (2/2)}
+	\fontsize{7.8pt}{9.7pt}\selectfont
+	\textbf{4. Abstraction:} Represent time-varying traffic density at time $t$ as a dimensionless flow factor $C_{\text{traffic}}(t) \in [0.4, 1.0]$, where $1.0$ represents free-flow traffic and $0.4$ represents heavy peak-hour congestion.\par
+	\vspace{5pt}
+	\textbf{5. Algorithm:} Compute real rolling speed $V_{\text{real}}(e, t)$ by combining base speed $V_{\text{base}}(e)$, traffic factor $C_{\text{traffic}}(t)$, and flood drag $\Phi_{\text{water}}(e, t)$:
+	\[
+		V_{\text{real}}(e, t) = \frac{V_{\text{base}}(e) \cdot C_{\text{traffic}}(t)}{\Phi_{\text{water}}(e, t)} \quad \Longrightarrow \quad T_{\text{transit}}(e, t) = \frac{\text{Length}(e)}{V_{\text{real}}(e, t)}
+	\]
+	\vspace{3pt}
+	\textbf{6. Reasoning:}
+	\begin{itemize}
+		\setlength{\itemsep}{2pt}
+		\item \textit{Inductive:} Multi-day urban observation confirms congestion recurs predictably during morning/evening peaks, motivating a macroscopic time-dependent multiplier.
+		\item \textit{Deductive:} Because traffic density and flood drag are independent physical mechanisms that compound when occurring together, they act as separate factors in $V_{\text{real}}$; bounding $C_{\text{traffic}}(t) \ge 0.4$ ($\approx 12\text{ km/h}$ urban crawl) keeps $V > 0$ and preserves FIFO monotonicity.
+	\end{itemize}
+\end{frame}
+
+\begin{frame}{Decision 16: Multi-Mode $\alpha$ Calibration via Phase Threshold $\alpha^*$ (1/2)}
+	\fontsize{8.0pt}{10.0pt}\selectfont
+	\textbf{1. Observation:} At the same shallow flood below stall depth (e.g., $15\text{ cm} < H_{\text{safe}}$), an urgent commuter willingly wades through to save time, whereas a cautious commuter prefers a longer dry detour to protect their vehicle. A single fixed time formula forces one trade-off on everyone.\par
+	\vspace{7pt}
+	\textbf{2. Pattern:}
+	\begin{itemize}
+		\setlength{\itemsep}{3pt}
+		\item \textit{Grouping \& Classification:} Commuter routing psychology under shallow flood risk clusters consistently into 3 recurring demand groups (Safe / Balanced / Urgent), marked by a route-switching phase transition at threshold $\alpha^*$ when varying the weight between travel time and risk.
+	\end{itemize}
+	\vspace{7pt}
+	\textbf{3. Plan Solution (Decision Plan):}
+	\begin{itemize}
+		\setlength{\itemsep}{3pt}
+		\item \textit{Single Fixed Weight:} Optimize pure travel time only $\implies$ forces cautious commuters through shallow water.
+		\item \textit{Sensitivity Sweep \& 3 Operational Modes (Chosen):} Run a Monte Carlo sensitivity sweep ($N = 1{,}000$) to locate $\alpha^* \approx 0.55$, then standardize into 3 UI modes ($\alpha < \alpha^*$, $\alpha \approx \alpha^*$, $\alpha > \alpha^*$) with cost breakdown and Green $\to$ Amber $\to$ Red coloring.
+	\end{itemize}
+\end{frame}
+
+\begin{frame}{Decision 16: Multi-Mode $\alpha$ Calibration via Phase Threshold $\alpha^*$ (2/2)}
+	\fontsize{7.8pt}{9.7pt}\selectfont
+	\textbf{4. Abstraction:} Abstract driver risk appetite into a single continuous scalar $\alpha \in [0, 1]$ (\textit{Time-Priority Factor}), representing the weight placed on travel time versus mechanical wading penalty.\par
+	\vspace{5pt}
+	\textbf{5. Algorithm:} Expand feasible edge cost ($H_{\text{water}} < H_{\text{safe}}$) as a convex combination of $\alpha$:
+	\[
+		W_{\text{eff}}(e, t) = \alpha \cdot T_{\text{travel}}(e, t) + (1 - \alpha) \cdot \text{RiskPenalty}(e, t) \quad (H_{\text{water}}(e, t) < H_{\text{safe}})
+	\]
+	Sweep $N = 1{,}000$ samples $\alpha \sim \text{Uniform}(0, 1)$ to identify the bifurcation threshold $\alpha^* \approx 0.55$, mapping to 3 quick-select modes: \textit{Safe} ($\alpha < \alpha^*$), \textit{Balanced} ($\alpha \approx \alpha^*$), and \textit{Urgent} ($\alpha > \alpha^*)$.\par
+	\vspace{5pt}
+	\textbf{6. Reasoning:}
+	\begin{itemize}
+		\setlength{\itemsep}{2pt}
+		\item \textit{Inductive:} Observed rainy-season behavior (urgent riders wading vs. cautious riders detouring) generalizes into a continuous $\alpha \in [0, 1]$ spectrum grouped into 3 intuitive modes.
+		\item \textit{Deductive (Sensitivity Analysis):} Across $1{,}000$ bottleneck samples, once $\alpha$ crosses $\alpha^* \approx 0.55$, the $A^*$ optimum $P^*$ deterministically shifts from the dry detour to the shorter shallow-flood path while preserving the hard gate ($+\infty$ if $H_{\text{water}} \ge H_{\text{safe}}$).
+	\end{itemize}
+\end{frame}
+
+\begin{frame}{Decision 17: Time-Dependent $A^*$ vs. Dijkstra / RL (1/2)}
+	\begin{columns}[T, onlytextwidth]
+		\begin{column}{0.465\textwidth}
+			\fontsize{7.3pt}{9.0pt}\selectfont
+			\textbf{1. Observation:} The Bình Thạnh road graph has $9{,}654$ nodes and $21{,}928$ edges; flood depth and traffic vary by hour, while users expect $< 50\text{ ms}$ response.\par
+			\vspace{4pt}
+			\textbf{2. Pattern:}
+			\begin{itemize}
+				\setlength{\itemsep}{1.5pt}
+				\item \textit{Time-Order Trend (FIFO):} Congestion recurs at fixed peak hours while preserving arrival order (no overtaking).
+				\item \textit{Grid Topology:} Urban streets form dense grid corridors aligned close to straight lines without forced detours.
+			\end{itemize}
+			\vspace{3pt}
+			\textbf{3. Plan Solution (Decision Plan):}
+			\begin{itemize}
+				\setlength{\itemsep}{1.5pt}
+				\item \textit{Track R-A (Dijkstra):} Expands all directions ($5{,}011$ nodes, $19.69\text{ ms}$ p50).
+				\item \textit{Track R-B (RL):} Cannot guarantee hard flood safety under sudden updates.
+				\item \textit{Track R-C (Time-Dependent $A^*$ --- Chosen):} Goal-directed search with arrival-time edge weights.
+			\end{itemize}
+		\end{column}
+		\begin{column}{0.02\textwidth}\centering\textcolor{dividerLine}{\rule{0.6pt}{0.60\textheight}}\end{column}
+		\begin{column}{0.465\textwidth}
+			\fontsize{7.3pt}{9.0pt}\selectfont
+			\textbf{4. Abstraction:} Time-dependent directed multigraph $G = (V, E, W(t))$.\par
+			\vspace{4pt}
+			\textbf{5. Algorithm:} $f(u) = g(u) + h(u)$ with Euclidean heuristic $h(u) = \alpha \frac{d_{\text{euclid}}(u, B)}{V_{\max}}$ and FIFO condition ($t_1 < t_2 \Rightarrow t_1 + W(t_1) \le t_2 + W(t_2)$). Prunes $25\%$ of nodes ($3{,}760$ nodes), $16.01\text{ ms}$ p50.\par
+			\vspace{4pt}
+			\textbf{6. Reasoning:}
+			\begin{itemize}
+				\setlength{\itemsep}{1.5pt}
+				\item \textit{Inductive:} Generalized from recurring peak-hour FIFO flow and urban grid geometry.
+				\item \textit{Spatiotemporal:} Grid corridors + max speed $V_{\max}$ + FIFO guarantee backward branches never beat forward paths.
+				\item \textit{Deductive:} Admissible $h(u) \le h^*(u)$ + FIFO guarantees global optimality without node re-expansion.
+			\end{itemize}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+\begin{frame}{Decision 17: Routing Candidate Comparison (2/2)}
+	\framesubtitle{Measured Latency, Node Expansions \& Safety Guarantees}
+	\vspace{4pt}
+	\fontsize{7.8pt}{9.8pt}\selectfont
+	\textbf{Why Track R-C (Time-Dependent $A^*$) Wins:} Combines exact Hard-Gate safety with goal-directed pruning, cutting node expansions by $25\%$ ($5{,}011 \to 3{,}760$) and meeting the $< 50\text{ ms}$ real-time target.\par
+	\vspace{8pt}
+	\fontsize{7.2pt}{8.9pt}\selectfont
+	\begin{tabularx}{\linewidth}{@{}L{2.9cm} c c c Y@{}}
+		\toprule
+		\textbf{Routing Track} & \textbf{Nodes Expanded} & \textbf{Latency $p_{50}$ / $p_{95}$} & \textbf{Hard-Gate $\mathcal{I}_1$} & \textbf{Dynamic Flood Handling} \\
+		\midrule
+		\textbf{Track R-A:} Dijkstra ($I_2$) & $5{,}011$ & $19.69$ / $37.58\text{ ms}$ & Yes & No heuristic pruning ($32.3$ / $78.1\text{ ms}$ pilot) \\
+		\addlinespace[4pt]
+		\textbf{Track R-B:} RL Policy & N/A (policy) & Slow retrain & \textcolor{hazardRed}{\textbf{Not guaranteed}} & Fails under sudden RSS/crowd updates \\
+		\addlinespace[4pt]
+		\textbf{Track R-C:} TD-$A^*$ ($I_3 \to I_4$, \textbf{Chosen}) & \textcolor{pathDry}{\textbf{$3{,}760$ ($-25\%$)}} & \textcolor{pathDry}{\textbf{$16.01 \to 12.76\text{ ms}$}} & \textcolor{pathDry}{\textbf{Yes ($0\%$ breach)}} & Evaluates $W_{\text{eff}}(e, t_{\text{arr}})$ on-the-fly ($25.0$ / $53.7\text{ ms}$ pilot) \\
+		\bottomrule
+	\end{tabularx}
+	\vspace{8pt}
+	\fontsize{7.3pt}{9.2pt}\selectfont
+	\textbf{Key Takeaway:} TD-$A^*$ achieves deterministic safety with $25\%$ fewer node expansions than Dijkstra and $p_{95} = 28.45\text{ ms}$ after $I_4$ precomputation.
+\end{frame}
+
+\begin{frame}{Decision 18: Proactive Awareness \& Multi-Route Comparison (1/2)}
+	\fontsize{8.0pt}{10.0pt}\selectfont
+	\textbf{1. Observation:} Daily commuters already know their usual route and rarely open turn-by-turn search, easily riding into new floods or gridlock. Even when they do search, showing only one unfamiliar detour without alternatives makes them distrust the app and turn back onto their old road.\par
+	\vspace{7pt}
+	\textbf{2. Pattern:}
+	\begin{itemize}
+		\setlength{\itemsep}{3pt}
+		\item \textit{Trend \& Sequence Analysis:} Habitual commuters repeat the same daily corridor, skip the $A \to B$ search step, and only change routes when shown direct area alerts or a clear side-by-side comparison of time vs. flood risk across feasible options.
+	\end{itemize}
+	\vspace{7pt}
+	\textbf{3. Plan Solution (Decision Plan):}
+	\begin{itemize}
+		\setlength{\itemsep}{3pt}
+		\item \textit{Single Passive Route:} Return only 1 path on search $\implies$ misses habitual commuters and lacks comparison trust.
+		\item \textit{Dual-Layer Awareness (Live Incident Feed + Bounded Penalty Alternatives --- Chosen):} Combine (1) a live incident feed \& map overlay for non-searching commuters, and (2) up to $k = 2$ corridor-distinct alternative routes for comparison.
+	\end{itemize}
+\end{frame}
+
+\begin{frame}{Decision 18: Proactive Awareness \& Multi-Route Comparison (2/2)}
+	\fontsize{7.7pt}{9.5pt}\selectfont
+	\textbf{4. Abstraction:} Two decision-support layers:
+	\begin{itemize}
+		\setlength{\itemsep}{1.5pt}
+		\item \textit{Background Alert Layer:} Active incident list $\mathcal{F} = \{(e_i, \text{type}_i, H_{\text{water}}, \text{source}_i, \text{TTL}_i)\}$ pinned onto the base map.
+		\item \textit{Route Comparison Layer:} Spatial overlap $\text{Overlap}(A, B) = \frac{\sum_{e \in A \cap B} L_e}{\min(L_A, L_B)}$ and trade-off tuple $(\Delta\text{Distance}, \Delta\text{ETA}, \text{Risk Profile})$.
+	\end{itemize}
+	\vspace{4pt}
+	\textbf{5. Algorithm:}
+	\begin{itemize}
+		\setlength{\itemsep}{1.5pt}
+		\item \textit{Live Feed \& Map Overlay:} Background worker polls official RSS feeds (\texttt{feedparser}), hydrology, and verified crowd reports into \texttt{DeltaOverlay}, pushing active items ($\text{TTL} > 0$) onto the map on app launch.
+		\item \textit{Bounded Penalty-Method ($k=2$):} Multiply prior route edge weights by \texttt{penalty} and re-run $A^*$ (preserving $W_{\text{eff}} = +\infty$ for $H_{\text{water}} \ge H_{\text{safe}}$) to generate up to $k=2$ alternatives satisfying $\text{Overlap} < 70\%$ and $\text{ETA} \le 1.5\times$ best, then verify true costs via \texttt{verify\_route()}.
+	\end{itemize}
+	\vspace{4pt}
+	\textbf{6. Reasoning:}
+	\begin{itemize}
+		\setlength{\itemsep}{1.5pt}
+		\item \textit{Inductive:} Habitual corridor patterns show passive map warnings plus $\le 2$ alternatives help drivers spot danger even without routing.
+		\item \textit{Deductive:} Sharing \texttt{DeltaOverlay} and the hard gate ($+\infty$) guarantees every suggested alternative preserves $0\%$ deep-flood risk.
+	\end{itemize}
+\end{frame}

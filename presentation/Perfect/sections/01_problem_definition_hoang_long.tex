@@ -1,4 +1,102 @@
 % OWNER: Đỗ Viết Hoàng Long (25125024) — Slide 2-4
-\begin{frame}{Problem Context: The Flood Blind Spot \& Main Problem}
-	% Nội dung Slide 2-4
+\begin{frame}[t, fragile]
+	\frametitle{Well-Defined Problem (Human Language)}
+	\framesubtitle{Form 1A --- Human-Language Description \& Main Problem}
+
+	\begin{columns}[T, onlytextwidth]
+		\begin{column}{0.465\textwidth}
+			\colhead{1. HUMAN-LANGUAGE DESCRIPTION (INPUT $\to$ LOGIC $\to$ OUTPUT)}
+			\fontsize{7.6pt}{10.0pt}\selectfont
+			Our project allows urban commuters in Ho Chi Minh City to enter their \textbf{origin, destination, planned departure time, vehicle type} (scooter, sedan, manual motorbike, or SUV), and \textbf{time-vs.-safety preference} via natural language or UI.\par
+			\vspace{6pt}
+			Our system combines the street network with tidal levels, rainfall, discrete traffic-light delays, and verified flood reports to \textbf{exclude impassable flooded roads, estimate realistic travel time, and evaluate safer departure windows or transit hubs} when isolated.\par
+			\vspace{6pt}
+			Finally, it displays the \textbf{optimal safe route with a transparent ETA breakdown, up to 2 alternative routes, departure-time advice, and proactive hazard alerts}.
+		\end{column}%
+		\begin{column}{0.02\textwidth}\centering\textcolor{dividerLine}{\rule{0.6pt}{0.58\textheight}}\end{column}%
+		\begin{column}{0.465\textwidth}
+			\colhead[accentGoldDark]{2. THE SINGLE MAIN PROBLEM (``WHAT'', NOT ``HOW'')}
+			\fontsize{7.8pt}{10.4pt}\selectfont
+			Given a commuter's origin, destination, departure time (or window), vehicle flood-clearance limit $H_{\text{safe}}$, and time-vs.-risk priority on an urban road network affected by tides, rain, discrete signal waits, and localized incidents:\par
+			\vspace{8pt}
+			\textbf{\textcolor{primaryDark}{What feasible travel plan minimizes real-world travel time while guaranteeing zero passage through segments exceeding $H_{\text{safe}}$ (within the model) and transparently attributing total ETA across rolling transit, signal delay, and flood risk?}}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+\begin{frame}[t, fragile]
+	\frametitle{Well-Defined Problem: Sample I/O}
+	\framesubtitle{Form 1B --- Representative Commuter Query \& Expected Output}
+
+	\begin{columns}[T, onlytextwidth]
+		\begin{column}{0.42\textwidth}
+			\colhead{SAMPLE INPUT (NATURAL LANGUAGE)}
+			\fontsize{7.6pt}{9.8pt}\selectfont
+			\textit{``Around 17:00, riding a Honda Vision scooter from Hang Xanh Intersection to Saigon Bridge, prioritize vehicle safety.''}\par
+			\vspace{10pt}
+			\colhead{LIVE ENVIRONMENTAL CONTEXT}
+			\fontsize{7.3pt}{9.4pt}\selectfont
+			\begin{itemize}
+				\setlength{\itemsep}{4pt}
+				\item High tide + heavy rain floods Nguyen Huu Canh to \textbf{28\,cm} ($> H_{\text{safe}} = 20\,\text{cm}$ for scooter).
+				\item One side alley has \textbf{12\,cm} shallow ponding ($< H_{\text{safe}}$).
+				\item Peak-hour signal queues active along Dien Bien Phu.
+			\end{itemize}
+		\end{column}%
+		\hfill
+		\begin{column}{0.545\textwidth}
+			\colhead[pathDry]{SAMPLE OUTPUT (ILLUSTRATIVE, NOT MEASURED)}
+			\fontsize{7.3pt}{9.3pt}\selectfont
+			\begin{itemize}
+				\setlength{\itemsep}{4.5pt}
+				\item \textbf{(a) Primary Safe Route (\texttt{status = OK}):} High-ground detour completely avoiding the 28\,cm flood ($0\%$ breach of $H_{\text{safe}}$). Total $\text{ETA} = \mathbf{26\text{ min}}$ (\textbf{18\,min} rolling + \textbf{8\,min} red-light wait, $0\text{ m}$ wading).
+				\item \textbf{(b) Alternative 1 (Comparison):} $0.9\text{ km}$ shorter via 12\,cm shallow alley; $\text{ETA} = \mathbf{23\text{ min}}$ ($\Delta\text{ETA} = -3\text{ min}$, \texttt{WARNING} risk tag).
+				\item \textbf{(c) Departure-Time Advice (illustrative, not measured):} Wait until \textbf{17:30} as tide recedes $\implies$ dry direct path takes \textbf{16\,min} (arrives \textbf{17:46}, $10\text{ min}$ earlier than leaving at 17:00). \textit{Measured (64 demo queries, simulation): leaving now arrived earliest in 64/64; lowest-ETA slot saves $4.93$ min on the road.}
+				\item \textbf{(d) Proactive Escape Alert:} If sudden rain pushes water ahead $> 20\,\text{cm}$, triggers hands-free Vietnamese voice warning at the last escape junction.
+			\end{itemize}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+\begin{frame}[t, fragile]
+	\frametitle{Well-Defined Problem: Formal Technical Statement}
+	\framesubtitle{Form 1C --- Graph Model, Optimization Targets \& Invariants}
+
+	\begin{columns}[T, onlytextwidth]
+		\begin{column}{0.37\textwidth}
+			\colhead{GIVEN}
+			\fontsize{6.9pt}{8.6pt}\selectfont
+			\begin{itemize}
+				\setlength{\itemsep}{3pt}
+				\item \textbf{Road graph} $G$ (\texttt{MultiDiGraph}): HCMC roads; road cost changes with time.
+				\item \textbf{Vertex} $v \in V$: junction; signal flag $\mathbb{I}_{\text{signal}}(v)\in\{0,1\}$ with cycle $(R_v,G_v)$ (s); hub $v \in V_{\text{hub}}$ with $T_{\text{transfer}}(v)$ (s).
+				\item \textbf{Edge} $e=(u,v)\in E$: length $L_e>0$ (m), $V_{\text{base}}(e)$ (m/s), elevation $z(e)$ (m), basin $I_{\text{basin}}(e)\in\{0,1\}$, OSM tags $\mathcal{T}(e)$.
+				\item \textbf{Environment:} flood depth $H_{\text{water}}(e,t)\ge 0$ (m) from $H_{\text{tide}}(t)$, $R_{\text{total}}(e,t)$, $\Delta_{\text{overlay}}$; congestion $C_{\text{edge}}(t), C_{\text{queue}}(t)\in[0.4,1.0]$.
+				\item \textbf{Query} $(A,B,t_0,\Delta T,c_{\text{veh}},\alpha)$: $A,B\in V$; $t_0\in\mathbb{R}_{\ge0}$, window $[t_0,t_0+\Delta T]$; $c_{\text{veh}}\in\{\texttt{scooter},\texttt{sedan},\texttt{manual\_moto},\texttt{suv}\}\mapsto H_{\text{safe}}\in\{0.20,0.25,0.30,0.50\}$ m; $\alpha\in[0.20,1.0]$.
+			\end{itemize}
+		\end{column}%
+		\hfill
+		\begin{column}{0.33\textwidth}
+			\colhead[pathDry]{FIND}
+			\fontsize{6.9pt}{8.6pt}\selectfont
+			\textbf{1.} A route $P^*$ (\texttt{List[EdgeID]}) from $A$ to $B$ with the \textit{lowest total cost}, where each road's cost is read at the moment the rider reaches it; plus up to 2 clearly different alternatives.\par
+			\vspace{3pt}
+			\textbf{ETA} (\texttt{float}, s) split into \textit{moving time} + \textit{red-light waiting}, and a flood-risk profile.\par
+			\vspace{3pt}
+			\textbf{2.} If $\Delta T>0$: optimal pair $(P^*,t_0^*)$, $t_0^*\in[t_0,t_0+\Delta T]$, minimizing arrival time and flood exposure.\par
+			\vspace{3pt}
+			\textbf{3.} If \texttt{NO\_SAFE\_ROUTE}: optimal two-leg plan $A\to v_{\text{hub}}^*\to B$, $v_{\text{hub}}^*\in V_{\text{hub}}$.
+		\end{column}%
+		\hfill
+		\begin{column}{0.27\textwidth}
+			\colhead[hazardRed]{SUBJECT TO}
+			\fontsize{6.9pt}{8.6pt}\selectfont
+			\begin{itemize}
+				\setlength{\itemsep}{3pt}
+				\item \textbf{Model safety invariant $\mathcal{I}_1$:} every road on the route has water below $H_{\text{safe}}$ when the rider gets there, and is not \texttt{CLOSED}.
+				\item \textbf{Fail-closed data:} missing/stale inputs never default to $H_{\text{water}}=0$ with \texttt{OK}; keep last hazard state, flag \texttt{DEGRADED\_DATA}.
+				\item \textbf{Real-time:} single-query latency $p_{50},p_{95}<50$ ms, no blocked reads during hazard updates.
+			\end{itemize}
+		\end{column}
+	\end{columns}
 \end{frame}

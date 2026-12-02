@@ -1,9 +1,78 @@
 % OWNER: Trần Đức Toàn (25125091) — Xem chi tiết phân công trong SLIDE_REVISION_PLAN.md
 
 % ============================================================================
-% DECISION 1B: Precomputed O(1) Intersection Delay Lookup Table
+% DECISION 14: Additive Travel Time Decomposition (1/2)
 % ============================================================================
-\begin{frame}{Decision 1B: Precomputed $O(1)$ Intersection Delay Lookup Table}
+\begin{frame}{Decision 14: Separating Rolling Transit \& Signal Wait (1/2)}
+	\begin{columns}[T, onlytextwidth]
+		\begin{column}{0.465\textwidth}
+			\fontsize{7.4pt}{9.2pt}\selectfont
+			\textbf{1. Observation:} At signalized intersections (e.g., Hàng Xanh), vehicles drop to near-zero speed or full stop, which is physically distinct from rolling along a road segment.\par
+			\vspace{5pt}
+			\textbf{2. Pattern:}
+			\begin{itemize}
+				\setlength{\itemsep}{2pt}
+				\item \textit{Feature Extraction \& Trend Analysis:} Stationary stops repeat cyclically at signalized junctions, so total travel time is not proportional to road length alone, but increases in discrete steps at each intersection.
+			\end{itemize}
+			\vspace{4pt}
+			\textbf{3. Plan Solution (Decision Plan):}
+			\begin{itemize}
+				\setlength{\itemsep}{2pt}
+				\item \textit{Solution 1 (Smoothed Velocity):} $T = \text{Length} / V_{\text{avg}}$ ignores consecutive red-light stops, causing $46\%\text{--}53\%$ MAPE.
+				\item \textit{Solution 2 (Additive Physical Decomposition --- Chosen):} Split into two independent additive components on distinct graph entities.
+			\end{itemize}
+		\end{column}
+		\begin{column}{0.02\textwidth}\centering\textcolor{dividerLine}{\rule{0.6pt}{0.60\textheight}}\end{column}
+		\begin{column}{0.465\textwidth}
+			\fontsize{7.4pt}{9.2pt}\selectfont
+			\textbf{4. Abstraction:} Discretize all intersection waiting delays onto vertices $v \in V$ ($T_{\text{signal}}$) and assign all rolling resistance onto edges $e \in E$ ($T_{\text{transit}}$).\par
+			\vspace{5pt}
+			\textbf{5. Algorithm:} Compute real-world edge traversal time additively:
+			\[
+				T_{\text{travel}}(e, t) = T_{\text{transit}}(e, t) + T_{\text{signal}}(v, t)
+			\]
+			reducing Scenario S2 ETA MAPE from $46\%\text{--}53\%$ down to $11.59\%$.\par
+			\vspace{5pt}
+			\textbf{6. Reasoning:}
+			\begin{itemize}
+				\setlength{\itemsep}{2pt}
+				\item \textit{Inductive Reasoning:} Repeated zero-speed stops at red lights show urban travel time stems from two separate physical mechanisms: junction waiting and road rolling.
+				\item \textit{Deductive Reasoning (Physical Attribution):} Signal wait depends on junction count and cycle timing (not segment length), whereas rolling transit depends on length and drag; separating them prevents double-counting.
+			\end{itemize}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+% ============================================================================
+% DECISION 14 (2/2): Solution Comparison (Smoothed Velocity vs. Additive)
+% ============================================================================
+\begin{frame}{Decision 14: Smoothed Velocity vs. Additive Decomposition (2/2)}
+	\framesubtitle{Measured ETA Accuracy Comparison Across Model Generations}
+	\vspace{4pt}
+	\fontsize{7.8pt}{9.8pt}\selectfont
+	\textbf{Why Solution 2 ($T_{\text{transit}} + T_{\text{signal}}$) Wins:} Short urban segments with dense traffic lights fail under length-proportional $L/V_{\text{avg}}$, systematically underestimating ETA by nearly half.\par
+	\vspace{8pt}
+	\fontsize{7.4pt}{9.2pt}\selectfont
+	\begin{tabularx}{\linewidth}{@{}L{3.6cm} c c Y@{}}
+		\toprule
+		\textbf{ETA Model Candidate} & \textbf{S2 ETA MAPE} & \textbf{Signal Double-Count?} & \textbf{Physical Fidelity} \\
+		\midrule
+		\textbf{Solution 1a:} Static $L / V_{\text{avg}}$ (V1) & $53.3\%$ & N/A (omitted) & Ignores red-light halts ($V=0$) \\
+		\addlinespace[4pt]
+		\textbf{Solution 1b:} Smoothed Drag + Penalty (V2) & $45.9\%$ & Yes (conflated) & Scales stops by edge length instead of junction count \\
+		\addlinespace[4pt]
+		\textbf{Solution 2:} $T_{\text{transit}}(e,t) + T_{\text{signal}}(v,t)$ (V3 --- \textbf{Chosen}) & \textcolor{pathDry}{\textbf{$11.75\%$}} & \textcolor{pathDry}{\textbf{No}} & Explicit $V=0$ vertex wait + $V>0$ edge rolling \\
+		\bottomrule
+	\end{tabularx}
+	\vspace{10pt}
+	\fontsize{7.4pt}{9.4pt}\selectfont
+	\textbf{Key Takeaway:} Separating vertex red-light delay from edge rolling drag cuts ETA MAPE by \textbf{34.15--41.55 percentage points} ($53.3\% / 45.9\% \to 11.75\%$).
+\end{frame}
+
+% ============================================================================
+% DECISION 15: Precomputed O(1) Intersection Delay Lookup Table
+% ============================================================================
+\begin{frame}{Decision 15: Precomputed $O(1)$ Intersection Delay Lookup Table (1/2)}
 	\begin{columns}[T, onlytextwidth]
 		\begin{column}{0.465\textwidth}
 			\fontsize{7.4pt}{9.1pt}\selectfont
@@ -44,31 +113,65 @@
 \end{frame}
 
 % ============================================================================
-% DECISION 7 (1/2): Expected Webster Signal Delay vs. Real-Time SPaT
+% DECISION 18 (2/2): Signal Lookup Comparison
 % ============================================================================
-\begin{frame}{Decision 7: Expected Webster Signal Delay vs. Real-Time SPaT (1/2)}
-	\fontsize{8.0pt}{10.0pt}\selectfont
-	\textbf{1. Observation:} Real-time traffic signal phase APIs (SPaT) are unavailable across HCMC intersections. Moreover, during peak hours traffic police frequently direct traffic manually, overriding automated countdown timers, whereas off-peak junctions keep stable Red/Green cycles by road class.\par
-	\vspace{7pt}
-	\textbf{2. Pattern:}
-	\begin{itemize}
-		\setlength{\itemsep}{3pt}
-		\item \textit{Uniform Arrival in Stable Cycles:} Under automated control, a vehicle's arrival time at an intersection is uniformly distributed within a fixed Red--Green cycle $(R_v, G_v)$, producing a predictable statistical expected wait.
-		\item \textit{Manual Control \& Peak Queue Spillover:} During daily rush hours, surging volume brings manual police control (breaking fixed timers) and multi-cycle queues at stop lines.
-	\end{itemize}
-	\vspace{7pt}
-	\textbf{3. Plan Solution (Decision Plan):}
-	\begin{itemize}
-		\setlength{\itemsep}{3pt}
-		\item \textit{Track S-A (Real-Time SPaT Sync):} Requires second-by-second controller feeds $\implies$ infeasible infrastructure and fails under manual police control.
-		\item \textit{Track S-B (Stochastic Expected Delay --- Chosen):} Use Webster's expected delay scaled by time-dependent traffic factor $C_{\text{traffic}}(t)$.
-	\end{itemize}
+\begin{frame}{Decision 15: On-the-Fly vs. Precomputed $D_{\text{base}}[v]$ Comparison (2/2)}
+	\framesubtitle{Measured Hot-Loop Latency Reduction ($I_3 \to I_4$)}
+	\vspace{4pt}
+	\fontsize{7.8pt}{9.8pt}\selectfont
+	\textbf{Why Precomputed $O(1)$ Hash Lookup Wins:} Removing repeated signal-cycle arithmetic from the $A^*$ relaxation loop reduces both median and tail latency with zero loss in numerical accuracy.\par
+	\vspace{8pt}
+	\fontsize{7.3pt}{9.0pt}\selectfont
+	\begin{tabularx}{\linewidth}{@{}L{4.0cm} c c c L{3.6cm}@{}}
+		\toprule
+		\textbf{Signal Evaluation Strategy} & \textbf{Iter. $p_{50}$} & \textbf{Iter. $p_{95}$} & \textbf{Standalone Bench} & \textbf{Hot-Loop Profile Note} \\
+		\midrule
+		\textbf{Opt. 1:} On-the-fly ($I_3$) & $16.01\text{ ms}$ & $40.68\text{ ms}$ & $25.27\text{ ms}$ & Recomputes $\frac{R_v^2}{2(R_v+G_v)}$ per edge \\
+		\addlinespace[4pt]
+		\textbf{Opt. 2:} $O(1)$ $D_{\text{base}}[v]$ ($I_4$, \textbf{Chosen}) & \textcolor{pathDry}{\textbf{$12.76\text{ ms}$}} & \textcolor{pathDry}{\textbf{$28.45\text{ ms}$}} & $25.06\text{ ms}$ & \texttt{compile\_snapshot} drops $25.0 \to 22.2\text{ ms}$ \\
+		\bottomrule
+	\end{tabularx}
+	\vspace{8pt}
+	\fontsize{7.3pt}{9.2pt}\selectfont
+	\textbf{Key Takeaway:} Precomputing $D_{\text{base}}[v]$ cuts iteration $p_{50}$ by \textbf{20.3\%} and $p_{95}$ tail latency by \textbf{30.1\%} while keeping exact mathematical equivalence.
 \end{frame}
 
 % ============================================================================
-% DECISION 7 (2/2): Expected Webster Signal Delay vs. Real-Time SPaT
+% DECISION 19 (1/2): Expected Webster Signal Delay vs. Real-Time SPaT
 % ============================================================================
-\begin{frame}{Decision 7: Expected Webster Signal Delay vs. Real-Time SPaT (2/2)}
+\begin{frame}{Decision 16: Expected Webster Signal Delay vs. Real-Time SPaT (1/2)}
+	\fontsize{7.4pt}{9.1pt}\selectfont
+	\textbf{1. Observation:} Real-time traffic signal phase APIs (SPaT) are unavailable across HCMC intersections. Moreover, during peak hours traffic police frequently direct traffic manually, overriding automated countdown timers, whereas off-peak junctions keep stable Red/Green cycles by road class.\par
+	\vspace{4pt}
+	\textbf{2. Pattern:}
+	\begin{itemize}
+		\setlength{\itemsep}{1.5pt}
+		\item \textit{Uniform Arrival in Stable Cycles:} Under automated control, a vehicle's arrival time at an intersection is uniformly distributed within a fixed Red--Green cycle $(R_v, G_v)$, producing a predictable statistical expected wait.
+		\item \textit{Manual Control \& Peak Queue Spillover:} During daily rush hours, surging volume brings manual police control (breaking fixed timers) and multi-cycle queues at stop lines.
+	\end{itemize}
+	\vspace{4pt}
+	\textbf{3. Plan Solution (Decision Plan):}
+	\begin{itemize}
+		\setlength{\itemsep}{1.5pt}
+		\item \textit{Track S-A (Real-Time SPaT Sync):} Requires second-by-second controller feeds $\implies$ infeasible infrastructure and fails under manual police control.
+		\item \textit{Track S-B (Stochastic Expected Delay --- Chosen):} Use Webster's expected delay scaled by time-dependent traffic factor $C_{\text{traffic}}(t)$.
+	\end{itemize}
+	\vspace{4pt}
+	\fontsize{7.1pt}{8.7pt}\selectfont
+	\begin{tabularx}{\linewidth}{@{}Y c c c@{}}
+		\toprule
+		\textbf{Signal Model Track} & \textbf{HCMC Feasibility} & \textbf{Manual Police Override} & \textbf{Measured S2 MAPE} \\
+		\midrule
+		\textbf{Track S-A:} Real-Time SPaT & Unavailable (no public API) & Breaks countdown sync & N/A \\
+		\textbf{Track S-B:} Webster + $C_{\text{traffic}}$ (\textbf{Chosen}) & \textcolor{pathDry}{\textbf{100\% OSM-ready}} & \textcolor{pathDry}{\textbf{Immune (statistical)}} & \textcolor{pathDry}{\textbf{$11.75\%$}} \\
+		\bottomrule
+	\end{tabularx}
+\end{frame}
+
+% ============================================================================
+% DECISION 19 (2/2): Expected Webster Signal Delay vs. Real-Time SPaT
+% ============================================================================
+\begin{frame}{Decision 16: Expected Webster Signal Delay vs. Real-Time SPaT (2/2)}
 	\fontsize{7.8pt}{9.7pt}\selectfont
 	\textbf{4. Abstraction:} Abstract physical signal phases and intersection queues at each junction $v$ into static cycle parameters $(R_v, G_v)$ (seconds) and time-varying traffic factor $C_{\text{traffic}}(t) \in (0, 1]$.\par
 	\vspace{5pt}
@@ -87,9 +190,9 @@
 \end{frame}
 
 % ============================================================================
-% DECISION 13 (1/2): 3-Tier Proximity & Multi-Channel Alerting
+% DECISION 20 (1/2): 3-Tier Proximity & Multi-Channel Alerting
 % ============================================================================
-\begin{frame}{Decision 13: 3-Tier Proximity \& Multi-Channel Alerting (1/2)}
+\begin{frame}{Decision 17: 3-Tier Proximity \& Multi-Channel Alerting (1/2)}
 	\fontsize{8.0pt}{10.0pt}\selectfont
 	\textbf{1. Observation:} Passing a shallow puddle or small pothole differs completely from approaching a deep flood exceeding air-intake height that requires immediate braking or turning before the last intersection. Identical alerts for all hazards cause alert fatigue or late reactions.\par
 	\vspace{7pt}
@@ -109,9 +212,9 @@
 \end{frame}
 
 % ============================================================================
-% DECISION 13 (2/2): 3-Tier Proximity & Multi-Channel Alerting
+% DECISION 20 (2/2): 3-Tier Proximity & Multi-Channel Alerting
 % ============================================================================
-\begin{frame}{Decision 13: 3-Tier Proximity \& Multi-Channel Alerting (2/2)}
+\begin{frame}{Decision 17: 3-Tier Proximity \& Multi-Channel Alerting (2/2)}
 	\fontsize{7.6pt}{9.3pt}\selectfont
 	\textbf{4. Abstraction:} Represent approach state at time $t$ by route distance $d_{\text{rem}}$ (\texttt{distance\_m}), estimated arrival $\tau_{\text{arr}}$ (\texttt{time\_to\_hazard\_s}), depth $H_{\text{water}}$, and vehicle limit $H_{\text{safe}}$; standardize output as \texttt{AlertPayload} (\texttt{level}, \texttt{channels}, action message).\par
 	\vspace{4pt}

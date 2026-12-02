@@ -1,57 +1,87 @@
 % DECISIONS FOR SECTION 4: System Decomposition & Unified CT Pipeline
 
 % ============================================================================
-% DECISION 2C: Hard Safety Gate (+infinity Cost) Above Vehicle Limit
+% DECISION 1: Blocking Roads Flooded Above Vehicle Limit (1/2)
 % ============================================================================
-\begin{frame}{Decision 2C: Hard Safety Gate ($+\infty$ Cost) Above Vehicle Limit}
+\begin{frame}{Decision 1: Blocking Roads Flooded Above Vehicle Limit (1/2)}
+	\vspace{2pt}
+	{\fontsize{7.8pt}{9.5pt}\selectfont\textbf{Question:} \textit{When a road floods above a vehicle's limit, how much time penalty should we add?}\par}
+	\vspace{1pt}
 	\begin{columns}[T, onlytextwidth]
 		\begin{column}{0.465\textwidth}
 			\fontsize{7.4pt}{9.2pt}\selectfont
-			\textbf{1. Observation:} If deep flood segments only receive a finite time penalty, the routing algorithm may still risk crossing deep water whenever the dry detour is sufficiently long.\par
+			\textbf{1. Observation:} If we only add a finite time penalty, the router still treats it as a normal road and will still suggest crossing deep water whenever the dry detour is longer.\par
 			\vspace{5pt}
 			\textbf{2. Pattern:}
 			\begin{itemize}
 				\setlength{\itemsep}{2pt}
-				\item \textit{Behavioral Avoidance Pattern:} In practice, most commuters refuse to drive through water deeper than their vehicle's limit, regardless of detour length.
+				\item \textit{Grouping \& Classification (Behavioral Repetition):} In practice, commuters split into two clear behaviors at a threshold: they accept shallow water, but almost everyone turns around or detours once water exceeds their vehicle's limit.
 			\end{itemize}
 			\vspace{4pt}
-			\textbf{3. Plan Solution (Decision Plan):}
+			\textbf{3. Plan Solution:}
 			\begin{itemize}
 				\setlength{\itemsep}{2pt}
-				\item \textit{V2 (Soft Penalty Only):} Finite delay penalty still routes vehicles into deep water when detours are long ($56\%$ engine-stall rate).
-				\item \textit{V3 (Hard Safety Gate --- Chosen):} Completely remove edges exceeding vehicle limit from the search space.
+				\item \textit{Solution 1 (Finite Penalty):} Adding extra delay time still routes vehicles into deep floodwater on long detours.
+				\item \textit{Solution 2 (Hard Block --- Chosen):} Completely exclude flooded segments above the vehicle limit from route search.
 			\end{itemize}
 		\end{column}
-		\begin{column}{0.02\textwidth}\centering\textcolor{dividerLine}{\rule{0.6pt}{0.60\textheight}}\end{column}
+		\begin{column}{0.02\textwidth}\centering\textcolor{dividerLine}{\rule{0.6pt}{0.52\textheight}}\end{column}
 		\begin{column}{0.465\textwidth}
 			\fontsize{7.4pt}{9.2pt}\selectfont
-			\textbf{4. Abstraction:} Reduce vehicle protection to a binary comparison between road water depth $H_{\text{water}}(e, t)$ and vehicle limit $H_{\text{safe}}$, separating the infeasible region ($+\infty$) from time optimization.\par
-			\vspace{5pt}
-			\textbf{5. Algorithm:} Before expanding an edge, check the hard cutoff:
-			{\scriptsize
-			\[
-				\text{if } H_{\text{water}}(e, t) \ge H_{\text{safe}} \implies W_{\text{eff}}(e, t) = +\infty \quad (\text{Pruned})
-			\]
-			}
-			\vspace{-2pt}
-			\textbf{6. Reasoning:}
+			\textbf{4. Reasoning:}
 			\begin{itemize}
 				\setlength{\itemsep}{2pt}
-				\item \textit{Deontic Reasoning:} Deep water enters the intake/exhaust, causing engine hydrolock, costly repairs, stranding in dirty water, and health risks; thus prohibition ($H_{\text{water}} \ge H_{\text{safe}} \Rightarrow +\infty$) is a mandatory top-priority constraint.
-				\item \textit{Deductive Reasoning:} Any finite penalty can be outweighed by a long detour; hence only $+\infty$ guarantees $0\%$ engine stall.
+				\item \textit{Deontic Reasoning:} Deep water stalls the engine, causes expensive repairs, and exposes riders to dirty water and illness --- so crossing must be strictly forbidden.
+				\item \textit{Deductive Reasoning:} With any finite penalty, a long enough detour will still have a higher total time than the flooded road; only $+\infty$ guarantees the system never picks unsafe deep water.
 			\end{itemize}
+			\vspace{5pt}
+			\textbf{5. Abstraction:} Ignore road surface or driver skill, and directly compare road water depth $H_{\text{water}}(e, t)$ against the vehicle's safe limit $H_{\text{safe}}$ to classify each road segment as passable or blocked ($+\infty$).\par
+			\vspace{5pt}
+			\textbf{6. Algorithm:} Before exploring a road segment, check:
+			{\scriptsize
+				\[
+				\text{if } H_{\text{water}}(e, t) \ge H_{\text{safe}} \implies W_{\text{eff}}(e, t) = +\infty
+				\]
+			}
 		\end{column}
 	\end{columns}
+	\vspace{4pt}
+	\hrule\vspace{2pt}
+	{\fontsize{6.2pt}{7.5pt}\selectfont\textcolor{gray}{$H_{\text{water}}(e, t)$: water depth on road segment $e$ at time $t$;\quad $H_{\text{safe}}$: max safe water depth of vehicle;\quad $W_{\text{eff}}(e, t)$: effective travel cost.}}
 \end{frame}
 
 % ============================================================================
-% DECISION 5: Additive Travel Time Decomposition
+% DECISION 1 (2/2): Solution Comparison (Finite Penalty vs. Hard Block)
 % ============================================================================
-\begin{frame}{Decision 5: Separating Rolling Transit \& Signal Wait ($T_{\text{travel}} = T_{\text{transit}} + T_{\text{signal}}$)}
+\begin{frame}{Decision 1: Finite Penalty vs. Hard Block Comparison (2/2)}
+	\framesubtitle{Measured Simulation Benchmark (Binh Thanh Graph, Seed 42)}
+	\vspace{4pt}
+	\fontsize{7.8pt}{9.8pt}\selectfont
+	\textbf{Why Solution 2 (Hard Block $+\infty$) Wins:} Any finite penalty still routes vehicles into deep floodwater whenever the dry detour exceeds that penalty. Enforcing $+\infty$ guarantees $0\%$ model $H_{\text{safe}}$ breaches.\par
+	\vspace{8pt}
+	\fontsize{7.4pt}{9.2pt}\selectfont
+	\begin{tabularx}{\linewidth}{@{}L{3.2cm} c c c Y@{}}
+		\toprule
+		\textbf{Candidate Approach} & \textbf{Safe Completion} & \textbf{$H_{\text{safe}}$ Breach} & \textbf{ETA MAPE (S2)} & \textbf{Observed Behavior} \\
+		\midrule
+		\textbf{Solution 1:} Finite Soft Penalty (V2) & $42\%$ & \textcolor{hazardRed}{\textbf{$52\%$}} & $45.9\%$ & Crosses deep water on long detours; high hydrolock risk \\
+		\addlinespace[5pt]
+		\textbf{Solution 2:} Hard Block $+\infty$ (V3 --- \textbf{Chosen}) & \textcolor{pathDry}{\textbf{$85\%$ ($91\%$ w/ hub)}} & \textcolor{pathDry}{\textbf{$0\%$}} & \textcolor{pathDry}{\textbf{$11.75\%$}} & Zero unsafe segments; detours or escalates to $V_{\text{hub}}$ \\
+		\bottomrule
+	\end{tabularx}
+	\vspace{10pt}
+	\fontsize{7.4pt}{9.4pt}\selectfont
+	\textbf{Key Takeaway:} Hard Block cuts hydrolock breaches from \textbf{52\% down to 0\%} while doubling safe trip completion ($42\% \to 85\%$, reaching $91\%$ with multimodal hub fallback).
+\end{frame}
+
+% ============================================================================
+% DECISION 2: Additive Travel Time Decomposition (1/2)
+% ============================================================================
+\begin{frame}{Decision 2: Separating Rolling Transit \& Signal Wait (1/2)}
 	\begin{columns}[T, onlytextwidth]
 		\begin{column}{0.465\textwidth}
 			\fontsize{7.4pt}{9.2pt}\selectfont
-			\textbf{1. Observation:} At signalized intersections (e.g., Hàng Xanh), vehicles drop to near-zero speed or full stop ($V = 0$), which is physically distinct from rolling along a road segment ($V > 0$).\par
+			\textbf{1. Observation:} At signalized intersections (e.g., Hàng Xanh), vehicles drop to near-zero speed or full stop, which is physically distinct from rolling along a road segment.\par
 			\vspace{5pt}
 			\textbf{2. Pattern:}
 			\begin{itemize}
@@ -62,8 +92,8 @@
 			\textbf{3. Plan Solution (Decision Plan):}
 			\begin{itemize}
 				\setlength{\itemsep}{2pt}
-				\item \textit{V1/V2 (Smoothed Velocity):} $T = \text{Length} / V_{\text{avg}}$ ignores consecutive red-light stops, causing $46\%\text{--}53\%$ MAPE.
-				\item \textit{V3 (Additive Physical Decomposition --- Chosen):} Split into two independent additive components on distinct graph entities.
+				\item \textit{Solution 1 (Smoothed Velocity):} $T = \text{Length} / V_{\text{avg}}$ ignores consecutive red-light stops, causing $46\%\text{--}53\%$ MAPE.
+				\item \textit{Solution 2 (Additive Physical Decomposition --- Chosen):} Split into two independent additive components on distinct graph entities.
 			\end{itemize}
 		\end{column}
 		\begin{column}{0.02\textwidth}\centering\textcolor{dividerLine}{\rule{0.6pt}{0.60\textheight}}\end{column}
@@ -85,4 +115,30 @@
 			\end{itemize}
 		\end{column}
 	\end{columns}
+\end{frame}
+
+% ============================================================================
+% DECISION 2 (2/2): Solution Comparison (Smoothed Velocity vs. Additive)
+% ============================================================================
+\begin{frame}{Decision 2: Smoothed Velocity vs. Additive Decomposition (2/2)}
+	\framesubtitle{Measured ETA Accuracy Comparison Across Model Generations}
+	\vspace{4pt}
+	\fontsize{7.8pt}{9.8pt}\selectfont
+	\textbf{Why Solution 2 ($T_{\text{transit}} + T_{\text{signal}}$) Wins:} Short urban segments with dense traffic lights fail under length-proportional $L/V_{\text{avg}}$, systematically underestimating ETA by nearly half.\par
+	\vspace{8pt}
+	\fontsize{7.4pt}{9.2pt}\selectfont
+	\begin{tabularx}{\linewidth}{@{}L{3.6cm} c c Y@{}}
+		\toprule
+		\textbf{ETA Model Candidate} & \textbf{S2 ETA MAPE} & \textbf{Signal Double-Count?} & \textbf{Physical Fidelity} \\
+		\midrule
+		\textbf{Solution 1a:} Static $L / V_{\text{avg}}$ (V1) & $53.3\%$ & N/A (omitted) & Ignores red-light halts ($V=0$) \\
+		\addlinespace[4pt]
+		\textbf{Solution 1b:} Smoothed Drag + Penalty (V2) & $45.9\%$ & Yes (conflated) & Scales stops by edge length instead of junction count \\
+		\addlinespace[4pt]
+		\textbf{Solution 2:} $T_{\text{transit}}(e,t) + T_{\text{signal}}(v,t)$ (V3 --- \textbf{Chosen}) & \textcolor{pathDry}{\textbf{$11.75\%$}} & \textcolor{pathDry}{\textbf{No}} & Explicit $V=0$ vertex wait + $V>0$ edge rolling \\
+		\bottomrule
+	\end{tabularx}
+	\vspace{10pt}
+	\fontsize{7.4pt}{9.4pt}\selectfont
+	\textbf{Key Takeaway:} Separating vertex red-light delay from edge rolling drag cuts ETA MAPE by \textbf{34.15--41.55 percentage points} ($53.3\% / 45.9\% \to 11.75\%$).
 \end{frame}

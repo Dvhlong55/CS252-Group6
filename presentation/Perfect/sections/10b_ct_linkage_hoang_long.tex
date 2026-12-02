@@ -1,0 +1,113 @@
+% OWNER: Đỗ Viết Hoàng Long (25125024) — 4-Pillar Linkage & Unified CT Synthesis
+\begin{frame}[t, fragile]
+	\frametitle{4-Pillar Linkage Map (P1--P4)}
+	\framesubtitle{Linkage 1/2 --- Pattern $\to$ Decomposition $\to$ Abstraction $\to$ Algorithm}
+
+	{\fontsize{7.8pt}{9.4pt}\selectfont\bfseries\textcolor{textMuted}{TRACEABLE LINKAGE: PATTERN $\longrightarrow$ DECOMPOSITION $\longrightarrow$ ABSTRACTION $\longrightarrow$ ALGORITHM}}\par
+	\vspace{5pt}
+
+	\fontsize{7.0pt}{8.8pt}\selectfont
+	\setlength{\tabcolsep}{4pt}
+	\begin{tabularx}{\linewidth}{@{}L{2.65cm} L{2.75cm} L{3.0cm} Y L{1.3cm}@{}}
+		\toprule
+		\textbf{Real-World Pattern} & \textbf{Decomposition Generated} & \textbf{Abstraction Model} & \textbf{Algorithmic Design} & \textbf{Decisions} \\
+		\midrule
+		\textbf{P1} Tidal \& rush-hour periodicity &
+		Slow-Dynamic Layer (Layer 2) &
+		$H_{\text{tide}}(t)$, $C_{\text{edge}}(t)$, search pair $(P, t_0)$ &
+		UTide harmonics, TD-$A^*$ at $t_{\text{arr}}$, 9-slot $t_0$ scan &
+		6, 13, 17, 19 \\
+		\addlinespace[6pt]
+		\textbf{P2} Vehicle flood clearance limits &
+		Object-Oriented ($H_{\text{safe}}$ vs. $H_{\text{water}}$) &
+		4 tiers $H_{\text{safe}}$, piecewise drag $\Phi_{\text{water}} \ge 1$ &
+		Piecewise $\Phi_{\text{water}}$, Hard Gate ($H \ge H_{\text{safe}} \Rightarrow +\infty$) &
+		11, 12 \\
+		\addlinespace[6pt]
+		\textbf{P3} Discrete red-light stops ($V=0$) &
+		Structural ($T_{\text{tr}}+T_{\text{sig}}$); Temporal ($D_{\text{base}}$) &
+		Node table $D_{\text{base}}[v]$, queue factor $C_{\text{queue}}(t)$ &
+		Uniform-arrival red-wait + $O(1)$ memoization &
+		2, 3, 4 \\
+		\addlinespace[6pt]
+		\textbf{P4} Canal, rain \& underpass ponding &
+		Functional (Tide + Rain terms) &
+		DEM $z(e)$, basin $I_{\text{basin}}(e)$, OSM tags $\mathcal{T}(e)$ &
+		Additive $H_{\text{water}}(e,t)$, static tunnel tag scan &
+		7, 8 \\
+		\bottomrule
+	\end{tabularx}
+\end{frame}
+
+\begin{frame}[t, fragile]
+	\frametitle{4-Pillar Linkage Map (P5--P8)}
+	\framesubtitle{Linkage 2/2 --- Pattern $\to$ Decomposition $\to$ Abstraction $\to$ Algorithm}
+
+	{\fontsize{7.8pt}{9.4pt}\selectfont\bfseries\textcolor{textMuted}{TRACEABLE LINKAGE: PATTERN $\longrightarrow$ DECOMPOSITION $\longrightarrow$ ABSTRACTION $\longrightarrow$ ALGORITHM}}\par
+	\vspace{5pt}
+
+	\fontsize{7.0pt}{8.8pt}\selectfont
+	\setlength{\tabcolsep}{4pt}
+	\begin{tabularx}{\linewidth}{@{}L{2.65cm} L{2.75cm} L{3.0cm} Y L{1.3cm}@{}}
+		\toprule
+		\textbf{Real-World Pattern} & \textbf{Decomposition Generated} & \textbf{Abstraction Model} & \textbf{Algorithmic Design} & \textbf{Decisions} \\
+		\midrule
+		\textbf{P5} Sparse floods \& storm dropouts &
+		Data-Driven ($G_{\text{base}} + \Delta_{\text{overlay}}$) &
+		Sparse hash map + \texttt{DEGRADED\_DATA} status &
+		Copy-on-Write snapshot ($<1\text{ ms}$), Fail-Closed policy &
+		9, 10 \\
+		\addlinespace[6pt]
+		\textbf{P6} Crowd consensus vs. official feeds &
+		Dual-track ingestion (Module 4) &
+		\texttt{HazardReport} with base confidence $p_i$ &
+		Official bypass + $(K\ge 2, 50\text{ m}, 300\text{ s})$ Noisy-OR &
+		5 \\
+		\addlinespace[6pt]
+		\textbf{P7} Invariant NL entity frame &
+		Functional (Parser vs. Core) &
+		Typed JSON schema (never emitting $H_{\text{safe}}$) &
+		LLM parser + Regex fallback ($p_{50}$ 0.14 ms) + Guardrails &
+		1 \\
+		\addlinespace[6pt]
+		\textbf{P8} Risk appetite \& transit resilience &
+		Multimodal hub layer $V_{\text{hub}}$ &
+		$\alpha \in [0.20, 1]$, Overlap, rise rate $dH/dt$ &
+		3 $\alpha$-modes, $k\le 2$ alt., 2-leg $V_{\text{hub}}$, PoNR alert &
+		16, 18, 20, 21 \\
+		\bottomrule
+	\end{tabularx}
+\end{frame}
+
+\begin{frame}[t, fragile]
+	\frametitle{Worked Trace \& 6 Reasoning Modes}
+	\framesubtitle{From Pattern P3 to Algorithmic Execution Across Decisions 1--21}
+
+	\begin{columns}[T, onlytextwidth]
+		\begin{column}{0.43\textwidth}
+			\colhead{WORKED TRACE (P3: RED LIGHTS)}
+			\fontsize{7.1pt}{9.1pt}\selectfont
+			\begin{itemize}
+				\setlength{\itemsep}{4.5pt}
+				\item \textbf{1. Observation / Pattern:} Vehicles repeatedly halt ($V=0$) at fixed-cycle intersections ($60\text{--}90\text{ s}$), independent of road length.
+				\item \textbf{2. Decomposition:} \textit{Structural} split ($T_{\text{travel}} = T_{\text{transit}} + T_{\text{signal}}$) + \textit{Temporal} split (static $D_{\text{base}}[v]$ vs. dynamic $C_{\text{queue}}(t)$).
+				\item \textbf{3. Abstraction:} Node cycle $(R_v, G_v) \to D_{\text{base}}[v] \in \mathbb{R}_{\ge 0}$ and queue multiplier $C_{\text{queue}}(t) \in [0.4, 1.0]$.
+				\item \textbf{4. Algorithm \& Impact:} Uniform-arrival red-wait + $O(1)$ table $D_{\text{base}}[v]$ (Decisions 3--4); the decoupled $T_{\text{transit}}+T_{\text{signal}}$ model (Decision 2) drops S2 MAPE from $\mathbf{53.3\% \to 11.75\%}$ (simulation, seed 42, Binh Thanh graph).
+			\end{itemize}
+		\end{column}%
+		\hfill
+		\begin{column}{0.535\textwidth}
+			\colhead{ALL 6 REASONING MODES DEPLOYED (DECISIONS 1--21)}
+			\fontsize{7.0pt}{8.9pt}\selectfont
+			\begin{itemize}
+				\setlength{\itemsep}{3.5pt}
+				\item \textbf{1. Inductive:} Generalizes field observations into 8 recurring patterns and 4 standardized vehicle clearance tiers.
+				\item \textbf{2. Abductive:} Diagnoses root cause of high V1/V2 MAPE ($45.9\text{--}53.3\%$) as omitted $V=0$ signal halts (Decision 2); infers real incidents from clustered reports (Decision 5).
+				\item \textbf{3. Deductive:} Proves Haversine heuristic consistency, $\alpha \ge 0.20$ non-degeneracy, and Hard-Gate model invariant $\mathcal{I}_1$.
+				\item \textbf{4. Probabilistic:} Uniform-arrival expected red-wait (Decision 4) and independent-evidence Noisy-OR fusion (Decision 5).
+				\item \textbf{5. Deontic:} Mandatory safety rules --- Hard Gate $+\infty$ (Decision 13), Fail-Closed (Decision 10), AI boundary (Decision 1), PoNR buffer (Decision 20).
+				\item \textbf{6. Spatial \& Temporal:} Dynamic evaluation at $t_{\text{arr}} = t_0 + g(u)$, UTide tidal phase, and 9-slot $t_0$ window search.
+			\end{itemize}
+		\end{column}
+	\end{columns}
+\end{frame}

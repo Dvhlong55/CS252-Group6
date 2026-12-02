@@ -7,15 +7,19 @@ import weakref
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from functools import lru_cache
+from threading import Lock
 from time import perf_counter
 from typing import Any, cast
 
 import networkx as nx
-import osmnx as ox
+import numpy as np
+from shapely import intersects_xy
 
 from .access import PUBLIC, road_access
 from .adapters import load_integrations
 from .alternatives import alternatives
+from .areas import get_area
+from .boundary import load_boundary
 from .config import CONFIG
 from .costs import ALPHA_MODES, AlphaObjective, ReferenceCost, signal_delay_table
 from .graph_builder import load_graph
@@ -74,10 +78,22 @@ class SnapshotOverlay:
         return self.stale
 
 
+_GRAPH_LOAD_LOCK = Lock()
+
+
 @lru_cache(maxsize=1)
+def _load_area_graph(area_id: str) -> nx.MultiDiGraph:
+    return load_graph(get_area(area_id).motorbike_graph)
+
+
 def default_graph() -> nx.MultiDiGraph:
-    """Lazily load the checksum-validated offline graph; no download fallback."""
-    return load_graph()
+    """Lazily load the currently configured area's checksum-validated graph."""
+    with _GRAPH_LOAD_LOCK:
+        return _load_area_graph(get_area().area_id)
+
+
+# Existing callers clear the lazy graph (e.g. when replacing a cache file).
+default_graph.cache_clear = _load_area_graph.cache_clear  # type: ignore[attr-defined]
 
 
 def _snap(
@@ -105,23 +121,65 @@ def _snap(
         if great_circle_m(lat, lon, clipped_lat, clipped_lon) > float(
             CONFIG["bbox_tolerance_m"]
         ):
-            raise ValueError("Coordinates outside pilot area")
-    nearest_node, nearest_distance = ox.distance.nearest_nodes(graph, X=lon, Y=lat, return_dist=True)
-    node, distance = int(nearest_node), float(nearest_distance)
+            raise ValueError("Coordinates outside routing area")
     incident = graph.in_edges if destination else graph.out_edges
 
     def eligible(n: int) -> bool:
         return any(road_access(d, vehicle) for _, _, d in incident(n, data=True))
 
-    if not eligible(int(node)):
-        distance, node = min(
-            ((great_circle_m(lat, lon, d["y"], d["x"]), n)
-             for n, d in graph.nodes(data=True) if eligible(n)),
-            default=(math.inf, -1),
-        )
-    if float(distance) > float(CONFIG["snap_limit_m"]):
-        raise ValueError("Nearest road node is more than 300 m away")
-    return int(node)
+    ids, tree = _node_index(graph)
+    if tree is not None:
+        point = np.radians([[lat, lon]])
+        distances, indices = tree.query(point, k=1)
+        nearest = ids[int(indices[0, 0])]
+        limit = float(CONFIG["snap_limit_m"])
+        if distances[0, 0] * CONFIG["earth_radius_m"] <= limit:
+            if eligible(nearest):
+                return nearest
+            # The pilot breaks ties by node ID when the global nearest is ineligible.
+            for _, candidate in _nodes_near(graph, lat, lon, limit):
+                if eligible(candidate):
+                    return candidate
+    raise ValueError("Nearest road node is more than 300 m away")
+
+
+_NODE_INDEX: weakref.WeakKeyDictionary[nx.MultiDiGraph, tuple[list[int], Any]] = (
+    weakref.WeakKeyDictionary()
+)
+
+
+def _node_index(graph: nx.MultiDiGraph) -> tuple[list[int], Any]:
+    """Reuse the pilot's geographic BallTree, including its nearest-node tie order."""
+    from sklearn.neighbors import BallTree
+
+    cached = _NODE_INDEX.get(graph)
+    if cached is None or len(cached[0]) != len(graph):
+        ids = list(graph)
+        coords = np.array([(graph.nodes[n]["y"], graph.nodes[n]["x"]) for n in ids])
+        tree = BallTree(np.radians(coords), metric="haversine") if ids else None
+        cached = ids, tree
+        _NODE_INDEX[graph] = cached
+    return cached
+
+
+def _nodes_near(
+    graph: nx.MultiDiGraph, lat: float, lon: float, radius_m: float | None = None
+) -> list[tuple[float, int]]:
+    """Return candidates inside the spherical snap radius ordered by metres and ID."""
+    ids, tree = _node_index(graph)
+    if tree is None:
+        return []
+    radius = float(CONFIG["snap_limit_m"]) if radius_m is None else radius_m
+    # Include metre-boundary roundoff in preselection, then enforce the exact limit.
+    hits = tree.query_radius(np.radians([[lat, lon]]), (radius + 1e-6) / CONFIG["earth_radius_m"])[0]
+    found = []
+    for idx in hits:
+        node = ids[idx]
+        attrs = graph.nodes[node]
+        distance = great_circle_m(lat, lon, attrs["y"], attrs["x"])
+        if distance <= radius:
+            found.append((distance, node))
+    return sorted(found)
 
 
 _CORE_CACHE: weakref.WeakKeyDictionary[nx.MultiDiGraph, dict[bool, frozenset[int]]] = (
@@ -148,6 +206,11 @@ def _public_core(graph: nx.MultiDiGraph, vehicle: Vehicle) -> frozenset[int]:
     return per_graph[vehicle.car_like]
 
 
+@lru_cache(maxsize=1)
+def _city_district() -> Any:
+    return load_boundary(area="hcmc")[0]
+
+
 def snap_endpoints(
     origin: tuple[float, float] | int, destination: tuple[float, float] | int,
     graph: nx.MultiDiGraph, vehicle: Vehicle,
@@ -157,6 +220,12 @@ def snap_endpoints(
     target = source if origin == destination else _snap(
         destination, graph, vehicle=vehicle, destination=True
     )
+    # Buffer roads remain available for through travel. Public coordinate
+    # requests must start and end in the published 19-unit footprint.
+    if graph.graph.get("area_id") == "hcmc":
+        for point in (origin, destination):
+            if not isinstance(point, int) and not intersects_xy(_city_district(), float(point[1]), float(point[0])):
+                raise ValueError("Coordinates outside routing area")
     return source, target
 
 
@@ -176,12 +245,8 @@ def _snap_pairs(
 
     def near(point: tuple[float, float], destination_side: bool) -> list[tuple[float, int]]:
         lat, lon = float(point[0]), float(point[1])
-        found = sorted(
-            (great_circle_m(lat, lon, d["y"], d["x"]), n)
-            for n, d in graph.nodes(data=True)
-            if n in core
-        )
-        return [(dist, int(n)) for dist, n in found[:SNAP_CANDIDATES] if dist <= limit]
+        found = [(dist, n) for dist, n in _nodes_near(graph, lat, lon, limit) if n in core]
+        return found[:SNAP_CANDIDATES]
 
     pairs = sorted(
         (a + b, s, t, a, b)
@@ -369,7 +434,10 @@ def plan_route(
                 for edge, state in sorted(frozen.states.items()):
                     limit = min(clearance_m or vehicle.h_safe, CONFIG["flood"]["universal_limit_m"])
                     if state.depth_m >= limit or "CLOSED" in state.flags:
-                        name = graph.get_edge_data(*edge).get("name", str(edge))
+                        data = graph.get_edge_data(*edge)
+                        if data is None:
+                            continue
+                        name = data.get("name", str(edge))
                         reason = (
                             "CLOSED"
                             if "CLOSED" in state.flags

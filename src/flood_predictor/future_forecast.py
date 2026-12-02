@@ -54,7 +54,7 @@ from .history import normalize_phu_an_events
 from .open_meteo import fetch_json, fetch_multi_json
 from .phu_an import LOCAL
 from .rain_bias import apply_bias_correction
-from .response_groups import _edge_midpoint_lonlat, effective_parameters
+from .response_groups import _edge_midpoint_lonlat, effective_parameters, match_subregion_overrides
 from .road_input import validate_road_input
 from .road_provider import M2RoadProvider
 from .tide_network import MultiStationTideBank, VALID_TRANSFER_SCHEMAS
@@ -1270,9 +1270,11 @@ class _CompiledEdgeStore:
         compiled_pieces: list[_CompiledPiece] = []
         datum = edge["vertical_datum"]
         elev_source = edge["elevation_source"]
+        mid_ll = _edge_midpoint_lonlat(edge)
+        subregions = match_subregion_overrides(self.config, lon=mid_ll[0], lat=mid_ll[1]) if mid_ll else []
         for part in parts:
             params, _ = effective_parameters(
-                self.config, edge, part.zone_id, self.elevation_mode
+                self.config, edge, part.zone_id, self.elevation_mode, subregion_matches=subregions
             )
             check_datum = (
                 self.elevation_mode == "provided"
@@ -1299,7 +1301,6 @@ class _CompiledEdgeStore:
                 )
             )
         outside_area = lengths["outside_length_m"] > LENGTH_TOLERANCE_M or not compiled_pieces
-        mid_ll = _edge_midpoint_lonlat(edge)
         return _CompiledEdge(
             edge_id=edge["edge_id"],
             name=edge.get("name"),

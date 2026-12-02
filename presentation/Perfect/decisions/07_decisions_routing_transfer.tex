@@ -1,0 +1,172 @@
+% OWNER: Nguyễn Thái Bảo (25125051) — Xem chi tiết phân công trong SLIDE_REVISION_PLAN.md
+
+% ============================================================================
+% DECISION 1A: Time-Dependent A* vs. Dijkstra / RL
+% ============================================================================
+\begin{frame}{Decision 1A: Time-Dependent $A^*$ vs. Dijkstra / RL}
+	\begin{columns}[T, onlytextwidth]
+		\begin{column}{0.465\textwidth}
+			\fontsize{7.3pt}{9.0pt}\selectfont
+			\textbf{1. Observation:} The Bình Thạnh road graph has $9{,}654$ nodes and $21{,}928$ edges; flood depth and traffic vary by hour, while users expect $< 50\text{ ms}$ response.\par
+			\vspace{4pt}
+			\textbf{2. Pattern:}
+			\begin{itemize}
+				\setlength{\itemsep}{1.5pt}
+				\item \textit{Time-Order Trend (FIFO):} Congestion recurs at fixed peak hours while preserving arrival order (no overtaking).
+				\item \textit{Grid Topology:} Urban streets form dense grid corridors aligned close to straight lines without forced detours.
+			\end{itemize}
+			\vspace{3pt}
+			\textbf{3. Plan Solution (Decision Plan):}
+			\begin{itemize}
+				\setlength{\itemsep}{1.5pt}
+				\item \textit{Track R-A (Dijkstra):} Expands all directions ($5{,}011$ nodes, $19.69\text{ ms}$ p50).
+				\item \textit{Track R-B (RL):} Cannot guarantee hard flood safety under sudden updates.
+				\item \textit{Track R-C (Time-Dependent $A^*$ --- Chosen):} Goal-directed search with arrival-time edge weights.
+			\end{itemize}
+		\end{column}
+		\begin{column}{0.02\textwidth}\centering\textcolor{dividerLine}{\rule{0.6pt}{0.60\textheight}}\end{column}
+		\begin{column}{0.465\textwidth}
+			\fontsize{7.3pt}{9.0pt}\selectfont
+			\textbf{4. Abstraction:} Time-dependent directed multigraph $G = (V, E, W(t))$.\par
+			\vspace{4pt}
+			\textbf{5. Algorithm:} $f(u) = g(u) + h(u)$ with Euclidean heuristic $h(u) = \alpha \frac{d_{\text{euclid}}(u, B)}{V_{\max}}$ and FIFO condition ($t_1 < t_2 \Rightarrow t_1 + W(t_1) \le t_2 + W(t_2)$). Prunes $25\%$ of nodes ($3{,}760$ nodes), $16.01\text{ ms}$ p50.\par
+			\vspace{4pt}
+			\textbf{6. Reasoning:}
+			\begin{itemize}
+				\setlength{\itemsep}{1.5pt}
+				\item \textit{Inductive:} Generalized from recurring peak-hour FIFO flow and urban grid geometry.
+				\item \textit{Spatiotemporal:} Grid corridors + max speed $V_{\max}$ + FIFO guarantee backward branches never beat forward paths.
+				\item \textit{Deductive:} Admissible $h(u) \le h^*(u)$ + FIFO guarantees global optimality without node re-expansion.
+			\end{itemize}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+% ============================================================================
+% DECISION 3 (1/2): Proactive Awareness & Multi-Route Comparison
+% ============================================================================
+\begin{frame}{Decision 3: Proactive Awareness \& Multi-Route Comparison (1/2)}
+	\fontsize{8.0pt}{10.0pt}\selectfont
+	\textbf{1. Observation:} Daily commuters already know their usual route and rarely open turn-by-turn search, easily riding into new floods or gridlock. Even when they do search, showing only one unfamiliar detour without alternatives makes them distrust the app and turn back onto their old road.\par
+	\vspace{7pt}
+	\textbf{2. Pattern:}
+	\begin{itemize}
+		\setlength{\itemsep}{3pt}
+		\item \textit{Trend \& Sequence Analysis:} Habitual commuters repeat the same daily corridor, skip the $A \to B$ search step, and only change routes when shown direct area alerts or a clear side-by-side comparison of time vs. flood risk across feasible options.
+	\end{itemize}
+	\vspace{7pt}
+	\textbf{3. Plan Solution (Decision Plan):}
+	\begin{itemize}
+		\setlength{\itemsep}{3pt}
+		\item \textit{Single Passive Route:} Return only 1 path on search $\implies$ misses habitual commuters and lacks comparison trust.
+		\item \textit{Dual-Layer Awareness (Live Incident Feed + Bounded Penalty Alternatives --- Chosen):} Combine (1) a live incident feed \& map overlay for non-searching commuters, and (2) up to $k = 2$ corridor-distinct alternative routes for comparison.
+	\end{itemize}
+\end{frame}
+
+% ============================================================================
+% DECISION 3 (2/2): Proactive Awareness & Multi-Route Comparison
+% ============================================================================
+\begin{frame}{Decision 3: Proactive Awareness \& Multi-Route Comparison (2/2)}
+	\fontsize{7.7pt}{9.5pt}\selectfont
+	\textbf{4. Abstraction:} Two decision-support layers:
+	\begin{itemize}
+		\setlength{\itemsep}{1.5pt}
+		\item \textit{Background Alert Layer:} Active incident list $\mathcal{F} = \{(e_i, \text{type}_i, H_{\text{water}}, \text{source}_i, \text{TTL}_i)\}$ pinned onto the base map.
+		\item \textit{Route Comparison Layer:} Spatial overlap $\text{Overlap}(A, B) = \frac{\sum_{e \in A \cap B} L_e}{\min(L_A, L_B)}$ and trade-off tuple $(\Delta\text{Distance}, \Delta\text{ETA}, \text{Risk Profile})$.
+	\end{itemize}
+	\vspace{4pt}
+	\textbf{5. Algorithm:}
+	\begin{itemize}
+		\setlength{\itemsep}{1.5pt}
+		\item \textit{Live Feed \& Map Overlay:} Background worker polls official RSS feeds (\texttt{feedparser}), hydrology, and verified crowd reports into \texttt{DeltaOverlay}, pushing active items ($\text{TTL} > 0$) onto the map on app launch.
+		\item \textit{Bounded Penalty-Method ($k=2$):} Multiply prior route edge weights by \texttt{penalty} and re-run $A^*$ (preserving $W_{\text{eff}} = +\infty$ for $H_{\text{water}} \ge H_{\text{safe}}$) to generate up to $k=2$ alternatives satisfying $\text{Overlap} < 70\%$ and $\text{ETA} \le 1.5\times$ best, then verify true costs via \texttt{verify\_route()}.
+	\end{itemize}
+	\vspace{4pt}
+	\textbf{6. Reasoning:}
+	\begin{itemize}
+		\setlength{\itemsep}{1.5pt}
+		\item \textit{Inductive:} Habitual corridor patterns show passive map warnings plus $\le 2$ alternatives help drivers spot danger even without routing.
+		\item \textit{Deductive:} Sharing \texttt{DeltaOverlay} and the hard gate ($+\infty$) guarantees every suggested alternative preserves $0\%$ deep-flood risk.
+	\end{itemize}
+\end{frame}
+
+% ============================================================================
+% DECISION 15 (1/2): Departure-Time Optimization
+% ============================================================================
+\begin{frame}{Decision 15: Departure-Time Optimization (1/2)}
+	\fontsize{8.0pt}{10.0pt}\selectfont
+	\textbf{1. Observation:} On the same evening commute, departing right at $17{:}00$ (peak tide + rush hour) can take $55\text{ minutes}$ with detours around 2 floods, whereas waiting until $17{:}45$ when tide recedes and traffic eases takes only $22\text{ minutes}$ on a dry direct route.\par
+	\vspace{7pt}
+	\textbf{2. Pattern:}
+	\begin{itemize}
+		\setlength{\itemsep}{3pt}
+		\item \textit{Concurrent Tide \& Traffic Waves:} Urban travel weights oscillate daily along two recurring waves---tidal rise/fall (P1) and peak-hour congestion---causing route cost to drop sharply by shifting departure time by just tens of minutes.
+	\end{itemize}
+	\vspace{7pt}
+	\textbf{3. Plan Solution (Decision Plan):}
+	\begin{itemize}
+		\setlength{\itemsep}{3pt}
+		\item \textit{Fixed-Departure Routing at $t_{\text{now}}$:} Optimizes only at the click instant $\implies$ forces users through peak tide/gridlock unaware of a much faster window shortly after.
+		\item \textit{Discrete Departure-Time Window Search (Chosen):} Promote departure time $t_0$ from a constant to a search variable over $[t_{\text{now}}, t_{\text{now}} + \Delta T]$.
+	\end{itemize}
+\end{frame}
+
+% ============================================================================
+% DECISION 15 (2/2): Departure-Time Optimization
+% ============================================================================
+\begin{frame}{Decision 15: Departure-Time Optimization (2/2)}
+	\fontsize{7.8pt}{9.7pt}\selectfont
+	\textbf{4. Abstraction:} Expand search from path $P$ at fixed $t_{\text{now}}$ to joint optimization over $(P, t_0)$ with $t_0 \in [t_{\text{now}}, t_{\text{now}} + \Delta T]$, evaluating predicted $\text{ETA}(P, t_0)$, wait time $(t_0 - t_{\text{now}})$, and flood risk profile.\par
+	\vspace{5pt}
+	\textbf{5. Algorithm:} Discretize candidate departure times $t_0 = t_{\text{now}} + k \cdot \delta$ with step $\delta = 15\text{ min}$ across $\Delta T = 120\text{ min}$ ($k = 0, 1, \dots, 8$). For each $t_0$, evaluate \texttt{UTide} tide $H_{\text{tide}}(t)$ and traffic $C_{\text{traffic}}(t)$, run $A^*$ on $G(V, E, W(t))$, and rank slots in a comparison chart.\par
+	\vspace{5pt}
+	\textbf{6. Reasoning:}
+	\begin{itemize}
+		\setlength{\itemsep}{2pt}
+		\item \textit{Spatiotemporal:} Searching over $t_0$ exploits the phase offset between receding tide (\texttt{UTide}) and easing rush hour to trade brief origin waiting for major flood/congestion savings. Discretizing into $15\text{-min}$ steps over $2\text{ h}$ bounds the search to exactly $9$ fast $A^*$ calls.
+	\end{itemize}
+\end{frame}
+
+% ============================================================================
+% DECISION 16 (1/2): Multi-Modal Hub Transfer (V_hub) & Point of No Return
+% ============================================================================
+\begin{frame}{Decision 16: Multi-Modal Hub Transfer ($V_{\text{hub}}$) \& Point of No Return (1/2)}
+	\fontsize{7.9pt}{9.8pt}\selectfont
+	\textbf{1. Observation:} In severe wide-area floods, $\sim 9\%$ of scooter trips are completely isolated (\texttt{NO\_SAFE\_ROUTE}) because all exits exceed $H_{\text{safe}}$. Also, sudden heavy rain can raise water mid-trip faster than expected, trapping drivers with no turnback.\par
+	\vspace{6pt}
+	\textbf{2. Pattern:}
+	\begin{itemize}
+		\setlength{\itemsep}{2.5pt}
+		\item \textit{Transport-Tier Passability:} Public/elevated transit (Metro, buses, high-clearance cabs) can cross flooded corridors that block low-clearance scooters.
+		\item \textit{Hydrological Inertia:} Road water rises with measurable inertia ($dH/dt$), allowing prediction before the vehicle enters a flood sink from the preceding intersection.
+	\end{itemize}
+	\vspace{6pt}
+	\textbf{3. Plan Solution (Decision Plan):}
+	\begin{itemize}
+		\setlength{\itemsep}{2.5pt}
+		\item \textit{Single-Modal + Passive Mid-Route Alert:} Returns dead-end error on $9\%$ isolated trips and warns too late inside the flood.
+		\item \textit{Multi-Modal Hub Transfer + Predictive Safety Buffer (Chosen):} Add elevated/dry transfer hubs $V_{\text{hub}}$ for 2-leg routing, and monitor rise rate $dH/dt$ at the last intersection before a flood sink.
+	\end{itemize}
+\end{frame}
+
+% ============================================================================
+% DECISION 16 (2/2): Multi-Modal Hub Transfer (V_hub) & Point of No Return
+% ============================================================================
+\begin{frame}{Decision 16: Multi-Modal Hub Transfer ($V_{\text{hub}}$) \& Point of No Return (2/2)}
+	\fontsize{7.6pt}{9.4pt}\selectfont
+	\textbf{4. Abstraction:} Augment graph with transfer hubs $V_{\text{hub}}$ (elevated parking, Metro/bus stops) and transfer edges (cost $T_{\text{transfer}}$), and define remaining safe window $t_{\text{exceed}} = \frac{H_{\text{safe}} - H_{\text{water}}}{dH/dt}$ ($dH/dt > 0$).\par
+	\vspace{4pt}
+	\textbf{5. Algorithm:}
+	\begin{itemize}
+		\setlength{\itemsep}{2pt}
+		\item \textit{2-Leg Transfer Routing:} When single-mode search returns \texttt{NO\_SAFE\_ROUTE}, split via optimal dry hub $v_{\text{hub}} \in V_{\text{hub}}$: Leg 1 $A^*(A \to v_{\text{hub}}, H_{\text{safe}}=0.20\text{ m})$ + $T_{\text{transfer}}$ + Leg 2 $A^*(v_{\text{hub}} \to B, H_{\text{safe}}=0.50\text{ m})$.
+		\item \textit{Point-of-No-Return Guard:} At the last junction before a low sink, compare traversal time $t_{\text{cross}}$ vs. $t_{\text{exceed}}$; if $t_{\text{cross}} \ge t_{\text{exceed}}$, trigger immediate detour alert before entering the sink.
+	\end{itemize}
+	\vspace{4pt}
+	\textbf{6. Reasoning:}
+	\begin{itemize}
+		\setlength{\itemsep}{2pt}
+		\item \textit{Spatiotemporal:} Combining scooter micro-reach on dry roads with high-clearance transit resolves the $9\%$ isolated trips, while comparing $t_{\text{cross}}$ vs. $dH/dt$ anticipates rising water.
+		\item \textit{Deontic:} Alerting at the last junction guarantees the driver always retains a safe escape turn.
+	\end{itemize}
+\end{frame}

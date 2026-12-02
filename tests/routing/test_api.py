@@ -119,7 +119,7 @@ def test_lazy_load_and_cli(monkeypatch, graph, capsys):
     import smartroute.routing.cli as cli
 
     calls = []
-    monkeypatch.setattr(api, "load_graph", lambda: calls.append(1) or graph)
+    monkeypatch.setattr(api, "load_graph", lambda *a: calls.append(1) or graph)
     api.default_graph.cache_clear()
     for _ in range(2):
         assert (

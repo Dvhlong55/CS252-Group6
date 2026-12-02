@@ -122,13 +122,13 @@ def demo_flood_edges(graph: Any) -> list[tuple[int, int, int]]:
     Alleys inside the radius are left dry on purpose: flooding them as well makes
     wading so long that even an SUV always detours, hiding the SUV case.
     """
-    hits = []
-    for edge in edges_in_zone(graph):
-        name = graph.edges[edge].get("name")
-        names = name if isinstance(name, (list, tuple)) else [name]
+    candidates = []
+    for u, v, key, data in graph.edges(keys=True, data=True):
+        name = data.get("name")
+        names = name if isinstance(name, (list, tuple)) else (name,)
         if any(street in DEMO_FLOOD_STREETS for street in names):
-            hits.append(edge)
-    return hits
+            candidates.append((u, v, key))
+    return edges_in_zone(graph.edge_subgraph(candidates))
 
 
 def astar_usable(result: Any) -> bool:
@@ -268,6 +268,7 @@ def fallback_route(
     scen: str,
     *,
     live: Callable[..., dict | None] = fetch_osrm_live,
+    allow_live: bool = True,
     accept: Callable[[Sequence[Coord]], bool] | None = None,
 ) -> FallbackResult:
     """Second and third layers of the chain (called only when A* is unusable)."""
@@ -279,6 +280,9 @@ def fallback_route(
         alternate = matrix.get(f"{orig_key}_{dest_key}_{tier}_{other}")
         if alternate and is_continuous(alternate.get("coords", [])) and accept(alternate["coords"]):
             return FallbackResult("osrm_precomputed", alternate)
+    if not allow_live:
+        return FallbackResult("unavailable", None)
+    if accept is not None:
         online = live(origin, destination, avoid_flood=(scen == "flood"), accept=accept)
     else:
         online = live(origin, destination, avoid_flood=(scen == "flood"))

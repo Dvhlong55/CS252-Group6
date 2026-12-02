@@ -324,7 +324,7 @@
     const subEl = document.getElementById('etaSub');
     if (etaEl) {
       etaEl.textContent = `${r.eta_minutes} phút`;
-      etaEl.style.color = r.blocked ? '#dc2626' : '#059669';
+      etaEl.style.color = r.blocked ? '#dc2626' : r.flood_coverage?.message_vi ? '#92400e' : '#059669';
     }
     if (subEl) {
       const km = (r.distance_m / 1000).toFixed(2);
@@ -461,7 +461,7 @@
       routeList = [
         {
           ...data,
-          label: data.is_rerouted ? 'An toàn (đã né ngập)' : 'Nhanh & An toàn',
+          label: data.flood_coverage?.message_vi ? 'Thời gian ước tính' : data.is_rerouted ? 'An toàn (đã né ngập)' : 'Nhanh & An toàn',
           blocked: false,
         },
       ];
@@ -575,10 +575,10 @@
       data.slots
         .map(
           (s) => `<button type="button" class="dropdown-item" data-slot-time="${escapeHtml(s.time)}" style="border:1px solid ${
-            s.is_golden ? '#86efac' : '#e2e8f0'
-          };background:${s.is_golden ? '#f0fdf4' : '#f8fafc'};margin-bottom:5px;flex-direction:row;justify-content:space-between">
-            <span><strong>${escapeHtml(s.time)}</strong> ${s.is_golden ? '<span style="background:#059669;color:#fff;font-size:0.65rem;padding:1px 5px;border-radius:4px">GIỜ VÀNG</span>' : ''}</span>
-            <span>ETA <strong>${s.eta_minutes}p</strong> · Ngập <strong>${s.max_flood_cm} cm</strong></span>
+            s.is_golden && !s.flood_coverage?.message_vi ? '#86efac' : '#e2e8f0'
+          };background:#f8fafc;margin-bottom:5px;flex-direction:row;justify-content:space-between">
+            <span><strong>${escapeHtml(s.time)}</strong> ${s.is_golden && !s.flood_coverage?.message_vi ? 'GIỜ VÀNG' : ''}</span>
+            <span>ETA <strong>${s.eta_minutes == null ? '—' : s.eta_minutes + 'p'}</strong> · ${s.flood_coverage?.message_vi ? escapeHtml(s.flood_coverage.message_vi) : `Ngập ${s.max_flood_cm} cm`}</span>
           </button>`
         )
         .join('');

@@ -1,4 +1,85 @@
 % OWNER: Phạm Trung Duy (25125010) — Slide 5-6
-\begin{frame}{Abstraction of Problem Definition into Formal Specification}
-	% Nội dung Slide 5-6
+% Section 2: Abstraction of Problem Definition into Formal Specification
+
+% ============================================================================
+% SLIDE 5A: Top-Down Problem Abstraction (Before Writing Any Code)
+% ============================================================================
+\begin{frame}{Abstraction of Problem Definition into Formal Specification}{From Real-World Commuter Questions to Core System Parameters}
+	\begin{columns}[T, onlytextwidth]
+		\begin{column}{0.48\textwidth}
+			\begin{cardbox}
+				\colhead{1. Real-World Questions (What Must We Know?)}
+				\fontsize{7.4pt}{9.2pt}\selectfont
+				\begin{itemize}
+					\setlength{\itemsep}{2.5pt}
+					\item \textbf{Who \& When:} Where are you starting and going, at what departure time, and are you in a hurry or prioritizing vehicle safety?
+					\item \textbf{What Vehicle:} What vehicle class do you drive? $\implies$ How deep can it wade before stalling, and can it fit through narrow alleys?
+					\item \textbf{What Streets:} How long is each road segment, how fast does traffic move normally, is it low-lying or an underpass, and how long is each red light?
+					\item \textbf{What Water:} How heavy is the rain/tide at that hour, and which verified reports confirm real floods (filtering out fake single-user spam)?
+				\end{itemize}
+			\end{cardbox}
+		\end{column}
+		\begin{column}{0.48\textwidth}
+			\begin{cardbox}
+				\colhead{2. Stripping Noise $\to$ Formal Building Blocks}
+				\fontsize{7.4pt}{9.2pt}\selectfont
+				\begin{itemize}
+					\setlength{\itemsep}{2.5pt}
+					\item \textbf{Keep Only Direct Drivers:} Since we only need a safe, fast trip from start to destination, we drop all unrelated context and keep strictly what affects passability and travel time.
+					\item \textbf{Generalize into Parameters:} One reusable rule handles any trip, time, and vehicle using only 4 vehicle safety limits instead of per-street manual rules.
+					\item \textbf{Separate Stable vs. Changing Data:} Keep the fixed street map separate from a fast temporary flood table, and isolate user questions from internal math.
+					\item \textbf{Clear Contract (WHAT, not HOW):} Take real-world trip inputs in standard units (metres, seconds) $\to$ output a safe route, clear time breakdown, and early alerts.
+				\end{itemize}
+			\end{cardbox}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+% ============================================================================
+% SLIDE 5B: Formal Input Specification (Typed & Unit-Explicit)
+% ============================================================================
+\begin{frame}{Formal Input Specification}{Translating Real-World Questions into Typed Fields \& Explicit Units}
+	\fontsize{7.2pt}{8.9pt}\selectfont
+	\renewcommand{\arraystretch}{1.22}
+	\begin{tabularx}{\textwidth}{@{} L{3.2cm} Y L{2.7cm} L{2.9cm} @{}}
+		\toprule
+		\textbf{Real-World Input} & \textbf{Plain Meaning (Why We Need It)} & \textbf{Data Type} & \textbf{Unit (Calc / UI)} \\
+		\midrule
+		Start \& End Location & Where the commuter starts and wants to arrive & \texttt{String}; \texttt{(Float, Float)} & WGS84 degrees (UI: street name) \\
+		Departure Time & When the trip starts (to check tide \& rush hour) & \texttt{Integer} (epoch time) & Calc: seconds / UI: \texttt{HH:MM} \\
+		Vehicle Flood Limit & Chosen vehicle class $\to$ max safe water depth & \texttt{Enum\{4\}} $\to$ \texttt{Float} & Calc: metres ($\{0.20..0.50\}$) / UI: cm \\
+		Alley Access Flag & Whether the vehicle fits narrow motorbike alleys & \texttt{Boolean} & \texttt{True} (bike) / \texttt{False} (car) \\
+		Urgency Weight & Safe detour vs. faster shallow-water crossing & \texttt{Float} $\in [0.30, 0.85]$ & Dimensionless (\textit{Safe/Balanced/Urgent}) \\
+		Rain \& Tide Level & Forecast rain intensity \& river stage at that hour & \texttt{Float}, \texttt{Float} & mm/h, metres (Hòn Dấu datum) \\
+		Street Segment & Road length, base speed, ground height, red/green wait & \texttt{Record(Float, ...)} & metres, m/s, metres, seconds \\
+		Verified Flood Note & Confirmed street flood from news/police or $\ge 2$ riders & \texttt{Record(Str, Float, ...)} & Depth: metres (UI: cm); Time: s \\
+		\bottomrule
+	\end{tabularx}
+	\vspace{4pt}
+	\begin{cardbox}
+		\fontsize{7.1pt}{8.6pt}\selectfont
+		\textbf{Consistent Units:} Internal calculations convert UI centimetres ($\div 100$) and minutes ($\times 60$) into \textbf{metres} and \textbf{seconds}. Any street with water depth $\ge$ the vehicle's flood limit is blocked completely.
+	\end{cardbox}
+\end{frame}
+
+% ============================================================================
+% SLIDE 6: Formal Output Specification (Typed & Unit-Explicit)
+% ============================================================================
+\begin{frame}{Formal Output Specification}{Clear, Explainable Results Returned to the Commuter}
+	\fontsize{7.2pt}{8.9pt}\selectfont
+	\renewcommand{\arraystretch}{1.22}
+	\begin{tabularx}{\textwidth}{@{} L{3.2cm} Y L{2.7cm} L{2.9cm} @{}}
+		\toprule
+		\textbf{System Output} & \textbf{Plain Meaning (What the User Sees)} & \textbf{Data Type} & \textbf{Unit (Calc / UI)} \\
+		\midrule
+		Safety Status Flag & Confirms safe route, no safe exit, or missing sensor data & \texttt{Enum\{4\}}, \texttt{List[Str]} & \texttt{OK}, \texttt{NO\_SAFE\_ROUTE}, \texttt{DEGRADED\_DATA}, \texttt{INVALID} \\
+		Primary Safe Route & Turn-by-turn street sequence avoiding deep floods & \texttt{List[Int]}, \texttt{List[(Float,Float)]} & Road IDs; WGS84 degrees \\
+		Travel Time Breakdown & Total ETA $=$ rolling drive $+$ red-light wait $+$ flood slowdown & \texttt{Float} (per part) & Calc: seconds / UI: minutes \\
+		Distance \& Peak Depth & Total trip distance and deepest puddle along the route & \texttt{Float}, \texttt{Float} & Calc: metres / UI: km, cm \\
+		Alternative Routes ($\le 2$) & Up to 2 backup corridors comparing time vs. water risk & \texttt{List[RouteResult]} & $\Delta$metres, $\Delta$seconds, Risk tier \\
+		Golden Departure Hour & Best departure time across next $2\text{ h}$ ($15\text{-min}$ steps) & \texttt{List[(Int, Float, Int)]} & Slot \texttt{HH:MM}, seconds/min, floods \\
+		2-Leg Transfer Option & Park bike at dry hub \& switch to bus/high car if isolated & \texttt{TransferHub} / \texttt{None} & degrees, transfer time (seconds) \\
+		Early Escape Alert & Warning before last safe turn if water is rising fast & \texttt{Record(Enum, Float, ...)} & metres, seconds, cm/min \\
+		\bottomrule
+	\end{tabularx}
 \end{frame}

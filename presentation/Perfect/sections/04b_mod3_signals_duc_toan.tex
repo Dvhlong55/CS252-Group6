@@ -1,51 +1,45 @@
 % OWNER: Trần Đức Toàn (25125091) — Module 3 Worked Example (Signal Delay)
 
-\begin{frame}[t]{2b. How Red-Light Wait Is Calculated (With Example)}{Uniform-Arrival Delay \& Rush-Hour Scaling $\cdot$ Decision D8 $\cdot$ Module M3}
-	\vspace{4pt}
+\begin{frame}[t]{Worked Example: How Red-Light Wait Is Calculated}{Uniform-Arrival Delay \& Rush-Hour Scaling $\cdot$ Decision 4 $\cdot$ Module 3}
+	\vspace{2pt}
 	\begin{columns}[T, onlytextwidth]
-		\begin{column}{0.48\textwidth}
-			\begin{cardbox}[top=7pt, bottom=7pt, left=8pt, right=8pt, colback=white]
-				{\small\bfseries\textcolor{primaryDark}{Step-by-Step Formula (D8)}}\par
-				\cardrule
-				\small
-				\textbf{1. Off-Peak Base Wait (seconds):}
-				{\footnotesize
-				\[
-					\text{Base Wait} = \underbrace{\frac{R_v}{R_v + G_v}}_{\text{Chance of red}} \times \underbrace{\frac{R_v}{2}}_{\text{Avg.\ red wait}} = \frac{R_v^2}{2(R_v + G_v)}
-				\]
-				}
-				\vspace{2pt}
-				\textbf{2. Peak Rush-Hour Wait (seconds):}
-				{\footnotesize
-				\[
-					\text{Signal Wait} = \frac{\text{Base Wait}}{\text{Queue Factor }(C_{\text{queue}})}
-				\]
-				}
-				\vspace{2pt}
-				Evaluated at arrival time $t_{\text{arr}}$; Queue Factor drops from \textbf{1.00} (free flow) to a floor of \textbf{0.40} (peak).
-			\end{cardbox}
+		\begin{column}{0.465\textwidth}
+			\colhead{STEP-BY-STEP FORMULA}
+			\fontsize{7.4pt}{9.2pt}\selectfont
+			\textbf{1. Off-Peak Base Wait (seconds):}
+			{\scriptsize
+			\[
+				\text{Base Wait} = \underbrace{\frac{R_v}{R_v + G_v}}_{\text{Chance of red}} \times \underbrace{\frac{R_v}{2}}_{\text{Avg.\ wait}} = \frac{R_v^2}{2(R_v + G_v)}
+			\]
+			}
+			\vspace{4pt}
+			\textbf{2. Peak Rush-Hour Wait (seconds):}
+			{\scriptsize
+			\[
+				\text{Signal Wait} = \frac{\text{Base Wait}}{\text{Queue Factor }(C_{\text{queue}})}
+			\]
+			}
+			\vspace{4pt}
+			Evaluated at arrival time $t_{\text{arr}}$; Queue Factor drops from \textbf{1.00} (free flow) to a floor of \textbf{0.40} (peak).
 		\end{column}%
-		\hfill
-		\begin{column}{0.48\textwidth}
-			\begin{cardbox}[top=7pt, bottom=7pt, left=8pt, right=8pt]
-				{\small\bfseries\textcolor{primaryDark}{Worked Example (60\,s Red / 60\,s Green)}}\par
-				\cardrule
-				\small
-				\begin{itemize}
-					\setlength{\itemsep}{4pt}
-					\item \textbf{Cycle length:} $60 + 60 = 120\text{ s}$.
-					\item \textbf{Chance of red:} $60 / 120 = 50\%$ ($0.50$).
-					\item \textbf{Average wait if red:} $60 / 2 = 30.0\text{ s}$.
-					\item \textbf{Off-peak ($\text{Queue Factor} = 1.00$):}\\
-					$\text{Base Wait} = 0.50 \times 30.0 = \mathbf{15.0\text{ seconds}}$.
-					\item \textbf{Evening peak ($\text{Queue Factor} = 0.40$):}\\
-					Wait multiplies by $1 / 0.40 = 2.5\times$: \\
-					$\text{Signal Wait} = 15.0 \times 2.5 = \mathbf{37.5\text{ seconds}}$.
-				\end{itemize}
-			\end{cardbox}
+		\begin{column}{0.02\textwidth}\centering\textcolor{dividerLine}{\rule{0.6pt}{0.52\textheight}}\end{column}%
+		\begin{column}{0.465\textwidth}
+			\colhead{WORKED EXAMPLE (60\,s RED / 60\,s GREEN)}
+			\fontsize{7.4pt}{9.2pt}\selectfont
+			\begin{itemize}
+				\setlength{\itemsep}{4pt}
+				\item \textbf{Cycle length:} $60 + 60 = 120\text{ s}$.
+				\item \textbf{Chance of red:} $60 / 120 = 50\%$ ($0.50$).
+				\item \textbf{Average wait if red:} $60 / 2 = 30.0\text{ s}$.
+				\item \textbf{Off-peak ($C_{\text{queue}} = 1.00$):}\\
+				$\text{Base Wait} = 0.50 \times 30.0 = \mathbf{15.0\text{ seconds}}$.
+				\item \textbf{Evening peak ($C_{\text{queue}} = 0.40$):}\\
+				Wait multiplies by $1 / 0.40 = 2.5\times$: \\
+				$\text{Signal Wait} = 15.0 \times 2.5 = \mathbf{37.5\text{ seconds}}$.
+			\end{itemize}
 		\end{column}
 	\end{columns}
-
-	\vspace{6pt}
-	{\footnotesize\textcolor{textMuted}{\textbf{Symbol Key \& Scope:} $R_v, G_v$ = red \& green seconds at junction $v$ (defaults: 90/30\,s primary, 60/40\,s secondary); $C_{\text{queue}} \in [0.40, 1.00]$ (dimensionless). Uses Webster's low-flow uniform term; cycle times and the 0.40 floor are uncalibrated design assumptions.}}
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{6.0pt}{7.3pt}\selectfont\textcolor{gray}{\textbf{Variables \& Scope:} \textbf{$R_v, G_v$}: red \& green seconds at junction $v$ (defaults: $90/30\text{ s}$ primary, $60/40\text{ s}$ secondary); \textbf{$C_{\text{queue}} \in [0.40, 1.00]$}: rush-hour queue factor; \textbf{$t_{\text{arr}}$}: arrival time (s). Cycle times and the $0.40$ floor are uncalibrated design assumptions.}}
 \end{frame}

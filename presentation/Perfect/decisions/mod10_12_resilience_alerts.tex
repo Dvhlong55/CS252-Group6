@@ -14,16 +14,6 @@
 		\item \textit{Fixed-Departure Routing at $t_{\text{now}}$:} Optimizes only at the click instant $\implies$ forces users through peak tide/gridlock unaware of a much faster window shortly after.
 		\item \textit{Discrete Departure-Time Window Search (Chosen):} Promote departure time $t_0$ from a constant to a search variable over $[t_{\text{now}}, t_{\text{now}} + \Delta T]$.
 	\end{itemize}
-	\vspace{6pt}
-	\fontsize{7.1pt}{8.7pt}\selectfont
-	\begin{tabularx}{\linewidth}{@{}Y c c c@{}}
-		\toprule
-		\textbf{Departure Strategy} & \textbf{Earliest Arrival} & \textbf{On-Road ETA Saving} & \textbf{Scan Overhead (9 slots)} \\
-		\midrule
-		\textbf{Opt. 1:} Fixed at $t_{\text{now}}$ & $64/64$ queries & Baseline ($0\text{ min}$) & $1 \times A^*$ ($\approx 25\text{ ms}$) \\
-		\textbf{Opt. 2:} 9-Slot Window (\textbf{Chosen}) & Advises wait if tide peaks & \textcolor{pathDry}{\textbf{$-4.93\text{ min}$}} (lowest-ETA slot) & $p_{50} \approx 0.25\text{ s}$, $p_{95} \approx 1.9\text{ s}$ \\
-		\bottomrule
-	\end{tabularx}
 \end{frame}
 
 \begin{frame}{Decision 19: Departure-Time Optimization (2/2)}
@@ -40,32 +30,22 @@
 \end{frame}
 
 \begin{frame}{Decision 20: Multi-Modal Hub Transfer ($V_{\text{hub}}$) \& Point of No Return (1/2)}
-	\fontsize{7.5pt}{9.2pt}\selectfont
+	\fontsize{7.9pt}{9.8pt}\selectfont
 	\textbf{1. Observation:} In severe wide-area floods, $\sim 9\%$ of scooter trips are completely isolated (\texttt{NO\_SAFE\_ROUTE}) because all exits exceed $H_{\text{safe}}$. Also, sudden heavy rain can raise water mid-trip faster than expected, trapping drivers with no turnback.\par
-	\vspace{4pt}
+	\vspace{6pt}
 	\textbf{2. Pattern:}
 	\begin{itemize}
-		\setlength{\itemsep}{2pt}
+		\setlength{\itemsep}{2.5pt}
 		\item \textit{Transport-Tier Passability:} Public/elevated transit (Metro, buses, high-clearance cabs) can cross flooded corridors that block low-clearance scooters.
 		\item \textit{Hydrological Inertia:} Road water rises with measurable inertia ($dH/dt$), allowing prediction before the vehicle enters a flood sink from the preceding intersection.
 	\end{itemize}
-	\vspace{4pt}
+	\vspace{6pt}
 	\textbf{3. Plan Solution (Decision Plan):}
 	\begin{itemize}
-		\setlength{\itemsep}{2pt}
+		\setlength{\itemsep}{2.5pt}
 		\item \textit{Single-Modal + Passive Mid-Route Alert:} Returns dead-end error on $9\%$ isolated trips and warns too late inside the flood.
 		\item \textit{Multi-Modal Hub Transfer + Predictive Safety Buffer (Chosen):} Add elevated/dry transfer hubs $V_{\text{hub}}$ for 2-leg routing, and monitor rise rate $dH/dt$ at the last intersection before a flood sink.
 	\end{itemize}
-	\vspace{4pt}
-	\fontsize{7.1pt}{8.7pt}\selectfont
-	\begin{tabularx}{\linewidth}{@{}Y c c c@{}}
-		\toprule
-		\textbf{Resilience Strategy} & \textbf{S3 Completion} & \textbf{S2 Completion} & \textbf{PoNR Escape Lead} \\
-		\midrule
-		\textbf{Opt. 1:} Single-Modal Only & $76\%$ & $85\%$ & Late (inside flood) \\
-		\textbf{Opt. 2:} $V_{\text{hub}}$ + PoNR Buffer (\textbf{Chosen}) & \textcolor{pathDry}{\textbf{$78\%$ ($+2/24$)}} & \textcolor{pathDry}{\textbf{$91\%$ ($+6/15$)}} & \textcolor{pathDry}{\textbf{Before last turn}} \\
-		\bottomrule
-	\end{tabularx}
 \end{frame}
 
 \begin{frame}{Decision 20: Multi-Modal Hub Transfer ($V_{\text{hub}}$) \& Point of No Return (2/2)}

@@ -67,7 +67,7 @@
 	\end{itemize}
 \end{frame}
 
-\begin{frame}{Decision 13: Blocking Roads Flooded Above Vehicle Limit (1/3)}
+\begin{frame}{Decision 13: Blocking Roads Flooded Above Vehicle Limit (1/2)}
 	\vspace{2pt}
 	{\fontsize{7.8pt}{9.5pt}\selectfont\textbf{Question:} \textit{When a road floods above a vehicle's limit, how much time penalty should we add?}\par}
 	\vspace{6pt}
@@ -88,7 +88,7 @@
 	\end{itemize}
 \end{frame}
 
-\begin{frame}{Decision 13: Blocking Roads Flooded Above Vehicle Limit (2/3)}
+\begin{frame}{Decision 13: Blocking Roads Flooded Above Vehicle Limit (2/2)}
 	\fontsize{7.8pt}{9.8pt}\selectfont
 	\textbf{4. Reasoning:}
 	\begin{itemize}
@@ -106,27 +106,6 @@
 	\vfill
 	\hrule\vspace{2pt}
 	{\fontsize{6.2pt}{7.5pt}\selectfont\textcolor{gray}{$H_{\text{water}}(e, t)$: water depth on road segment $e$ at time $t$;\quad $H_{\text{safe}}$: max safe water depth of vehicle;\quad $W_{\text{eff}}(e, t)$: effective travel cost.}}
-\end{frame}
-
-\begin{frame}{Decision 13: Finite Penalty vs. Hard Block Comparison (3/3)}
-	\framesubtitle{Measured Simulation Benchmark (Binh Thanh Graph, Seed 42)}
-	\vspace{4pt}
-	\fontsize{7.8pt}{9.8pt}\selectfont
-	\textbf{Why Solution 2 (Hard Block $+\infty$) Wins:} Any finite penalty still routes vehicles into deep floodwater whenever the dry detour exceeds that penalty. Enforcing $+\infty$ guarantees $0\%$ model $H_{\text{safe}}$ breaches.\par
-	\vspace{8pt}
-	\fontsize{7.4pt}{9.2pt}\selectfont
-	\begin{tabularx}{\linewidth}{@{}L{3.2cm} c c c Y@{}}
-		\toprule
-		\textbf{Candidate Approach} & \textbf{Safe Completion} & \textbf{$H_{\text{safe}}$ Breach} & \textbf{ETA MAPE (S2)} & \textbf{Observed Behavior} \\
-		\midrule
-		\textbf{Solution 1:} Finite Soft Penalty (V2) & $42\%$ & \textcolor{hazardRed}{\textbf{$52\%$}} & $45.9\%$ & Crosses deep water on long detours; high hydrolock risk \\
-		\addlinespace[5pt]
-		\textbf{Solution 2:} Hard Block $+\infty$ (V3 --- \textbf{Chosen}) & \textcolor{pathDry}{\textbf{$85\%$ ($91\%$ w/ hub)}} & \textcolor{pathDry}{\textbf{$0\%$}} & \textcolor{pathDry}{\textbf{$11.75\%$}} & Zero unsafe segments; detours or escalates to $V_{\text{hub}}$ \\
-		\bottomrule
-	\end{tabularx}
-	\vspace{10pt}
-	\fontsize{7.4pt}{9.4pt}\selectfont
-	\textbf{Key Takeaway:} Hard Block cuts hydrolock breaches from \textbf{52\% down to 0\%} while doubling safe trip completion ($42\% \to 85\%$, reaching $91\%$ with multimodal hub fallback).
 \end{frame}
 
 \begin{frame}{Decision 14: Piecewise Hydrodynamic Drag Function ($\Phi_{\text{water}}$) (1/2)}
@@ -241,7 +220,7 @@
 	\end{itemize}
 \end{frame}
 
-\begin{frame}{Decision 17: Time-Dependent $A^*$ vs. Dijkstra / RL (1/3)}
+\begin{frame}{Decision 17: Time-Dependent $A^*$ vs. Dijkstra / RL (1/2)}
 	\fontsize{7.9pt}{9.9pt}\selectfont
 	\textbf{1. Observation:} The Bình Thạnh road graph has $9{,}654$ nodes and $21{,}928$ edges; flood depth and traffic vary by hour, while users expect $< 50\text{ ms}$ response.\par
 	\vspace{7pt}
@@ -261,7 +240,7 @@
 	\end{itemize}
 \end{frame}
 
-\begin{frame}{Decision 17: Time-Dependent $A^*$ vs. Dijkstra / RL (2/3)}
+\begin{frame}{Decision 17: Time-Dependent $A^*$ vs. Dijkstra / RL (2/2)}
 	\fontsize{7.9pt}{9.9pt}\selectfont
 	\textbf{4. Abstraction:} Time-dependent directed multigraph $G = (V, E, W(t))$.\par
 	\vspace{6pt}
@@ -274,29 +253,6 @@
 		\item \textit{Spatiotemporal:} Grid corridors + max speed $V_{\max}$ + FIFO guarantee backward branches never beat forward paths.
 		\item \textit{Deductive:} Admissible $h(u) \le h^*(u)$ + FIFO guarantees global optimality without node re-expansion.
 	\end{itemize}
-\end{frame}
-
-\begin{frame}{Decision 17: Routing Candidate Comparison (3/3)}
-	\framesubtitle{Measured Latency, Node Expansions \& Safety Guarantees}
-	\vspace{4pt}
-	\fontsize{7.8pt}{9.8pt}\selectfont
-	\textbf{Why Track R-C (Time-Dependent $A^*$) Wins:} Combines exact Hard-Gate safety with goal-directed pruning, cutting node expansions by $25\%$ ($5{,}011 \to 3{,}760$) and meeting the $< 50\text{ ms}$ real-time target.\par
-	\vspace{8pt}
-	\fontsize{7.2pt}{8.9pt}\selectfont
-	\begin{tabularx}{\linewidth}{@{}L{2.9cm} c c c Y@{}}
-		\toprule
-		\textbf{Routing Track} & \textbf{Nodes Expanded} & \textbf{Latency $p_{50}$ / $p_{95}$} & \textbf{Hard-Gate $\mathcal{I}_1$} & \textbf{Dynamic Flood Handling} \\
-		\midrule
-		\textbf{Track R-A:} Dijkstra ($I_2$) & $5{,}011$ & $19.69$ / $37.58\text{ ms}$ & Yes & No heuristic pruning ($32.3$ / $78.1\text{ ms}$ pilot) \\
-		\addlinespace[4pt]
-		\textbf{Track R-B:} RL Policy & N/A (policy) & Slow retrain & \textcolor{hazardRed}{\textbf{Not guaranteed}} & Fails under sudden RSS/crowd updates \\
-		\addlinespace[4pt]
-		\textbf{Track R-C:} TD-$A^*$ ($I_3 \to I_4$, \textbf{Chosen}) & \textcolor{pathDry}{\textbf{$3{,}760$ ($-25\%$)}} & \textcolor{pathDry}{\textbf{$16.01 \to 12.76\text{ ms}$}} & \textcolor{pathDry}{\textbf{Yes ($0\%$ breach)}} & Evaluates $W_{\text{eff}}(e, t_{\text{arr}})$ on-the-fly ($25.0$ / $53.7\text{ ms}$ pilot) \\
-		\bottomrule
-	\end{tabularx}
-	\vspace{8pt}
-	\fontsize{7.3pt}{9.2pt}\selectfont
-	\textbf{Key Takeaway:} TD-$A^*$ achieves deterministic safety with $25\%$ fewer node expansions than Dijkstra and $p_{95} = 28.45\text{ ms}$ after $I_4$ precomputation.
 \end{frame}
 
 \begin{frame}{Decision 18: Proactive Awareness \& Multi-Route Comparison (1/2)}

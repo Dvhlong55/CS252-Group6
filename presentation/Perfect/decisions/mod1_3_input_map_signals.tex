@@ -92,7 +92,7 @@
 % ============================================================================
 % DECISION 2 (1/3): Separating Driving Time & Red-Light Wait Time
 % ============================================================================
-\begin{frame}{Decision 2: Separating Driving Time \& Red-Light Wait Time (1/3)}
+\begin{frame}{Decision 2: Separating Driving Time \& Red-Light Wait Time (1/2)}
 	\vspace{2pt}
 	{\fontsize{7.8pt}{9.5pt}\selectfont\textbf{Question:} \textit{Why not just divide road length by a single average speed to estimate travel time in the city?}\par}
 	\vspace{6pt}
@@ -119,7 +119,7 @@
 % ============================================================================
 % DECISION 2 (2/3): Separating Driving Time & Red-Light Wait Time
 % ============================================================================
-\begin{frame}{Decision 2: Separating Driving Time \& Red-Light Wait Time (2/3)}
+\begin{frame}{Decision 2: Separating Driving Time \& Red-Light Wait Time (2/2)}
 	\vspace{2pt}
 	\fontsize{7.8pt}{9.8pt}\selectfont
 	\textbf{4. Abstraction:} Put all red-light waiting delays on intersection nodes $v \in V$ ($T_{\text{signal}}$), and put all rolling driving time on road segments $e \in E$ ($T_{\text{transit}}$).\par
@@ -141,30 +141,7 @@
 	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Variables \& Metrics:} \textbf{$e \in E$}: road segment; \textbf{$v \in V$}: intersection node at end of $e$; \textbf{$t$}: arrival time; \textbf{$T_{\text{travel}}$}: total traversal time (s); \textbf{$T_{\text{transit}}$}: rolling time (s); \textbf{$T_{\text{signal}}$}: red-light wait (s); \textbf{ETA}: estimated arrival time; \textbf{Scenario S2}: flooded multi-signal benchmark.}}
 \end{frame}
 
-\begin{frame}{Decision 2: Smoothed Velocity vs. Additive Decomposition (3/3)}
-	\framesubtitle{Measured ETA Accuracy Comparison Across Model Generations}
-	\vspace{4pt}
-	\fontsize{7.8pt}{9.8pt}\selectfont
-	\textbf{Why Solution 2 ($T_{\text{transit}} + T_{\text{signal}}$) Wins:} Short urban segments with dense traffic lights fail under length-proportional $L/V_{\text{avg}}$, systematically underestimating ETA by nearly half.\par
-	\vspace{8pt}
-	\fontsize{7.4pt}{9.2pt}\selectfont
-	\begin{tabularx}{\linewidth}{@{}L{3.6cm} c c Y@{}}
-		\toprule
-		\textbf{ETA Model Candidate} & \textbf{S2 ETA MAPE} & \textbf{Signal Double-Count?} & \textbf{Physical Fidelity} \\
-		\midrule
-		\textbf{Solution 1a:} Static $L / V_{\text{avg}}$ (V1) & $53.3\%$ & N/A (omitted) & Ignores red-light halts ($V=0$) \\
-		\addlinespace[4pt]
-		\textbf{Solution 1b:} Smoothed Drag + Penalty (V2) & $45.9\%$ & Yes (conflated) & Scales stops by edge length instead of junction count \\
-		\addlinespace[4pt]
-		\textbf{Solution 2:} $T_{\text{transit}}(e,t) + T_{\text{signal}}(v,t)$ (V3 --- \textbf{Chosen}) & \textcolor{pathDry}{\textbf{$11.75\%$}} & \textcolor{pathDry}{\textbf{No}} & Explicit $V=0$ vertex wait + $V>0$ edge rolling \\
-		\bottomrule
-	\end{tabularx}
-	\vspace{10pt}
-	\fontsize{7.4pt}{9.4pt}\selectfont
-	\textbf{Key Takeaway:} Separating vertex red-light delay from edge rolling drag cuts ETA MAPE by \textbf{34.15--41.55 percentage points} ($53.3\% / 45.9\% \to 11.75\%$).
-\end{frame}
-
-\begin{frame}{Decision 3: Precomputed $O(1)$ Intersection Delay Lookup Table (1/3)}
+\begin{frame}{Decision 3: Precomputed $O(1)$ Intersection Delay Lookup Table (1/2)}
 	\fontsize{7.9pt}{9.9pt}\selectfont
 	\textbf{1. Observation:} In one query, $A^*$ expands $\sim 3{,}760$ nodes and calls \texttt{weight()} tens of thousands of times across major junctions, keeping $p_{50}$ latency at $16.01\text{ ms}$ if signal delay is recomputed per edge.\par
 	\vspace{7pt}
@@ -182,7 +159,7 @@
 	\end{itemize}
 \end{frame}
 
-\begin{frame}{Decision 3: Precomputed $O(1)$ Intersection Delay Lookup Table (2/3)}
+\begin{frame}{Decision 3: Precomputed $O(1)$ Intersection Delay Lookup Table (2/2)}
 	\fontsize{7.9pt}{9.9pt}\selectfont
 	\textbf{4. Abstraction:} Static mapping from signalized junctions to base delay $D_{\text{base}}: V_{\text{signal}} \to \mathbb{R}_{\ge 0}$ (seconds), decoupled from dynamic edge weight $W(e, t)$.\par
 	\vspace{6pt}
@@ -200,54 +177,23 @@
 	\end{itemize}
 \end{frame}
 
-\begin{frame}{Decision 3: On-the-Fly vs. Precomputed $D_{\text{base}}[v]$ Comparison (3/3)}
-	\framesubtitle{Measured Hot-Loop Latency Reduction ($I_3 \to I_4$)}
-	\vspace{4pt}
-	\fontsize{7.8pt}{9.8pt}\selectfont
-	\textbf{Why Precomputed $O(1)$ Hash Lookup Wins:} Removing repeated signal-cycle arithmetic from the $A^*$ relaxation loop reduces both median and tail latency with zero loss in numerical accuracy.\par
-	\vspace{8pt}
-	\fontsize{7.3pt}{9.0pt}\selectfont
-	\begin{tabularx}{\linewidth}{@{}L{4.0cm} c c c L{3.6cm}@{}}
-		\toprule
-		\textbf{Signal Evaluation Strategy} & \textbf{Iter. $p_{50}$} & \textbf{Iter. $p_{95}$} & \textbf{Standalone Bench} & \textbf{Hot-Loop Profile Note} \\
-		\midrule
-		\textbf{Opt. 1:} On-the-fly ($I_3$) & $16.01\text{ ms}$ & $40.68\text{ ms}$ & $25.27\text{ ms}$ & Recomputes $\frac{R_v^2}{2(R_v+G_v)}$ per edge \\
-		\addlinespace[4pt]
-		\textbf{Opt. 2:} $O(1)$ $D_{\text{base}}[v]$ ($I_4$, \textbf{Chosen}) & \textcolor{pathDry}{\textbf{$12.76\text{ ms}$}} & \textcolor{pathDry}{\textbf{$28.45\text{ ms}$}} & $25.06\text{ ms}$ & \texttt{compile\_snapshot} drops $25.0 \to 22.2\text{ ms}$ \\
-		\bottomrule
-	\end{tabularx}
-	\vspace{8pt}
-	\fontsize{7.3pt}{9.2pt}\selectfont
-	\textbf{Key Takeaway:} Precomputing $D_{\text{base}}[v]$ cuts iteration $p_{50}$ by \textbf{20.3\%} and $p_{95}$ tail latency by \textbf{30.1\%} while keeping exact mathematical equivalence.
-\end{frame}
-
 \begin{frame}{Decision 4: Expected Webster Signal Delay vs. Real-Time SPaT (1/2)}
-	\fontsize{7.4pt}{9.1pt}\selectfont
+	\fontsize{8.0pt}{10.0pt}\selectfont
 	\textbf{1. Observation:} Real-time traffic signal phase APIs (SPaT) are unavailable across HCMC intersections. Moreover, during peak hours traffic police frequently direct traffic manually, overriding automated countdown timers, whereas off-peak junctions keep stable Red/Green cycles by road class.\par
-	\vspace{4pt}
+	\vspace{7pt}
 	\textbf{2. Pattern:}
 	\begin{itemize}
-		\setlength{\itemsep}{1.5pt}
+		\setlength{\itemsep}{3pt}
 		\item \textit{Uniform Arrival in Stable Cycles:} Under automated control, a vehicle's arrival time at an intersection is uniformly distributed within a fixed Red--Green cycle $(R_v, G_v)$, producing a predictable statistical expected wait.
 		\item \textit{Manual Control \& Peak Queue Spillover:} During daily rush hours, surging volume brings manual police control (breaking fixed timers) and multi-cycle queues at stop lines.
 	\end{itemize}
-	\vspace{4pt}
+	\vspace{7pt}
 	\textbf{3. Plan Solution (Decision Plan):}
 	\begin{itemize}
-		\setlength{\itemsep}{1.5pt}
+		\setlength{\itemsep}{3pt}
 		\item \textit{Track S-A (Real-Time SPaT Sync):} Requires second-by-second controller feeds $\implies$ infeasible infrastructure and fails under manual police control.
 		\item \textit{Track S-B (Stochastic Expected Delay --- Chosen):} Use Webster's expected delay scaled by time-dependent traffic factor $C_{\text{traffic}}(t)$.
 	\end{itemize}
-	\vspace{4pt}
-	\fontsize{7.1pt}{8.7pt}\selectfont
-	\begin{tabularx}{\linewidth}{@{}Y c c c@{}}
-		\toprule
-		\textbf{Signal Model Track} & \textbf{HCMC Feasibility} & \textbf{Manual Police Override} & \textbf{Measured S2 MAPE} \\
-		\midrule
-		\textbf{Track S-A:} Real-Time SPaT & Unavailable (no public API) & Breaks countdown sync & N/A \\
-		\textbf{Track S-B:} Webster + $C_{\text{traffic}}$ (\textbf{Chosen}) & \textcolor{pathDry}{\textbf{100\% OSM-ready}} & \textcolor{pathDry}{\textbf{Immune (statistical)}} & \textcolor{pathDry}{\textbf{$11.75\%$}} \\
-		\bottomrule
-	\end{tabularx}
 \end{frame}
 
 \begin{frame}{Decision 4: Expected Webster Signal Delay vs. Real-Time SPaT (2/2)}

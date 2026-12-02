@@ -8,17 +8,17 @@
 			\colhead{WHERE THE OPTIONS ARE CLOSE (MEASURED)}
 			\fontsize{7.0pt}{8.8pt}\selectfont
 			\setlength{\tabcolsep}{3.5pt}
-			\begin{tabularx}{\linewidth}{@{}L{2.0cm} Y@{}}
+			\begin{tabularx}{\linewidth}{@{}L{2.5cm} Y@{}}
 				\toprule
 				\textbf{Decision} & \textbf{What we measured} \\
 				\midrule
-				\textbf{TD-$A^*$ vs.\ Dijkstra} & $p_{50}$ $25.0$ vs.\ $32.3$ ms; $p_{95}$ $53.7$ vs.\ $78.1$ ms; both meet $p_{50}<50$ ms at pilot scale, gap matters mostly citywide \\
+				\textbf{D17:} TD-$A^*$ vs.\ Dijkstra & $p_{50}$ $25.0$ vs.\ $32.3$ ms; $p_{95}$ $53.7$ vs.\ $78.1$ ms; both meet $p_{50}<50$ ms at pilot scale, gap matters mostly citywide \\
 				\addlinespace[3pt]
-				\textbf{Table vs.\ on-the-fly} & $25.06$ vs.\ $25.27$ ms standalone, same nodes; $I_4$ full loop drops $16.01 \to 12.76$ ms ($p_{95}$ $40.68 \to 28.45$ ms) \\
+				\textbf{D3:} Table vs.\ on-the-fly & $25.06$ vs.\ $25.27$ ms standalone, same nodes; $I_4$ full loop drops $16.01 \to 12.76$ ms ($p_{95}$ $40.68 \to 28.45$ ms) \\
 				\addlinespace[3pt]
-				\textbf{Leave now vs.\ 9 slots} & Leave-now earliest in $64/64$; window search saves $4.93$ min on the road, no arrival saving \\
+				\textbf{D19:} Leave now vs.\ 9 slots & Leave-now earliest in $64/64$; window search saves $4.93$ min on the road, no arrival saving \\
 				\addlinespace[3pt]
-				\textbf{No hub vs.\ $V_{\text{hub}}$} & S3 $76\%\to78\%$ ($2/24$); S2 $85\%\to91\%$ ($6/15$) \\
+				\textbf{D20:} No hub vs.\ $V_{\text{hub}}$ & S3 $76\%\to78\%$ ($2/24$); S2 $85\%\to91\%$ ($6/15$) \\
 				\bottomrule
 			\end{tabularx}
 		\end{column}%
@@ -28,9 +28,9 @@
 			\fontsize{7.0pt}{8.8pt}\selectfont
 			\begin{itemize}
 				\setlength{\itemsep}{4pt}
-				\item \textbf{Routing baselines:} CH, ALT and RL were not benchmarked head-to-head, so no numeric comparison.
-				\item \textbf{Time-of-day factor:} Static speed vs.\ time-of-day factor was not benchmarked head-to-head; a uniform factor mostly scales ETA without changing route ranking.
-				\item \textbf{Hub transfer:} $T_{\text{transfer}}$ is an uncalibrated assumption, so the hub gain is modest and simulated.
+				\item \textbf{D17 (Routing baselines):} CH, ALT and RL were not benchmarked head-to-head, so no numeric comparison.
+				\item \textbf{D15 (Time-of-day factor):} Static speed vs.\ time-of-day factor was not benchmarked head-to-head; a uniform factor mostly scales ETA without changing route ranking.
+				\item \textbf{D20 (Hub transfer):} $T_{\text{transfer}}$ is an uncalibrated assumption, so the hub gain is modest and simulated.
 			\end{itemize}
 		\end{column}
 	\end{columns}
@@ -38,12 +38,12 @@
 	\vspace{8pt}
 	\hrule\vspace{4pt}
 	{\fontsize{6.8pt}{8.4pt}\selectfont
-		\textbf{\textcolor{primaryDark}{Note:}} Simulation (seed 42), Binh Thanh pilot graph, not field data. Other options (e.g. Fail-Closed, Regex Guardrails, PoNR buffer) were chosen because alternatives fail a safety or feasibility requirement, not because they were slightly slower.\par}
+		\textbf{\textcolor{primaryDark}{Note:}} Simulation (seed 42), Binh Thanh pilot graph, not field data. Other Decisions (e.g. D1 Guardrails, D4 Webster, D10 Fail-Closed, D21 Alerts) were chosen because alternatives fail a safety or feasibility requirement, not because they were slightly slower.\par}
 \end{frame}
 
 \begin{frame}[t, fragile]
 	\frametitle{Model Evolution Benchmark (V1 $\to$ V3)}
-	\framesubtitle{Disciplined Iterative Evaluation (Scenarios S2 Peak Flood \& S3 Wide Flood)}
+	\framesubtitle{Validating Decisions 2 \& 13 (Scenarios S2 Peak Flood \& S3 Wide Flood)}
 
 	{\fontsize{7.8pt}{9.4pt}\selectfont\bfseries\textcolor{textMuted}{DISCIPLINED ITERATIVE EVALUATION (SCENARIOS S2 PEAK FLOOD \& S3 WIDE FLOOD)}}\par
 	\vspace{4pt}

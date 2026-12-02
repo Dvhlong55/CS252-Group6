@@ -1,30 +1,20 @@
 \begin{frame}{Decision 5: Spatio-Temporal Consensus \& Noisy-OR (1/2)}
-	\fontsize{7.5pt}{9.2pt}\selectfont
+	\fontsize{8.0pt}{10.0pt}\selectfont
 	\textbf{1. Observation:} Social/crowd hazard reports often contain noise, GPS drift, reposted old photos, or malicious fake reports; conversely, official channels (traffic police, VOV, mainstream news) have very high reliability but update slower than on-the-ground commuters.\par
-	\vspace{4pt}
+	\vspace{7pt}
 	\textbf{2. Pattern:}
 	\begin{itemize}
-		\setlength{\itemsep}{2pt}
+		\setlength{\itemsep}{3pt}
 		\item \textit{Grouping \& Classification (P7 --- Crowdsource Consensus):} Real-world floods or roadblocks consistently trigger a spatio-temporal cluster of reports (multiple independent commuters reporting the same location within minutes), unlike isolated fake reports.
 		\item \textit{Feature Extraction (Source Reliability Tiers):} Incoming data separates into two distinct classes: verified official/editorial feeds (near-certain reliability) and spontaneous crowd reports (fast but noisy).
 	\end{itemize}
-	\vspace{4pt}
+	\vspace{7pt}
 	\textbf{3. Plan Solution (Decision Plan):}
 	\begin{itemize}
-		\setlength{\itemsep}{2pt}
+		\setlength{\itemsep}{3pt}
 		\item \textit{Trust Every Single Report:} Update graph immediately on any single report $\implies$ fake reports or GPS errors falsely block arterial roads.
 		\item \textit{Dual-Track Validation (Official Bypass + Spatio-Temporal Noisy-OR --- Chosen):} Split validation: official reports enter the overlay directly, while crowd reports must pass spatio-temporal clustering and a combined probability threshold.
 	\end{itemize}
-	\vspace{4pt}
-	\fontsize{7.1pt}{8.7pt}\selectfont
-	\begin{tabularx}{\linewidth}{@{}L{3.7cm} c c Y@{}}
-		\toprule
-		\textbf{Ingestion Strategy} & \textbf{Single Fake Report} & \textbf{2 Crowd ($p=0.6$)} & \textbf{Official Bulletin ($p=0.99$)} \\
-		\midrule
-		\textbf{Opt. 1:} Trust Every Report & \textcolor{hazardRed}{Falsely blocks road} & Accepted & Accepted \\
-		\textbf{Opt. 2:} Dual-Track + Noisy-OR (\textbf{Chosen}) & \textcolor{pathDry}{\textbf{Blocked ($K < 2$)}} & \textcolor{pathDry}{\textbf{$P = 84\%$ (accepted)}} & \textcolor{pathDry}{\textbf{Direct bypass ($<1\text{ ms}$)}} \\
-		\bottomrule
-	\end{tabularx}
 \end{frame}
 
 \begin{frame}{Decision 5: Spatio-Temporal Consensus \& Noisy-OR (2/2)}
@@ -154,7 +144,7 @@
 	\end{itemize}
 \end{frame}
 
-\begin{frame}{Decision 9: Keeping Live Flood Notes Separate from the Base Map (1/4)}
+\begin{frame}{Decision 9: Keeping Live Flood Notes Separate from the Base Map (1/3)}
 	\vspace{2pt}
 	{\fontsize{7.8pt}{9.5pt}\selectfont\textbf{Question:} \textit{When flood reports arrive every minute, should we rebuild the whole city road map or store live flood notes separately?}\par}
 	\vspace{5pt}
@@ -179,31 +169,7 @@
 	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{Terms on this slide:} \textbf{Base Map}: static street network ($21{,}928$ edges); \textbf{Live Flood Table} ($\Delta_{\text{overlay}}$): small in-memory table of currently flooded roads.}}
 \end{frame}
 
-\begin{frame}{Decision 9: Full Map Rebuild vs. Live Flood Table (2/4)}
-	\framesubtitle{Design Trade-Offs: Update Speed, Memory \& Concurrent Queries}
-	\vspace{4pt}
-	\fontsize{7.8pt}{9.8pt}\selectfont
-	\textbf{Why Solution 2 (Live Flood Table) Wins:} Because only a small fraction of streets flood at once, updating a small lookup table avoids freezing the router and lets all vehicle types share one base map.\par
-	\vspace{8pt}
-	\fontsize{7.3pt}{9.1pt}\selectfont
-	\begin{tabularx}{\linewidth}{@{}L{3.6cm} c c c Y@{}}
-		\toprule
-		\textbf{Architecture Option} & \textbf{Update Time} & \textbf{Blocks Search?} & \textbf{Extra RAM} & \textbf{Vehicle Scaling} \\
-		\midrule
-		\textbf{Solution 1:} Full Rebuild & $15\text{--}30\text{ s}$ stall & Yes (freezes queries) & $O(k \cdot |E|)$ & Duplicated per vehicle ($k$ copies) \\
-		\addlinespace[5pt]
-		\textbf{Solution 2:} Live Flood Table (\textbf{Chosen}) & \textcolor{pathDry}{\textbf{$< 1\text{ ms}$}} & \textcolor{pathDry}{\textbf{No (lock-free)}} & \textcolor{pathDry}{\textbf{$< 500\text{ KB}$}} & \textcolor{pathDry}{\textbf{Single shared $O(|E|)$ map}} \\
-		\bottomrule
-	\end{tabularx}
-	\vspace{8pt}
-	\fontsize{7.4pt}{9.4pt}\selectfont
-	\textbf{Key Takeaway:} Separating static roads from live flood notes cuts update stalls from \textbf{15--30 seconds down to $< 1\text{ ms}$} using under $500\text{ KB}$ of extra memory.
-	\vfill
-	\hrule\vspace{2pt}
-	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{Terms \& Complexity:} \textbf{$|E|$}: number of road segments ($21{,}928$); \textbf{$k$}: number of vehicle types ($4$); \textbf{Lock-free}: active searches keep reading safely during updates.}}
-\end{frame}
-
-\begin{frame}{Decision 9: How the Live Flood Table Works (3/4)}
+\begin{frame}{Decision 9: How the Live Flood Table Works (2/3)}
 	\vspace{2pt}
 	\fontsize{7.8pt}{9.6pt}\selectfont
 	\textbf{4. Abstraction:} Split network data into two independent layers with clear variables:\par
@@ -236,7 +202,7 @@
 	\end{columns}
 \end{frame}
 
-\begin{frame}{Decision 9: How the Live Flood Table Works (4/4)}
+\begin{frame}{Decision 9: How the Live Flood Table Works (3/3)}
 	\vspace{2pt}
 	\fontsize{7.8pt}{9.8pt}\selectfont
 	\textbf{5. Algorithm:}

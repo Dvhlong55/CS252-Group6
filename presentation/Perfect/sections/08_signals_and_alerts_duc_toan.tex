@@ -1,8 +1,405 @@
-% OWNER: Trần Đức Toàn (25125091) — Slide 20-21
-\begin{frame}{Signal Delay Separation \& Precomputed Memoization}
-	% Nội dung Slide 20
+% OWNER: Tran Duc Toan (25125091) — Section 8: Signal Delay, Proximity Alerts & Point of No Return
+% Modules covered: M3 (Signal Delay), M12 (Proximity Alerts & Point of No Return)
+% Collaborating modules: M5 (Water Rising Rate dH/dt), M7 (Cost Composition), M8 (TD-A* Search)
+% Linked Decisions: D2 (QD 1B), D6 (QD 5), D7B (QD 6b), D8 (QD 7), D15 (QD 13), D18 (QD 16)
+
+% ============================================================================
+% SLIDE 1: Section 8 Roadmap — Two Real-Time Commuter Problems
+% ============================================================================
+\begin{frame}[t]{Section 8 Roadmap: Two Real-Time Driving Problems}{Scope: Modules M3 \& M12 $\cdot$ Decisions D2, D6, D7B, D8, D15, D18}
+	\vspace{4pt}
+	\begin{cardbox}[top=6pt, bottom=6pt, left=9pt, right=9pt]
+		\small
+		Finding a dry road is only half the trip: riders also need \textbf{realistic urban arrival times} across traffic lights (\textbf{M3}) and \textbf{timely hands-free warnings} if sudden rain floods the road ahead (\textbf{M12}).
+	\end{cardbox}
+
+	\vspace{8pt}
+	\begin{columns}[T, onlytextwidth]
+		\begin{column}{0.485\textwidth}
+			\begin{cardbox}[top=7pt, bottom=7pt, left=9pt, right=9pt, colback=white]
+				{\small\bfseries\textcolor{primaryDark}{Part A: Traffic-Light Delays (M3)}}\par
+				\cardrule
+				\small
+				\begin{itemize}
+					\setlength{\itemsep}{4pt}
+					\item \textbf{D6:} Split driving time from red-light waiting.
+					\item \textbf{D8 \& D7B:} Estimate average wait without live cameras, scaled at rush hour.
+					\item \textbf{D2:} Store static signal timings in a startup table for clean search.
+				\end{itemize}
+			\end{cardbox}
+		\end{column}%
+		\hfill
+		\begin{column}{0.485\textwidth}
+			\begin{cardbox}[top=7pt, bottom=7pt, left=9pt, right=9pt, colback=white]
+				{\small\bfseries\textcolor{primaryDark}{Part B: Live Alerts \& Escape Guard (M12)}}\par
+				\cardrule
+				\small
+				\begin{itemize}
+					\setlength{\itemsep}{4pt}
+					\item \textbf{D15:} Trigger 3-tier alerts by \textbf{both} distance and arrival time.
+					\item \textbf{D15:} Adapt feedback cleanly between Android and iOS Safari.
+					\item \textbf{D18 (+ M5):} Warn at the \textbf{last escape turn} before rising water traps the rider.
+				\end{itemize}
+			\end{cardbox}
+		\end{column}
+	\end{columns}
+
+	\vspace{8pt}
+	{\footnotesize\textcolor{textMuted}{\textbf{Glossary \& Cross-Reference:} \textbf{M3, M5, M7, M8, M12} = Signal, Hydrology, Cost, Routing, and Alert modules. \textbf{Report codes:} D2 = QD 1B, D6 = QD 5, D7B = QD 6b, D8 = QD 7, D15 = QD 13, D18 = QD 16.}}
 \end{frame}
 
-\begin{frame}{3-Tier Alerts \& Point of No Return}
-	% Nội dung Slide 21
+% ============================================================================
+% SLIDE 2: Why Split Moving Time from Red-Light Stops? (D6, M3 & M7)
+% ============================================================================
+\begin{frame}[t]{1. Why Split Moving Time from Red-Light Stops?}{Basis: Pattern P3 (Zero-Speed Stops) $\cdot$ Decision D6 $\cdot$ Modules M3 \& M7}
+	\vspace{4pt}
+	\begin{cardbox}[top=6pt, bottom=6pt, left=9pt, right=9pt]
+		\small
+		\textbf{Pattern P3 (Trend \& Sequence):} At city junctions, vehicles drop to a full stop ($\text{speed} = 0$) for 60--90\,s red cycles. Stopping depends on traffic lights, not how long the street is.
+	\end{cardbox}
+
+	\vspace{6pt}
+	\small
+	\textbf{Design Options Compared:}
+	\vspace{2pt}
+	\begin{itemize}
+		\setlength{\itemsep}{4pt}
+		\item[$\times$] \textbf{Old Models (V1 / V2 --- One Average Speed):} Computed $\text{Time} = \text{Length} / \text{Average Speed}$. Blurring stops into road speed caused \textbf{53.3\% (V1)} and \textbf{45.9\% (V2)} ETA error on peak-hour trips.
+		\item[$\checkmark$] \textbf{SmartRoute (V3 $\cdot$ D6 --- Chosen):} Separate moving from waiting on distinct graph parts:
+		\[
+			\text{Edge Time} \;=\; \text{Driving Time (M7)} \;+\; \text{Red-Light Wait (M3)}
+		\]
+	\end{itemize}
+
+	\vspace{2pt}
+	\textbf{Why This Works (CT Reasoning) \& Impact:}
+	\vspace{2pt}
+	\begin{itemize}
+		\setlength{\itemsep}{3pt}
+		\item \textbf{Abductive Diagnosis:} Traced V1/V2's 45.9--53.3\% error directly to missing discrete stops at junctions.
+		\item \textbf{Deductive Attribution:} Road drag changes driving speed; cycles govern stops---splitting prevents double-counting and cuts simulated \textbf{S2 ETA error down to 11.75\% (V3)}.
+	\end{itemize}
+
+	\vspace{4pt}
+	{\footnotesize\textcolor{textMuted}{\textbf{Terms \& Scope:} ETA = Estimated Time of Arrival; ETA error = MAPE (Mean Absolute Percentage Error). Figures above are Binh Thanh simulations (Scenario S2, seed 42, paired $n=30$), not field drives.}}
+\end{frame}
+
+% ============================================================================
+% SLIDE 3: Estimating Red-Light Wait Without Live Cameras (D8, D7B, M3 & M7)
+% ============================================================================
+\begin{frame}[t]{2. Estimating Red-Light Wait Without Live Cameras}{Basis: Patterns P1 \& P3 $\cdot$ Decisions D8 \& D7B $\cdot$ Modules M3 \& M7}
+	\vspace{4pt}
+	\begin{cardbox}[top=6pt, bottom=6pt, left=9pt, right=9pt]
+		\small
+		\textbf{Observation:} Ho Chi Minh City does not publish live traffic-light timers (\texttt{SPaT}), and traffic police frequently override automated lights by hand during rush hours.
+	\end{cardbox}
+
+	\vspace{7pt}
+	\small
+	\textbf{Options Evaluated:}
+	\vspace{2pt}
+	\begin{itemize}
+		\setlength{\itemsep}{5pt}
+		\item[$\times$] \textbf{Option 1 --- Live Countdown Sync (Track S-A):} Track exact green/red phase every second. \\
+		\textcolor{textMuted}{\textit{Why rejected:} Live feeds are closed citywide, police overrides break fixed timers, and even a 10\,s delay invalidates predictions at every intersection ahead.}
+		\item[$\checkmark$] \textbf{Option 2 --- Probabilistic Average Wait + Peak Queue Scale (Track S-B $\cdot$ D8, D7B):} Compute expected wait from road-class Red/Green ratios, scaled by rush-hour queues. \\
+		\textcolor{textMuted}{\textit{Trade-off:} Leaves natural $\sim 11\%$ trip-to-trip luck variance and does not model green-wave sync.}
+	\end{itemize}
+
+	\vspace{4pt}
+	\textbf{CT Reasoning Basis:}
+	\vspace{2pt}
+	\begin{itemize}
+		\setlength{\itemsep}{3pt}
+		\item \textbf{Probabilistic (D8):} Statistical expected wait degrades gracefully when timers are overridden manually.
+		\item \textbf{Spatial \& Temporal (D7B):} Evaluated at projected \textbf{junction arrival time}, keeping queue flow above a \textbf{0.40 floor} (up to $2.5\times$ longer wait at peak) so speeds never hit zero.
+	\end{itemize}
+
+	\vspace{3pt}
+	{\footnotesize\textcolor{textMuted}{\textbf{Terms:} \texttt{SPaT} = Signal Phase and Timing (live traffic-light countdown data).}}
+\end{frame}
+
+% ============================================================================
+% SLIDE 4: Red-Light Formula & Concrete Worked Example (D8, M3)
+% ============================================================================
+\begin{frame}[t]{2b. How Red-Light Wait Is Calculated (With Example)}{Uniform-Arrival Delay \& Rush-Hour Scaling $\cdot$ Decision D8 $\cdot$ Module M3}
+	\vspace{4pt}
+	\begin{columns}[T, onlytextwidth]
+		\begin{column}{0.48\textwidth}
+			\begin{cardbox}[top=7pt, bottom=7pt, left=8pt, right=8pt, colback=white]
+				{\small\bfseries\textcolor{primaryDark}{Step-by-Step Formula (D8)}}\par
+				\cardrule
+				\small
+				\textbf{1. Off-Peak Base Wait (seconds):}
+				{\footnotesize
+				\[
+					\text{Base Wait} = \underbrace{\frac{R_v}{R_v + G_v}}_{\text{Chance of red}} \times \underbrace{\frac{R_v}{2}}_{\text{Avg.\ red wait}} = \frac{R_v^2}{2(R_v + G_v)}
+				\]
+				}
+				\vspace{2pt}
+				\textbf{2. Peak Rush-Hour Wait (seconds):}
+				{\footnotesize
+				\[
+					\text{Signal Wait} = \frac{\text{Base Wait}}{\text{Queue Factor }(C_{\text{queue}})}
+				\]
+				}
+				\vspace{2pt}
+				Evaluated at arrival time $t_{\text{arr}}$; Queue Factor drops from \textbf{1.00} (free flow) to a floor of \textbf{0.40} (peak).
+			\end{cardbox}
+		\end{column}%
+		\hfill
+		\begin{column}{0.48\textwidth}
+			\begin{cardbox}[top=7pt, bottom=7pt, left=8pt, right=8pt]
+				{\small\bfseries\textcolor{primaryDark}{Worked Example (60\,s Red / 60\,s Green)}}\par
+				\cardrule
+				\small
+				\begin{itemize}
+					\setlength{\itemsep}{4pt}
+					\item \textbf{Cycle length:} $60 + 60 = 120\text{ s}$.
+					\item \textbf{Chance of red:} $60 / 120 = 50\%$ ($0.50$).
+					\item \textbf{Average wait if red:} $60 / 2 = 30.0\text{ s}$.
+					\item \textbf{Off-peak ($\text{Queue Factor} = 1.00$):}\\
+					$\text{Base Wait} = 0.50 \times 30.0 = \mathbf{15.0\text{ seconds}}$.
+					\item \textbf{Evening peak ($\text{Queue Factor} = 0.40$):}\\
+					Wait multiplies by $1 / 0.40 = 2.5\times$: \\
+					$\text{Signal Wait} = 15.0 \times 2.5 = \mathbf{37.5\text{ seconds}}$.
+				\end{itemize}
+			\end{cardbox}
+		\end{column}
+	\end{columns}
+
+	\vspace{6pt}
+	{\footnotesize\textcolor{textMuted}{\textbf{Symbol Key \& Scope:} $R_v, G_v$ = red \& green seconds at junction $v$ (defaults: 90/30\,s primary, 60/40\,s secondary); $C_{\text{queue}} \in [0.40, 1.00]$ (dimensionless). Uses Webster's low-flow uniform term; cycle times and the 0.40 floor are uncalibrated design assumptions.}}
+\end{frame}
+
+% ============================================================================
+% SLIDE 5: Pre-Computing Static Base Delays + Honest Profiling Audit (D2, M3 & M8)
+% ============================================================================
+\begin{frame}[t]{3. Startup Lookup Table for Signal Cycles (Honest Audit)}{Basis: Query Invariance Pattern $\cdot$ Decision D2 $\cdot$ Modules M3 \& M8}
+	\vspace{4pt}
+	\begin{cardbox}[top=5pt, bottom=5pt, left=9pt, right=9pt]
+		\small
+		\textbf{Pattern (Query Invariance):} Nominal cycles $(R_v, G_v)$ stay fixed across user searches---only arrival-time congestion changes. So we can compute $\text{Base Wait}$ once when loading the map.
+	\end{cardbox}
+
+	\vspace{5pt}
+	\small
+	\begin{itemize}
+		\setlength{\itemsep}{2.5pt}
+		\item[$\circ$] \textbf{Compute on the Fly:} Read node tags and recalculate $R_v^2 / 2(R_v + G_v)$ on every road checked in search.
+		\item[$\checkmark$] \textbf{Startup Hash Table (\texttt{D\_base[v]} $\cdot$ D2, Chosen):} Pre-compute \textbf{Base Wait} once per traffic-light node (\textbf{M3}); the router (\textbf{M8}) does a single constant-time lookup and scales by Queue Factor. \textit{Trade-off:} minor RAM use and needs refresh if signal cycles change.
+	\end{itemize}
+
+	\vspace{4pt}
+	\centering
+	{\small
+	\setlength{\tabcolsep}{7pt}
+	\begin{tabular}{@{}l c c c@{}}
+		\toprule
+		\textbf{Measured on Binh Thanh (T1b, 200 pairs, seed 42)} & \textbf{Median ($p_{50}$)} & \textbf{$p_{95}$} & \textbf{Mean Nodes} \\
+		\midrule
+		Dijkstra (recomputed signal wait) & 27.54\,ms & 48.91\,ms & 4,940.0 \\
+		Time-Dependent $A^*$ (recomputed signal wait) & 25.06\,ms & 53.33\,ms & 4,100.2 \\
+		Time-Dependent $A^*$ + \texttt{D\_base} table & 25.27\,ms & 53.86\,ms & 4,100.9 \\
+		\bottomrule
+	\end{tabular}
+	}\par
+	\vspace{4pt}
+	\raggedright
+	{\footnotesize\textcolor{textMuted}{\textbf{Critical Reasoning \& Honest Finding:} At district scale, \texttt{D\_base} alone gives \textbf{no speed gain} ($\sim 0\text{ ms}$; full snapshot compiling I4 drives the $25.0 \to 22.2\text{ ms}$ gain). We keep \texttt{D\_base} for \textbf{clean module separation} between static signal timing (M3) and live routing (M8).}}
+\end{frame}
+
+% ============================================================================
+% SLIDE 6: Why Speed-Aware 3-Tier Alerts Instead of One Icon? (D15, M12)
+% ============================================================================
+\begin{frame}[t]{4. Why 3-Tier Speed-Aware Alerts Instead of One Icon?}{Basis: Clearance Tiers \& Approach Urgency $\cdot$ Decision D15 $\cdot$ Module M12}
+	\vspace{4pt}
+	\begin{cardbox}[top=6pt, bottom=6pt, left=9pt, right=9pt]
+		\small
+		\textbf{Observation:} Passing a 3\,cm puddle differs completely from approaching floodwater above your vehicle's safe limit ($H_{\text{safe}}$), where missing the last exit stalls the engine.
+	\end{cardbox}
+
+	\vspace{6pt}
+	\small
+	\textbf{Design Options Compared:}
+	\vspace{2pt}
+	\begin{itemize}
+		\setlength{\itemsep}{4pt}
+		\item[$\times$] \textbf{Single Static Map Icon:} Riders watching traffic miss passive icons until after the last turnoff.
+		\item[$\times$] \textbf{Distance-Only Trigger ($\le 100\text{ m}$):} At 40\,km/h ($11.1\text{ m/s}$), \textbf{100\,m leaves only $\sim 9\text{ seconds}$} to react---too late to brake and turn safely.
+		\item[$\checkmark$] \textbf{3-Tier Dual-Horizon Alerts (D15 $\cdot$ M12, Chosen):} Trigger whenever \textbf{distance left $\le 100\text{ m}$ OR time to hazard $\le 30\text{ s}$}, escalating by flood severity.
+	\end{itemize}
+
+	\vspace{3pt}
+	\textbf{CT Reasoning Basis:}
+	\vspace{2pt}
+	\begin{itemize}
+		\setlength{\itemsep}{3pt}
+		\item \textbf{Grouping (Patterns P2, P8):} Partition hazards into 3 severity tiers by remaining vehicle safety margin.
+		\item \textbf{Deontic \& Spatiotemporal:} Faster vehicles get alerted further back (up to $\sim 333\text{ m}$ at 40\,km/h; speed floored at $1.0\text{ m/s}$), while danger $\ge H_{\text{safe}}$ mandates urgent hands-free warnings.
+	\end{itemize}
+
+	\vspace{3pt}
+	{\footnotesize\textcolor{textMuted}{\textbf{Terms \& Assumptions:} $H_{\text{safe}}$ = vehicle safe wading depth (m: 0.20\,m scooter, 0.25\,m sedan, 0.30\,m manual bike, 0.50\,m SUV). Look-ahead thresholds (100\,m and 30\,s) are conservative design assumptions.}}
+\end{frame}
+
+% ============================================================================
+% SLIDE 7: 3 Severity Tiers & Android vs iOS Safari Support (D15, M12)
+% ============================================================================
+\begin{frame}[t]{4b. Three Alert Tiers \& Mobile Browser Delivery}{Aligned with Vehicle Limit $H_{\text{safe}}$ \& Web Telemetry $\cdot$ Decision D15 $\cdot$ Module M12}
+	\vspace{4pt}
+	\centering
+	{\small
+	\setlength{\tabcolsep}{5pt}
+	\begin{tabularx}{\textwidth}{@{}L{2.35cm} L{3.5cm} L{3.45cm} Y@{}}
+		\toprule
+		\textbf{Alert Tier} & \textbf{Trigger Condition} & \textbf{Output Channels} & \textbf{Expected Action} \\
+		\midrule
+		\textbf{Tier 1 $\cdot$ INFO} &
+		Water $< 5\text{ cm}$ ($0.05\text{ m}$) or pothole / roadwork &
+		Light visual \texttt{POPUP} &
+		Situational awareness; zero audio distraction. \\
+		\addlinespace[4pt]
+		\textbf{Tier 2 $\cdot$ WARNING} &
+		$5\text{ cm} \le \text{Water} < H_{\text{safe}}$ (shallow, passable) &
+		\texttt{POPUP} + Vietnamese Voice (\texttt{SOUND}) &
+		Slow down; vehicle clearance margin is still positive. \\
+		\addlinespace[4pt]
+		\textbf{Tier 3 $\cdot$ CRITICAL} &
+		$\text{Water} \ge H_{\text{safe}}$ or road \texttt{CLOSED} &
+		Urgent \texttt{POPUP} + \texttt{SOUND} + \texttt{VIBRATION} (or Flash) &
+		\textbf{Mandatory stop or reroute} (\textit{Deontic rule}). \\
+		\bottomrule
+	\end{tabularx}
+	}\par
+
+	\vspace{7pt}
+	\begin{columns}[T, onlytextwidth]
+		\begin{column}{0.485\textwidth}
+			\begin{cardbox}[top=5pt, bottom=5pt, left=8pt, right=8pt]
+				\small
+				\textbf{\textcolor{pathDry}{Android Browsers (Standard Web APIs):}} Spoken warnings via Vietnamese \texttt{Web Speech API} (\texttt{vi-VN}) plus hardware vibration (\texttt{navigator.vibrate}).
+			\end{cardbox}
+		\end{column}%
+		\hfill
+		\begin{column}{0.485\textwidth}
+			\begin{cardbox}[top=5pt, bottom=5pt, left=8pt, right=8pt]
+				\small
+				\textbf{\textcolor{pathWet}{iOS Safari Constraint \& Fallback:}} Safari blocks \texttt{vibrate()} and mutes audio until touch. Tapping \textit{``Start Navigation''} unlocks audio; \texttt{CRITICAL} uses \textbf{Screen Flash + Web Audio Beep}.
+			\end{cardbox}
+		\end{column}
+	\end{columns}
+
+	\vspace{5pt}
+	\raggedright
+	{\footnotesize\textcolor{textMuted}{\textbf{Safety Note:} Spoken cues keep riders' eyes on the road; visual banners are intended for handlebar mounts or passengers.}}
+\end{frame}
+
+% ============================================================================
+% SLIDE 8: Point of No Return (D18, M12 + M5) — Intuition + Worked Example
+% ============================================================================
+\begin{frame}[t]{5. Point of No Return: Warning Before the Trap Closes}{Basis: Rising-Water Inertia (Pattern P8) $\cdot$ Decision D18 $\cdot$ Modules M12 + M5}
+	\vspace{4pt}
+	\begin{cardbox}[top=5pt, bottom=5pt, left=9pt, right=9pt]
+		\small
+		\textbf{Pattern P8 (Hydrological Inertia):} Storm water rises at measurable speed ($dH/dt > 0$). By reading rising rates from \textbf{M5}, \textbf{M12} warns riders at the \textbf{last escape turn} before a dip floods mid-crossing.
+	\end{cardbox}
+
+	\vspace{6pt}
+	\begin{columns}[T, onlytextwidth]
+		\begin{column}{0.485\textwidth}
+			\begin{cardbox}[top=6pt, bottom=6pt, left=8pt, right=8pt, colback=white]
+				{\small\bfseries\textcolor{primaryDark}{Decision Rule (D18, when $dH/dt > 0$)}}\par
+				\cardrule
+				\small
+				\textbf{1. Time left before flood hits $H_{\text{safe}}$:}
+				{\footnotesize
+				\[
+					\text{Time Left (s)} = \frac{H_{\text{safe}} - \text{Current Depth}}{\text{Rising Speed }(dH/dt)}
+				\]
+				}
+				\vspace{1pt}
+				\textbf{2. Spare Buffer at Last Upstream Turn:}
+				{\footnotesize
+				\[
+					\text{Spare Buffer} = \text{Time Left} - \text{Crossing Time}
+				\]
+				}
+				\begin{itemize}
+					\setlength{\itemsep}{2pt}
+					\item $0 < \text{Spare Buffer} \le 300\text{ s}$ $\implies$ \texttt{WARNING} (turn early).
+					\item $\text{Spare Buffer} \le 0\text{ s}$ $\implies$ \textbf{\texttt{CRITICAL Escape Turn!}}
+				\end{itemize}
+			\end{cardbox}
+		\end{column}%
+		\hfill
+		\begin{column}{0.485\textwidth}
+			\begin{cardbox}[top=6pt, bottom=6pt, left=8pt, right=8pt]
+				{\small\bfseries\textcolor{hazardRed}{Worked Example: Scooter ($H_{\text{safe}} = 20\text{ cm}$)}}\par
+				\cardrule
+				\small
+				\begin{itemize}
+					\setlength{\itemsep}{3pt}
+					\item \textbf{Road dip ahead:} 600\,m long, currently 16\,cm deep, rising at \textbf{6\,cm/min} ($0.1\text{ cm/s}$).
+					\item \textbf{Clearance left:} $20 - 16 = \mathbf{4\text{ cm}}$.
+					\item \textbf{Time left until unsafe:} \\
+					$4\text{ cm} \div 0.1\text{ cm/s} = \mathbf{40\text{ seconds}}$.
+					\item \textbf{Time to cross at 30\,km/h ($8.33\text{ m/s}$):} \\
+					$600\text{ m} \div 8.33\text{ m/s} = \mathbf{72\text{ seconds}}$.
+					\item \textbf{Result:} $\mathbf{72\text{ s} > 40\text{ s}}$ ($\text{Spare} = -32\text{ s} \le 0$) $\implies$ water exceeds 20\,cm mid-dip! Fire \textbf{CRITICAL Escape Turn!}
+				\end{itemize}
+			\end{cardbox}
+		\end{column}
+	\end{columns}
+
+	\vspace{4pt}
+	{\footnotesize\textcolor{textMuted}{\textbf{Reasoning \& Key:} \textit{Deontic}---warning at the last upstream turn keeps an exit open; $dH/dt$ = rising speed (cm/min from M5). Default warning buffer (300\,s) and speed (8.33\,m/s) are configurable assumptions.}}
+\end{frame}
+
+% ============================================================================
+% SLIDE 9: Section 8 Summary — CT Traceability & Honest Limits
+% ============================================================================
+\begin{frame}[t]{6. Section 8 Summary: Thinking Trace \& Honest Limits}{Complete Linkage of Decisions (D2--D18), Modules (M3--M12) \& Assumptions}
+	\vspace{4pt}
+	\centering
+	{\fontsize{8.4pt}{10.4pt}\selectfont
+	\setlength{\tabcolsep}{4pt}
+	\begin{tabularx}{\textwidth}{@{}L{1.85cm} L{3.15cm} L{4.2cm} Y@{}}
+		\toprule
+		\textbf{Decision} & \textbf{Pattern \& Reasoning} & \textbf{What It Solves (Modules)} & \textbf{Honest Limit / Trade-Off} \\
+		\midrule
+		\textbf{D6} \newline (\texttt{M3, M7}) &
+		P3 Trend $\cdot$ Abductive + Deductive &
+		Splits road move vs.\ red wait ($\text{MAPE } 53.3\% \to 11.75\%$). &
+		Simulated S2; ignores right-turn-on-red. \\
+		\addlinespace[3pt]
+		\textbf{D8, D7B} \newline (\texttt{M3, M7}) &
+		P1, P3 $\cdot$ Probabilistic + Temporal &
+		Expected red wait + peak queue scale under closed feeds. &
+		Omits overflow queues; cycle \& 0.40 floor uncalibrated. \\
+		\addlinespace[3pt]
+		\textbf{D2} \newline (\texttt{M3, M8}) &
+		Query Invariance $\cdot$ Deductive &
+		Startup \texttt{D\_base} hash table for clean module split. &
+		No speed gain alone (T1b: 25.06 vs.\ 25.27\,ms). \\
+		\addlinespace[3pt]
+		\textbf{D15} \newline (\texttt{M12}) &
+		P2, P8 $\cdot$ Deontic + Spatiotemporal &
+		Speed-aware 3-tier alerts + Android/iOS Safari fallbacks. &
+		100\,m / 30\,s horizon assumed; iOS blocks vibration. \\
+		\addlinespace[3pt]
+		\textbf{D18} \newline (\texttt{M12, M5}) &
+		P8 Inertia $\cdot$ Deontic + Spatiotemporal &
+		Point-of-No-Return alert at last safe escape junction. &
+		Linear $dH/dt$ noisy on sparse gauges; buffer assumed. \\
+		\bottomrule
+	\end{tabularx}
+	}\par
+
+	\vspace{6pt}
+	\raggedright
+	\begin{cardbox}[top=5pt, bottom=5pt, left=8pt, right=8pt]
+		\footnotesize
+		\textbf{Core Engineering Lesson:} Every threshold, formula, and mobile fallback in \textbf{M3} and \textbf{M12} traces directly to an observed urban pattern and a clear safety or accuracy constraint---with simulated gains separated honestly from uncalibrated assumptions.
+	\end{cardbox}
 \end{frame}

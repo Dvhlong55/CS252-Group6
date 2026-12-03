@@ -520,7 +520,7 @@ The code uses distance on a sphere from map coordinates, divided by maximum spee
 {\centering\includegraphics[width=.95\linewidth,height=60pt,keepaspectratio]{images/decision17_search_benchmark.png}\par}
 {\centering\fontsize{7.3pt}{8.6pt}\selectfont Same 50 simulated origin--destination pairs. Left: average nodes expanded. Right: median query time.\par}\vspace{3pt}
 \textbf{6. Reasoning:}\par\vspace{1pt}
-\textit{Inductive.} A* expanded about 25\% fewer nodes: $(5{,}011.6-3{,}760.7)/5{,}011.6$. Median time fell about 19\%.\par\vspace{3pt}
+\textit{Inductive.} A* expanded about 24\% fewer nodes: $(5{,}076-3{,}880)/5{,}076$. Median time fell about 20\% ($73.9 \to 59.4$ ms, laptop run).\par\vspace{3pt}
 \textit{Deductive.} The estimate must stay consistent along each road. For time-changing costs, entering later must not give an earlier exit.\par\vspace{3pt}
 % Source: https://github.com/Dvhlong55/CS252-Group6/blob/f09036e81303471d9f80eb0c4b0d9dd9652dc8e0/docs/routing/evidence/algorithm_summary.csv
 \clearanceNotes{\textbf{Terms:} ms = milliseconds. Median = middle query time. The 50~ms per-query target is a design goal.\enspace\mbox{\textit{50-pair benchmark}}}

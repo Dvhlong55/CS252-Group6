@@ -181,7 +181,7 @@
 
 \begin{frame}{Decision 3: Precomputed $O(1)$ Intersection Delay Lookup Table (1/2)}
 	\fontsize{7.9pt}{9.9pt}\selectfont
-	\textbf{1. Observation:} In one query, $A^*$ expands $\sim 3{,}760$ nodes and calls \texttt{weight()} tens of thousands of times across major junctions, keeping $p_{50}$ latency at $16.01\text{ ms}$ if signal delay is recomputed per edge.\par
+	\textbf{1. Observation:} In one query, $A^*$ expands $\sim 3{,}880$ nodes and calls \texttt{weight()} tens of thousands of times across major junctions, keeping $p_{50}$ latency at $59.4\text{ ms}$ if signal delay is recomputed per edge.\par
 	\vspace{7pt}
 	\textbf{2. Pattern:}
 	\begin{itemize}
@@ -194,7 +194,7 @@
 	\fontsize{7.4pt}{9.2pt}\selectfont
 	\begin{tabularx}{\linewidth}{@{}c L{3.8cm} Y@{}}
 		\textcolor{hazardRed}{\textbf{$\times$}} & \textbf{On-the-fly Computation} &
-		Recompute $\frac{R_v^2}{2(R_v + G_v)}$ inside \texttt{weight()} on every edge relaxation ($16.01\text{ ms}$ $p_{50}$). \\[3pt]
+		Recompute $\frac{R_v^2}{2(R_v + G_v)}$ inside \texttt{weight()} on every edge relaxation ($59.4\text{ ms}$ $p_{50}$). \\[3pt]
 		\textcolor{pathDry}{\textbf{$\checkmark$}} & \textbf{Precomputed $O(1)$ Lookup (Chosen)} &
 		Compute base delay once at graph load and store in a hash table keyed by \texttt{node\_id}.
 	\end{tabularx}

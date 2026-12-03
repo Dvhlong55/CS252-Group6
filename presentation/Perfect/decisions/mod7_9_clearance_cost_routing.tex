@@ -76,45 +76,127 @@
 	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Variables:} \textbf{class}: user vehicle category (\texttt{scooter}, \texttt{sedan}, \texttt{manual\_moto}, \texttt{suv}); \textbf{$H_{\text{safe}}$}: standardized max safe water depth (m).}}
 \end{frame}
 
-\begin{frame}{Decision 13: Blocking Roads Flooded Above Vehicle Limit (1/2)}
-	\vspace{2pt}
-	{\fontsize{7.8pt}{9.5pt}\selectfont\textbf{Question:} \textit{When a road floods above a vehicle's limit, how much time penalty should we add?}\par}
-	\vspace{6pt}
-	\fontsize{7.8pt}{9.8pt}\selectfont
+% ============================================================================
+% DECISION 13 (1/3): Blocking Roads Flooded Above Vehicle Limit — Problem & Options
+% ============================================================================
+\begin{frame}[t]{Decision 13: Blocking Roads Flooded Above Vehicle Limit (1/3)}
+	\vspace{1pt}
+	{\fontsize{7.6pt}{9.3pt}\selectfont\textbf{Question:} \textit{When a road floods above a vehicle's limit, how much time penalty should we add?}\par}
+	\vspace{4pt}
+
+	\centering
+	{\fontsize{7.8pt}{9.4pt}\selectfont
+	$\underbrace{H_{\text{water}}(e, t) < H_{\text{safe}}}_{\text{\textcolor{primaryDark}{\scriptsize shallow water: passable (finite cost)}}}
+	\qquad\text{vs.}\qquad
+	\underbrace{H_{\text{water}}(e, t) \ge H_{\text{safe}}}_{\text{\textcolor{primaryDark}{\scriptsize above limit: blocked ($W_{\text{eff}} = +\infty$)}}}$}
+	\vspace{4pt}
+
+	\raggedright
+	\fontsize{7.2pt}{8.9pt}\selectfont
 	\textbf{1. Observation:} If we only add a finite time penalty, the router still treats it as a normal road and will still suggest crossing deep water whenever the dry detour is longer.\par
-	\vspace{6pt}
+	\vspace{4pt}
 	\textbf{2. Pattern:}
 	\begin{itemize}
-		\setlength{\itemsep}{3pt}
-		\item \textit{Grouping \& Classification (Behavioral Repetition):} In practice, commuters split into two clear behaviors at a threshold: they accept shallow water, but almost everyone turns around or detours once water exceeds their vehicle's limit.
+		\setlength{\itemsep}{2pt}
+		\item \textit{Grouping \& Classification:} In practice, commuters split into two clear behaviors at a threshold: they accept shallow water, but almost everyone turns around or detours once water exceeds their vehicle's limit.
 	\end{itemize}
-	\vspace{6pt}
-	\textbf{3. Plan Solution:}
-	\begin{itemize}
-		\setlength{\itemsep}{3pt}
-		\item \textit{Solution 1 (Finite Penalty):} Adding extra delay time still routes vehicles into deep floodwater on long detours.
-		\item \textit{Solution 2 (Hard Block --- Chosen):} Completely exclude flooded segments above the vehicle limit from route search.
-	\end{itemize}
+	\vspace{4pt}
+
+	\textbf{3. Options Compared:}
+	\vspace{2pt}
+	\fontsize{7.2pt}{8.9pt}\selectfont
+	\begin{tabularx}{\linewidth}{@{}c L{3.6cm} Y@{}}
+		\textcolor{hazardRed}{\textbf{$\times$}} & \textbf{Finite Penalty} &
+		Adding extra delay time still routes vehicles into deep floodwater on long detours. \\[2pt]
+		\textcolor{pathDry}{\textbf{$\checkmark$}} & \textbf{Hard Block (Chosen)} &
+		Completely exclude flooded segments above the vehicle limit from route search.
+	\end{tabularx}
+
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{Variables:} \textbf{$H_{\text{water}}(e, t)$}: water depth on road segment $e$ at time $t$ (m); \textbf{$H_{\text{safe}}$}: max safe water depth of vehicle (m); \textbf{$W_{\text{eff}}$}: effective travel cost ($+\infty$ = blocked).}}
 \end{frame}
 
-\begin{frame}{Decision 13: Blocking Roads Flooded Above Vehicle Limit (2/2)}
-	\fontsize{7.8pt}{9.8pt}\selectfont
-	\textbf{4. Reasoning:}
+% ============================================================================
+% DECISION 13 (2/3): Blocking Roads Flooded Above Vehicle Limit — Abstraction
+% ============================================================================
+\begin{frame}[t]{Decision 13: Blocking Roads Flooded Above Vehicle Limit (2/3)}
+	\vspace{2pt}
+	\fontsize{7.6pt}{9.4pt}\selectfont
+	\textbf{4. Abstraction:} Ignore road surface or driver skill, and directly compare road water depth $H_{\text{water}}(e, t)$ against the vehicle's safe limit $H_{\text{safe}}$ to classify each road segment as passable or blocked ($+\infty$):\par
+	\vspace{6pt}
+
+	\centering
+	\begin{tikzpicture}[
+		>=Stealth,
+		box/.style={draw=primaryDark, thick, rounded corners=3pt, fill=cardBg, align=center, font=\fontsize{7.0pt}{8.4pt}\selectfont, minimum height=0.76cm, inner sep=4pt}
+	]
+		\node[box, text width=2.55cm] (water) {\textbf{Road Water Depth}\\live flood height};
+		\node[box, text width=2.85cm, right=0.45cm of water] (check) {\textbf{Vehicle Limit Check}\\compare with safe height};
+		\node[box, text width=2.75cm, right=0.45cm of check] (gate) {\textbf{Hard Safety Gate}\\passable or blocked};
+		\node[box, text width=2.45cm, right=0.45cm of gate] (route) {\textbf{Route Search}\\only safe roads kept};
+		\draw[->, thick, primaryDark] (water) -- (check);
+		\draw[->, thick, primaryDark] (check) -- (gate);
+		\draw[->, thick, primaryDark] (gate) -- (route);
+	\end{tikzpicture}
+	\vspace{8pt}
+
+	\raggedright
+	\begin{columns}[T, onlytextwidth]
+		\begin{column}{0.475\textwidth}
+			\colhead{COMPARISON INPUTS}
+			\fontsize{7.3pt}{9.3pt}\selectfont
+			\begin{itemize}
+				\setlength{\itemsep}{4pt}
+				\item \textbf{$H_{\text{water}}(e, t)$:} water depth on road segment $e$ at time $t$ (m).
+				\item \textbf{$H_{\text{safe}}$:} max safe water depth of the user's vehicle (m).
+				\item \textbf{Ignored factors:} road surface condition and driver skill are abstracted away for strict safety.
+			\end{itemize}
+		\end{column}%
+		\begin{column}{0.02\textwidth}\centering\textcolor{dividerLine}{\rule{0.6pt}{0.36\textheight}}\end{column}%
+		\begin{column}{0.475\textwidth}
+			\colhead{HARD-GATE CLASSIFICATION}
+			\fontsize{7.3pt}{9.3pt}\selectfont
+			\begin{itemize}
+				\setlength{\itemsep}{4pt}
+				\item \textbf{Passable ($H_{\text{water}} < H_{\text{safe}}$):} segment remains open with finite travel cost $W_{\text{eff}}(e, t)$.
+				\item \textbf{Blocked ($H_{\text{water}} \ge H_{\text{safe}}$):} assign $W_{\text{eff}}(e, t) = +\infty$ to exclude edge $e$ completely from search.
+				\item \textbf{Detour guarantee:} any finite dry detour always beats $+\infty$.
+			\end{itemize}
+		\end{column}
+	\end{columns}
+
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{Variables:} \textbf{$H_{\text{water}}(e, t)$}: water depth on road segment $e$ at time $t$ (m); \textbf{$H_{\text{safe}}$}: max safe water depth of vehicle (m); \textbf{$W_{\text{eff}}(e, t)$}: effective travel cost ($+\infty$ = blocked).}}
+\end{frame}
+
+% ============================================================================
+% DECISION 13 (3/3): Blocking Roads Flooded Above Vehicle Limit — Algorithm & Reasoning
+% ============================================================================
+\begin{frame}[t]{Decision 13: Blocking Roads Flooded Above Vehicle Limit (3/3)}
+	\vspace{4pt}
+	\fontsize{7.8pt}{9.9pt}\selectfont
+	\textbf{5. Algorithm:}
 	\begin{itemize}
-		\setlength{\itemsep}{3pt}
-		\item \textit{Deontic Reasoning:} Deep water stalls the engine, causes expensive repairs, and exposes riders to dirty water and illness --- so crossing must be strictly forbidden.
-		\item \textit{Deductive Reasoning:} With any finite penalty, a long enough detour will still have a higher total time than the flooded road; only $+\infty$ guarantees the system never picks unsafe deep water.
+		\setlength{\itemsep}{4.0pt}
+		\item \textbf{Step 1:} Before exploring a road segment $e$ at time $t$, compare its water depth $H_{\text{water}}(e, t)$ against the vehicle's safe limit $H_{\text{safe}}$.
+		\item \textbf{Step 2:} If water reaches or exceeds the vehicle limit, set effective travel cost to $+\infty$ to block the segment from route search; otherwise keep finite cost:
 	\end{itemize}
-	\vspace{6pt}
-	\textbf{5. Abstraction:} Ignore road surface or driver skill, and directly compare road water depth $H_{\text{water}}(e, t)$ against the vehicle's safe limit $H_{\text{safe}}$ to classify each road segment as passable or blocked ($+\infty$).\par
-	\vspace{6pt}
-	\textbf{6. Algorithm:} Before exploring a road segment, check:
+	\vspace{2pt}
 	\[
 		\text{if } H_{\text{water}}(e, t) \ge H_{\text{safe}} \implies W_{\text{eff}}(e, t) = +\infty
 	\]
+	\vspace{6pt}
+	\textbf{6. Reasoning:}
+	\begin{itemize}
+		\setlength{\itemsep}{4.5pt}
+		\item \textbf{Deontic:} Deep water stalls the engine, causes expensive repairs, and exposes riders to dirty water and illness --- so crossing must be strictly forbidden.
+		\item \textbf{Deductive:} With any finite penalty, a long enough detour will still have a higher total time than the flooded road; only $+\infty$ guarantees the system never picks unsafe deep water.
+	\end{itemize}
 	\vfill
 	\hrule\vspace{2pt}
-	{\fontsize{6.2pt}{7.5pt}\selectfont\textcolor{gray}{$H_{\text{water}}(e, t)$: water depth on road segment $e$ at time $t$;\quad $H_{\text{safe}}$: max safe water depth of vehicle;\quad $W_{\text{eff}}(e, t)$: effective travel cost.}}
+	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{Variables:} \textbf{$H_{\text{water}}(e, t)$}: water depth on road segment $e$ at time $t$ (m); \textbf{$H_{\text{safe}}$}: max safe water depth of vehicle (m); \textbf{$W_{\text{eff}}(e, t)$}: effective travel cost ($+\infty$ = blocked).}}
 \end{frame}
 
 \begin{frame}{Decision 14: Piecewise Hydrodynamic Drag Function ($\Phi_{\text{water}}$) (1/2)}

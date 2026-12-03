@@ -46,78 +46,250 @@
 	{\fontsize{5.8pt}{7.0pt}\selectfont\textcolor{gray}{\textbf{Variables:} \textbf{$p_i$}: trust score of report $i \in (0,1)$; \textbf{$K$}: number of independent reports; \textbf{$d$}: Haversine distance (m); \textbf{$\Delta t$}: time window (s); \textbf{$P_{\text{event}}$}: combined flood certainty; \textbf{$\tau_{\text{conf}}$}: confirmation threshold ($80\%$); \textbf{$\Delta_{\text{overlay}}$}: live flood table; \textbf{TTL}: expiry duration (s).}}
 \end{frame}
 
-\begin{frame}{Decision 6: Harmonic Tidal Forecasting with UTide (1/2)}
-	\fontsize{8.0pt}{10.0pt}\selectfont
-	\textbf{1. Observation:} Saigon River water levels rise and fall daily in mixed semi-diurnal tides and surge late in the year. However, weather bulletins only publish 2--4 discrete high/low tide extrema per day, which cannot give water depth at any arbitrary future departure minute $t$.\par
-	\vspace{7pt}
-	\textbf{2. Pattern:}
-	\begin{itemize}
-		\setlength{\itemsep}{3pt}
-		\item \textit{Semi-Diurnal Cycle \& 2--3h Propagation Lag:} Saigon River tides oscillate periodically with lunar cycles; tidal waves entering from the East Sea take a consistent $2\text{--}3\text{ hours}$ to reach central stations (Phú An), creating a stable spatio-temporal phase lag.
-		\item \textit{Seasonal Compounding:} Late-year months (lunar months 9--12) consistently bring annual peak tides as astronomical tides combine with northeast monsoon winds and upstream river discharge.
-	\end{itemize}
-	\vspace{7pt}
-	\textbf{3. Plan Solution (Decision Plan):}
-	\begin{itemize}
-		\setlength{\itemsep}{3pt}
-		\item \textit{Static Tide Table / Linear Interpolation:} Misses the $2\text{--}3\text{ h}$ river phase lag and seasonal monsoon/discharge baseline rise.
-		\item \textit{Harmonic Tidal Analysis with UTide (Chosen):} Fit harmonic constituents on at least $30\text{ days}$ of continuous station observations (gaps $\le 3\text{ h}$) to reconstruct a continuous water-level curve.
-	\end{itemize}
-\end{frame}
-
-\begin{frame}{Decision 6: Harmonic Tidal Forecasting with UTide (2/2)}
-	\fontsize{7.8pt}{9.7pt}\selectfont
-	\textbf{4. Abstraction:} Abstract discrete river-gauge readings into a continuous time-dependent function $H_{\text{tide}}(t)$ (metres, referenced to the national Hòn Dấu vertical datum) using a linear sum of 4 dominant astronomical constituents $(M_2, S_2, K_1, O_1)$ plus the rolling baseline water level.\par
-	\vspace{5pt}
-	\textbf{5. Algorithm:} Fit amplitudes and phases of $(M_2, S_2, K_1, O_1)$ plus mean baseline using \texttt{UTide} over the latest $30\text{-day}$ observed window. At query time $t$, use live gauge readings if $t \approx t_{\text{now}}$, or evaluate $H_{\text{tide}}(t)$ for future departure queries.\par
-	\vspace{5pt}
-	\textbf{6. Reasoning:}
-	\begin{itemize}
-		\setlength{\itemsep}{2pt}
-		\item \textit{Inductive:} Phú An and Nhà Bè gauge series show tidal oscillation combines fixed astronomical periods ($M_2, S_2, K_1, O_1$) with seasonal baseline elevation.
-		\item \textit{Spatiotemporal:} A $30\text{-day}$ sliding window is long enough to separate lunar $M_2$ ($12.42\text{ h}$) from solar $S_2$ ($12.00\text{ h}$) over a full lunar cycle while tracking seasonal monsoon rise and the $2\text{--}3\text{ h}$ inland lag.
-	\end{itemize}
-	\vfill
-	\hrule\vspace{2pt}
-	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Variables \& Terms:} \textbf{$H_{\text{tide}}(t)$}: river tide height at time $t$ (m, Hòn Dấu datum); \textbf{$M_2, S_2, K_1, O_1$}: 4 main lunar/solar tidal cycles; \textbf{UTide}: harmonic tidal fitting library; \textbf{$t_{\text{now}}$}: current query time.}}
-\end{frame}
-
-\begin{frame}{Decision 7: Compound Flood Depth Model (Tide + Rain on DEM) (1/2)}
-	\fontsize{7.9pt}{9.9pt}\selectfont
-	\textbf{1. Observation:} Low canal-side streets (e.g., Trần Xuân Soạn) flood even on sunny days from high tides, while higher inland streets flood when heavy rain exceeds sewer capacity; when rain hits at peak tide, blocked drainage causes rapid flooding.\par
-	\vspace{7pt}
-	\textbf{2. Pattern:}
-	\begin{itemize}
-		\setlength{\itemsep}{3pt}
-		\item \textit{Spatial Concentration (P2):} Tidal flooding concentrates strictly on low-elevation roads within river/canal basins.
-		\item \textit{Rain--Drainage Interaction (P3):} Rainwater ponds only when rainfall exceeds local drainage capacity; high tide blocks outlets and traps excess runoff.
-	\end{itemize}
-	\vspace{7pt}
-	\textbf{3. Plan Solution (Decision Plan):}
-	\begin{itemize}
-		\setlength{\itemsep}{3pt}
-		\item \textit{Max(Tide, Rain):} Underestimates compound tide + rain floods.
-		\item \textit{Additive Compound Model (Chosen):} Sum both terms over DEM road elevation $z(e)$.
-	\end{itemize}
-	\vfill
-	\hrule\vspace{2pt}
-	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Variables \& Terms:} \textbf{DEM}: Digital Elevation Model (ground height map); \textbf{$z(e)$}: elevation of road segment $e$ (m).}}
-\end{frame}
-
-\begin{frame}{Decision 7: Compound Flood Depth Model (Tide + Rain on DEM) (2/2)}
-	\fontsize{7.8pt}{9.7pt}\selectfont
-	\textbf{4. Abstraction:} Represent each edge's hydrology by DEM elevation $z(e)$ (m), basin flag $I_{\text{basin}}(e) \in \{0, 1\}$, and drainage rate $C_{\text{drain}}(e)$ ($\text{mm/h}$).\par
-	\vspace{6pt}
-	\textbf{5. Algorithm:} Compute flood depth $H_{\text{water}}$ (metres):
-	\begin{align*}
-		H_{\text{water}} &= I_{\text{basin}}\max(0, H_{\text{tide}} + \text{offset} - z(e)) + \frac{\max(0, R_{\text{total}} - C_{\text{drain}}\Delta t)}{1000}
-	\end{align*}
+% ============================================================================
+% DECISION 6 (1/3): Harmonic Tidal Forecasting with UTide — Problem & Options
+% ============================================================================
+\begin{frame}[t]{Decision 6: Harmonic Tidal Forecasting with UTide (1/3)}
+	\vspace{1pt}
+	{\fontsize{7.6pt}{9.3pt}\selectfont\textbf{Question:} \textit{How can we predict exact Saigon River water levels at any future minute $t$ when daily bulletins only list 2--4 high/low peaks?}\par}
 	\vspace{4pt}
+
+	\centering
+	{\fontsize{7.8pt}{9.4pt}\selectfont
+	$\underbrace{\text{High}_1,\; \text{Low}_1,\; \text{High}_2,\; \text{Low}_2}_{\text{\textcolor{primaryDark}{\scriptsize 2--4 daily bulletin peaks}}}
+	\;\xrightarrow{\;\text{\textcolor{primaryDark}{\scriptsize wave fitting}}\;}\;
+	\underbrace{H_{\text{tide}}(t)\text{ at any minute }t}_{\text{\textcolor{primaryDark}{\scriptsize smooth curve + 2--3 h Phú An delay}}}$}
+	\vspace{4pt}
+
+	\raggedright
+	\fontsize{7.2pt}{8.9pt}\selectfont
+	\textbf{1. Observation:} Saigon River water rises and falls twice a day and peaks highest late in the year. However, weather bulletins only publish 2--4 daily high/low peaks, which cannot tell us the exact water height at any chosen departure minute $t$.\par
+	\vspace{3pt}
+	\textbf{2. Pattern:}
+	\begin{itemize}
+		\setlength{\itemsep}{1.5pt}
+		\item \textit{Predictable Cycles \& 2--3 h Travel Delay:} Tides follow steady Moon and Sun cycles. Water waves from the East Sea consistently take $2\text{--}3\text{ hours}$ to travel inland to central stations (Phú An).
+		\item \textit{Seasonal Surge:} Late in the year (lunar months 9--12), high tides rise even further because northeast monsoon winds and upstream river water push the base water level up.
+	\end{itemize}
+	\vspace{3pt}
+
+	\textbf{3. Options Compared:}
+	\vspace{2pt}
+	\fontsize{7.2pt}{8.9pt}\selectfont
+	\begin{tabularx}{\linewidth}{@{}c L{3.9cm} Y@{}}
+		\textcolor{hazardRed}{\textbf{$\times$}} & \textbf{Static Tide Table / Straight-Line Guess} &
+		Misses the $2\text{--}3\text{ h}$ river travel delay and seasonal water-level rise. \\[2pt]
+		\textcolor{pathDry}{\textbf{$\checkmark$}} & \textbf{Wave Fitting with UTide (Chosen)} &
+		Fits repeating tidal waves to at least $30\text{ days}$ of recent station logs (gaps $\le 3\text{ h}$) to build a smooth water-level curve.
+	\end{tabularx}
+
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{Terms:} \textbf{UTide}: library that fits repeating tidal waves; \textbf{Phú An}: central Saigon River gauge station; \textbf{$H_{\text{tide}}(t)$}: predicted river water height at time $t$ (m).}}
+\end{frame}
+
+% ============================================================================
+% DECISION 6 (2/3): Harmonic Tidal Forecasting with UTide — Abstraction
+% ============================================================================
+\begin{frame}[t]{Decision 6: Harmonic Tidal Forecasting with UTide (2/3)}
+	\vspace{2pt}
+	\fontsize{7.6pt}{9.4pt}\selectfont
+	\textbf{4. Abstraction:} Turn discrete river-gauge readings into a smooth water-level curve $H_{\text{tide}}(t)$ (in metres, aligned with road elevation) by adding 4 main Moon/Sun pull cycles $(M_2, S_2, K_1, O_1)$ to the recent base water level:\par
+	\vspace{6pt}
+
+	\centering
+	\begin{tikzpicture}[
+		>=Stealth,
+		box/.style={draw=primaryDark, thick, rounded corners=3pt, fill=cardBg, align=center, font=\fontsize{7.0pt}{8.4pt}\selectfont, minimum height=0.76cm, inner sep=4pt}
+	]
+		\node[box, text width=2.55cm] (gauge) {\textbf{River Gauge Logs}\\recent station readings};
+		\node[box, text width=2.85cm, right=0.45cm of gauge] (fit) {\textbf{Tidal Wave Fitting}\\Moon \& Sun cycles};
+		\node[box, text width=2.75cm, right=0.45cm of fit] (curve) {\textbf{Continuous Curve}\\smooth level over time};
+		\node[box, text width=2.45cm, right=0.45cm of curve] (flood) {\textbf{Flood Depth Model}\\tide height at departure};
+		\draw[->, thick, primaryDark] (gauge) -- (fit);
+		\draw[->, thick, primaryDark] (fit) -- (curve);
+		\draw[->, thick, primaryDark] (curve) -- (flood);
+	\end{tikzpicture}
+	\vspace{8pt}
+
+	\raggedright
+	\begin{columns}[T, onlytextwidth]
+		\begin{column}{0.475\textwidth}
+			\colhead{INPUTS \& MAIN CYCLES}
+			\fontsize{7.3pt}{9.3pt}\selectfont
+			\begin{itemize}
+				\setlength{\itemsep}{3.5pt}
+				\item \textbf{30-day window:} recent Phú An \& Nhà Bè station logs at least every 3 hours.
+				\item \textbf{$M_2, S_2$ (twice-daily):} main Moon ($12.42\text{ h}$) \& Sun ($12.00\text{ h}$) pull cycles.
+				\item \textbf{$K_1, O_1$ (once-daily):} extra cycles making one daily high tide taller than the other.
+				\item \textbf{Rolling base level:} recent average height capturing monsoon winds \& upstream flow.
+			\end{itemize}
+		\end{column}%
+		\begin{column}{0.02\textwidth}\centering\textcolor{dividerLine}{\rule{0.6pt}{0.38\textheight}}\end{column}%
+		\begin{column}{0.475\textwidth}
+			\colhead{CONTINUOUS TIDE OUTPUT}
+			\fontsize{7.3pt}{9.3pt}\selectfont
+			\begin{itemize}
+				\setlength{\itemsep}{3.5pt}
+				\item \textbf{$H_{\text{tide}}(t)$:} predicted river height at departure minute $t$ (m).
+				\item \textbf{Hòn Dấu reference:} national height zero-point so river level matches road elevation.
+				\item \textbf{$t_{\text{now}}$:} current time for checking live station readings.
+				\item \textbf{Built-in 2--3 h delay:} fitting directly to Phú An data automatically captures the travel time from the sea.
+			\end{itemize}
+		\end{column}
+	\end{columns}
+
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{Variables \& Terms:} \textbf{$H_{\text{tide}}(t)$}: river water height at time $t$ (m, Hòn Dấu reference); \textbf{$M_2, S_2, K_1, O_1$}: 4 main Moon/Sun tidal cycles; \textbf{$t_{\text{now}}$}: current time.}}
+\end{frame}
+
+% ============================================================================
+% DECISION 6 (3/3): Harmonic Tidal Forecasting with UTide — Algorithm & Reasoning
+% ============================================================================
+\begin{frame}[t]{Decision 6: Harmonic Tidal Forecasting with UTide (3/3)}
+	\vspace{4pt}
+	\fontsize{7.8pt}{9.9pt}\selectfont
+	\textbf{5. Algorithm:}
+	\begin{itemize}
+		\setlength{\itemsep}{4.5pt}
+		\item \textbf{Step 1:} Use \texttt{UTide} on the latest $30\text{ days}$ of station readings (gaps $\le 3\text{ h}$) to fit the size and timing of the 4 main cycles $(M_2, S_2, K_1, O_1)$ plus the rolling base level.
+		\item \textbf{Step 2:} At query time $t$, use the live gauge reading if $t \approx t_{\text{now}}$, or plug $t$ into the smooth curve $H_{\text{tide}}(t)$ for future departures.
+	\end{itemize}
+	\vspace{10pt}
 	\textbf{6. Reasoning:}
 	\begin{itemize}
-		\setlength{\itemsep}{3pt}
-		\item \textit{Inductive:} HCMC's dual flooding modes (canal overflow vs. inland ponding) generalize into two additive physical terms.
-		\item \textit{Spatiotemporal:} $I_{\text{basin}}$ prevents false tidal alerts on high inland roads, while the second term activates only above drainage capacity $C_{\text{drain}} \Delta t$ (divided by $1{,}000$ to convert $\text{mm} \to \text{m}$).
+		\setlength{\itemsep}{4.5pt}
+		\item \textbf{Inductive:} Phú An and Nhà Bè logs show river height is a steady mix of repeating Moon/Sun cycles plus a slowly shifting seasonal base level.
+		\item \textbf{Spatial \& Temporal:} A $30\text{-day}$ window covers one full lunar month---long enough to separate the Moon cycle ($12.42\text{ h}$) from the Sun cycle ($12.00\text{ h}$), while staying recent enough to track monsoon rise and the $2\text{--}3\text{ h}$ inland delay.
+	\end{itemize}
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{Variables \& Terms:} \textbf{$H_{\text{tide}}(t)$}: river water height at time $t$ (m, Hòn Dấu reference); \textbf{$M_2, S_2, K_1, O_1$}: 4 main Moon/Sun tidal cycles; \textbf{UTide}: tidal wave fitting library; \textbf{$t_{\text{now}}$}: current time.}}
+\end{frame}
+
+% ============================================================================
+% DECISION 7 (1/3): Compound Flood Depth Model (Tide + Rain on DEM) — Problem & Options
+% ============================================================================
+\begin{frame}[t]{Decision 7: Compound Flood Depth Model (Tide + Rain on DEM) (1/3)}
+	\vspace{1pt}
+	{\fontsize{7.6pt}{9.3pt}\selectfont\textbf{Question:} \textit{How should we combine river high tide and heavy rainfall to estimate true flood depth $H_{\text{water}}$ on each road segment?}\par}
+	\vspace{4pt}
+
+	\centering
+	{\fontsize{7.8pt}{9.4pt}\selectfont
+	$\underbrace{\text{Canal Tide Above Road}}_{\text{\textcolor{primaryDark}{\scriptsize e.g., Trần Xuân Soạn (low basin)}}}
+	\;+\;
+	\underbrace{\text{Excess Rain Over Sewer Capacity}}_{\text{\textcolor{primaryDark}{\scriptsize blocked outlets trap runoff}}}
+	\;=\;
+	\underbrace{H_{\text{water}}}_{\text{\textcolor{primaryDark}{\scriptsize total road flood depth (m)}}}$}
+	\vspace{4pt}
+
+	\raggedright
+	\fontsize{7.2pt}{8.9pt}\selectfont
+	\textbf{1. Observation:} Low canal-side streets (e.g., Trần Xuân Soạn) flood even on sunny days from high tides, while higher inland streets flood when heavy rain exceeds sewer capacity; when rain hits at peak tide, blocked drainage causes rapid flooding.\par
+	\vspace{3pt}
+	\textbf{2. Pattern:}
+	\begin{itemize}
+		\setlength{\itemsep}{1.5pt}
+		\item \textit{Spatial Concentration:} Tidal flooding concentrates strictly on low-elevation roads within river/canal basins.
+		\item \textit{Rain--Drainage Interaction:} Rainwater ponds only when rainfall exceeds local drainage capacity; high tide blocks outlets and traps excess runoff.
+	\end{itemize}
+	\vspace{3pt}
+
+	\textbf{3. Options Compared:}
+	\vspace{2pt}
+	\fontsize{7.2pt}{8.9pt}\selectfont
+	\begin{tabularx}{\linewidth}{@{}c L{3.9cm} Y@{}}
+		\textcolor{hazardRed}{\textbf{$\times$}} & \textbf{Max(Tide, Rain)} &
+		Underestimates compound tide + rain floods. \\[2pt]
+		\textcolor{pathDry}{\textbf{$\checkmark$}} & \textbf{Additive Compound Model (Chosen)} &
+		Sum both terms over DEM road elevation $z(e)$.
+	\end{tabularx}
+
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{Variables \& Terms:} \textbf{DEM}: Digital Elevation Model (ground height map); \textbf{$z(e)$}: elevation of road segment $e$ (m); \textbf{$H_{\text{water}}$}: road flood depth (m).}}
+\end{frame}
+
+% ============================================================================
+% DECISION 7 (2/3): Compound Flood Depth Model (Tide + Rain on DEM) — Abstraction
+% ============================================================================
+\begin{frame}[t]{Decision 7: Compound Flood Depth Model (Tide + Rain on DEM) (2/3)}
+	\vspace{2pt}
+	\fontsize{7.6pt}{9.4pt}\selectfont
+	\textbf{4. Abstraction:} Represent each edge's hydrology by DEM elevation $z(e)$ (m), basin flag $I_{\text{basin}}(e) \in \{0, 1\}$, and drainage rate $C_{\text{drain}}(e)$ ($\text{mm/h}$):\par
+	\vspace{6pt}
+
+	\centering
+	\begin{tikzpicture}[
+		>=Stealth,
+		box/.style={draw=primaryDark, thick, rounded corners=3pt, fill=cardBg, align=center, font=\fontsize{7.0pt}{8.4pt}\selectfont, minimum height=0.76cm, inner sep=4pt}
+	]
+		\node[box, text width=2.55cm] (dem) {\textbf{Road Elevation Map}\\height \& canal basin};
+		\node[box, text width=2.85cm, right=0.45cm of dem] (tide) {\textbf{Tide Overflow Check}\\river height vs.\ road};
+		\node[box, text width=2.75cm, right=0.45cm of tide] (rain) {\textbf{Rain Runoff Check}\\rainfall vs.\ sewer rate};
+		\node[box, text width=2.45cm, right=0.45cm of rain] (depth) {\textbf{Road Flood Depth}\\combined water level};
+		\draw[->, thick, primaryDark] (dem) -- (tide);
+		\draw[->, thick, primaryDark] (tide) -- (rain);
+		\draw[->, thick, primaryDark] (rain) -- (depth);
+	\end{tikzpicture}
+	\vspace{8pt}
+
+	\raggedright
+	\begin{columns}[T, onlytextwidth]
+		\begin{column}{0.475\textwidth}
+			\colhead{ROAD \& TIDE PARAMETERS}
+			\fontsize{7.3pt}{9.3pt}\selectfont
+			\begin{itemize}
+				\setlength{\itemsep}{3.5pt}
+				\item \textbf{$z(e)$:} DEM ground elevation of road segment $e$ (m).
+				\item \textbf{$I_{\text{basin}}(e) \in \{0, 1\}$:} canal-basin flag ($1$ within river/canal basin; $0$ on high inland roads).
+				\item \textbf{$H_{\text{tide}}$:} predicted river tide height (m).
+				\item \textbf{\texttt{offset}:} vertical datum offset aligning river gauge height with DEM (m).
+			\end{itemize}
+		\end{column}%
+		\begin{column}{0.02\textwidth}\centering\textcolor{dividerLine}{\rule{0.6pt}{0.38\textheight}}\end{column}%
+		\begin{column}{0.475\textwidth}
+			\colhead{RAIN \& DRAINAGE PARAMETERS}
+			\fontsize{7.3pt}{9.3pt}\selectfont
+			\begin{itemize}
+				\setlength{\itemsep}{3.5pt}
+				\item \textbf{$R_{\text{total}}$:} total accumulated rainfall over the storm window (mm).
+				\item \textbf{$C_{\text{drain}}(e)$:} local sewer drainage rate of road segment $e$ ($\text{mm/h}$).
+				\item \textbf{$\Delta t$:} rainfall duration (h).
+				\item \textbf{$H_{\text{water}}$:} combined road flood depth (m, dividing excess rain in mm by $1{,}000$).
+			\end{itemize}
+		\end{column}
+	\end{columns}
+
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{5.8pt}{7.0pt}\selectfont\textcolor{gray}{\textbf{Variables \& Terms:} \textbf{DEM}: Digital Elevation Model (ground height map); \textbf{$H_{\text{water}}$}: road flood depth (m); \textbf{$H_{\text{tide}}$}: river tide height (m); \textbf{offset}: datum offset (m); \textbf{$z(e)$}: road elevation (m); \textbf{$I_{\text{basin}}$}: canal-basin flag $\{0,1\}$; \textbf{$R_{\text{total}}$}: total rainfall (mm); \textbf{$C_{\text{drain}}$}: drainage rate (mm/h); \textbf{$\Delta t$}: rain duration (h).}}
+\end{frame}
+
+% ============================================================================
+% DECISION 7 (3/3): Compound Flood Depth Model (Tide + Rain on DEM) — Algorithm & Reasoning
+% ============================================================================
+\begin{frame}[t]{Decision 7: Compound Flood Depth Model (Tide + Rain on DEM) (3/3)}
+	\vspace{4pt}
+	\fontsize{7.8pt}{9.9pt}\selectfont
+	\textbf{5. Algorithm:}
+	\begin{itemize}
+		\setlength{\itemsep}{4.0pt}
+		\item \textbf{Step 1:} Evaluate tidal overflow above DEM road elevation $z(e)$ (masked by $I_{\text{basin}}$) and excess rainfall above local drainage capacity $C_{\text{drain}}\Delta t$ (converted from $\text{mm}$ to $\text{m}$).
+		\item \textbf{Step 2:} Sum both non-negative terms to compute flood depth $H_{\text{water}}$ (metres):
+	\end{itemize}
+	\vspace{2pt}
+	\[
+		H_{\text{water}} = I_{\text{basin}}\max(0, H_{\text{tide}} + \text{offset} - z(e)) + \frac{\max(0, R_{\text{total}} - C_{\text{drain}}\Delta t)}{1000}
+	\]
+	\vspace{6pt}
+	\textbf{6. Reasoning:}
+	\begin{itemize}
+		\setlength{\itemsep}{4.5pt}
+		\item \textbf{Inductive:} HCMC's dual flooding modes (canal overflow vs.\ inland ponding) generalize into two additive physical terms.
+		\item \textbf{Spatial \& Temporal:} $I_{\text{basin}}$ prevents false tidal alerts on high inland roads, while the second term activates only above drainage capacity $C_{\text{drain}} \Delta t$ (divided by $1{,}000$ to convert $\text{mm} \to \text{m}$).
 	\end{itemize}
 	\vfill
 	\hrule\vspace{2pt}

@@ -9,9 +9,9 @@
 			\fontsize{7.2pt}{9.2pt}\selectfont
 			\begin{itemize}
 				\setlength{\itemsep}{4pt}
-				\item \textbf{Road Network:} Binh Thanh District OSM graph ($|V| = 10{,}285$, $|E| = 21{,}928$) with DEM elevation and flood-basin tags.
-				\item \textbf{4 Vehicle Tiers:} Deterministic clearance limits $H_{\text{safe}} \in \{0.20, 0.25, 0.30, 0.50\}\text{ m}$ (never decided by the LLM).
-				\item \textbf{Dynamic Risk \& Resilience:} Additive tide + rain hydrology (\texttt{UTide}), sparse $\Delta_{\text{overlay}}$ updates, TD-$A^*$ with $\alpha \in [0.20, 1.0]$, 9-slot departure scan, $V_{\text{hub}}$ 2-leg recovery, and Point-of-No-Return alerts.
+				\item \textbf{Road Network:} Binh Thanh District OSM graph ($|V| = 9{,}654$, $|E| = 21{,}928$) with FABDEM elevation and flood-basin tags.
+				\item \textbf{4 Vehicle Tiers:} Deterministic clearance limits $H_{\text{safe}}$ relying on type of vehicle.
+				\item \textbf{Dynamic Risk \& Resilience:} Additive tide + rain hydrology (\texttt{UTide}), sparse $\Delta_{\text{overlay}}$ updates, Time Dependent-$A^*$ with $\alpha \in [0.20, 1.0]$, 9-slot departure scan, $V_{\text{hub}}$ 2-leg recovery, and Point-of-No-Return alerts.
 			\end{itemize}
 		\end{column}%
 		\hfill
@@ -20,7 +20,7 @@
 			\fontsize{7.2pt}{9.2pt}\selectfont
 			\begin{itemize}
 				\setlength{\itemsep}{4pt}
-				\item \textbf{No 2D/3D CFD Hydraulics:} Does not solve Navier--Stokes drainage or pump-station flow; relies on additive DEM + tide + rain + verified reports.
+				\item \textbf{No Autonomous Control:} Does not support autonomous driving, steering, or braking; acts strictly as a driver-in-the-loop routing and hazard-warning assistant.
 				\item \textbf{No Live Signal Hardware (SPaT):} Does not control or read closed municipal traffic-light controllers; uses static Webster cycles scaled by $C_{\text{traffic}}(t)$.
 				\item \textbf{No Multi-City Live Transit Ticketing:} $V_{\text{hub}}$ models transfer feasibility and uncalibrated $T_{\text{transfer}}$, not live Metro/bus seat APIs.
 			\end{itemize}
@@ -29,7 +29,7 @@
 
 	\vfill
 	\hrule\vspace{2pt}
-	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Terms:} \textbf{OSM}: OpenStreetMap; \textbf{DEM}: Digital Elevation Model; \textbf{CFD}: Computational Fluid Dynamics; \textbf{SPaT}: Signal Phase and Timing; \textbf{TD-$A^*$}: Time-Dependent $A^*$.}}
+	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Terms:} \textbf{OSM}: OpenStreetMap; \textbf{FABDEM}: bare-earth Digital Elevation Model; \textbf{SPaT}: Signal Phase and Timing.}}
 \end{frame}
 
 \begin{frame}[t, fragile]
@@ -44,26 +44,26 @@
 		\midrule
 		\textbf{Safety Invariant ($\mathcal{I}_1$)} &
 		$0\%$ model breach ($H \ge H_{\text{safe}}$) &
-		\textbf{0\% breach} in V3 (vs.\ 52\% V2, 64\% V1) &
-		Deterministic Hard Gate $+\infty$ on simulated S2/S3 (seed 42); real safety bounded by input depth accuracy. \\
+		\textbf{0\% breach} &
+		Deterministic Hard Gate $+\infty$ on simulated S2 (100 trips, seed 42; also 0\% on S3); real safety bounded by input depth accuracy. \\
 		\addlinespace[4pt]
 		\textbf{Overlay Update Latency} &
 		$< 1\text{ ms}$ per incident write &
-		\textbf{$< 1\text{ ms}$} (\texttt{DeltaOverlay} CoW swap) &
-		In-memory hash write + pointer swap without rebuilding 21,928 static graph edges. \\
+		\textbf{$< 1\text{ ms}$} &
+		In-memory hash write and pointer swap without rebuilding $21{,}928$ static graph edges. \\
 		\addlinespace[4pt]
-		\textbf{TD-$A^*$ Query Latency} &
+		\textbf{Time Dependent-$A^*$ Query Latency} &
 		$p_{50} < 50\text{ ms}$ (pilot graph) &
 		\textbf{$p_{50} = 12.76\text{ ms}$}, $p_{95} = 28.45\text{ ms}$ ($I_4$) &
-		End-to-end routing loop benchmark after precomputing $D_{\text{base}}$ and compiling snapshot. \\
+		End-to-end routing loop benchmark ($I_4$, simulation, seed 42, static overlay; wall-clock latency is machine-dependent). \\
 		\addlinespace[4pt]
 		\textbf{ETA Accuracy (MAPE)} &
 		Competitive urban ETA vs.\ live baseline &
-		\textbf{11.75\%} (S2 sim.); \textbf{21.60\%} (60-trip field) &
-		60-trip Binh Thanh comparison vs.\ Google Maps (30/11/2026 17:21--17:33, integer-min live ETA). \\
+		\textbf{11.75\%} (S2 sim.); \textbf{21.60\%} (vs.\ Google Maps) &
+		60-trip Binh Thanh agreement vs.\ Google Maps (30/11/2026 17:21--17:33; 60/60 routed, median 14.18\%; integer-min live ETA). \\
 		\bottomrule
 	\end{tabularx}\par
 	\vfill
 	\hrule\vspace{2pt}
-	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Terms:} \textbf{CoW}: Copy-on-Write snapshot; \textbf{MAPE}: Mean Absolute Percentage Error; \textbf{$p_{50}, p_{95}$}: median and 95th-percentile latency; \textbf{S2/S3}: Peak and Wide Flood simulation scenarios (seed 42).}}
+	{\fontsize{5.8pt}{7.0pt}\selectfont\textcolor{gray}{\textbf{Terms:} \textbf{$I_4$}: $A^*$ + precomputed red-light wait table; \textbf{MAPE}: Mean Absolute Percentage Error; \textbf{$p_{50}, p_{95}$}: median \& 95th-percentile latency; \textbf{S2/S3}: Peak \& Wide Flood simulation scenarios (seed 42).}}
 \end{frame}

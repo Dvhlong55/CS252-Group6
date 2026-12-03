@@ -165,11 +165,243 @@
 		H_{\text{water}} &= I_{\text{basin}}\max(0, H_{\text{tide}} + \text{offset} - z(e)) + \frac{\max(0, R_{\text{total}} - C_{\text{drain}}\Delta t)}{1000}
 	\end{align*}
 	\vspace{4pt}
+
+	\centering
+	{\fontsize{7.8pt}{9.4pt}\selectfont
+	$\underbrace{\text{High}_1,\; \text{Low}_1,\; \text{High}_2,\; \text{Low}_2}_{\text{\textcolor{primaryDark}{\scriptsize 2--4 daily bulletin peaks}}}
+	\;\xrightarrow{\;\text{\textcolor{primaryDark}{\scriptsize wave fitting}}\;}\;
+	\underbrace{H_{\text{tide}}(t)\text{ at any minute }t}_{\text{\textcolor{primaryDark}{\scriptsize smooth curve + 2--3 h Phú An delay}}}$}
+	\vspace{4pt}
+
+	\raggedright
+	\fontsize{7.2pt}{8.9pt}\selectfont
+	\textbf{1. Observation:} Saigon River water rises and falls twice a day and peaks highest late in the year. However, weather bulletins only publish 2--4 daily high/low peaks, which cannot tell us the exact water height at any chosen departure minute $t$.\par
+	\vspace{3pt}
+	\textbf{2. Pattern:}
+	\begin{itemize}
+		\setlength{\itemsep}{1.5pt}
+		\item \textit{Predictable Cycles \& 2--3 h Travel Delay:} Tides follow steady Moon and Sun cycles. Water waves from the East Sea consistently take $2\text{--}3\text{ hours}$ to travel inland to central stations (Phú An).
+		\item \textit{Seasonal Surge:} Late in the year (lunar months 9--12), high tides rise even further because northeast monsoon winds and upstream river water push the base water level up.
+	\end{itemize}
+	\vspace{3pt}
+
+	\textbf{3. Options Compared:}
+	\vspace{2pt}
+	\fontsize{7.2pt}{8.9pt}\selectfont
+	\begin{tabularx}{\linewidth}{@{}c L{3.9cm} Y@{}}
+		\textcolor{hazardRed}{\textbf{$\times$}} & \textbf{Static Tide Table / Straight-Line Guess} &
+		Misses the $2\text{--}3\text{ h}$ river travel delay and seasonal water-level rise. \\[2pt]
+		\textcolor{pathDry}{\textbf{$\checkmark$}} & \textbf{Wave Fitting with UTide (Chosen)} &
+		Fits repeating tidal waves to at least $30\text{ days}$ of recent station logs (gaps $\le 3\text{ h}$) to build a smooth water-level curve.
+	\end{tabularx}
+
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{Terms:} \textbf{UTide}: library that fits repeating tidal waves; \textbf{Phú An}: central Saigon River gauge station; \textbf{$H_{\text{tide}}(t)$}: predicted river water height at time $t$ (m).}}
+\end{frame}
+
+% ============================================================================
+% DECISION 6 (2/3): Harmonic Tidal Forecasting with UTide — Abstraction
+% ============================================================================
+\begin{frame}[t]{Decision 6: Harmonic Tidal Forecasting with UTide (2/3)}
+	\vspace{2pt}
+	\fontsize{7.6pt}{9.4pt}\selectfont
+	\textbf{4. Abstraction:} Turn discrete river-gauge readings into a smooth water-level curve $H_{\text{tide}}(t)$ (in metres, aligned with road elevation) by adding 4 main Moon/Sun pull cycles $(M_2, S_2, K_1, O_1)$ to the recent base water level:\par
+	\vspace{6pt}
+
+	\centering
+	\begin{tikzpicture}[
+		>=Stealth,
+		box/.style={draw=primaryDark, thick, rounded corners=3pt, fill=cardBg, align=center, font=\fontsize{7.0pt}{8.4pt}\selectfont, minimum height=0.76cm, inner sep=4pt}
+	]
+		\node[box, text width=2.55cm] (gauge) {\textbf{River Gauge Logs}\\recent station readings};
+		\node[box, text width=2.85cm, right=0.45cm of gauge] (fit) {\textbf{Tidal Wave Fitting}\\Moon \& Sun cycles};
+		\node[box, text width=2.75cm, right=0.45cm of fit] (curve) {\textbf{Continuous Curve}\\smooth level over time};
+		\node[box, text width=2.45cm, right=0.45cm of curve] (flood) {\textbf{Flood Depth Model}\\tide height at departure};
+		\draw[->, thick, primaryDark] (gauge) -- (fit);
+		\draw[->, thick, primaryDark] (fit) -- (curve);
+		\draw[->, thick, primaryDark] (curve) -- (flood);
+	\end{tikzpicture}
+	\vspace{8pt}
+
+	\raggedright
+	\begin{columns}[T, onlytextwidth]
+		\begin{column}{0.475\textwidth}
+			\colhead{INPUTS \& MAIN CYCLES}
+			\fontsize{7.3pt}{9.3pt}\selectfont
+			\begin{itemize}
+				\setlength{\itemsep}{3.5pt}
+				\item \textbf{30-day window:} recent Phú An \& Nhà Bè station logs at least every 3 hours.
+				\item \textbf{$M_2, S_2$ (twice-daily):} main Moon ($12.42\text{ h}$) \& Sun ($12.00\text{ h}$) pull cycles.
+				\item \textbf{$K_1, O_1$ (once-daily):} extra cycles making one daily high tide taller than the other.
+				\item \textbf{Rolling base level:} recent average height capturing monsoon winds \& upstream flow.
+			\end{itemize}
+		\end{column}%
+		\begin{column}{0.02\textwidth}\centering\textcolor{dividerLine}{\rule{0.6pt}{0.38\textheight}}\end{column}%
+		\begin{column}{0.475\textwidth}
+			\colhead{CONTINUOUS TIDE OUTPUT}
+			\fontsize{7.3pt}{9.3pt}\selectfont
+			\begin{itemize}
+				\setlength{\itemsep}{3.5pt}
+				\item \textbf{$H_{\text{tide}}(t)$:} predicted river height at departure minute $t$ (m).
+				\item \textbf{Hòn Dấu reference:} national height zero-point so river level matches road elevation.
+				\item \textbf{$t_{\text{now}}$:} current time for checking live station readings.
+				\item \textbf{Built-in 2--3 h delay:} fitting directly to Phú An data automatically captures the travel time from the sea.
+			\end{itemize}
+		\end{column}
+	\end{columns}
+
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{Variables \& Terms:} \textbf{$H_{\text{tide}}(t)$}: river water height at time $t$ (m, Hòn Dấu reference); \textbf{$M_2, S_2, K_1, O_1$}: 4 main Moon/Sun tidal cycles; \textbf{$t_{\text{now}}$}: current time.}}
+\end{frame}
+
+% ============================================================================
+% DECISION 6 (3/3): Harmonic Tidal Forecasting with UTide — Algorithm & Reasoning
+% ============================================================================
+\begin{frame}[t]{Decision 6: Harmonic Tidal Forecasting with UTide (3/3)}
+	\vspace{4pt}
+	\fontsize{7.8pt}{9.9pt}\selectfont
+	\textbf{5. Algorithm:}
+	\begin{itemize}
+		\setlength{\itemsep}{4.5pt}
+		\item \textbf{Step 1:} Use \texttt{UTide} on the latest $30\text{ days}$ of station readings (gaps $\le 3\text{ h}$) to fit the size and timing of the 4 main cycles $(M_2, S_2, K_1, O_1)$ plus the rolling base level.
+		\item \textbf{Step 2:} At query time $t$, use the live gauge reading if $t \approx t_{\text{now}}$, or plug $t$ into the smooth curve $H_{\text{tide}}(t)$ for future departures.
+	\end{itemize}
+	\vspace{10pt}
 	\textbf{6. Reasoning:}
 	\begin{itemize}
-		\setlength{\itemsep}{3pt}
-		\item \textit{Inductive:} HCMC's dual flooding modes (canal overflow vs. inland ponding) generalize into two additive physical terms.
-		\item \textit{Spatiotemporal:} $I_{\text{basin}}$ prevents false tidal alerts on high inland roads, while the second term activates only above drainage capacity $C_{\text{drain}} \Delta t$ (divided by $1{,}000$ to convert $\text{mm} \to \text{m}$).
+		\setlength{\itemsep}{4.5pt}
+		\item \textbf{Inductive:} Phú An and Nhà Bè logs show river height is a steady mix of repeating Moon/Sun cycles plus a slowly shifting seasonal base level.
+		\item \textbf{Spatial \& Temporal:} A $30\text{-day}$ window covers one full lunar month---long enough to separate the Moon cycle ($12.42\text{ h}$) from the Sun cycle ($12.00\text{ h}$), while staying recent enough to track monsoon rise and the $2\text{--}3\text{ h}$ inland delay.
+	\end{itemize}
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{Variables \& Terms:} \textbf{$H_{\text{tide}}(t)$}: river water height at time $t$ (m, Hòn Dấu reference); \textbf{$M_2, S_2, K_1, O_1$}: 4 main Moon/Sun tidal cycles; \textbf{UTide}: tidal wave fitting library; \textbf{$t_{\text{now}}$}: current time.}}
+\end{frame}
+
+% ============================================================================
+% DECISION 7 (1/3): Compound Flood Depth Model (Tide + Rain on DEM) — Problem & Options
+% ============================================================================
+\begin{frame}[t]{Decision 7: Compound Flood Depth Model (Tide + Rain on DEM) (1/3)}
+	\vspace{1pt}
+	{\fontsize{7.6pt}{9.3pt}\selectfont\textbf{Question:} \textit{How should we combine river high tide and heavy rainfall to estimate true flood depth $H_{\text{water}}$ on each road segment?}\par}
+	\vspace{4pt}
+
+	\centering
+	{\fontsize{7.8pt}{9.4pt}\selectfont
+	$\underbrace{\text{Canal Tide Above Road}}_{\text{\textcolor{primaryDark}{\scriptsize e.g., Trần Xuân Soạn (low basin)}}}
+	\;+\;
+	\underbrace{\text{Excess Rain Over Sewer Capacity}}_{\text{\textcolor{primaryDark}{\scriptsize blocked outlets trap runoff}}}
+	\;=\;
+	\underbrace{H_{\text{water}}}_{\text{\textcolor{primaryDark}{\scriptsize total road flood depth (m)}}}$}
+	\vspace{4pt}
+
+	\raggedright
+	\fontsize{7.2pt}{8.9pt}\selectfont
+	\textbf{1. Observation:} Low canal-side streets (e.g., Trần Xuân Soạn) flood even on sunny days from high tides, while higher inland streets flood when heavy rain exceeds sewer capacity; when rain hits at peak tide, blocked drainage causes rapid flooding.\par
+	\vspace{3pt}
+	\textbf{2. Pattern:}
+	\begin{itemize}
+		\setlength{\itemsep}{1.5pt}
+		\item \textit{Spatial Concentration:} Tidal flooding concentrates strictly on low-elevation roads within river/canal basins.
+		\item \textit{Rain--Drainage Interaction:} Rainwater ponds only when rainfall exceeds local drainage capacity; high tide blocks outlets and traps excess runoff.
+	\end{itemize}
+	\vspace{3pt}
+
+	\textbf{3. Options Compared:}
+	\vspace{2pt}
+	\fontsize{7.2pt}{8.9pt}\selectfont
+	\begin{tabularx}{\linewidth}{@{}c L{3.9cm} Y@{}}
+		\textcolor{hazardRed}{\textbf{$\times$}} & \textbf{Max(Tide, Rain)} &
+		Underestimates compound tide + rain floods. \\[2pt]
+		\textcolor{pathDry}{\textbf{$\checkmark$}} & \textbf{Additive Compound Model (Chosen)} &
+		Sum both terms over DEM road elevation $z(e)$.
+	\end{tabularx}
+
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{Variables \& Terms:} \textbf{DEM}: Digital Elevation Model (ground height map); \textbf{$z(e)$}: elevation of road segment $e$ (m); \textbf{$H_{\text{water}}$}: road flood depth (m).}}
+\end{frame}
+
+% ============================================================================
+% DECISION 7 (2/3): Compound Flood Depth Model (Tide + Rain on DEM) — Abstraction
+% ============================================================================
+\begin{frame}[t]{Decision 7: Compound Flood Depth Model (Tide + Rain on DEM) (2/3)}
+	\vspace{2pt}
+	\fontsize{7.6pt}{9.4pt}\selectfont
+	\textbf{4. Abstraction:} Represent each edge's hydrology by DEM elevation $z(e)$ (m), basin flag $I_{\text{basin}}(e) \in \{0, 1\}$, and drainage rate $C_{\text{drain}}(e)$ ($\text{mm/h}$):\par
+	\vspace{6pt}
+
+	\centering
+	\begin{tikzpicture}[
+		>=Stealth,
+		box/.style={draw=primaryDark, thick, rounded corners=3pt, fill=cardBg, align=center, font=\fontsize{7.0pt}{8.4pt}\selectfont, minimum height=0.76cm, inner sep=4pt}
+	]
+		\node[box, text width=2.55cm] (dem) {\textbf{Road Elevation Map}\\height \& canal basin};
+		\node[box, text width=2.85cm, right=0.45cm of dem] (tide) {\textbf{Tide Overflow Check}\\river height vs.\ road};
+		\node[box, text width=2.75cm, right=0.45cm of tide] (rain) {\textbf{Rain Runoff Check}\\rainfall vs.\ sewer rate};
+		\node[box, text width=2.45cm, right=0.45cm of rain] (depth) {\textbf{Road Flood Depth}\\combined water level};
+		\draw[->, thick, primaryDark] (dem) -- (tide);
+		\draw[->, thick, primaryDark] (tide) -- (rain);
+		\draw[->, thick, primaryDark] (rain) -- (depth);
+	\end{tikzpicture}
+	\vspace{8pt}
+
+	\raggedright
+	\begin{columns}[T, onlytextwidth]
+		\begin{column}{0.475\textwidth}
+			\colhead{ROAD \& TIDE PARAMETERS}
+			\fontsize{7.3pt}{9.3pt}\selectfont
+			\begin{itemize}
+				\setlength{\itemsep}{3.5pt}
+				\item \textbf{$z(e)$:} DEM ground elevation of road segment $e$ (m).
+				\item \textbf{$I_{\text{basin}}(e) \in \{0, 1\}$:} canal-basin flag ($1$ within river/canal basin; $0$ on high inland roads).
+				\item \textbf{$H_{\text{tide}}$:} predicted river tide height (m).
+				\item \textbf{\texttt{offset}:} vertical datum offset aligning river gauge height with DEM (m).
+			\end{itemize}
+		\end{column}%
+		\begin{column}{0.02\textwidth}\centering\textcolor{dividerLine}{\rule{0.6pt}{0.38\textheight}}\end{column}%
+		\begin{column}{0.475\textwidth}
+			\colhead{RAIN \& DRAINAGE PARAMETERS}
+			\fontsize{7.3pt}{9.3pt}\selectfont
+			\begin{itemize}
+				\setlength{\itemsep}{3.5pt}
+				\item \textbf{$R_{\text{total}}$:} total accumulated rainfall over the storm window (mm).
+				\item \textbf{$C_{\text{drain}}(e)$:} local sewer drainage rate of road segment $e$ ($\text{mm/h}$).
+				\item \textbf{$\Delta t$:} rainfall duration (h).
+				\item \textbf{$H_{\text{water}}$:} combined road flood depth (m, dividing excess rain in mm by $1{,}000$).
+			\end{itemize}
+		\end{column}
+	\end{columns}
+
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{5.8pt}{7.0pt}\selectfont\textcolor{gray}{\textbf{Variables \& Terms:} \textbf{DEM}: Digital Elevation Model (ground height map); \textbf{$H_{\text{water}}$}: road flood depth (m); \textbf{$H_{\text{tide}}$}: river tide height (m); \textbf{offset}: datum offset (m); \textbf{$z(e)$}: road elevation (m); \textbf{$I_{\text{basin}}$}: canal-basin flag $\{0,1\}$; \textbf{$R_{\text{total}}$}: total rainfall (mm); \textbf{$C_{\text{drain}}$}: drainage rate (mm/h); \textbf{$\Delta t$}: rain duration (h).}}
+\end{frame}
+
+% ============================================================================
+% DECISION 7 (3/3): Compound Flood Depth Model (Tide + Rain on DEM) — Algorithm & Reasoning
+% ============================================================================
+\begin{frame}[t]{Decision 7: Compound Flood Depth Model (Tide + Rain on DEM) (3/3)}
+	\vspace{4pt}
+	\fontsize{7.8pt}{9.9pt}\selectfont
+	\textbf{5. Algorithm:}
+	\begin{itemize}
+		\setlength{\itemsep}{4.0pt}
+		\item \textbf{Step 1:} Evaluate tidal overflow above DEM road elevation $z(e)$ (masked by $I_{\text{basin}}$) and excess rainfall above local drainage capacity $C_{\text{drain}}\Delta t$ (converted from $\text{mm}$ to $\text{m}$).
+		\item \textbf{Step 2:} Sum both non-negative terms to compute flood depth $H_{\text{water}}$ (metres):
+	\end{itemize}
+	\vspace{2pt}
+	\[
+		H_{\text{water}} = I_{\text{basin}}\max(0, H_{\text{tide}} + \text{offset} - z(e)) + \frac{\max(0, R_{\text{total}} - C_{\text{drain}}\Delta t)}{1000}
+	\]
+	\vspace{6pt}
+	\textbf{6. Reasoning:}
+	\begin{itemize}
+		\setlength{\itemsep}{4.5pt}
+		\item \textbf{Inductive:} HCMC's dual flooding modes (canal overflow vs.\ inland ponding) generalize into two additive physical terms.
+		\item \textbf{Spatial \& Temporal:} $I_{\text{basin}}$ prevents false tidal alerts on high inland roads, while the second term activates only above drainage capacity $C_{\text{drain}} \Delta t$ (divided by $1{,}000$ to convert $\text{mm} \to \text{m}$).
 	\end{itemize}
 	\vfill
 	\hrule\vspace{2pt}
@@ -214,7 +446,6 @@
 	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Variables \& Terms:} \textbf{$\mathcal{T}(e)$}: OpenStreetMap tag set of road segment $e$; \textbf{$L(e)$}: vertical layer index ($<0$ means underground); \textbf{DEM}: Digital Elevation Model.}}
 \end{frame}
 
-% Decision 9 moved to Section 3 (03_decomposition_hoang_long.tex) before Data-Driven Decomposition.
 
 \begin{frame}{Decision 9: Keeping Live Flood Notes Separate from the Base Map (1/3)}
 	\vspace{2pt}
@@ -298,39 +529,82 @@
 	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{Terms on this slide:} \textbf{$O(1)$}: constant-time hash lookup regardless of map size; \textbf{$H_{\text{safe}}$}: max safe wading depth of the user's vehicle (m).}}
 \end{frame}
 
-\begin{frame}{Decision 10: Fail-Closed Safety Policy on Missing Sensor Data (1/2)}
-	\fontsize{7.9pt}{9.9pt}\selectfont
-	\textbf{1. Observation:} During severe storms or peak tides, river-gauge stations or weather radar APIs sometimes suffer packet delays, temporary outages, or missing fields.\par
-	\vspace{7pt}
-	\textbf{2. Pattern:}
-	\begin{itemize}
-		\setlength{\itemsep}{3pt}
-		\item \textit{Coincident Outage Risk:} Sensor and weather feed dropouts do not happen uniformly---they occur most often during severe storms, which is precisely when real-world flood risk is highest.
-	\end{itemize}
-	\vspace{7pt}
-	\textbf{3. Plan Solution (Decision Plan):}
-	\begin{itemize}
-		\setlength{\itemsep}{3pt}
-		\item \textit{Fail-Open ($H_{\text{water}} = 0$):} Assume roads are dry when data is missing $\implies$ creates a false-safe illusion and routes scooters into deep floods.
-		\item \textit{Fail-Closed Policy (Chosen):} Enforce ``missing inputs never mean dry'', retaining the latest known hazard state and flagging degraded confidence.
-	\end{itemize}
+\begin{frame}[t]{Decision 10: Fail-Closed Policy When Sensors Drop Out (1/2)}
+	\vspace{2pt}
+	\centering
+	\begin{tikzpicture}[>=Stealth, font=\fontsize{6.6pt}{7.8pt}\selectfont]
+		% Axes
+		\draw[->, thick, primaryDark] (0,0) -- (10.4,0) node[right, text=textMuted] {time};
+		\draw[->, thick, primaryDark] (0,0) -- (0,1.55) node[above, text=textMuted] {depth};
+		% Storm outage band
+		\fill[hazardRed!10] (3.4,0.02) rectangle (7.4,1.38);
+		\node[above=1pt, text=hazardRed, font=\fontsize{6.6pt}{7.6pt}\selectfont\bfseries] at (5.4,1.38) {Storm Peak (Sensor Offline)};
+		% Live curve before outage
+		\draw[very thick, pathWet] (0.2,0.22) .. controls (1.6,0.28) and (2.6,0.75) .. (3.4,1.02);
+		% Fail-Closed held line (label clearly above)
+		\draw[very thick, pathDry, dashed] (3.4,1.02) -- (7.4,1.02);
+		\node[above=2pt, text=pathDry, font=\fontsize{6.5pt}{7.5pt}\selectfont\bfseries] at (5.4,1.02) {Fail-Closed: hold last depth};
+		% Fail-Open danger line (label clearly above, well below green line)
+		\draw[thick, hazardRed, dotted] (3.4,1.02) -- (3.4,0.10) -- (7.4,0.10);
+		\node[above=2pt, text=hazardRed, font=\fontsize{6.5pt}{7.5pt}\selectfont] at (5.4,0.12) {Fail-Open: resets to 0 cm};
+		% Live curve after recovery
+		\draw[very thick, pathWet] (7.4,1.02) .. controls (8.3,0.78) and (9.2,0.40) .. (10.1,0.26);
+	\end{tikzpicture}
+	\vspace{5pt}
+
+	\raggedright
+	\fontsize{7.5pt}{9.3pt}\selectfont
+	\textbf{Observation \& Pattern:} River-gauge and weather APIs drop out most often \textit{during severe storms}---precisely when real flood depth is highest (\textit{Coincident Outage Risk}).\par
+	\vspace{5pt}
+	\textbf{Options Compared:}
+	\vspace{2pt}
+	\fontsize{7.3pt}{9.1pt}\selectfont
+	\begin{tabularx}{\linewidth}{@{}c L{3.8cm} Y@{}}
+		\textcolor{hazardRed}{\textbf{$\times$}} & \textbf{Assume Dry ($0\text{ cm}$)} &
+		Treats silence as ``dry''---creates a false-safe illusion and routes scooters into active storm floods. \\[3pt]
+		\textcolor{hazardRed}{\textbf{$\times$}} & \textbf{Lock Down All Roads} &
+		Blocks every street under a dead sensor---freezes the app on brief API blips even when roads are passable. \\[3pt]
+		\textcolor{hazardRed}{\textbf{$\times$}} & \textbf{Seasonal Average Only} &
+		Replaces live data with historical averages---erases flash-flood reports received minutes earlier. \\[3pt]
+		\textcolor{pathDry}{\textbf{$\checkmark$}} & \textbf{Hold Last Depth + Warn} &
+		Never reset to $0\text{ cm}$; pause post-rain fade-out, keep the last known depth, and warn the rider with data age.
+	\end{tabularx}
 	\vfill
 	\hrule\vspace{2pt}
-	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Variables:} \textbf{$H_{\text{water}}$}: estimated road flood depth (m); \textbf{Fail-Closed}: keep last known flood state when sensors drop out.}}
+	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{Term:} \textbf{Fail-Closed}: when live data disappears, keep the cautious last-known hazard state rather than assuming the road is safe.}}
 \end{frame}
 
-\begin{frame}{Decision 10: Fail-Closed Safety Policy on Missing Sensor Data (2/2)}
-	\fontsize{7.9pt}{9.9pt}\selectfont
-	\textbf{4. Abstraction:} Represent data integrity per routing response via status flag $\texttt{status} \in \{\texttt{OK},\, \texttt{DEGRADED\_DATA},\, \texttt{NO\_SAFE\_ROUTE}\}$ and diagnostic \texttt{reason\_codes}.\par
+\begin{frame}[t]{Decision 10: Fail-Closed Policy When Sensors Drop Out (2/2)}
+	\vspace{2pt}
+	\fontsize{7.6pt}{9.5pt}\selectfont
+	\textbf{Abstraction:} Every route response carries an explicit data-health status so the app never hides a broken feed behind a normal green route:\par
+	\vspace{5pt}
+	\fontsize{7.3pt}{9.2pt}\selectfont
+	\setlength{\tabcolsep}{4.5pt}
+	\begin{tabularx}{\linewidth}{@{}L{2.7cm} L{4.7cm} Y@{}}
+		\toprule
+		\textbf{Sensor State} & \textbf{Action on Live Flood Map} & \textbf{Status Shown to Rider} \\
+		\midrule
+		\textbf{Live \& fresh} & Use live depth; let old reports fade after rain & \texttt{OK} --- normal safe route \\[3pt]
+		\textbf{Missing or stale} & Hold last known depth; pause fade-out (never $0\text{ cm}$) & \texttt{DEGRADED\_DATA} + banner with failed feed \& data age (min) \\[3pt]
+		\textbf{Feed recovers} & Resume live updates and post-rain fade-out & Automatically returns to \texttt{OK} \\
+		\bottomrule
+	\end{tabularx}
 	\vspace{7pt}
-	\textbf{5. Algorithm:} Validate all inputs before edge weighting; if tide or rain feeds are missing, never set $H_{\text{water}} = 0$---retain the latest cached overlay/historical state, set \texttt{DEGRADED\_DATA}, and attach \texttt{reason\_codes} to warn the user.\par
-	\vspace{7pt}
-	\textbf{6. Reasoning:}
+	\fontsize{7.6pt}{9.5pt}\selectfont
+	\textbf{How It Works:}
 	\begin{itemize}
 		\setlength{\itemsep}{3pt}
-		\item \textit{Deontic (Safety-First):} Error costs are asymmetric: a cautious warning during an outage only prompts driver vigilance, whereas assuming ``dry'' during a storm can cause engine hydrolock. Thus fail-closed is mandatory.
+		\item \textbf{Step 1:} Check timestamps on tide and rain feeds before scoring roads. Normally old flood reports fade out as drains clear water, \textit{but if a feed is stale we pause fade-out} because we have no proof the road is actually draining.
+		\item \textbf{Step 2:} Attach \texttt{DEGRADED\_DATA}, the failed feed name, and how many minutes old the data is so riders know coverage is stale (and never suffer a silent permanent lockdown).
+	\end{itemize}
+	\vspace{5pt}
+	\textbf{Reasoning:}
+	\begin{itemize}
+		\setlength{\itemsep}{2.5pt}
+		\item \textit{Deontic Reasoning:} Error costs are heavily asymmetric---the minor annoyance of a stale-data warning banner is far safer than assuming ``dry'' during a storm and causing engine hydrolock.
 	\end{itemize}
 	\vfill
 	\hrule\vspace{2pt}
-	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Variables \& Status:} \textbf{$H_{\text{water}}$}: road flood depth (m); \textbf{\texttt{OK}}: live data valid; \textbf{\texttt{DEGRADED\_DATA}}: missing/stale feeds (keep last hazard state); \textbf{\texttt{NO\_SAFE\_ROUTE}}: all routes blocked.}}
+	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{Status flags:} \textbf{\texttt{OK}}: live tide \& rain feeds are fresh; \textbf{\texttt{DEGRADED\_DATA}}: at least one feed is missing/stale (last known flood depth is held).}}
 \end{frame}

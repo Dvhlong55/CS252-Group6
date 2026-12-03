@@ -1,42 +1,183 @@
-% OWNER: Phạm Trung Duy (25125010) — Worked Examples (Vehicle Limits & Crowd Consensus)
-\begin{frame}{Worked Examples: Vehicle Limits \& Crowd Consensus}
-	\framesubtitle{Real-World Presets (138 Models) \& Noisy-OR Numerical Check}
+% OWNER: Phạm Trung Duy (25125010) — Worked Examples, Visual Flow & App Proof (Modules 4, 6, 7)
+
+% ============================================================================
+% SLIDE 1/4: Numerical Worked Examples (Vehicle Limits & Crowd Consensus)
+% ============================================================================
+\begin{frame}[t]{Worked Examples: Vehicle Limits \& Crowd Consensus (1/4)}
+	\framesubtitle{Real-World Presets (138 Models) \& Combined-Certainty Check}
 	\vspace{2pt}
 	\begin{columns}[T, onlytextwidth]
 		\begin{column}{0.465\textwidth}
 			\colhead{1. VEHICLE PRESETS (138 VN MODELS)}
-			\fontsize{7.2pt}{8.9pt}\selectfont
-			Across $138$ Vietnamese commercial models, wheel/intake heights cluster into $4$ limits:\par
+			\fontsize{7.0pt}{8.7pt}\selectfont
+			Grouped from floor clearance \& air-intake specs across $138$ local models (conservative design limits; custom heights supported):\par
 			\vspace{4pt}
 			\renewcommand{\arraystretch}{1.15}
 			\begin{tabularx}{\linewidth}{@{}L{2.3cm} L{1.5cm} Y@{}}
 				\toprule
 				\textbf{Vehicle Group} & \textbf{Max Depth} & \textbf{Physical Reason} \\
 				\midrule
-				Scooter (Vision) & $20\text{ cm}$ ($0.20\text{ m}$) & Low air intake \& belt \\
-				Sedan (Vios) & $25\text{ cm}$ ($0.25\text{ m}$) & Low floor \& electronics \\
+				Scooter (Vision) & $20\text{ cm}$ ($0.20\text{ m}$) & Low air intake \& belt cover \\
+				Sedan (Vios) & $25\text{ cm}$ ($0.25\text{ m}$) & Low door seals \& electronics \\
 				Manual (Wave) & $30\text{ cm}$ ($0.30\text{ m}$) & Higher intake/exhaust \\
-				SUV (Fortuner) & $50\text{ cm}$ ($0.50\text{ m}$) & High axle clearance \\
+				SUV (Fortuner) & $50\text{ cm}$ ($0.50\text{ m}$) & High wheel-axle clearance \\
 				\bottomrule
 			\end{tabularx}
 			\vspace{5pt}
-			\textbf{Example ($28\text{ cm}$ flood):} Scooter ($20\text{ cm}$) and Sedan ($25\text{ cm}$) are blocked ($+\infty$); Manual ($30\text{ cm}$) and SUV ($50\text{ cm}$) can pass.
+			\textbf{Example ($28\text{ cm}$ flood):} Scooter ($20\text{ cm}$) and Sedan ($25\text{ cm}$) are blocked; Manual ($30\text{ cm}$) and SUV ($50\text{ cm}$) can pass.
 		\end{column}
-		\begin{column}{0.02\textwidth}\centering\textcolor{dividerLine}{\rule{0.6pt}{0.56\textheight}}\end{column}
+		\begin{column}{0.02\textwidth}\centering\textcolor{dividerLine}{\rule{0.6pt}{0.52\textheight}}\end{column}
 		\begin{column}{0.465\textwidth}
-			\colhead{2. NOISY-OR WORKED EXAMPLE}
-			\fontsize{7.2pt}{8.9pt}\selectfont
-			Combined certainty from $K$ independent riders ($p_i = 60\%$, threshold $80\%$):
+			\colhead{2. CROWD CERTAINTY CHECK (NOISY-OR)}
+			\fontsize{7.0pt}{8.7pt}\selectfont
+			Combined flood certainty from $K$ independent riders ($80\%$ design bar: too high for $1$ fake tap, passed once $2$ riders agree):
 			\[
-				P_{\text{real}} = 1 - \prod_{i=1}^{K} (1 - p_i)
+				P_{\text{event}} = 1 - \prod_{i=1}^{K} (1 - p_i)
 			\]
+			{\fontsize{6.6pt}{8.1pt}\selectfont\textit{Plain meaning:} $100\%$ minus the chance all $K$ riders are wrong ($P_{\text{event}}$: combined certainty; $p_i$: rider $i$'s trust, taking $60\%$ as a moderate example).\par}
+			\vspace{3pt}
 			\begin{itemize}
 				\setlength{\itemsep}{3pt}
-				\item \textbf{1 lone report ($K=1$, $p_1 = 60\%$):}\\
-				$P_{\text{real}} = 60\% < 80\% \implies$ \textbf{Held waiting} (blocks single-user fake spam).
-				\item \textbf{2 independent riders ($K=2$, $p_1 = p_2 = 60\%$):}\\
-				$P_{\text{real}} = 1 - (0.40 \times 0.40) = 1 - 0.16 = \mathbf{84\%} \ge 80\% \implies$ \textbf{Confirmed} onto the live flood table ($< 1\text{ ms}$).
+				\item \textbf{1 lone report (1 rider at $60\%$ trust):}\\
+				Combined certainty stays at $60\%$ ($< 80\%$ needed), so it is \textbf{held waiting} to stop fake single-user spam.
+				\item \textbf{2 independent riders ($60\%$ trust each):}\\
+				$1 - (0.40 \times 0.40) = \mathbf{84\%}$ ($\ge 80\%$ needed), so it is \textbf{confirmed} onto the live flood table ($< 1\text{ ms}$ update).
 			\end{itemize}
 		\end{column}
 	\end{columns}
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Quick Recap:} $28\text{ cm}$ flood blocks Scooter ($20\text{ cm}$) \& Sedan ($25\text{ cm}$); $2$ riders at $60\%$ reach $84\%$ ($\ge 80\%$) while $1$ lone report ($60\%$) is held back.}}
+\end{frame}
+
+% ============================================================================
+% SLIDE 2/4: Visual Flow Diagram (Noisy-OR Voting -> Live Flood Table < 1 ms)
+% ============================================================================
+\begin{frame}[t]{Visual Flow: Crowd Voting \& Live Flood Table (2/4)}
+	\framesubtitle{Modules 4 \& 6 $\cdot$ Blocking Single Fake Taps \& Updating Floods in $< 1\text{ ms}$ Without Rebuilding $21{,}928$ Roads}
+	\vspace{3pt}
+	\begin{center}
+	{\fontsize{7.2pt}{8.7pt}\selectfont\textbf{\textcolor{primaryDark}{Diagram: End-to-End Flow from Crowd/News Reports to Route Check}}\par}
+	\vspace{3pt}
+	\begin{tikzpicture}[
+		>=Stealth,
+		box/.style={draw=primaryDark, thick, fill=cardBg, rounded corners=3pt, text width=3.3cm, align=left, inner sep=4.2pt, font=\fontsize{6.6pt}{8.1pt}\selectfont},
+		statusbad/.style={draw=hazardRed, thick, fill=cardBg, rounded corners=3pt, text width=3.85cm, align=left, inner sep=4.2pt, font=\fontsize{6.6pt}{8.1pt}\selectfont},
+		statusok/.style={draw=pathDry, thick, fill=cardBg, rounded corners=3pt, text width=3.85cm, align=left, inner sep=4.2pt, font=\fontsize{6.6pt}{8.1pt}\selectfont},
+		arrow/.style={->, thick, primaryDark}
+	]
+		% Row 1: Crowd Reports -> Noisy-OR Gate -> Held Spam (statusbad)
+		\node[box] (crowd) {\textbf{1. Crowd Reports}\\
+			Rider 1: $28\text{ cm}$ ($60\%$ trust)\\
+			Rider 2: $2\text{ min}$ later, $35\text{ m}$ ($60\%$)};
+
+		\node[box, right=0.55cm of crowd, text width=3.55cm] (gate) {\textbf{2. Nearby \& Trust Check}\\
+			Same dip ($\le 50\text{ m}$), fresh ($\le 5\text{ min}$)\\
+			$2$ riders combine to $\mathbf{84\%}$ certainty};
+
+		\node[statusbad, right=0.6cm of gate] (hold) {\textbf{\textcolor{hazardRed}{$\times$ Held Waiting (Spam Blocked)}}\\
+			Only $1$ lone rider ($60\% < 80\%$ bar)\\
+			Never pollutes live flood map};
+
+		% Row 2: Live Flood Table (statusok) & Official RSS Feeds
+		\node[statusok, below=0.26cm of hold] (overlay) {\textbf{\textcolor{pathDry}{$\checkmark$ Live Flood Table}}\\
+			Stores \textbf{flooded roads only}:\\
+			\texttt{Road \#1042}: $0.28\text{ m}$, $1\text{ h}$ expiry\\
+			Updates in $< 1\text{ ms}$ ($1$-step read)};
+
+		\node[box] (official) at (crowd |- overlay) {\textbf{1b. Police / Official News}\\
+			Vetted agencies ($99\%$ trust)\\
+			Skips waiting, updates directly};
+
+		% Row 3: Untouched Base Map & Combined Route Check
+		\node[box, below=0.22cm of overlay, text width=3.85cm] (basemap) {\textbf{3. Fixed Base Map}\\
+			$21{,}928$ roads stay untouched\\
+			\textbf{0 ms rebuild} (no app freeze)};
+
+		\node[box, left=0.6cm of basemap, text width=3.55cm] (search) {\textbf{4. Route Search}\\
+			Reads dry roads from Base Map and\\
+			flood overrides from Flood Table};
+
+		% Arrows (unified primaryDark, zero overlap)
+		\draw[arrow] (crowd.east) -- (gate.west);
+		\draw[arrow] (gate.east) -- node[above, font=\fontsize{6.0pt}{7.1pt}\selectfont, text=hazardRed]{$1$ rider only} (hold.west);
+		\draw[arrow] (gate.south) |- ([yshift=5pt]overlay.west) node[pos=0.75, above, font=\fontsize{6.0pt}{7.1pt}\selectfont, text=pathDry]{$\ge 80\%$ sure};
+		\draw[arrow] ([yshift=-5pt]official.east) -- node[pos=0.45, below, font=\fontsize{6.0pt}{7.1pt}\selectfont, text=primaryDark]{official fast lane} ([yshift=-5pt]overlay.west);
+		\draw[arrow] (basemap.west) -- (search.east);
+		\draw[arrow] ([xshift=-20pt]overlay.south) -- ++(0,-0.11cm) -| (search.north) node[pos=0.25, above, font=\fontsize{5.8pt}{6.8pt}\selectfont, text=primaryDark]{checks overrides};
+	\end{tikzpicture}
+	\end{center}
+	\vspace{-4pt}
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{5.8pt}{7.0pt}\selectfont\textcolor{gray}{\textbf{Quick Recap:} Official news ($99\%$) and $\ge 2$ nearby crowd reports ($\ge 80\%$) update only flooded rows ($< 1\text{ ms}$) while keeping all $21{,}928$ dry roads untouched.}}
+\end{frame}
+
+% ============================================================================
+% SLIDE 3/4: Live App Proof (Part 1) — Vehicle Limit & 1st Report Held Back
+% ============================================================================
+\begin{frame}[t]{Live App Proof: Vehicle Limit \& Single Report Held (3/4)}
+	\framesubtitle{Modules 4 \& 7 $\cdot$ Real App Screenshots Showing Vehicle Selection \& 1st Unconfirmed Report}
+	\vspace{2pt}
+	\begin{columns}[T, onlytextwidth]
+		\begin{column}{0.315\textwidth}
+			\colhead{1. PICK VEHICLE LIMIT}
+			\centering
+			\includegraphics[width=\linewidth, height=4.15cm, keepaspectratio]{images/chonxe.png}\par
+			\vspace{3pt}
+			\raggedright
+			{\fontsize{6.7pt}{8.1pt}\selectfont Vehicle menu sets safe depth automatically (e.g., Honda manual bikes $= 30\text{ cm}$), plus custom entry.\par}
+		\end{column}%
+		\begin{column}{0.02\textwidth}\centering\textcolor{dividerLine}{\rule{0.6pt}{0.54\textheight}}\end{column}%
+		\begin{column}{0.315\textwidth}
+			\colhead{2. DEVICE 1 SENDS REPORT \#1}
+			\centering
+			\includegraphics[width=\linewidth, height=4.15cm, keepaspectratio]{images/baocaolan1.png}\par
+			\vspace{3pt}
+			\raggedright
+			{\fontsize{6.7pt}{8.1pt}\selectfont First user reports flooding ($\sim 30\text{ cm}$) near ĐH KHTN; saved while waiting for confirmation.\par}
+		\end{column}%
+		\begin{column}{0.02\textwidth}\centering\textcolor{dividerLine}{\rule{0.6pt}{0.54\textheight}}\end{column}%
+		\begin{column}{0.315\textwidth}
+			\colhead{3. DEVICE 2 MAP AFTER \#1}
+			\centering
+			\includegraphics[width=\linewidth, height=4.15cm, keepaspectratio]{images/resfromanthordevice.png}\par
+			\vspace{3pt}
+			\raggedright
+			{\fontsize{6.7pt}{8.1pt}\selectfont \textbf{Map stays clean:} $1$ lone report stays below threshold, so no warning appears on Device 2 yet.\par}
+		\end{column}
+	\end{columns}
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Quick Recap:} Vehicle selection sets the safe depth ($30\text{ cm}$); after $1$ report only, other devices see no hazard yet because confirmation needs $\ge 2$ riders.}}
+\end{frame}
+
+% ============================================================================
+% SLIDE 4/4: Live App Proof (Part 2) — 2nd Report Triggers Confirmed Hazard
+% ============================================================================
+\begin{frame}[t]{Live App Proof: Second Report Confirms Hazard on Map (4/4)}
+	\framesubtitle{Modules 4 \& 6 $\cdot$ Real Two-Device Test Showing Map Update After Independent Confirmation}
+	\vspace{2pt}
+	\begin{columns}[T, onlytextwidth]
+		\begin{column}{0.475\textwidth}
+			\colhead{4. DEVICE 2 SENDS REPORT \#2 (SAME SPOT)}
+			\centering
+			\includegraphics[width=\linewidth, height=4.3cm, keepaspectratio]{images/baocaolan2.png}\par
+			\vspace{4pt}
+			\raggedright
+			{\fontsize{7.0pt}{8.6pt}\selectfont A second independent user reports the same $\sim 30\text{ cm}$ incident near ĐH KHTN within the $50\text{ m}$ and $5\text{ min}$ window.\par}
+		\end{column}%
+		\begin{column}{0.03\textwidth}\centering\textcolor{dividerLine}{\rule{0.6pt}{0.54\textheight}}\end{column}%
+		\begin{column}{0.475\textwidth}
+			\colhead{5. DEVICE 1 MAP AFTER REPORT \#2}
+			\centering
+			\includegraphics[width=\linewidth, height=4.3cm, keepaspectratio]{images/resinthedevice1.png}\par
+			\vspace{4pt}
+			\raggedright
+			{\fontsize{7.0pt}{8.6pt}\selectfont \textbf{Hazard confirmed live:} the red warning zone now appears on Device 1 (note: current UI tags submitted incidents with the \texttt{POTHOLE} badge).\par}
+		\end{column}
+	\end{columns}
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Quick Recap:} Once a second independent rider confirms the same location, the live table activates the red warning zone across devices immediately.}}
 \end{frame}

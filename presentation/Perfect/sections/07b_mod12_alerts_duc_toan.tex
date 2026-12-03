@@ -45,3 +45,58 @@
 	\hrule\vspace{2.5pt}
 	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Reasoning \& Key:} \textit{Deontic}---warning at the last upstream turn keeps an exit open; $dH/dt$ = rising speed (cm/min from Module 5). Default warning buffer (300\,s) and speed (8.33\,m/s) are configurable assumptions.}}
 \end{frame}
+
+% ============================================================================
+% SLIDE 2: Live UI Evidence — WARNING / CRITICAL PoNR Alert & Audio Controls
+% Place screenshot at: presentation/Perfect/images/ponr_alert.png
+% ============================================================================
+\begin{frame}[t]{Live UI Evidence: Point-of-No-Return \& Voice Alert}{Real-Time \texttt{WARNING} / \texttt{CRITICAL} Banner, Escape Turn \& Audio Telemetry $\cdot$ Module 12}
+	\vspace{2pt}
+	\begin{columns}[T, onlytextwidth]
+		\begin{column}{0.60\textwidth}
+			\colhead{LIVE APP SCREENSHOT (SUDDEN RAIN SURGE)}
+			\centering
+			\IfFileExists{images/ponr_alert.png}{%
+				{\setlength{\fboxsep}{0pt}\setlength{\fboxrule}{0.6pt}\fcolorbox{dividerLine}{white}{%
+					\includegraphics[width=0.99\linewidth, height=0.55\textheight, keepaspectratio]{images/ponr_alert.png}%
+				}}%
+			}{%
+				\IfFileExists{images/ponr_alert.jpg}{%
+					{\setlength{\fboxsep}{0pt}\setlength{\fboxrule}{0.6pt}\fcolorbox{dividerLine}{white}{%
+						\includegraphics[width=0.99\linewidth, height=0.55\textheight, keepaspectratio]{images/ponr_alert.jpg}%
+					}}%
+				}{%
+					\begin{tikzpicture}
+						\node[draw=primaryDark, dashed, thick, rounded corners=4pt, fill=cardBg,
+							minimum width=0.98\linewidth, minimum height=0.53\textheight, align=center,
+							font=\fontsize{7.4pt}{9.4pt}\selectfont, text=textMuted] {%
+							\textbf{\textcolor{primaryDark}{UI Screenshot Placeholder}}\\[4pt]
+							Save screenshot as:\\
+							\texttt{presentation/Perfect/images/ponr\_alert.png}\\[4pt]
+							(Shows \texttt{WARNING}/\texttt{CRITICAL} PoNR banner,\\
+							escape-turn branch, and audio/voice button)%
+						};
+					\end{tikzpicture}%
+				}%
+			}
+		\end{column}%
+		\begin{column}{0.025\textwidth}\centering\textcolor{dividerLine}{\rule{0.6pt}{0.58\textheight}}\end{column}%
+		\begin{column}{0.365\textwidth}
+			\colhead{KEY UI EVIDENCE (DECISIONS 20--21)}
+			\fontsize{7.1pt}{8.9pt}\selectfont
+			\begin{itemize}
+				\setlength{\itemsep}{4.5pt}
+				\item \textbf{1. Urgent Top Alert Banner:}\\
+				Displays exact distance ahead, water rising rate ($dH/dt$), and safety buffer (\texttt{WARNING} vs.\ \texttt{CRITICAL} \texttt{0s PONR!}).
+				\item \textbf{2. Escape Turn Before Sink:}\\
+				Marks the flooded zone in red and highlights the \textbf{last upstream escape junction} plus green detour branch on the map.
+				\item \textbf{3. Audio \& Voice Controls:}\\
+				Start/voice controls unlock Vietnamese speech (\texttt{vi-VN}) + Web Audio alarm (Android vibrate; iOS screen flash + beep).
+			\end{itemize}
+		\end{column}
+	\end{columns}
+
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Terms:} \textbf{PoNR} (\textit{Point of No Return}): last safe junction before water reaches $H_{\text{safe}}$; \textbf{$dH/dt$}: water rise speed (cm/min); \textbf{\texttt{vi-VN}}: Vietnamese browser voice synthesis; \textbf{Web Audio}: cross-platform alarm beep.}}
+\end{frame}

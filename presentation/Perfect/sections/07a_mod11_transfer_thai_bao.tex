@@ -1,2 +1,101 @@
-% OWNER: Nguyễn Thái Bảo (25125051) — Module 11 Worked Example (Departure & Hub Transfer)
-% Thêm 1 slide ví dụ / ảnh chụp: 17:00 (55p) vs 17:30 (22p) & tuyến 2 chặng qua V_hub
+% OWNER: Nguyễn Thái Bảo (25125051) — Module 11, departure and transfer.
+% Departure source: /api/departure_advisor, ba_chieu -> thanh_da, SCOOTER_AUTO,
+% h_safe=20, 2025-11-06 at 17:00 ICT, live=0. The native chart and UI capture
+% use the same nine outcomes. See tests/evaluation_results/w10/T4b_departure_window_rerun.csv.
+\begin{frame}[t]{Departure advice for Bà Chiểu to Thanh Đa}
+  \pdfbookmark[3]{Nine departure times from Ba Chieu}{bao-nine-slot-replay}
+  {\fontsize{8.2pt}{10pt}\selectfont
+   \textbf{Scooter simulation, 6 Nov 2025.} The advisor compares nine departures at 15-minute intervals.\par}
+  \vspace{4pt}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.672\textwidth}
+      \colhead{Predicted ride time (minutes)}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[
+          width=\linewidth,height=3.75cm,
+          ybar,bar width=11pt,bar shift=0pt,
+          xmin=-.5,xmax=8.5,ymin=0,ymax=35,
+          xtick={0,1,2,3,4,5,6,7,8},
+          xticklabels={17:00,17:15,17:30,17:45,18:00,18:15,18:30,18:45,19:00},
+          ytick={0,10,20,30},
+          axis lines*=left,axis line style={draw=dividerLine},
+          ymajorgrids,grid style={draw=dividerLine!65},tick style={draw=none},
+          tick label style={font=\fontsize{6.4pt}{7pt}\selectfont,text=primaryDark},
+          nodes near coords,
+          every node near coord/.append style={font=\fontsize{6.8pt}{7.5pt}\selectfont,text=primaryDark},
+          point meta=y,
+        ]
+          \addplot[fill=primaryDark,draw=none] coordinates {(0,22.9)};
+          \addplot[fill=primaryDark!46,draw=none] coordinates
+            {(1,26.7) (2,30.0) (3,30.6) (4,30.0) (5,26.7) (6,22.9) (7,19.2)};
+          \addplot[fill=accentGoldDark,draw=none] coordinates {(8,17.3)};
+        \end{axis}
+      \end{tikzpicture}\par
+      \raggedright
+      {\fontsize{7.4pt}{9pt}\selectfont
+        \begin{tabularx}{\linewidth}{@{}Yrrr@{}}
+          \toprule & \textbf{Depart} & \textbf{Ride} & \textbf{Arrive}\\
+          \midrule
+          Earliest arrival & 17:00 & 22.9 min & \textbf{17:22}\\
+          Shortest ride    & 19:00 & \textbf{17.3 min} & 19:17\\
+          \bottomrule
+        \end{tabularx}\par}
+      \vspace{4pt}
+      {\fontsize{8.0pt}{9.8pt}\selectfont Waiting two hours saves \textbf{5.6 minutes} on the road.\par}
+      \vspace{2pt}
+      {\fontsize{6.6pt}{8pt}\selectfont\color{textMuted}The app displays arrival times in whole minutes.\par}
+    \end{column}\hfill
+    \begin{column}{.292\textwidth}
+      \colhead{SmartRoute advisor}
+      \centering
+      \includegraphics[height=5.52cm,width=\linewidth,keepaspectratio]{images/departure_nine_slots.png}\par
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% Hub source: tests/benchmark/scenarios/SC3_deep_babachieu_thanhda.yaml,
+% OD1, 0.30 m, SCOOTER_AUTO. Leg and transfer times match W9_hub.csv.
+% The map and the notification are two crops from the same SmartRoute replay.
+\begin{frame}[t]{Two legs through the Hàng Xanh transfer hub}
+  \pdfbookmark[3]{Two legs through the Hang Xanh hub}{bao-hub-replay}
+  {\fontsize{8.2pt}{10pt}\selectfont
+    \textbf{18:00 simulation.} Flooding on two streets reaches 30\,cm, above the scooter's 20\,cm limit.\par}
+  \vspace{4pt}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.565\textwidth}
+      \colhead{Bà Chiểu to Thanh Đa}
+      \begin{tikzpicture}
+        \node[anchor=south west,inner sep=0] (map) at (0,0)
+          {\includegraphics[viewport=500 268 1485 765,clip,width=\linewidth]{images/hub_transfer_ui.jpg}};
+        \begin{scope}[x={(map.south east)},y={(map.north west)},
+          every node/.style={fill=white,inner sep=1.4pt,text=primaryDark,
+          font=\bfseries\fontsize{6.8pt}{8pt}\selectfont}]
+          \node[anchor=east] at (.145,.107) {Bà Chiểu};
+          \node[anchor=west] at (.510,.140) {Hàng Xanh};
+          \node[anchor=west] at (.724,.887) {Thanh Đa};
+        \end{scope}
+      \end{tikzpicture}\par
+      \vspace{2pt}
+      {\fontsize{7pt}{8.4pt}\selectfont
+        The solid blue line follows the scooter. The dashed purple line follows the SUV from Hàng Xanh.\par}
+    \end{column}\hfill
+    \begin{column}{.412\textwidth}
+      \colhead{Itinerary through $V_{\text{hub}}$}
+      {\fontsize{7.7pt}{9.4pt}\selectfont
+        \begin{tabularx}{\linewidth}{@{}Yr@{}}
+          Scooter to Hàng Xanh & 10 min 26 s\\[3pt]
+          Change vehicles & 10 min 00 s\\[3pt]
+          SUV to Thanh Đa & 7 min 37 s\\
+          \midrule
+          \textbf{Total} & \textbf{28 min 03 s}\\
+        \end{tabularx}\par}
+      \vspace{9pt}
+      \includegraphics[viewport=1185 79 1523 171,clip,width=\linewidth]{images/hub_transfer_ui.jpg}\par
+      \vspace{4pt}
+      {\fontsize{7.5pt}{9.2pt}\selectfont $V_{\text{hub}}$ is the transfer point. Here the app directs the rider to Hàng Xanh bus station.\par}
+    \end{column}
+  \end{columns}
+  \vfill\hrule\vspace{2pt}
+  {\fontsize{6.6pt}{8pt}\selectfont\color{textMuted}SmartRoute benchmark SC3, trip OD1, 6 Nov 2025. The simulation assumes a 30\,cm flood and a 10-minute transfer. Map \textcopyright{} OpenStreetMap contributors.\par}
+\end{frame}

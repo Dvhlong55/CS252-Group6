@@ -24,35 +24,40 @@
 	\end{columns}
 \end{frame}
 
-\begin{frame}[t, fragile]
+\begin{frame}[t]
 	\frametitle{Well-Defined Problem: Sample I/O}
 	\framesubtitle{Form 1B --- Representative Commuter Query \& Expected Output}
+	\pdfbookmark[3]{Sample I/O - SmartRoute in Safe mode}{bao-sample-io}
 
 	\begin{columns}[T, onlytextwidth]
-		\begin{column}{0.42\textwidth}
-			\colhead{SAMPLE INPUT (NATURAL LANGUAGE)}
-			\fontsize{7.6pt}{9.8pt}\selectfont
-			\textit{``Around 17:00, riding a Honda Vision scooter from Hang Xanh Intersection to Saigon Bridge, prioritize vehicle safety.''}\par
-			\vspace{10pt}
-			\colhead{LIVE ENVIRONMENTAL CONTEXT}
-			\fontsize{7.3pt}{9.4pt}\selectfont
-			\begin{itemize}
-				\setlength{\itemsep}{4pt}
-				\item High tide + heavy rain floods Nguyen Huu Canh to \textbf{28\,cm} ($> H_{\text{safe}} = 20\,\text{cm}$ for scooter).
-				\item One side alley has \textbf{12\,cm} shallow ponding ($< H_{\text{safe}}$).
-				\item Peak-hour signal queues active along Dien Bien Phu.
-			\end{itemize}
+		\begin{column}{0.45\textwidth}
+			\colhead{SMARTROUTE UI (LOCAL REPLAY)}
+			\begin{minipage}[c]{0.42\linewidth}
+				\raggedright\fontsize{7.4pt}{9pt}\selectfont
+				\textit{``From Hàng Xanh to Cầu Sài Gòn at 17:00 on a Honda Vision scooter, prioritize safety.''}
+			\end{minipage}\hfill
+			\begin{minipage}[c]{0.55\linewidth}
+				\includegraphics[width=\linewidth]{images/sample_io_query_panel.png}
+			\end{minipage}\par
+			\vspace{4pt}
+			\includegraphics[width=\linewidth]{images/route_mode_safe.png}\par
+			\vspace{1pt}
+			{\fontsize{7pt}{8.4pt}\selectfont
+			\textbf{Blue route:} 10\,min 18\,s on dry roads. The alternative takes 8\,min 08\,s and reaches 12\,cm.\par}
 		\end{column}%
 		\hfill
-		\begin{column}{0.545\textwidth}
-			\colhead[pathDry]{SAMPLE OUTPUT (ILLUSTRATIVE, NOT MEASURED)}
-			\fontsize{7.3pt}{9.3pt}\selectfont
+		\begin{column}{0.525\textwidth}
+			\colhead{ILLUSTRATIVE FLOOD SCENARIO}
+			\fontsize{7.4pt}{9.1pt}\selectfont
+			High tide and heavy rain flood Nguyễn Hữu Cảnh to \textbf{28\,cm}, above the scooter's 20\,cm limit. A side alley has \textbf{12\,cm} of water. Peak-hour queues form at signals on Điện Biên Phủ.\par
+			\vspace{4pt}
+			\colhead[pathDry]{EXPECTED OUTPUT IN THIS SCENARIO}
 			\begin{itemize}
-				\setlength{\itemsep}{4.5pt}
-				\item \textbf{(a) Primary Safe Route (\texttt{status = OK}):} High-ground detour via Dien Bien Phu -- Xo Viet Nghe Tinh avoiding the 28\,cm Nguyen Huu Canh flood ($0\%$ breach of $H_{\text{safe}}$). Total $\text{ETA} = \mathbf{26\text{ min}}$ (\textbf{18\,min} rolling + \textbf{8\,min} red-light wait, $0\text{ m}$ wading).
-				\item \textbf{(b) Alternative 1 (Fallback / Comparison):} Shown when a distinct path ($\text{Overlap} < 70\%$) beats primary ETA with depth $< H_{\text{safe}}$: $0.9\text{ km}$ shorter via Ung Van Khiem alley (12\,cm ponding); $\text{ETA} = \mathbf{23\text{ min}}$ ($\Delta\text{ETA} = -3\text{ min}$, \texttt{WARNING} risk tag).
-				\item \textbf{(c) Departure-Time Advice (illustrative tidal-recession case):} If tide recedes strongly by \textbf{17:30}, a dry direct path takes \textbf{16\,min} (arriving \textbf{17:46}). \textit{(Note: in our 64-query pilot simulation, leaving immediately still arrived earliest in 64/64 queries, while the min-ETA slot saved $4.93\text{ min}$ in-vehicle time.)}
-				\item \textbf{(d) Proactive Escape Alert:} If sudden rain pushes water ahead $> 20\,\text{cm}$, triggers hands-free Vietnamese voice warning at the last escape junction.
+				\setlength{\itemsep}{3pt}
+				\item \textbf{Primary route (OK).} The high-ground detour via Điện Biên Phủ and Xô Viết Nghệ Tĩnh avoids the flood. \textbf{26\,min} = 18 driving + 8 at lights, with no wading or clearance breach.
+				\item \textbf{Alternative (WARNING).} The Ung Văn Khiêm alley is 0.9\,km shorter and takes \textbf{23\,min}, saving 3\,min. Show it when overlap is below 70\%, its ETA is shorter and its 12\,cm depth is below the safe limit.
+				\item \textbf{Departure advice.} If the tide recedes by 17:30, a dry 16-minute ride arrives at \textbf{17:46}. In the 64-query pilot, leaving immediately arrived earliest in 64/64 cases. The shortest ride saved 4.93\,min in the vehicle.
+				\item \textbf{Escape alert.} If sudden rain raises the depth ahead above 20\,cm, a hands-free Vietnamese voice alert warns the rider at the last escape junction.
 			\end{itemize}
 		\end{column}
 	\end{columns}

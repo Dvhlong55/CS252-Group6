@@ -1,2 +1,102 @@
-% OWNER: Phạm Tiến Dũng (25125041) — Module 5 Worked Example (Hydrology)
-% TODO: Thêm 1 slide ví dụ tính tay Triều + Mưa = 30 cm trên DEM & thời gian qua đoạn ngập với \Phi_water
+% OWNER: Phạm Tiến Dũng (25125041) — Module 5 Flood Map & Worked Example (Hydrology)
+
+% ============================================================================
+% SLIDE 1: Binh Thanh Compound Flood Map (Phu An Tide + Rain on FABDEM)
+% ============================================================================
+\begin{frame}[t]{Bình Thạnh Flood Map: Phú An Tide + Rain on DEM}
+	\framesubtitle{Real FABDEM V1-2 Road Network ($21{,}917$ Evaluated Edges) $\cdot$ Decisions 6, 7 \& 13}
+	\vspace{2pt}
+	\begin{columns}[T, onlytextwidth]
+		\begin{column}{0.61\textwidth}
+			\centering
+			\includegraphics[width=\linewidth, height=0.71\textheight, keepaspectratio]{images/binh_thanh_tide_rain_dem.png}
+		\end{column}%
+		\hfill
+		\begin{column}{0.37\textwidth}
+			\colhead{SCENARIO INPUTS (CONFIG)}
+			\fontsize{7.0pt}{8.7pt}\selectfont
+			\begin{itemize}
+				\setlength{\itemsep}{2.5pt}
+				\item \textbf{Elevation:} FABDEM V1-2 ($21{,}809$ ground $+$ $108$ bridges; $11$ missing $z$).
+				\item \textbf{Phú An Tide:} $H_{\text{tide}} = 1.56\text{ m}$ (30/09/2026 peak) $+$ $\text{offset} = 0.89\text{ m}$.
+				\item \textbf{Heavy Rain:} $127.5\text{ mm/h}$ vs.\ $C_{\text{drain}} = 27.5\text{ mm/h}$ $\Rightarrow +0.10\text{ m}$ ponding.
+			\end{itemize}
+			\vspace{5pt}
+			\colhead{BLOCKED EDGES BY VEHICLE}
+			\fontsize{6.9pt}{8.5pt}\selectfont
+			\setlength{\tabcolsep}{3.5pt}
+			\renewcommand{\arraystretch}{1.12}
+			\begin{tabularx}{\linewidth}{@{}L{1.45cm} c Y@{}}
+				\toprule
+				\textbf{Tier} & \textbf{Hard Gate} & \textbf{Blocked Edges} \\
+				\midrule
+				Scooter & $\ge 0.20\text{ m}$ & $1{,}392$ ($6.4\%$) \\
+				Sedan & $\ge 0.25\text{ m}$ & $1{,}267$ ($5.8\%$) \\
+				Manual & $\ge 0.30\text{ m}$ & $1{,}041$ ($4.7\%$) \\
+				SUV & $\ge 0.50\text{ m}$ & $360$ ($1.6\%$) \\
+				\bottomrule
+			\end{tabularx}\par
+			\vspace{3pt}
+			{\fontsize{6.3pt}{7.6pt}\selectfont\textcolor{textMuted}{Peak flooding clusters on low canal basins (Bình Quới, Rạch Xuyên Tâm, Ung Văn Khiêm), while Hàng Xanh \& bridges stay passable.}}
+		\end{column}
+	\end{columns}
+
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{5.8pt}{7.0pt}\selectfont\textcolor{gray}{\textbf{Terms \& Scope:} \textbf{FABDEM V1-2}: bare-earth Digital Elevation Model; \textbf{$H_{\text{tide}}$}: Phú An river tide height (m, Hòn Dấu datum); \textbf{offset}: $+0.89\text{ m}$ datum offset (\texttt{binh\_thanh\_m2.json}); \textbf{$C_{\text{drain}}$}: baseline sewer rate ($27.5\text{ mm/h}$). Computed via Decision 7 additive model.}}
+\end{frame}
+
+% ============================================================================
+% SLIDE 2: Worked Example — Tide + Rain = 30 cm on DEM & Wading Time (Phi_water)
+% ============================================================================
+\begin{frame}[t]{Worked Example: Tide + Rain ($30\text{ cm}$) \& Flood Drag}
+	\framesubtitle{Step-by-Step Hydrology on DEM \& Transit Time with $\Phi_{\text{water}}$ $\cdot$ Decisions 6, 7, 13 \& 14}
+	\vspace{2pt}
+	\begin{columns}[T, onlytextwidth]
+		\begin{column}{0.47\textwidth}
+			\colhead{1. COMPOUND DEPTH ON DEM (BÌNH QUỚI)}
+			\fontsize{7.2pt}{9.0pt}\selectfont
+			Low canal-basin road segment ($I_{\text{basin}} = 1$, $z(e) = 2.25\text{ m}$), Phú An peak tide $H_{\text{tide}} = 1.56\text{ m}$ ($\text{offset} = +0.89\text{ m}$), heavy rain $R_{\text{total}} = 127.5\text{ mm}$ in $\Delta t = 1\text{ h}$ ($C_{\text{drain}} = 27.5\text{ mm/h}$):\par
+			\vspace{4pt}
+			\begin{itemize}
+				\setlength{\itemsep}{3pt}
+				\item \textbf{Tidal overflow:}
+				$1 \cdot \max(0,\, 1.56 + 0.89 - 2.25) = \mathbf{0.20\text{ m}}$ ($20\text{ cm}$).
+				\item \textbf{Excess rain ponding:}
+				$\dfrac{\max(0,\, 127.5 - 27.5 \times 1)}{1{,}000} = \mathbf{0.10\text{ m}}$ ($10\text{ cm}$).
+				\item \textbf{Total compound depth ($H_{\text{water}}$):}
+				\[
+					H_{\text{water}} = 0.20 + 0.10 = \mathbf{0.30\text{ m}\;(30\text{ cm})}
+				\]
+			\end{itemize}
+			\vspace{2pt}
+			{\fontsize{6.6pt}{8.0pt}\selectfont\textcolor{textMuted}{\textbf{Contrast:} Naive $\max(\text{Tide}, \text{Rain}) = 20\text{ cm}$ misses $10\text{ cm}$ of trapped runoff and wrongly lets Sedans ($25\text{ cm}$) \& Manuals ($30\text{ cm}$) enter.}}
+		\end{column}%
+		\begin{column}{0.02\textwidth}\centering\textcolor{dividerLine}{\rule{0.6pt}{0.56\textheight}}\end{column}%
+		\begin{column}{0.47\textwidth}
+			\colhead{2. HARD GATE ($+\infty$) \& SUV WADING TIME}
+			\fontsize{7.2pt}{9.0pt}\selectfont
+			Evaluating $H_{\text{water}} = 0.30\text{ m}$ across the 4 vehicle tiers:\par
+			\vspace{3pt}
+			\begin{itemize}
+				\setlength{\itemsep}{3pt}
+				\item \textbf{Hard Block ($H_{\text{water}} \ge H_{\text{safe}}$):} Scooter ($0.20\text{ m}$), Sedan ($0.25\text{ m}$), and Manual ($0.30\text{ m}$) $\implies W_{\text{eff}} = \mathbf{+\infty}$ (\textbf{excluded}).
+				\item \textbf{SUV Passable ($H_{\text{safe}} = 0.50\text{ m}$) --- Drag $\Phi_{\text{water}}$:}
+				\[
+					\Phi_{\text{water}} = 1 + 2 \cdot \frac{0.30 - 0.01}{0.50 - 0.01} = 1 + 2 \cdot \frac{0.29}{0.49} \approx \mathbf{2.18\times}
+				\]
+				\item \textbf{Transit time on $500\text{ m}$ road} ($V_{\text{base}} = 10\text{ m/s}$, $C_{\text{traffic}} = 1.0$):
+				\begin{itemize}
+					\setlength{\itemsep}{1.5pt}
+					\item Dry rolling time: $500 / 10 = 50.0\text{ s}$.
+					\item Wading speed: $V_{\text{real}} = 10 / 2.184 \approx \mathbf{4.58\text{ m/s}}$ ($16.5\text{ km/h}$).
+					\item Flooded time: $T_{\text{transit}} = 500 / 4.58 \approx \mathbf{109.2\text{ s}}$ ($+59.2\text{ s}$).
+				\end{itemize}
+			\end{itemize}
+		\end{column}
+	\end{columns}
+
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{5.8pt}{7.0pt}\selectfont\textcolor{gray}{\textbf{Variables \& Scope:} \textbf{$z(e)$}: road DEM elevation (m); \textbf{$I_{\text{basin}}$}: canal-basin flag; \textbf{$H_{\text{water}}$}: flood depth (m); \textbf{$H_{\text{safe}}$}: vehicle safe limit (m); \textbf{$\Phi_{\text{water}}$}: drag factor; \textbf{$V_{\text{base}}, V_{\text{real}}$}: dry \& wading speed (m/s); \textbf{$T_{\text{transit}}$}: rolling time (s). Illustrative Bình Thạnh example; drag slope $2.0$ is an uncalibrated design assumption.}}
+\end{frame}

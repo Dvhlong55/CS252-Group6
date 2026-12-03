@@ -1,125 +1,325 @@
-\begin{frame}{Decision 19: Departure-Time Optimization (1/2)}
-	\fontsize{8.0pt}{10.0pt}\selectfont
-	\textbf{1. Observation:} On the same evening commute, departing right at $17{:}00$ (peak tide + rush hour) can take $55\text{ minutes}$ with detours around 2 floods, whereas waiting until $17{:}45$ when tide recedes and traffic eases takes only $22\text{ minutes}$ on a dry direct route.\par
+% Nguyễn Thái Bảo — Decision 19. Preserve the official 17:45 / 22 min illustrative case.
+% Figure: fresh in-process /api/departure_advisor call, Hàng Xanh to FTU2, scooter, 2025-11-06 17:00 ICT, live=0.
+% Aggregate result: tests/evaluation_results/w10/T4b_departure_window_rerun.md.
+\begin{frame}[t]{Decision 19: Leaving later during peak flooding (1/3)}
+  \pdfbookmark[3]{Decision 19 - Choosing a departure time}{bao-decision-19}
+  {\fontsize{8.2pt}{10.2pt}\selectfont
+  \textbf{Question:} \textit{Can waiting shorten the ride even when the rider reaches the destination later?}\par}\vspace{2pt}
+  {\centering\fontsize{8.8pt}{10.4pt}\selectfont
+  \color{primaryDark}\(\underbrace{17{:}00+55\,\mathrm{min}=17{:}55}_{\text{leave now}}
+    \qquad\underbrace{17{:}45+22\,\mathrm{min}=18{:}07}_{\text{wait for a dry route}}\)\par}\vspace{3.5pt}
+  \raggedright\fontsize{7.75pt}{9.55pt}\selectfont
+  \textbf{1. Observation:} On the same evening commute, departing right at $17{:}00$ (peak tide + rush hour) can take $55\text{ minutes}$ with detours around 2 floods, whereas waiting until $17{:}45$ when tide recedes and traffic eases takes only $22\text{ minutes}$ on a dry direct route.\par
+  \vspace{3pt}
+  \textbf{2. Pattern:}
+  \begin{itemize}\setlength{\itemsep}{1.5pt}
+    \item \textit{Concurrent Tide \& Traffic Waves:} Urban travel weights oscillate daily along two recurring waves---tidal rise/fall (Pattern~1) and peak-hour congestion---causing route cost to drop sharply by shifting departure time by just tens of minutes.
+  \end{itemize}
+  \vspace{2pt}
+  \textbf{3. Options Compared:}\par\vspace{2pt}
+  \begin{tabularx}{\linewidth}{@{}c L{3.68cm} Y@{}}
+    \textcolor{hazardRed}{\(\boldsymbol{\times}\)} & \textbf{Fixed departure} & Optimizing only at the request time can send riders through peak tide or gridlock while a much faster window is approaching. \\[3pt]
+    \textcolor{pathDry}{\(\checkmark\)} & \textbf{Search a departure window (Chosen)} & Promote departure time $t_0$ from a constant to a search variable over $[t_{\text{now}}, t_{\text{now}} + \Delta T]$.
+  \end{tabularx}
+  \par\vfill\hrule\vspace{2pt}
+  {\fontsize{6.05pt}{7.35pt}\selectfont\color{textMuted}\textbf{Variables:} \(t_{\rm now}\) = time of request. \(t_0\) = candidate departure. \(\Delta T\) = search window (120 min). The 55- and 22-minute trips are the original design illustration.\par}
+\end{frame}
+
+\begin{frame}[t]{Decision 19: Waiting time, riding time and arrival (2/3)}
+  \fontsize{7.9pt}{9.8pt}\selectfont
+  \textbf{4. Abstraction:} Expand search from path $P$ at fixed $t_{\text{now}}$ to joint optimization over $(P, t_0)$ with $t_0 \in [t_{\text{now}}, t_{\text{now}} + \Delta T]$, evaluating predicted $\text{ETA}(P, t_0)$, wait time $(t_0 - t_{\text{now}})$, and flood risk profile.
+  \par\vspace{4pt}{\centering
+  \begin{tikzpicture}[>=Stealth,
+    baostep/.style={draw=primaryDark,fill=cardBg,text=primaryDark,line width=.75pt,
+    rounded corners=2pt,align=center,text width=2.72cm,minimum height=.76cm,
+    inner sep=3pt,font=\fontsize{7.4pt}{9pt}\selectfont\bfseries}]
+    \node[baostep] (stagea) {List departure times};
+    \node[baostep,right=.43cm of stagea] (stageb) {Forecast the road\\conditions};
+    \node[baostep,right=.43cm of stageb] (stagec) {Find a route\\for each time};
+    \node[baostep,right=.43cm of stagec] (staged) {Compare rides\\and arrivals};
+    \draw[->,line width=.8pt,primaryDark] (stagea) -- (stageb);
+    \draw[->,line width=.8pt,primaryDark] (stageb) -- (stagec);
+    \draw[->,line width=.8pt,primaryDark] (stagec) -- (staged);
+  \end{tikzpicture}\par}\vspace{6pt}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.46\textwidth}
+      \colhead{WHAT A SINGLE SLOT RECORDS}
+      \fontsize{7.8pt}{9.65pt}\selectfont
+      \textbf{Wait at origin:} \(t_0-t_{\rm now}\).\par\vspace{3pt}
+      \textbf{Time on the road:} \(\mathrm{ETA}(P,t_0)\), the predicted trip duration for that departure.\par\vspace{3pt}
+      \textbf{Arrival clock:} \(t_0+\mathrm{ETA}(P,t_0)\).\par\vspace{3pt}
+      \textbf{Water risk:} Flooded segments or maximum modelled depth along the route.
+    \end{column}
+    \begin{column}{.015\textwidth}\centering{\color{dividerLine}\rule{.6pt}{2.75cm}}\end{column}
+    \begin{column}{.495\textwidth}
+      \colhead{NINE DEPARTURES FROM SMARTROUTE}
+      \centering\includegraphics[width=\linewidth]{images/decision19_departure_scan.png}\par
+      \raggedright{\fontsize{6.7pt}{8.1pt}\selectfont\color{textMuted}Hàng Xanh to Foreign Trade University, 6 Nov 2025 (simulation). Leaving at 17:00 arrives first at 17:06. Leaving at 19:00 gives a 5.1-minute ride and arrives at 19:05.\par}
+    \end{column}
+  \end{columns}
+  \par\vfill\hrule\vspace{2pt}
+  {\fontsize{6.05pt}{7.35pt}\selectfont\color{textMuted}\textbf{Variables:} \(P\) = route. \(t_{\rm now},t_0\) = request and departure times. \(\Delta T\) = two-hour search window. ETA = predicted duration on the road (min here). ICT = Indochina Time.\par}
+\end{frame}
+
+\begin{frame}[t]{Decision 19: Checking all nine departures (3/3)}
+  \fontsize{7.9pt}{9.7pt}\selectfont
+  \textbf{5. Algorithm:}\par\vspace{3pt}
+  \textbf{Step 1:} Generate candidate times \(t_0=t_{\rm now}+k\delta\) with \(\delta=15\,\mathrm{min}\),
+  \(\Delta T=120\,\mathrm{min}\) and \(k=0,1,\ldots,8\). Both ends of the window are included.\par\vspace{3pt}
+  \textbf{Step 2:} At each \(t_0\), evaluate the UTide forecast \(H_{\rm tide}(t)\) and traffic factor \(C_{\rm traffic}(t)\). Run \(A^*\) on the time-dependent graph \(G(V,E,W(t))\), then rank the slots in a comparison chart.\par
+  \vspace{5pt}
+  \textbf{6. Reasoning:}
+  \begin{itemize}\setlength{\itemsep}{3pt}
+    \item \textit{Spatial \& Temporal:} Searching over $t_0$ exploits the phase offset between receding tide (\texttt{UTide}) and easing rush hour to trade brief origin waiting for major flood/congestion savings. Discretizing into $15\text{-min}$ steps over $2\text{ h}$ bounds the search to exactly $9$ fast $A^*$ calls.
+    \item \textit{Deductive:} A later departure can arrive earlier only if it saves more riding time than the time spent waiting. In the opening example, waiting 45 minutes saves 33 minutes of riding and moves arrival 12 minutes later.
+  \end{itemize}
+  {\fontsize{6.7pt}{8.1pt}\selectfont\color{textMuted}Separate pilot benchmark: in 64 of 64 simulated queries, leaving immediately gave the earliest arrival. Selecting the shortest ride saved an average of 4.93 minutes on the road.\par}
+  \par\vfill\hrule\vspace{2pt}
+  {\fontsize{6.05pt}{7.35pt}\selectfont\color{textMuted}\textbf{Terms:} \(t_{\rm now},t_0\) = request and departure times. \(k\) = slot index. \(\delta,\Delta T\) = step and window (min). \(G,V,E,W(t)\) = graph, junctions, roads, time-dependent weights. \(A^*\) = route search. UTide forecasts tide height \(H_{\rm tide}\) (m). \(C_{\rm traffic}\) = traffic multiplier.\par}
+\end{frame}
+
+% ============================================================================
+% DECISION 20A (1/2 & 2/2): Multi-Modal Hub Transfer
+% ============================================================================
+\begin{frame}[t]{Decision 20A: Multi-Modal Hub Transfer When Roads Are Blocked (1/2)}
+	\vspace{2pt}
+	\fontsize{7.8pt}{9.8pt}\selectfont
+	\textbf{Observation \& Pattern:} In simulated Bình Thạnh floods ($100$ trips each), \textbf{$15\%$ (peak flood S2)} to \textbf{$24\%$ (wide flood S3)} of scooter trips have \textit{every} exit deeper than $20\text{ cm}$ (\texttt{NO\_SAFE\_ROUTE}). Yet high-floor buses ($50\text{ cm}$ clearance) and elevated Metro still cross flooded corridors.\par
+	\vspace{8pt}
+	\textbf{Options Compared:}
+	\vspace{3pt}
+	\fontsize{7.5pt}{9.5pt}\selectfont
+	\begin{tabularx}{\linewidth}{@{}c L{3.8cm} Y@{}}
+		\textcolor{hazardRed}{\textbf{$\times$}} & \textbf{Show Dead-End Error Only} &
+		Safe, but leaves $15\text{--}24\%$ of riders completely stranded with no backup plan. \\[5pt]
+		\textcolor{hazardRed}{\textbf{$\times$}} & \textbf{Nearest Dry Hub Only} &
+		Fast, but the nearest hub can sit on a slower or still-blocked onward transit corridor. \\[5pt]
+		\textcolor{pathDry}{\textbf{$\checkmark$}} & \textbf{Compare All 5--10 Hubs Globally} &
+		Tests every dry hub to find the shortest full 2-leg trip, lifting simulated completion \textbf{$85\% \to 91\%$} in S2 ($6/15$ blocked trips rescued) and \textbf{$76\% \to 78\%$} in S3 ($2/24$).
+	\end{tabularx}
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{Context:} S2 (peak flood) and S3 (wide flood) are $100$-trip Bình Thạnh pilot simulations; \textbf{Dry Hubs}: 5--10 high-ground parking/Metro/bus points (e.g., Hàng Xanh, Tân Cảng).}}
+\end{frame}
+
+\begin{frame}[t]{Decision 20A: Multi-Modal Hub Transfer When Roads Are Blocked (2/2)}
+	\vspace{2pt}
+	\centering
+	\begin{tikzpicture}[
+		>=Stealth,
+		box/.style={draw=primaryDark, thick, rounded corners=3pt, fill=cardBg, align=center, font=\fontsize{6.8pt}{8.0pt}\selectfont, minimum height=0.78cm, inner sep=4pt}
+	]
+		\node[box, text width=2.1cm] (o) at (0,0) {\textbf{Origin}\\scooter ($20\text{ cm}$)};
+		\node[box, text width=2.45cm, draw=pathDry, fill=pathDry!10] (h) at (3.25,0) {\textbf{Elevated Dry Hub}\\park \& switch mode};
+		\node[box, text width=2.75cm, draw=pathWet, fill=pathWet!10] (t) at (6.85,0) {\textbf{Bus ($50\text{ cm}$) / Metro}\\crosses flooded corridor};
+		\node[box, text width=1.95cm] (d) at (10.1,0) {\textbf{Destination}\\safe arrival};
+		\draw[->, thick, primaryDark] (o.east) -- node[above=1pt, font=\fontsize{6.2pt}{7pt}\selectfont] {Leg 1} (h.west);
+		\draw[->, thick, primaryDark] (h.east) -- node[above=1pt, font=\fontsize{6.2pt}{7pt}\selectfont] {+ wait} (t.west);
+		\draw[->, thick, primaryDark] (t.east) -- node[above=1pt, font=\fontsize{6.2pt}{7pt}\selectfont] {Leg 2} (d.west);
+		\draw[->, thick, hazardRed, dashed] (o.south) -- (0,-0.80) -- node[midway, below=1.5pt, font=\fontsize{6.4pt}{7.5pt}\selectfont, text=hazardRed] {$\times$ Direct scooter path blocked ($> 20\text{ cm}$ flood)} (10.1,-0.80) -- (d.south);
+	\end{tikzpicture}
 	\vspace{7pt}
-	\textbf{2. Pattern:}
+
+	\raggedright
+	\fontsize{7.7pt}{9.6pt}\selectfont
+	\textbf{How It Works:}
 	\begin{itemize}
 		\setlength{\itemsep}{3pt}
-		\item \textit{Concurrent Tide \& Traffic Waves:} Urban travel weights oscillate daily along two recurring waves---tidal rise/fall (P1) and peak-hour congestion---causing route cost to drop sharply by shifting departure time by just tens of minutes.
+		\item \textbf{Step 1:} Run hub fallback only when single-mode scooter routing returns \texttt{NO\_SAFE\_ROUTE}.
+		\item \textbf{Step 2:} For every dry hub, sum \textbf{scooter time to hub + transfer wait + high-clearance transit time to destination}---including transfer wait ensures a hub only wins if its onward transit leg genuinely saves total door-to-door time.
 	\end{itemize}
-	\vspace{7pt}
-	\textbf{3. Plan Solution (Decision Plan):}
+	\vspace{5pt}
+	\textbf{Reasoning \& Honest Limit:}
 	\begin{itemize}
 		\setlength{\itemsep}{3pt}
-		\item \textit{Fixed-Departure Routing at $t_{\text{now}}$:} Optimizes only at the click instant $\implies$ forces users through peak tide/gridlock unaware of a much faster window shortly after.
-		\item \textit{Discrete Departure-Time Window Search (Chosen):} Promote departure time $t_0$ from a constant to a search variable over $[t_{\text{now}}, t_{\text{now}} + \Delta T]$.
+		\item \textit{Spatial Reasoning:} Testing all 5--10 hubs globally avoids local traps when the nearest hub's onward road is still flooded.
+		\item \textit{Scope Note:} Transfer wait time is an uncalibrated estimate, and Leg 2 models transit corridors as high-clearance ($50\text{ cm}$) road edges rather than live bus timetables.
 	\end{itemize}
 	\vfill
 	\hrule\vspace{2pt}
-	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Variables:} \textbf{$t_{\text{now}}$}: current time; \textbf{$t_0$}: candidate departure time; \textbf{$\Delta T$}: search window ($120\text{ min}$).}}
+	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{Terms:} \textbf{\texttt{NO\_SAFE\_ROUTE}}: every single-mode scooter exit exceeds $20\text{ cm}$; \textbf{Leg 1 / Leg 2}: separate shortest-path searches before and after switching vehicles.}}
 \end{frame}
 
-\begin{frame}{Decision 19: Departure-Time Optimization (2/2)}
-	\fontsize{7.8pt}{9.7pt}\selectfont
-	\textbf{4. Abstraction:} Expand search from path $P$ at fixed $t_{\text{now}}$ to joint optimization over $(P, t_0)$ with $t_0 \in [t_{\text{now}}, t_{\text{now}} + \Delta T]$, evaluating predicted $\text{ETA}(P, t_0)$, wait time $(t_0 - t_{\text{now}})$, and flood risk profile.\par
-	\vspace{5pt}
-	\textbf{5. Algorithm:} Discretize candidate departure times $t_0 = t_{\text{now}} + k \cdot \delta$ with step $\delta = 15\text{ min}$ across $\Delta T = 120\text{ min}$ ($k = 0, 1, \dots, 8$). For each $t_0$, evaluate \texttt{UTide} tide $H_{\text{tide}}(t)$ and traffic $C_{\text{traffic}}(t)$, run $A^*$ on $G(V, E, W(t))$, and rank slots in a comparison chart.\par
-	\vspace{5pt}
-	\textbf{6. Reasoning:}
-	\begin{itemize}
-		\setlength{\itemsep}{2pt}
-		\item \textit{Spatiotemporal:} Searching over $t_0$ exploits the phase offset between receding tide (\texttt{UTide}) and easing rush hour to trade brief origin waiting for major flood/congestion savings. Discretizing into $15\text{-min}$ steps over $2\text{ h}$ bounds the search to exactly $9$ fast $A^*$ calls.
-	\end{itemize}
+% ============================================================================
+% DECISION 20B (1/2 & 2/2): Point-of-No-Return Escape Alert
+% ============================================================================
+\begin{frame}[t]{Decision 20B: Point-of-No-Return Alert Before a Rising Flood (1/2)}
+	\vspace{2pt}
+	\fontsize{7.8pt}{9.8pt}\selectfont
+	\textbf{Observation \& Pattern:} Heavy rain during a trip can flood a low dip ahead faster than expected. Because water rises steadily (measurable in $\text{cm/min}$), we can predict how much time remains before the road crosses the vehicle's safe limit.\par
+	\vspace{8pt}
+	\textbf{Options Compared:}
+	\vspace{3pt}
+	\fontsize{7.5pt}{9.5pt}\selectfont
+	\begin{tabularx}{\linewidth}{@{}c L{3.8cm} Y@{}}
+		\textcolor{hazardRed}{\textbf{$\times$}} & \textbf{Alert Only When Already Flooded} &
+		Warns too late if the rider has already passed the last turn-off before entering the low dip. \\[5pt]
+		\textcolor{hazardRed}{\textbf{$\times$}} & \textbf{Fixed-Distance Alert (e.g., $100\text{ m}$)} &
+		At $40\text{ km/h}$, $100\text{ m}$ gives only $9\text{ seconds}$ to react and ignores whether water is rising fast or standing still. \\[5pt]
+		\textcolor{pathDry}{\textbf{$\checkmark$}} & \textbf{Last-Junction Predictive Alert} &
+		Checks remaining safe time \textit{before} the last escape junction and fires an urgent voice/vibration turn-off alert while a detour is still possible.
+	\end{tabularx}
 	\vfill
 	\hrule\vspace{2pt}
-	{\fontsize{5.8pt}{7.0pt}\selectfont\textcolor{gray}{\textbf{Variables:} \textbf{$P$}: route; \textbf{$t_{\text{now}}$}: current time; \textbf{$t_0$}: candidate departure time; \textbf{$\Delta T$}: search window ($120\text{ min}$); \textbf{$\delta$}: step size ($15\text{ min}$); \textbf{$H_{\text{tide}}(t)$}: tide height (m); \textbf{$C_{\text{traffic}}(t)$}: traffic factor.}}
+	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{Term:} \textbf{Point of No Return (PoNR)}: the last road junction where a rider can still turn away before entering a rising flooded dip.}}
 \end{frame}
 
-\begin{frame}{Decision 20: Multi-Modal Hub Transfer ($V_{\text{hub}}$) \& Point of No Return (1/2)}
-	\fontsize{7.9pt}{9.8pt}\selectfont
-	\textbf{1. Observation:} In severe wide-area floods, $\sim 9\%$ of scooter trips are completely isolated (\texttt{NO\_SAFE\_ROUTE}) because all exits exceed $H_{\text{safe}}$. Also, sudden heavy rain can raise water mid-trip faster than expected, trapping drivers with no turnback.\par
-	\vspace{6pt}
-	\textbf{2. Pattern:}
+\begin{frame}[t]{Decision 20B: Point-of-No-Return Alert Before a Rising Flood (2/2)}
+	\vspace{2pt}
+	\centering
+	\begin{tikzpicture}[
+		>=Stealth,
+		box/.style={draw=primaryDark, thick, rounded corners=3pt, fill=cardBg, align=center, font=\fontsize{6.8pt}{8.0pt}\selectfont, minimum height=0.72cm, inner sep=4pt}
+	]
+		\node[box, text width=2.3cm] (r) at (0, 0) {\textbf{Rider Ahead}\\approaching dip};
+		\node[box, text width=2.85cm, draw=accentGoldDark, fill=accentGold!15] (j) at (3.65, 0) {\textbf{Last Escape Junction}\\check safe time left};
+		\node[box, text width=3.55cm, draw=pathDry, fill=pathDry!10] (esc) at (8.35, 0.56) {\textbf{Safe Escape Turn}\\detour before getting trapped};
+		\node[box, text width=3.55cm, draw=hazardRed, fill=hazardRed!10] (dip) at (8.35,-0.56) {\textbf{Rising Flood Dip}\\crossing time $\ge$ safe time left};
+		\draw[->, thick, primaryDark] (r.east) -- (j.west);
+		\draw[->, thick, pathDry] (j.east) -- (5.80, 0) |- (esc.west);
+		\draw[->, thick, hazardRed, dashed] (j.east) -- (5.80, 0) |- (dip.west);
+	\end{tikzpicture}
+	\vspace{7pt}
+
+	\raggedright
+	\fontsize{7.5pt}{9.4pt}\selectfont
+	\textbf{How It Works:}
 	\begin{itemize}
 		\setlength{\itemsep}{2.5pt}
-		\item \textit{Transport-Tier Passability:} Public/elevated transit (Metro, buses, high-clearance cabs) can cross flooded corridors that block low-clearance scooters.
-		\item \textit{Hydrological Inertia:} Road water rises with measurable inertia ($dH/dt$), allowing prediction before the vehicle enters a flood sink from the preceding intersection.
+		\item \textbf{Step 1:} If $H_{\text{water}} \ge H_{\text{safe}}$, warn immediately. If water is rising ($r > 0$), compute $t_{\text{left}} = \frac{H_{\text{safe}} - H_{\text{water}}}{r}$ (e.g., $(20 - 14)\text{ cm} \div 1\text{ cm/min} = 6\text{ min}$)---a fast linear estimate over the short 1--5 min approach window without needing a slow fluid simulation.
+		\item \textbf{Step 2:} At the last junction, fire a \texttt{CRITICAL} turn-off alert if $t_{\text{cross}} \ge t_{\text{left}} - \tau_{\text{buf}}$. Subtracting $\tau_{\text{buf}}$ protects against sudden rain bursts where water rises faster than the constant rate $r$.
 	\end{itemize}
-	\vspace{6pt}
-	\textbf{3. Plan Solution (Decision Plan):}
+	\vspace{4pt}
+	\textbf{Reasoning:}
 	\begin{itemize}
 		\setlength{\itemsep}{2.5pt}
-		\item \textit{Single-Modal + Passive Mid-Route Alert:} Returns dead-end error on $9\%$ isolated trips and warns too late inside the flood.
-		\item \textit{Multi-Modal Hub Transfer + Predictive Safety Buffer (Chosen):} Add elevated/dry transfer hubs $V_{\text{hub}}$ for 2-leg routing, and monitor rise rate $dH/dt$ at the last intersection before a flood sink.
+		\item \textit{Spatial \& Temporal Reasoning:} Comparing $t_{\text{cross}}$ against rise speed $r$ catches rising traps \textit{before} the flood actually peaks.
+		\item \textit{Deontic Reasoning:} Warning at the last junction guarantees the rider always keeps a physical escape route instead of stalling inside the dip.
 	\end{itemize}
 	\vfill
 	\hrule\vspace{2pt}
-	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Variables:} \textbf{$H_{\text{safe}}$}: vehicle safe water depth (m); \textbf{$V_{\text{hub}}$}: elevated dry transit hubs; \textbf{$dH/dt$}: water rise speed (m/s); \textbf{\texttt{NO\_SAFE\_ROUTE}}: all exits flooded.}}
+	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Variables:} \textbf{$H_{\text{safe}}$}: vehicle limit (cm); \textbf{$H_{\text{water}}$}: current depth (cm); \textbf{$r$}: water rise rate (cm/min $\to$ cm/s); \textbf{$t_{\text{left}}$}: safe time remaining (s); \textbf{$t_{\text{cross}}$}: dip crossing time (s); \textbf{$\tau_{\text{buf}}$}: safety margin (s).}}
 \end{frame}
 
-\begin{frame}{Decision 20: Multi-Modal Hub Transfer ($V_{\text{hub}}$) \& Point of No Return (2/2)}
-	\fontsize{7.6pt}{9.4pt}\selectfont
-	\textbf{4. Abstraction:} Augment graph with transfer hubs $V_{\text{hub}}$ (elevated parking, Metro/bus stops) and transfer edges (cost $T_{\text{transfer}}$), and define remaining safe window $t_{\text{exceed}} = \frac{H_{\text{safe}} - H_{\text{water}}}{dH/dt}$ ($dH/dt > 0$).\par
-	\vspace{4pt}
-	\textbf{5. Algorithm:}
-	\begin{itemize}
-		\setlength{\itemsep}{2pt}
-		\item \textit{2-Leg Transfer Routing:} When single-mode search returns \texttt{NO\_SAFE\_ROUTE}, split via optimal dry hub $v_{\text{hub}} \in V_{\text{hub}}$: Leg 1 $A^*(A \to v_{\text{hub}}, H_{\text{safe}}=0.20\text{ m})$ + $T_{\text{transfer}}$ + Leg 2 $A^*(v_{\text{hub}} \to B, H_{\text{safe}}=0.50\text{ m})$.
-		\item \textit{Point-of-No-Return Guard:} At the last junction before a low sink, compare traversal time $t_{\text{cross}}$ vs. $t_{\text{exceed}}$; if $t_{\text{cross}} \ge t_{\text{exceed}}$, trigger immediate detour alert before entering the sink.
-	\end{itemize}
-	\vspace{4pt}
-	\textbf{6. Reasoning:}
-	\begin{itemize}
-		\setlength{\itemsep}{2pt}
-		\item \textit{Spatiotemporal:} Combining scooter micro-reach on dry roads with high-clearance transit resolves the $9\%$ isolated trips, while comparing $t_{\text{cross}}$ vs. $dH/dt$ anticipates rising water.
-		\item \textit{Deontic:} Alerting at the last junction guarantees the driver always retains a safe escape turn.
-	\end{itemize}
-	\vfill
-	\hrule\vspace{2pt}
-	{\fontsize{5.8pt}{7.0pt}\selectfont\textcolor{gray}{\textbf{Variables:} \textbf{$V_{\text{hub}}$}: elevated dry transit hubs; \textbf{$T_{\text{transfer}}$}: mode-switch wait (s); \textbf{$dH/dt$}: water rise rate (m/s); \textbf{$t_{\text{exceed}}$}: time until water reaches $H_{\text{safe}}$ (s); \textbf{$t_{\text{cross}}$}: dip crossing time (s).}}
-\end{frame}
+% Decision 21 updated by Trần Đức Toàn (25125091) following sample_decision.tex & skill_decision.md.
 
-\begin{frame}{Decision 21: 3-Tier Proximity \& Multi-Channel Alerting (1/2)}
-	\fontsize{8.0pt}{10.0pt}\selectfont
+\begin{frame}[t]{Decision 21: 3-Tier Proximity \& Multi-Channel Alerting (1/3)}
+	\vspace{1pt}
+	{\fontsize{7.6pt}{9.3pt}\selectfont\textbf{Question:} \textit{Should the app show the same static icon for every flood spot, or escalate warnings by severity and approach urgency?}\par}
+	\vspace{3pt}
+
+	\centering
+	{\fontsize{7.6pt}{9.4pt}\selectfont
+	$\underbrace{H_{\text{water}} < 0.01\text{ m}}_{\text{\textcolor{primaryDark}{\scriptsize INFO: light popup}}}
+	\;\longrightarrow\;
+	\underbrace{0.01\text{ m} \le H_{\text{water}} \le H_{\text{safe}}}_{\text{\textcolor{primaryDark}{\scriptsize WARNING: popup + voice}}}
+	\;\longrightarrow\;
+	\underbrace{H_{\text{water}} > H_{\text{safe}}}_{\text{\textcolor{primaryDark}{\scriptsize CRITICAL: alarm + flash / vibrate}}}$}\par
+	\vspace{4pt}
+
+	\raggedright
+	\fontsize{7.2pt}{8.9pt}\selectfont
 	\textbf{1. Observation:} Passing a shallow puddle or small pothole differs completely from approaching a deep flood exceeding air-intake height that requires immediate braking or turning before the last intersection. Identical alerts for all hazards cause alert fatigue or late reactions.\par
-	\vspace{7pt}
+	\vspace{3pt}
 	\textbf{2. Pattern:}
 	\begin{itemize}
-		\setlength{\itemsep}{3pt}
+		\setlength{\itemsep}{1.5pt}
 		\item \textit{Clearance-Based Severity Tiers:} The same flood spot maps to recurring risk tiers depending on each vehicle's remaining clearance margin ($H_{\text{safe}} - H_{\text{water}}$): safe, caution, or critical stall risk.
 		\item \textit{Approaching Urgency Escalation:} As distance and time-to-hazard shrink, sensory alert intensity must escalate (visual $\to$ voice $\to$ haptic/alarm) across approach thresholds.
 	\end{itemize}
-	\vspace{7pt}
-	\textbf{3. Plan Solution (Decision Plan):}
-	\begin{itemize}
-		\setlength{\itemsep}{3pt}
-		\item \textit{Single-Tier Passive Icon:} Static map icon $\implies$ drivers watching the road miss it until passing the last escape turn.
-		\item \textit{3-Tier Proximity \& Multi-Channel Alerting (Chosen):} Classify by vehicle margin and combine distance + time-to-hazard to trigger cross-platform visual, voice, and haptic alerts.
-	\end{itemize}
+	\vspace{3pt}
+
+	\textbf{3. Options Compared:}
+	\vspace{2pt}
+	\fontsize{7.2pt}{8.9pt}\selectfont
+	\begin{tabularx}{\linewidth}{@{}c L{4.1cm} Y@{}}
+		\textcolor{hazardRed}{\textbf{$\times$}} & \textbf{Single-Tier Passive Icon} &
+		Shows one static map icon for all hazards $\implies$ riders watching the road miss it until passing the last escape turn. \\[2pt]
+		\textcolor{pathDry}{\textbf{$\checkmark$}} & \textbf{3-Tier Multi-Channel Alerts (Chosen)} &
+		Classify risk by vehicle clearance margin and combine distance + time-to-hazard to trigger cross-platform visual, voice, and haptic alerts.
+	\end{tabularx}
+
 	\vfill
 	\hrule\vspace{2pt}
-	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Variables:} \textbf{$H_{\text{safe}}$}: vehicle safe depth (m); \textbf{$H_{\text{water}}$}: road flood depth (m); \textbf{$H_{\text{safe}} - H_{\text{water}}$}: remaining clearance margin (m).}}
+	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{Variables:} \textbf{$H_{\text{safe}}$}: vehicle safe water limit (m); \textbf{$H_{\text{water}}$}: road flood depth (m); \textbf{$H_{\text{safe}} - H_{\text{water}}$}: remaining clearance margin (m).}}
 \end{frame}
 
-\begin{frame}{Decision 21: 3-Tier Proximity \& Multi-Channel Alerting (2/2)}
-	\fontsize{7.6pt}{9.3pt}\selectfont
-	\textbf{4. Abstraction:} Represent approach state at time $t$ by route distance $d_{\text{rem}}$ (\texttt{distance\_m}), estimated arrival $\tau_{\text{arr}}$ (\texttt{time\_to\_hazard\_s}), depth $H_{\text{water}}$, and vehicle limit $H_{\text{safe}}$; standardize output as \texttt{AlertPayload} (\texttt{level}, \texttt{channels}, action message).\par
-	\vspace{4pt}
-	\textbf{5. Algorithm:} Evaluate within monitor radius ($d_{\text{rem}} < 100\text{ m}$ or reaction $\tau_{\text{arr}}$):
-	\begin{itemize}
-		\setlength{\itemsep}{1.5pt}
-		\item \textit{Tier 1 --- \texttt{INFO} ($H_{\text{water}} < 0.01\text{ m}$ / minor note):} Light visual \texttt{POPUP} without distraction.
-		\item \textit{Tier 2 --- \texttt{WARNING} ($0.01\text{ m} \le H_{\text{water}} \le H_{\text{safe}}$):} \texttt{POPUP} + Vietnamese voice (\texttt{SOUND} via \texttt{speechSynthesis}) advising slow wading.
-		\item \textit{Tier 3 --- \texttt{CRITICAL} ($H_{\text{water}} > H_{\text{safe}}$ or \texttt{CLOSED}):} Urgent \texttt{POPUP} + continuous \texttt{SOUND} + \texttt{VIBRATION} (\texttt{navigator.vibrate} on Android; \texttt{Visual Flash + Web Audio Beep} on iOS Safari) to turn/reroute immediately.
-	\end{itemize}
+\begin{frame}[t]{Decision 21: 3-Tier Proximity \& Multi-Channel Alerting (2/3)}
+	\vspace{2pt}
+	\fontsize{7.6pt}{9.4pt}\selectfont
+	\textbf{4. Abstraction:} Represent approach state at time $t$ by remaining route distance $d_{\text{rem}}$ (\texttt{distance\_m}), estimated arrival $\tau_{\text{arr}}$ (\texttt{time\_to\_hazard\_s}), depth $H_{\text{water}}$, and vehicle limit $H_{\text{safe}}$; standardize output as \texttt{AlertPayload}:\par
+	\vspace{6pt}
+
+	\centering
+	\begin{tikzpicture}[
+		>=Stealth,
+		box/.style={draw=primaryDark, thick, rounded corners=3pt, fill=cardBg, align=center, font=\fontsize{7.0pt}{8.4pt}\selectfont, minimum height=0.76cm, inner sep=4pt}
+	]
+		\node[box, text width=2.55cm] (in) {\textbf{Distance \& Depth}\\ahead along route};
+		\node[box, text width=2.80cm, right=0.42cm of in] (margin) {\textbf{Check Margin}\\compare with vehicle limit};
+		\node[box, text width=2.80cm, right=0.42cm of margin] (tier) {\textbf{Select Alert Tier}\\info, warning, or critical};
+		\node[box, text width=2.50cm, right=0.42cm of tier] (out) {\textbf{Trigger Channels}\\voice, flash, or vibrate};
+		\draw[->, thick, primaryDark] (in) -- (margin);
+		\draw[->, thick, primaryDark] (margin) -- (tier);
+		\draw[->, thick, primaryDark] (tier) -- (out);
+	\end{tikzpicture}
+	\vspace{8pt}
+
+	\raggedright
+	\begin{columns}[T, onlytextwidth]
+		\begin{column}{0.475\textwidth}
+			\colhead{APPROACH STATE INPUTS}
+			\fontsize{7.2pt}{9.1pt}\selectfont
+			\begin{itemize}
+				\setlength{\itemsep}{3pt}
+				\item $d_{\text{rem}}$ (\texttt{Float}, \textbf{m}): route distance ahead to hazard ($< 100\text{ m}$ monitor threshold; uncalibrated assumption).
+				\item $\tau_{\text{arr}}$ (\texttt{Float}, \textbf{s}): estimated arrival time to hazard at current speed.
+				\item $H_{\text{water}}, H_{\text{safe}}$ (\texttt{Float}, \textbf{m}): flood depth ahead and vehicle safe limit.
+			\end{itemize}
+		\end{column}%
+		\begin{column}{0.02\textwidth}\centering\textcolor{dividerLine}{\rule{0.6pt}{0.36\textheight}}\end{column}%
+		\begin{column}{0.475\textwidth}
+			\colhead{ALERT PAYLOAD SCHEMA}
+			\fontsize{7.2pt}{9.1pt}\selectfont
+			\begin{itemize}
+				\setlength{\itemsep}{3pt}
+				\item \texttt{level} (\texttt{Enum\{3\}}): severity tier (\texttt{INFO}, \texttt{WARNING}, or \texttt{CRITICAL}).
+				\item \texttt{channels} (\texttt{List[Enum]}): active outputs (\texttt{POPUP}, \texttt{SOUND}, \texttt{VIBRATION} / visual flash).
+				\item \texttt{message} (\texttt{String}): Vietnamese/English action guidance for banner and voice.
+			\end{itemize}
+		\end{column}
+	\end{columns}
+
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{Variables \& Terms:} \textbf{$d_{\text{rem}}$}: remaining route distance (m); \textbf{$\tau_{\text{arr}}$}: estimated time to hazard (s); \textbf{$H_{\text{water}}$}: flood depth (m); \textbf{$H_{\text{safe}}$}: vehicle limit (m); \textbf{AlertPayload}: standardized UI alert object.}}
+\end{frame}
+
+\begin{frame}[t]{Decision 21: 3-Tier Proximity \& Multi-Channel Alerting (3/3)}
 	\vspace{3pt}
+	\fontsize{7.5pt}{9.2pt}\selectfont
+	\textbf{5. Algorithm:}
+	\begin{itemize}
+		\setlength{\itemsep}{2.5pt}
+		\item \textbf{Step 1:} Evaluate hazards ahead within monitor radius ($d_{\text{rem}} < 100\text{ m}$ or reaction window $\tau_{\text{arr}}$; uncalibrated assumption).
+		\item \textbf{Step 2:} Classify risk into 3 tiers from water depth vs.\ vehicle limit:
+		\begin{itemize}
+			\setlength{\itemsep}{1.5pt}
+			\fontsize{7.1pt}{8.7pt}\selectfont
+			\item \textit{Tier 1 --- \texttt{INFO}} ($H_{\text{water}} < 0.01\text{ m}$ / minor note): Light visual \texttt{POPUP} without distraction.
+			\item \textit{Tier 2 --- \texttt{WARNING}} ($0.01\text{ m} \le H_{\text{water}} \le H_{\text{safe}}$): \texttt{POPUP} + Vietnamese voice (\texttt{SOUND} via \texttt{speechSynthesis}) advising slow wading.
+			\item \textit{Tier 3 --- \texttt{CRITICAL}} ($H_{\text{water}} > H_{\text{safe}}$ or \texttt{CLOSED}): Urgent \texttt{POPUP} + continuous \texttt{SOUND} + \texttt{VIBRATION} to turn or reroute immediately.
+		\end{itemize}
+		\item \textbf{Step 3:} On \texttt{CRITICAL}, trigger \texttt{navigator.vibrate} on Android, or fallback to \texttt{Visual Flash + Web Audio Beep} on iOS Safari where vibration API is unsupported.
+	\end{itemize}
+	\vspace{4pt}
 	\textbf{6. Reasoning:}
 	\begin{itemize}
-		\setlength{\itemsep}{1.5pt}
-		\item \textit{Deontic:} Exceeding $H_{\text{safe}}$ risks engine failure, requiring maximum multi-sensory escalation without taking eyes off the road.
-		\item \textit{Spatiotemporal:} Combining distance and time-to-hazard scales warning lead time with speed (earlier at high speed, suppressed when stopped in traffic), while Visual Flash + Beep ensures iOS Safari compatibility.
+		\setlength{\itemsep}{2pt}
+		\item \textbf{Deontic Reasoning:} Exceeding $H_{\text{safe}}$ risks engine failure, requiring maximum multi-sensory escalation without taking eyes off the road.
+		\item \textbf{Spatiotemporal Reasoning:} Combining distance $d_{\text{rem}}$ and time-to-hazard $\tau_{\text{arr}}$ scales warning lead time with speed (earlier at high speed, suppressed when stopped in traffic), while Visual Flash + Beep ensures iOS Safari compatibility.
 	\end{itemize}
 	\vfill
 	\hrule\vspace{2pt}
-	{\fontsize{5.8pt}{7.0pt}\selectfont\textcolor{gray}{\textbf{Variables:} \textbf{$d_{\text{rem}}$}: remaining distance to hazard (m); \textbf{$\tau_{\text{arr}}$}: estimated time to hazard (s); \textbf{$H_{\text{water}}$}: flood depth (m); \textbf{$H_{\text{safe}}$}: vehicle limit (m); \textbf{AlertPayload}: standardized UI alert object.}}
+	{\fontsize{5.8pt}{7.0pt}\selectfont\textcolor{gray}{\textbf{Variables \& Terms:} \textbf{$d_{\text{rem}}$}: distance to hazard (m); \textbf{$\tau_{\text{arr}}$}: time to hazard (s); \textbf{$H_{\text{water}}, H_{\text{safe}}$}: flood depth \& vehicle limit (m); \textbf{\texttt{CLOSED}}: roadblock flag; \textbf{\texttt{speechSynthesis}}: browser voice API; \textbf{\texttt{navigator.vibrate}}: Android haptic API.}}
 \end{frame}

@@ -566,42 +566,82 @@
 % ============================================================================
 % 5. DECISIONS 11 & 12 -> OBJECT-ORIENTED DECOMPOSITION
 % ============================================================================
-\begin{frame}{Decision 7: Decoupling Vehicle Limit ($H_{\text{safe}}$) from Road Depth ($H_{\text{water}}$) (1/2)}
-	\fontsize{7.9pt}{9.9pt}\selectfont
-	\textbf{1. Observation:} At the same $25\text{ cm}$ flood on Trần Xuân Soạn St., a scooter stalls while a high-clearance SUV passes normally. A single road ``flooded/open'' flag cannot serve all vehicle types simultaneously.\par
-	\vspace{7pt}
-	\textbf{2. Pattern:}
-	\begin{itemize}
-		\setlength{\itemsep}{3pt}
-		\item \textit{Vehicle-Dependent Passability:} On the same flooded road at the same water depth, passability differs across vehicles---some continue safely while others stall.
-	\end{itemize}
-	\vspace{7pt}
-	\textbf{3. Plan Solution (Decision Plan):}
-	\begin{itemize}
-		\setlength{\itemsep}{3pt}
-		\item \textit{Single Road Flag:} Mark edges open/closed globally $\implies$ blocks SUVs unfairly or endangers scooters.
-		\item \textit{Decoupled Vehicle Layer (Chosen):} Separate vehicle flood limit ($H_{\text{safe}}$) from environment water depth ($H_{\text{water}}$) at query intake.
-	\end{itemize}
+\begin{frame}[t]{Decision 7: Separating Road Water Depth from Vehicle Limit (1/2)}
+	\vspace{2pt}
+	\centering
+	\begin{tikzpicture}[font=\fontsize{7.0pt}{8.2pt}\selectfont]
+		% 25 cm flood water band
+		\fill[pathWet!15] (0,0) rectangle (10.2,0.72);
+		\draw[pathWet, thick, dashed] (0,0.72) -- (10.2,0.72);
+		\node[right=3pt, text=pathWet, font=\fontsize{7.0pt}{8pt}\selectfont\bfseries] at (10.2,0.72) {25 cm flood};
+		% Ground baseline
+		\draw[primaryDark, thick] (0,0) -- (10.2,0);
+		% Scooter bar (20 cm — below water line)
+		\fill[hazardRed!18, draw=hazardRed, thick, rounded corners=1.5pt] (0.6,0) rectangle (4.5,0.56);
+		\node[text=hazardRed, font=\fontsize{7.0pt}{8pt}\selectfont\bfseries] at (2.55,0.28) {Scooter: 20 cm --- stalls};
+		% SUV bar (50 cm — well above water line)
+		\fill[pathDry!16, draw=pathDry, thick, rounded corners=1.5pt] (5.5,0) rectangle (9.4,1.30);
+		\node[text=pathDry, font=\fontsize{7.0pt}{8pt}\selectfont\bfseries] at (7.45,1.02) {SUV: 50 cm --- passes};
+	\end{tikzpicture}
+	\vspace{6pt}
+
+	\raggedright
+	\fontsize{7.6pt}{9.6pt}\selectfont
+	\textbf{Observation \& Pattern:} In the exact same $25\text{ cm}$ flood on Trần Xuân Soạn St., a scooter ($20\text{ cm}$ limit) stalls while an SUV ($50\text{ cm}$) passes normally. Water depth belongs to the \textit{road}; stalling depends on each \textit{vehicle's} intake height.\par
+	\vspace{6pt}
+	\textbf{Options Compared:}
+	\vspace{3pt}
+	\fontsize{7.4pt}{9.3pt}\selectfont
+	\begin{tabularx}{\linewidth}{@{}c L{3.8cm} Y@{}}
+		\textcolor{hazardRed}{\textbf{$\times$}} & \textbf{One ``Open/Closed'' Road Flag} &
+		Marks a road blocked for everyone---either blocks SUVs unfairly or sends scooters into deep water. \\[4pt]
+		\textcolor{hazardRed}{\textbf{$\times$}} & \textbf{4 Separate Vehicle Maps} &
+		Accurate, but multiplies map memory by $4\times$ and forces 4 map updates whenever rain or tide changes. \\[4pt]
+		\textcolor{pathDry}{\textbf{$\checkmark$}} & \textbf{One Shared Depth Map + Per-Trip Limit} &
+		Compute physical water depth once for the whole city; check the user's vehicle limit only when searching.
+	\end{tabularx}
 	\vfill
 	\hrule\vspace{2pt}
-	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Variables:} \textbf{$H_{\text{safe}}$}: max safe wading depth of vehicle (m); \textbf{$H_{\text{water}}$}: physical road flood depth (m).}}
+	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{Units:} All flood depths and vehicle limits shown in centimetres (cm); stored internally in metres ($20\text{ cm} = 0.20\text{ m}$).}}
 \end{frame}
 
-\begin{frame}{Decision 7: Decoupling Vehicle Limit ($H_{\text{safe}}$) from Road Depth ($H_{\text{water}}$) (2/2)}
-	\fontsize{7.9pt}{9.9pt}\selectfont
-	\textbf{4. Abstraction:} Split into two independent spaces: infrastructure flood state $H_{\text{water}}(e, t)$ in metres (vehicle-invariant) and intrinsic vehicle wading limit $H_{\text{safe}}$ in metres.\par
+\begin{frame}[t]{Decision 7: Separating Road Water Depth from Vehicle Limit (2/2)}
+	\vspace{2pt}
+	\fontsize{7.7pt}{9.6pt}\selectfont
+	\textbf{Abstraction:} Keep two completely separate inputs---physical water depth on each road (shared by all users) and the vehicle's safe limit (attached to each trip)---and combine them only at query time.\par
+	\vspace{6pt}
+	\centering
+	\begin{tikzpicture}[
+		>=Stealth,
+		box/.style={draw=primaryDark, thick, rounded corners=3pt, fill=cardBg, align=center, font=\fontsize{6.8pt}{8.2pt}\selectfont, minimum height=0.72cm, inner sep=4pt}
+	]
+		\node[box, text width=2.8cm] (road) at (0, 0.52) {\textbf{Shared Road Map}\\physical water depth};
+		\node[box, text width=2.8cm] (veh)  at (0,-0.52) {\textbf{User Trip Query}\\vehicle safe limit};
+		\node[box, text width=2.6cm] (cmp)  at (4.7, 0) {\textbf{Query-Time Check}\\depth vs.\ limit};
+		\node[box, text width=3.1cm, fill=white] (out) at (8.7, 0) {\textbf{3 Road Outcomes}\\ $<5\text{ cm}$ normal $\cdot$ slowed $\cdot$ blocked};
+		\draw[->, thick, primaryDark] (road.east) -- node[midway, above=1pt, font=\fontsize{6.2pt}{7pt}\selectfont, text=textMuted] {depth} (2.75, 0.52) |- (cmp.162);
+		\draw[->, thick, primaryDark] (veh.east)  -- node[midway, below=1pt, font=\fontsize{6.2pt}{7pt}\selectfont, text=textMuted] {limit} (2.75,-0.52) |- (cmp.198);
+		\draw[->, thick, primaryDark] (cmp.east) -- (out.west);
+	\end{tikzpicture}
 	\vspace{7pt}
-	\textbf{5. Algorithm:} Initialize an independent state variable $H_{\text{safe}}$ per user query, completely separated from the graph's flood depth layer $H_{\text{water}}(e, t)$.\par
-	\vspace{7pt}
-	\textbf{6. Reasoning:}
+	\raggedright
+	\fontsize{7.7pt}{9.6pt}\selectfont
+	\textbf{How It Works:}
 	\begin{itemize}
 		\setlength{\itemsep}{3pt}
-		\item \textit{Inductive Reasoning:} From observing one vehicle pass and another stall in the same puddle, passability depends on both road surface and vehicle traits.
-		\item \textit{Deductive Reasoning:} Because $H_{\text{water}}$ belongs to the environment and $H_{\text{safe}}$ to each vehicle, separating them lets the system compute $H_{\text{water}}$ once to serve all vehicles without duplicating the graph.
+		\item \textbf{Step 1:} Update one shared physical flood map in the background, independent of user searches.
+		\item \textbf{Step 2:} When $A^*$ checks a road at arrival time, split depth into 3 physical zones: under $5\text{ cm}$ causes no drag (so wet roads after light rain are not unfairly avoided); between $5\text{ cm}$ and the vehicle limit, rising water resistance slows travel; at or above the limit, the road is blocked to prevent stalling.
+	\end{itemize}
+	\vspace{5pt}
+	\textbf{Reasoning:}
+	\begin{itemize}
+		\setlength{\itemsep}{3pt}
+		\item \textit{Inductive Reasoning:} Field contrast on the same flooded road shows passability is a joint outcome of street water depth and vehicle height.
+		\item \textit{Deductive Reasoning:} Checking the vehicle limit during search gives the \textit{exact same routes} as keeping 4 separate vehicle maps, using $1/4$ the memory and needing zero map rebuilds to add another personal-vehicle tier.
 	\end{itemize}
 	\vfill
 	\hrule\vspace{2pt}
-	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Variables:} \textbf{$H_{\text{water}}(e,t)$}: physical road flood depth at time $t$ (m); \textbf{$H_{\text{safe}}$}: max safe wading depth of the user's vehicle (m).}}
+	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{Terms:} \textbf{$A^*$}: shortest-path routing algorithm; \textbf{4 vehicle tiers}: scooter ($20\text{ cm}$), sedan ($25\text{ cm}$), manual motorbike ($30\text{ cm}$), SUV ($50\text{ cm}$).}}
 \end{frame}
 
 \begin{frame}{Decision 8: Standardizing Flood Limits Across 4 Vehicle Segments (1/2)}

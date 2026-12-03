@@ -78,48 +78,127 @@
   {\fontsize{6.05pt}{7.35pt}\selectfont\color{textMuted}\textbf{Terms:} \(t_{\rm now},t_0\) = request and departure times. \(k\) = slot index. \(\delta,\Delta T\) = step and window (min). \(G,V,E,W(t)\) = graph, junctions, roads, time-dependent weights. \(A^*\) = route search. UTide forecasts tide height \(H_{\rm tide}\) (m). \(C_{\rm traffic}\) = traffic multiplier.\par}
 \end{frame}
 
-\begin{frame}{Decision 20: Multi-Modal Hub Transfer ($V_{\text{hub}}$) \& Point of No Return (1/2)}
-	\fontsize{7.9pt}{9.8pt}\selectfont
-	\textbf{1. Observation:} In severe wide-area floods, $\sim 9\%$ of scooter trips are completely isolated (\texttt{NO\_SAFE\_ROUTE}) because all exits exceed $H_{\text{safe}}$. Also, sudden heavy rain can raise water mid-trip faster than expected, trapping drivers with no turnback.\par
-	\vspace{6pt}
-	\textbf{2. Pattern:}
-	\begin{itemize}
-		\setlength{\itemsep}{2.5pt}
-		\item \textit{Transport-Tier Passability:} Public/elevated transit (Metro, buses, high-clearance cabs) can cross flooded corridors that block low-clearance scooters.
-		\item \textit{Hydrological Inertia:} Road water rises with measurable inertia ($dH/dt$), allowing prediction before the vehicle enters a flood sink from the preceding intersection.
-	\end{itemize}
-	\vspace{6pt}
-	\textbf{3. Plan Solution (Decision Plan):}
-	\begin{itemize}
-		\setlength{\itemsep}{2.5pt}
-		\item \textit{Single-Modal + Passive Mid-Route Alert:} Returns dead-end error on $9\%$ isolated trips and warns too late inside the flood.
-		\item \textit{Multi-Modal Hub Transfer + Predictive Safety Buffer (Chosen):} Add elevated/dry transfer hubs $V_{\text{hub}}$ for 2-leg routing, and monitor rise rate $dH/dt$ at the last intersection before a flood sink.
-	\end{itemize}
+% ============================================================================
+% DECISION 20A (1/2 & 2/2): Multi-Modal Hub Transfer
+% ============================================================================
+\begin{frame}[t]{Decision 20A: Multi-Modal Hub Transfer When Roads Are Blocked (1/2)}
+	\vspace{2pt}
+	\fontsize{7.8pt}{9.8pt}\selectfont
+	\textbf{Observation \& Pattern:} In simulated Bình Thạnh floods ($100$ trips each), \textbf{$15\%$ (peak flood S2)} to \textbf{$24\%$ (wide flood S3)} of scooter trips have \textit{every} exit deeper than $20\text{ cm}$ (\texttt{NO\_SAFE\_ROUTE}). Yet high-floor buses ($50\text{ cm}$ clearance) and elevated Metro still cross flooded corridors.\par
+	\vspace{8pt}
+	\textbf{Options Compared:}
+	\vspace{3pt}
+	\fontsize{7.5pt}{9.5pt}\selectfont
+	\begin{tabularx}{\linewidth}{@{}c L{3.8cm} Y@{}}
+		\textcolor{hazardRed}{\textbf{$\times$}} & \textbf{Show Dead-End Error Only} &
+		Safe, but leaves $15\text{--}24\%$ of riders completely stranded with no backup plan. \\[5pt]
+		\textcolor{hazardRed}{\textbf{$\times$}} & \textbf{Nearest Dry Hub Only} &
+		Fast, but the nearest hub can sit on a slower or still-blocked onward transit corridor. \\[5pt]
+		\textcolor{pathDry}{\textbf{$\checkmark$}} & \textbf{Compare All 5--10 Hubs Globally} &
+		Tests every dry hub to find the shortest full 2-leg trip, lifting simulated completion \textbf{$85\% \to 91\%$} in S2 ($6/15$ blocked trips rescued) and \textbf{$76\% \to 78\%$} in S3 ($2/24$).
+	\end{tabularx}
 	\vfill
 	\hrule\vspace{2pt}
-	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Variables:} \textbf{$H_{\text{safe}}$}: vehicle safe water depth (m); \textbf{$V_{\text{hub}}$}: elevated dry transit hubs; \textbf{$dH/dt$}: water rise speed (m/s); \textbf{\texttt{NO\_SAFE\_ROUTE}}: all exits flooded.}}
+	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{Context:} S2 (peak flood) and S3 (wide flood) are $100$-trip Bình Thạnh pilot simulations; \textbf{Dry Hubs}: 5--10 high-ground parking/Metro/bus points (e.g., Hàng Xanh, Tân Cảng).}}
 \end{frame}
 
-\begin{frame}{Decision 20: Multi-Modal Hub Transfer ($V_{\text{hub}}$) \& Point of No Return (2/2)}
-	\fontsize{7.6pt}{9.4pt}\selectfont
-	\textbf{4. Abstraction:} Augment graph with transfer hubs $V_{\text{hub}}$ (elevated parking, Metro/bus stops) and transfer edges (cost $T_{\text{transfer}}$), and define remaining safe window $t_{\text{exceed}} = \frac{H_{\text{safe}} - H_{\text{water}}}{dH/dt}$ ($dH/dt > 0$).\par
-	\vspace{4pt}
-	\textbf{5. Algorithm:}
+\begin{frame}[t]{Decision 20A: Multi-Modal Hub Transfer When Roads Are Blocked (2/2)}
+	\vspace{2pt}
+	\centering
+	\begin{tikzpicture}[
+		>=Stealth,
+		box/.style={draw=primaryDark, thick, rounded corners=3pt, fill=cardBg, align=center, font=\fontsize{6.8pt}{8.0pt}\selectfont, minimum height=0.78cm, inner sep=4pt}
+	]
+		\node[box, text width=2.1cm] (o) at (0,0) {\textbf{Origin}\\scooter ($20\text{ cm}$)};
+		\node[box, text width=2.45cm, draw=pathDry, fill=pathDry!10] (h) at (3.25,0) {\textbf{Elevated Dry Hub}\\park \& switch mode};
+		\node[box, text width=2.75cm, draw=pathWet, fill=pathWet!10] (t) at (6.85,0) {\textbf{Bus ($50\text{ cm}$) / Metro}\\crosses flooded corridor};
+		\node[box, text width=1.95cm] (d) at (10.1,0) {\textbf{Destination}\\safe arrival};
+		\draw[->, thick, primaryDark] (o.east) -- node[above=1pt, font=\fontsize{6.2pt}{7pt}\selectfont] {Leg 1} (h.west);
+		\draw[->, thick, primaryDark] (h.east) -- node[above=1pt, font=\fontsize{6.2pt}{7pt}\selectfont] {+ wait} (t.west);
+		\draw[->, thick, primaryDark] (t.east) -- node[above=1pt, font=\fontsize{6.2pt}{7pt}\selectfont] {Leg 2} (d.west);
+		\draw[->, thick, hazardRed, dashed] (o.south) -- (0,-0.80) -- node[midway, below=1.5pt, font=\fontsize{6.4pt}{7.5pt}\selectfont, text=hazardRed] {$\times$ Direct scooter path blocked ($> 20\text{ cm}$ flood)} (10.1,-0.80) -- (d.south);
+	\end{tikzpicture}
+	\vspace{7pt}
+
+	\raggedright
+	\fontsize{7.7pt}{9.6pt}\selectfont
+	\textbf{How It Works:}
 	\begin{itemize}
-		\setlength{\itemsep}{2pt}
-		\item \textit{2-Leg Transfer Routing:} When single-mode search returns \texttt{NO\_SAFE\_ROUTE}, split via optimal dry hub $v_{\text{hub}} \in V_{\text{hub}}$: Leg 1 $A^*(A \to v_{\text{hub}}, H_{\text{safe}}=0.20\text{ m})$ + $T_{\text{transfer}}$ + Leg 2 $A^*(v_{\text{hub}} \to B, H_{\text{safe}}=0.50\text{ m})$.
-		\item \textit{Point-of-No-Return Guard:} At the last junction before a low sink, compare traversal time $t_{\text{cross}}$ vs. $t_{\text{exceed}}$; if $t_{\text{cross}} \ge t_{\text{exceed}}$, trigger immediate detour alert before entering the sink.
+		\setlength{\itemsep}{3pt}
+		\item \textbf{Step 1:} Run hub fallback only when single-mode scooter routing returns \texttt{NO\_SAFE\_ROUTE}.
+		\item \textbf{Step 2:} For every dry hub, sum \textbf{scooter time to hub + transfer wait + high-clearance transit time to destination}---including transfer wait ensures a hub only wins if its onward transit leg genuinely saves total door-to-door time.
 	\end{itemize}
-	\vspace{4pt}
-	\textbf{6. Reasoning:}
+	\vspace{5pt}
+	\textbf{Reasoning \& Honest Limit:}
 	\begin{itemize}
-		\setlength{\itemsep}{2pt}
-		\item \textit{Spatiotemporal:} Combining scooter micro-reach on dry roads with high-clearance transit resolves the $9\%$ isolated trips, while comparing $t_{\text{cross}}$ vs. $dH/dt$ anticipates rising water.
-		\item \textit{Deontic:} Alerting at the last junction guarantees the driver always retains a safe escape turn.
+		\setlength{\itemsep}{3pt}
+		\item \textit{Spatial Reasoning:} Testing all 5--10 hubs globally avoids local traps when the nearest hub's onward road is still flooded.
+		\item \textit{Scope Note:} Transfer wait time is an uncalibrated estimate, and Leg 2 models transit corridors as high-clearance ($50\text{ cm}$) road edges rather than live bus timetables.
 	\end{itemize}
 	\vfill
 	\hrule\vspace{2pt}
-	{\fontsize{5.8pt}{7.0pt}\selectfont\textcolor{gray}{\textbf{Variables:} \textbf{$V_{\text{hub}}$}: elevated dry transit hubs; \textbf{$T_{\text{transfer}}$}: mode-switch wait (s); \textbf{$dH/dt$}: water rise rate (m/s); \textbf{$t_{\text{exceed}}$}: time until water reaches $H_{\text{safe}}$ (s); \textbf{$t_{\text{cross}}$}: dip crossing time (s).}}
+	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{Terms:} \textbf{\texttt{NO\_SAFE\_ROUTE}}: every single-mode scooter exit exceeds $20\text{ cm}$; \textbf{Leg 1 / Leg 2}: separate shortest-path searches before and after switching vehicles.}}
+\end{frame}
+
+% ============================================================================
+% DECISION 20B (1/2 & 2/2): Point-of-No-Return Escape Alert
+% ============================================================================
+\begin{frame}[t]{Decision 20B: Point-of-No-Return Alert Before a Rising Flood (1/2)}
+	\vspace{2pt}
+	\fontsize{7.8pt}{9.8pt}\selectfont
+	\textbf{Observation \& Pattern:} Heavy rain during a trip can flood a low dip ahead faster than expected. Because water rises steadily (measurable in $\text{cm/min}$), we can predict how much time remains before the road crosses the vehicle's safe limit.\par
+	\vspace{8pt}
+	\textbf{Options Compared:}
+	\vspace{3pt}
+	\fontsize{7.5pt}{9.5pt}\selectfont
+	\begin{tabularx}{\linewidth}{@{}c L{3.8cm} Y@{}}
+		\textcolor{hazardRed}{\textbf{$\times$}} & \textbf{Alert Only When Already Flooded} &
+		Warns too late if the rider has already passed the last turn-off before entering the low dip. \\[5pt]
+		\textcolor{hazardRed}{\textbf{$\times$}} & \textbf{Fixed-Distance Alert (e.g., $100\text{ m}$)} &
+		At $40\text{ km/h}$, $100\text{ m}$ gives only $9\text{ seconds}$ to react and ignores whether water is rising fast or standing still. \\[5pt]
+		\textcolor{pathDry}{\textbf{$\checkmark$}} & \textbf{Last-Junction Predictive Alert} &
+		Checks remaining safe time \textit{before} the last escape junction and fires an urgent voice/vibration turn-off alert while a detour is still possible.
+	\end{tabularx}
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{Term:} \textbf{Point of No Return (PoNR)}: the last road junction where a rider can still turn away before entering a rising flooded dip.}}
+\end{frame}
+
+\begin{frame}[t]{Decision 20B: Point-of-No-Return Alert Before a Rising Flood (2/2)}
+	\vspace{2pt}
+	\centering
+	\begin{tikzpicture}[
+		>=Stealth,
+		box/.style={draw=primaryDark, thick, rounded corners=3pt, fill=cardBg, align=center, font=\fontsize{6.8pt}{8.0pt}\selectfont, minimum height=0.72cm, inner sep=4pt}
+	]
+		\node[box, text width=2.3cm] (r) at (0, 0) {\textbf{Rider Ahead}\\approaching dip};
+		\node[box, text width=2.85cm, draw=accentGoldDark, fill=accentGold!15] (j) at (3.65, 0) {\textbf{Last Escape Junction}\\check safe time left};
+		\node[box, text width=3.55cm, draw=pathDry, fill=pathDry!10] (esc) at (8.35, 0.56) {\textbf{Safe Escape Turn}\\detour before getting trapped};
+		\node[box, text width=3.55cm, draw=hazardRed, fill=hazardRed!10] (dip) at (8.35,-0.56) {\textbf{Rising Flood Dip}\\crossing time $\ge$ safe time left};
+		\draw[->, thick, primaryDark] (r.east) -- (j.west);
+		\draw[->, thick, pathDry] (j.east) -- (5.80, 0) |- (esc.west);
+		\draw[->, thick, hazardRed, dashed] (j.east) -- (5.80, 0) |- (dip.west);
+	\end{tikzpicture}
+	\vspace{7pt}
+
+	\raggedright
+	\fontsize{7.5pt}{9.4pt}\selectfont
+	\textbf{How It Works:}
+	\begin{itemize}
+		\setlength{\itemsep}{2.5pt}
+		\item \textbf{Step 1:} If $H_{\text{water}} \ge H_{\text{safe}}$, warn immediately. If water is rising ($r > 0$), compute $t_{\text{left}} = \frac{H_{\text{safe}} - H_{\text{water}}}{r}$ (e.g., $(20 - 14)\text{ cm} \div 1\text{ cm/min} = 6\text{ min}$)---a fast linear estimate over the short 1--5 min approach window without needing a slow fluid simulation.
+		\item \textbf{Step 2:} At the last junction, fire a \texttt{CRITICAL} turn-off alert if $t_{\text{cross}} \ge t_{\text{left}} - \tau_{\text{buf}}$. Subtracting $\tau_{\text{buf}}$ protects against sudden rain bursts where water rises faster than the constant rate $r$.
+	\end{itemize}
+	\vspace{4pt}
+	\textbf{Reasoning:}
+	\begin{itemize}
+		\setlength{\itemsep}{2.5pt}
+		\item \textit{Spatial \& Temporal Reasoning:} Comparing $t_{\text{cross}}$ against rise speed $r$ catches rising traps \textit{before} the flood actually peaks.
+		\item \textit{Deontic Reasoning:} Warning at the last junction guarantees the rider always keeps a physical escape route instead of stalling inside the dip.
+	\end{itemize}
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Variables:} \textbf{$H_{\text{safe}}$}: vehicle limit (cm); \textbf{$H_{\text{water}}$}: current depth (cm); \textbf{$r$}: water rise rate (cm/min $\to$ cm/s); \textbf{$t_{\text{left}}$}: safe time remaining (s); \textbf{$t_{\text{cross}}$}: dip crossing time (s); \textbf{$\tau_{\text{buf}}$}: safety margin (s).}}
 \end{frame}
 
 \begin{frame}{Decision 21: 3-Tier Proximity \& Multi-Channel Alerting (1/2)}

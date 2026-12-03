@@ -314,39 +314,82 @@
 
 % Decision 9 moved to Section 3 (03_decomposition_hoang_long.tex) before Data-Driven Decomposition.
 
-\begin{frame}{Decision 12: Fail-Closed Safety Policy on Missing Sensor Data (1/2)}
-	\fontsize{7.9pt}{9.9pt}\selectfont
-	\textbf{1. Observation:} During severe storms or peak tides, river-gauge stations or weather radar APIs sometimes suffer packet delays, temporary outages, or missing fields.\par
-	\vspace{7pt}
-	\textbf{2. Pattern:}
-	\begin{itemize}
-		\setlength{\itemsep}{3pt}
-		\item \textit{Coincident Outage Risk:} Sensor and weather feed dropouts do not happen uniformly---they occur most often during severe storms, which is precisely when real-world flood risk is highest.
-	\end{itemize}
-	\vspace{7pt}
-	\textbf{3. Plan Solution (Decision Plan):}
-	\begin{itemize}
-		\setlength{\itemsep}{3pt}
-		\item \textit{Fail-Open ($H_{\text{water}} = 0$):} Assume roads are dry when data is missing $\implies$ creates a false-safe illusion and routes scooters into deep floods.
-		\item \textit{Fail-Closed Policy (Chosen):} Enforce ``missing inputs never mean dry'', retaining the latest known hazard state and flagging degraded confidence.
-	\end{itemize}
+\begin{frame}[t]{Decision 12: Fail-Closed Policy When Sensors Drop Out (1/2)}
+	\vspace{2pt}
+	\centering
+	\begin{tikzpicture}[>=Stealth, font=\fontsize{6.6pt}{7.8pt}\selectfont]
+		% Axes
+		\draw[->, thick, primaryDark] (0,0) -- (10.4,0) node[right, text=textMuted] {time};
+		\draw[->, thick, primaryDark] (0,0) -- (0,1.55) node[above, text=textMuted] {depth};
+		% Storm outage band
+		\fill[hazardRed!10] (3.4,0.02) rectangle (7.4,1.38);
+		\node[above=1pt, text=hazardRed, font=\fontsize{6.6pt}{7.6pt}\selectfont\bfseries] at (5.4,1.38) {Storm Peak (Sensor Offline)};
+		% Live curve before outage
+		\draw[very thick, pathWet] (0.2,0.22) .. controls (1.6,0.28) and (2.6,0.75) .. (3.4,1.02);
+		% Fail-Closed held line (label clearly above)
+		\draw[very thick, pathDry, dashed] (3.4,1.02) -- (7.4,1.02);
+		\node[above=2pt, text=pathDry, font=\fontsize{6.5pt}{7.5pt}\selectfont\bfseries] at (5.4,1.02) {Fail-Closed: hold last depth};
+		% Fail-Open danger line (label clearly above, well below green line)
+		\draw[thick, hazardRed, dotted] (3.4,1.02) -- (3.4,0.10) -- (7.4,0.10);
+		\node[above=2pt, text=hazardRed, font=\fontsize{6.5pt}{7.5pt}\selectfont] at (5.4,0.12) {Fail-Open: resets to 0 cm};
+		% Live curve after recovery
+		\draw[very thick, pathWet] (7.4,1.02) .. controls (8.3,0.78) and (9.2,0.40) .. (10.1,0.26);
+	\end{tikzpicture}
+	\vspace{5pt}
+
+	\raggedright
+	\fontsize{7.5pt}{9.3pt}\selectfont
+	\textbf{Observation \& Pattern:} River-gauge and weather APIs drop out most often \textit{during severe storms}---precisely when real flood depth is highest (\textit{Coincident Outage Risk}).\par
+	\vspace{5pt}
+	\textbf{Options Compared:}
+	\vspace{2pt}
+	\fontsize{7.3pt}{9.1pt}\selectfont
+	\begin{tabularx}{\linewidth}{@{}c L{3.8cm} Y@{}}
+		\textcolor{hazardRed}{\textbf{$\times$}} & \textbf{Assume Dry ($0\text{ cm}$)} &
+		Treats silence as ``dry''---creates a false-safe illusion and routes scooters into active storm floods. \\[3pt]
+		\textcolor{hazardRed}{\textbf{$\times$}} & \textbf{Lock Down All Roads} &
+		Blocks every street under a dead sensor---freezes the app on brief API blips even when roads are passable. \\[3pt]
+		\textcolor{hazardRed}{\textbf{$\times$}} & \textbf{Seasonal Average Only} &
+		Replaces live data with historical averages---erases flash-flood reports received minutes earlier. \\[3pt]
+		\textcolor{pathDry}{\textbf{$\checkmark$}} & \textbf{Hold Last Depth + Warn} &
+		Never reset to $0\text{ cm}$; pause post-rain fade-out, keep the last known depth, and warn the rider with data age.
+	\end{tabularx}
 	\vfill
 	\hrule\vspace{2pt}
-	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Variables:} \textbf{$H_{\text{water}}$}: estimated road flood depth (m); \textbf{Fail-Closed}: keep last known flood state when sensors drop out.}}
+	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{Term:} \textbf{Fail-Closed}: when live data disappears, keep the cautious last-known hazard state rather than assuming the road is safe.}}
 \end{frame}
 
-\begin{frame}{Decision 12: Fail-Closed Safety Policy on Missing Sensor Data (2/2)}
-	\fontsize{7.9pt}{9.9pt}\selectfont
-	\textbf{4. Abstraction:} Represent data integrity per routing response via status flag $\texttt{status} \in \{\texttt{OK},\, \texttt{DEGRADED\_DATA},\, \texttt{NO\_SAFE\_ROUTE}\}$ and diagnostic \texttt{reason\_codes}.\par
+\begin{frame}[t]{Decision 12: Fail-Closed Policy When Sensors Drop Out (2/2)}
+	\vspace{2pt}
+	\fontsize{7.6pt}{9.5pt}\selectfont
+	\textbf{Abstraction:} Every route response carries an explicit data-health status so the app never hides a broken feed behind a normal green route:\par
+	\vspace{5pt}
+	\fontsize{7.3pt}{9.2pt}\selectfont
+	\setlength{\tabcolsep}{4.5pt}
+	\begin{tabularx}{\linewidth}{@{}L{2.7cm} L{4.7cm} Y@{}}
+		\toprule
+		\textbf{Sensor State} & \textbf{Action on Live Flood Map} & \textbf{Status Shown to Rider} \\
+		\midrule
+		\textbf{Live \& fresh} & Use live depth; let old reports fade after rain & \texttt{OK} --- normal safe route \\[3pt]
+		\textbf{Missing or stale} & Hold last known depth; pause fade-out (never $0\text{ cm}$) & \texttt{DEGRADED\_DATA} + banner with failed feed \& data age (min) \\[3pt]
+		\textbf{Feed recovers} & Resume live updates and post-rain fade-out & Automatically returns to \texttt{OK} \\
+		\bottomrule
+	\end{tabularx}
 	\vspace{7pt}
-	\textbf{5. Algorithm:} Validate all inputs before edge weighting; if tide or rain feeds are missing, never set $H_{\text{water}} = 0$---retain the latest cached overlay/historical state, set \texttt{DEGRADED\_DATA}, and attach \texttt{reason\_codes} to warn the user.\par
-	\vspace{7pt}
-	\textbf{6. Reasoning:}
+	\fontsize{7.6pt}{9.5pt}\selectfont
+	\textbf{How It Works:}
 	\begin{itemize}
 		\setlength{\itemsep}{3pt}
-		\item \textit{Deontic (Safety-First):} Error costs are asymmetric: a cautious warning during an outage only prompts driver vigilance, whereas assuming ``dry'' during a storm can cause engine hydrolock. Thus fail-closed is mandatory.
+		\item \textbf{Step 1:} Check timestamps on tide and rain feeds before scoring roads. Normally old flood reports fade out as drains clear water, \textit{but if a feed is stale we pause fade-out} because we have no proof the road is actually draining.
+		\item \textbf{Step 2:} Attach \texttt{DEGRADED\_DATA}, the failed feed name, and how many minutes old the data is so riders know coverage is stale (and never suffer a silent permanent lockdown).
+	\end{itemize}
+	\vspace{5pt}
+	\textbf{Reasoning:}
+	\begin{itemize}
+		\setlength{\itemsep}{2.5pt}
+		\item \textit{Deontic Reasoning:} Error costs are heavily asymmetric---the minor annoyance of a stale-data warning banner is far safer than assuming ``dry'' during a storm and causing engine hydrolock.
 	\end{itemize}
 	\vfill
 	\hrule\vspace{2pt}
-	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Variables \& Status:} \textbf{$H_{\text{water}}$}: road flood depth (m); \textbf{\texttt{OK}}: live data valid; \textbf{\texttt{DEGRADED\_DATA}}: missing/stale feeds (keep last hazard state); \textbf{\texttt{NO\_SAFE\_ROUTE}}: all routes blocked.}}
+	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{Status flags:} \textbf{\texttt{OK}}: live tide \& rain feeds are fresh; \textbf{\texttt{DEGRADED\_DATA}}: at least one feed is missing/stale (last known flood depth is held).}}
 \end{frame}

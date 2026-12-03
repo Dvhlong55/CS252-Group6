@@ -138,7 +138,7 @@
 \begin{frame}[t]{Decision 6: Harmonic Tidal Forecasting with UTide (2/3)}
 	\vspace{2pt}
 	\fontsize{7.6pt}{9.4pt}\selectfont
-	\textbf{4. Abstraction:} Turn discrete river-gauge readings into a smooth water-level curve $H_{\text{tide}}(t)$ (in metres, aligned with road elevation) by adding 4 main Moon/Sun pull cycles $(M_2, S_2, K_1, O_1)$ to the recent base water level:\par
+	\textbf{4. Abstraction:} Turn discrete river-gauge readings into a smooth water-level curve $H_{\text{tide}}(t)$ (in metres, aligned with road elevation) by adding the 4 main Moon and Sun tidal cycles to the recent base water level:\par
 	\vspace{6pt}
 
 	\centering
@@ -164,8 +164,8 @@
 			\begin{itemize}
 				\setlength{\itemsep}{3.5pt}
 				\item \textbf{30-day window:} recent Phú An \& Nhà Bè station logs at least every 3 hours.
-				\item \textbf{$M_2, S_2$ (twice-daily):} main Moon ($12.42\text{ h}$) \& Sun ($12.00\text{ h}$) pull cycles.
-				\item \textbf{$K_1, O_1$ (once-daily):} extra cycles making one daily high tide taller than the other.
+				\item \textbf{Twice-daily Moon \& Sun cycles:} main lunar ($12.42\text{ h}$) and solar ($12.00\text{ h}$) pulls that align to create spring tides.
+				\item \textbf{Once-daily tidal cycles:} slower daily Moon--Sun cycles that make one high tide each day taller than the other.
 				\item \textbf{Rolling base level:} recent average height capturing monsoon winds \& upstream flow.
 			\end{itemize}
 		\end{column}%
@@ -185,7 +185,7 @@
 
 	\vfill
 	\hrule\vspace{2pt}
-	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{Variables \& Terms:} \textbf{$H_{\text{tide}}(t)$}: river water height at time $t$ (m, Hòn Dấu reference); \textbf{$M_2, S_2, K_1, O_1$}: 4 main Moon/Sun tidal cycles; \textbf{$t_{\text{now}}$}: current time.}}
+	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{Variables \& Terms:} \textbf{$H_{\text{tide}}(t)$}: river water height at time $t$ (m, Hòn Dấu reference); \textbf{Spring tide}: extra-high tide when Moon and Sun pulls align; \textbf{$t_{\text{now}}$}: current time.}}
 \end{frame}
 
 % ============================================================================
@@ -197,7 +197,7 @@
 	\textbf{5. Algorithm:}
 	\begin{itemize}
 		\setlength{\itemsep}{4.5pt}
-		\item \textbf{Step 1:} Use \texttt{UTide} on the latest $30\text{ days}$ of station readings (gaps $\le 3\text{ h}$) to fit the size and timing of the 4 main cycles $(M_2, S_2, K_1, O_1)$ plus the rolling base level.
+		\item \textbf{Step 1:} Use \texttt{UTide} on the latest $30\text{ days}$ of station readings (gaps $\le 3\text{ h}$) to fit the size and timing of the 4 main twice-daily and once-daily Moon/Sun cycles plus the rolling base level.
 		\item \textbf{Step 2:} At query time $t$, use the live gauge reading if $t \approx t_{\text{now}}$, or plug $t$ into the smooth curve $H_{\text{tide}}(t)$ for future departures.
 	\end{itemize}
 	\vspace{10pt}
@@ -209,7 +209,7 @@
 	\end{itemize}
 	\vfill
 	\hrule\vspace{2pt}
-	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{Variables \& Terms:} \textbf{$H_{\text{tide}}(t)$}: river water height at time $t$ (m, Hòn Dấu reference); \textbf{$M_2, S_2, K_1, O_1$}: 4 main Moon/Sun tidal cycles; \textbf{UTide}: tidal wave fitting library; \textbf{$t_{\text{now}}$}: current time.}}
+	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{Variables \& Terms:} \textbf{$H_{\text{tide}}(t)$}: river water height at time $t$ (m, Hòn Dấu reference); \textbf{UTide}: tidal wave fitting library; \textbf{$t_{\text{now}}$}: current time.}}
 \end{frame}
 
 % ============================================================================

@@ -52,18 +52,18 @@
 		\textbf{$< 1\text{ ms}$} &
 		In-memory hash write and pointer swap without rebuilding $21{,}928$ static graph edges. \\
 		\addlinespace[4pt]
-		\textbf{Time Dependent-$A^*$ Query Latency} &
-		$p_{50} < 50\text{ ms}$ (pilot graph) &
-		\textbf{$p_{50} = 12.76\text{ ms}$}, $p_{95} = 28.45\text{ ms}$ ($I_4$) &
-		End-to-end routing loop benchmark ($I_4$, simulation, seed 42, static overlay; wall-clock latency is machine-dependent). \\
+		\textbf{Routing Speed} (Time Dependent-$A^*$) &
+		Median $< 50\text{ ms}$ per route &
+		\textbf{12.76 ms} median; \textbf{28.45 ms} (95\% of trips) &
+		End-to-end route search benchmark ($I_4$, static overlay, seed 42); actual runtime varies by hardware. \\
 		\addlinespace[4pt]
-		\textbf{ETA Accuracy (MAPE)} &
-		Competitive urban ETA vs.\ live baseline &
-		\textbf{11.75\%} (S2 sim.); \textbf{21.60\%} (vs.\ Google Maps) &
-		60-trip Binh Thanh agreement vs.\ Google Maps (30/11/2026 17:21--17:33; 60/60 routed, median 14.18\%; integer-min live ETA). \\
+		\textbf{ETA Accuracy} (Travel Time Error) &
+		Close to live urban baseline (Google Maps) &
+		\textbf{11.75\%} avg (S2 sim.); \textbf{14.18\%} median / \textbf{21.60\%} avg (vs.\ Google Maps) &
+		60 rush-hour trips in Binh Thanh vs.\ Google Maps (30/11/2026, 17:21--17:33; 60/60 routed; Maps rounds to whole minutes). \\
 		\bottomrule
 	\end{tabularx}\par
 	\vfill
 	\hrule\vspace{2pt}
-	{\fontsize{5.8pt}{7.0pt}\selectfont\textcolor{gray}{\textbf{Terms:} \textbf{$I_4$}: $A^*$ + precomputed red-light wait table; \textbf{MAPE}: Mean Absolute Percentage Error; \textbf{$p_{50}, p_{95}$}: median \& 95th-percentile latency; \textbf{S2/S3}: Peak \& Wide Flood simulation scenarios (seed 42).}}
+	{\fontsize{5.8pt}{7.0pt}\selectfont\textcolor{gray}{\textbf{Terms:} \textbf{$I_4$}: $A^*$ + precomputed red-light wait table; \textbf{ETA}: Estimated Time of Arrival (measured by MAPE); \textbf{S2/S3}: Peak \& Wide Flood simulation scenarios (seed 42).}}
 \end{frame}

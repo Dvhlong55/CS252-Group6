@@ -5,54 +5,59 @@
 
 	\begin{columns}[T, onlytextwidth]
 		\begin{column}{0.465\textwidth}
-			\colhead{1. HUMAN-LANGUAGE DESCRIPTION (INPUT $\to$ LOGIC $\to$ OUTPUT)}
+			\colhead{1. HUMAN-LANGUAGE DESCRIPTION}
 			\fontsize{7.6pt}{10.0pt}\selectfont
-			Our project allows urban commuters in Ho Chi Minh City to enter their \textbf{origin, destination, planned departure time, vehicle type} (scooter, sedan, manual motorbike, or SUV), and \textbf{time-vs.-safety preference} via natural language or UI.\par
+			Our project allows urban commuters in Ho Chi Minh City to enter their origin, destination, planned departure time, vehicle type (scooter, sedan, manual motorbike, or SUV), and travel-time versus flood-safety preference via natural language or UI.\par
 			\vspace{6pt}
-			Our system combines the street network with tidal levels, rainfall, discrete traffic-light delays, and verified flood reports to \textbf{exclude impassable flooded roads, estimate realistic travel time, and evaluate safer departure windows or transit hubs} when isolated.\par
+			Our system combines the street network with tidal levels, rainfall, discrete traffic-light delays, and verified flood reports to exclude impassable flooded roads, estimate realistic travel time, and evaluate safer departure windows or transit hubs when isolated.\par
 			\vspace{6pt}
-			Finally, it displays the \textbf{optimal safe route with a transparent ETA breakdown, up to 2 alternative routes, departure-time advice, and proactive hazard alerts}.
+			Finally, it displays the optimal safe route with a transparent ETA breakdown, up to 2 alternative routes, departure-time advice, and proactive hazard alerts.
 		\end{column}%
 		\begin{column}{0.02\textwidth}\centering\textcolor{dividerLine}{\rule{0.6pt}{0.58\textheight}}\end{column}%
 		\begin{column}{0.465\textwidth}
-			\colhead[accentGoldDark]{2. THE SINGLE MAIN PROBLEM (``WHAT'', NOT ``HOW'')}
+			\colhead{2. THE SINGLE MAIN PROBLEM}
 			\fontsize{7.8pt}{10.4pt}\selectfont
-			Given a commuter's origin, destination, departure time (or window), vehicle flood-clearance limit $H_{\text{safe}}$, and time-vs.-risk priority on an urban road network affected by tides, rain, discrete signal waits, and localized incidents:\par
+			Given a commuter's origin, destination, departure time (or window), vehicle flood-clearance limit, and travel-time versus flood-risk priority on an urban road network affected by tides, rain, discrete signal waits, and localized incidents:\par
 			\vspace{8pt}
-			\textbf{\textcolor{primaryDark}{What feasible travel plan minimizes real-world travel time while guaranteeing zero passage through segments exceeding $H_{\text{safe}}$ (within the model) and transparently attributing total ETA across rolling transit, signal delay, and flood risk?}}
+			\textbf{\textcolor{primaryDark}{What feasible travel plan minimizes real-world travel time while guaranteeing zero passage through segments exceeding the vehicle's safe limit (within the model) and transparently attributing total ETA across rolling transit, signal delay, and flood risk?}}
 		\end{column}
 	\end{columns}
 \end{frame}
 
-\begin{frame}[t, fragile]
+\begin{frame}[t]
 	\frametitle{Well-Defined Problem: Sample I/O}
 	\framesubtitle{Form 1B --- Representative Commuter Query \& Expected Output}
+	\pdfbookmark[3]{Sample I/O - SmartRoute in Safe mode}{bao-sample-io}
 
 	\begin{columns}[T, onlytextwidth]
-		\begin{column}{0.42\textwidth}
-			\colhead{SAMPLE INPUT (NATURAL LANGUAGE)}
-			\fontsize{7.6pt}{9.8pt}\selectfont
-			\textit{``Around 17:00, riding a Honda Vision scooter from Hang Xanh Intersection to Saigon Bridge, prioritize vehicle safety.''}\par
-			\vspace{10pt}
-			\colhead{LIVE ENVIRONMENTAL CONTEXT}
-			\fontsize{7.3pt}{9.4pt}\selectfont
-			\begin{itemize}
-				\setlength{\itemsep}{4pt}
-				\item High tide + heavy rain floods Nguyen Huu Canh to \textbf{28\,cm} ($> H_{\text{safe}} = 20\,\text{cm}$ for scooter).
-				\item One side alley has \textbf{12\,cm} shallow ponding ($< H_{\text{safe}}$).
-				\item Peak-hour signal queues active along Dien Bien Phu.
-			\end{itemize}
+		\begin{column}{0.45\textwidth}
+			\colhead{SMARTROUTE UI (LOCAL REPLAY)}
+			\begin{minipage}[c]{0.42\linewidth}
+				\raggedright\fontsize{7.4pt}{9pt}\selectfont
+				\textit{``From Hàng Xanh to Cầu Sài Gòn at 17:00 on a Honda Vision scooter, prioritize safety.''}
+			\end{minipage}\hfill
+			\begin{minipage}[c]{0.55\linewidth}
+				\includegraphics[width=\linewidth]{images/sample_io_query_panel.png}
+			\end{minipage}\par
+			\vspace{4pt}
+			\includegraphics[width=\linewidth]{images/route_mode_safe.png}\par
+			\vspace{1pt}
+			{\fontsize{7pt}{8.4pt}\selectfont
+			\textbf{Blue route:} 10\,min 18\,s on dry roads. The alternative takes 8\,min 08\,s and reaches 12\,cm.\par}
 		\end{column}%
 		\hfill
-		\begin{column}{0.545\textwidth}
-			\colhead[pathDry]{SAMPLE OUTPUT (ILLUSTRATIVE, NOT MEASURED)}
-			\fontsize{7.3pt}{9.3pt}\selectfont
+		\begin{column}{0.525\textwidth}
+			\colhead{ILLUSTRATIVE FLOOD SCENARIO}
+			\fontsize{7.4pt}{9.1pt}\selectfont
+			High tide and heavy rain flood Nguyễn Hữu Cảnh to \textbf{28\,cm}, above the scooter's 20\,cm limit. A side alley has \textbf{12\,cm} of water. Peak-hour queues form at signals on Điện Biên Phủ.\par
+			\vspace{4pt}
+			\colhead[pathDry]{EXPECTED OUTPUT IN THIS SCENARIO}
 			\begin{itemize}
-				\setlength{\itemsep}{4.5pt}
-				\item \textbf{(a) Primary Safe Route (\texttt{status = OK}):} High-ground detour via Dien Bien Phu -- Xo Viet Nghe Tinh avoiding the 28\,cm Nguyen Huu Canh flood ($0\%$ breach of $H_{\text{safe}}$). Total $\text{ETA} = \mathbf{26\text{ min}}$ (\textbf{18\,min} rolling + \textbf{8\,min} red-light wait, $0\text{ m}$ wading).
-				\item \textbf{(b) Alternative 1 (Fallback / Comparison):} Shown when a distinct path ($\text{Overlap} < 70\%$) beats primary ETA with depth $< H_{\text{safe}}$: $0.9\text{ km}$ shorter via Ung Van Khiem alley (12\,cm ponding); $\text{ETA} = \mathbf{23\text{ min}}$ ($\Delta\text{ETA} = -3\text{ min}$, \texttt{WARNING} risk tag).
-				\item \textbf{(c) Departure-Time Advice (illustrative tidal-recession case):} If tide recedes strongly by \textbf{17:30}, a dry direct path takes \textbf{16\,min} (arriving \textbf{17:46}). \textit{(Note: in our 64-query pilot simulation, leaving immediately still arrived earliest in 64/64 queries, while the min-ETA slot saved $4.93\text{ min}$ in-vehicle time.)}
-				\item \textbf{(d) Proactive Escape Alert:} If sudden rain pushes water ahead $> 20\,\text{cm}$, triggers hands-free Vietnamese voice warning at the last escape junction.
+				\setlength{\itemsep}{3pt}
+				\item \textbf{Primary route (OK).} The high-ground detour via Điện Biên Phủ and Xô Viết Nghệ Tĩnh avoids the flood. \textbf{26\,min} = 18 driving + 8 at lights, with no wading or clearance breach.
+				\item \textbf{Alternative (WARNING).} The Ung Văn Khiêm alley is 0.9\,km shorter and takes \textbf{23\,min}, saving 3\,min. Show it when overlap is below 70\%, its ETA is shorter and its 12\,cm depth is below the safe limit.
+				\item \textbf{Departure advice.} If the tide recedes by 17:30, a dry 16-minute ride arrives at \textbf{17:46}. In the 64-query pilot, leaving immediately arrived earliest in 64/64 cases. The shortest ride saved 4.93\,min in the vehicle.
+				\item \textbf{Escape alert.} If sudden rain raises the depth ahead above 20\,cm, a hands-free Vietnamese voice alert warns the rider at the last escape junction.
 			\end{itemize}
 		\end{column}
 	\end{columns}
@@ -63,102 +68,110 @@
 % ============================================================================
 \begin{frame}[t, fragile]
 	\frametitle{Well-Defined Problem: Formal Specification (1/3)}
-	\framesubtitle{GIVEN --- Road Network, Dynamic Flood State \& User Query (Inputs)}
+	\framesubtitle{GIVEN --- Road Network, Dynamic Environment \& User Query}
 	
-	\colhead{GIVEN (SYSTEM INPUTS \& ENVIRONMENT)}
-	\vspace{3pt}
+	\colhead{GIVEN}
+	\vspace{2pt}
 	\begin{columns}[T, onlytextwidth]
 		% Left Column: Static Map & Live Environment
 		\begin{column}{0.48\textwidth}
 			\fontsize{6.9pt}{8.5pt}\selectfont
-			\textbf{1. Road Network} $G = (V, E)$:
+			\textbf{1. Road Network:}
 			\begin{itemize}
-				\setlength{\itemsep}{2pt}
-				\item \textbf{Intersections} $v \in V$: Road junctions with red/green signal durations $(R_v, G_v)$ ($\text{s}$; e.g., $90\text{ s}$ red, $30\text{ s}$ green).
-				\item \textbf{Road Segments} $e=(u,v) \in E$: Directed streets with length $L_e$ ($\text{m}$), dry speed $V_{\text{base}}(e)$ ($\text{m/s}$), elevation $z(e)$ ($\text{m}$), and canal-basin flag $I_{\text{basin}}(e) \in \{0, 1\}$ (unitless).
+				\setlength{\itemsep}{1.5pt}
+				\item \textbf{Intersections:} Road junctions with red and green signal durations in seconds (e.g., 90 s red, 30 s green).
+				\item \textbf{Road Segments:} Directed streets with:
+				\begin{itemize}
+					\setlength{\itemsep}{1pt}
+					\fontsize{6.5pt}{7.9pt}\selectfont
+					\item Length (metres) and dry base speed (metres/second)
+					\item Ground elevation from Digital Elevation Model (metres)
+					\item Canal-basin indicator (low-lying canal zone or not)
+				\end{itemize}
 			\end{itemize}
 			\vspace{4pt}
-			\textbf{2. Dynamic Flood \& Traffic Environment:}
+			\textbf{2. Dynamic Environment:}
 			\begin{itemize}
-				\setlength{\itemsep}{2pt}
-				\item \textbf{Flood Depth} $H_{\text{water}}(e, t) \ge 0$ ($\text{m}$): Water depth on road $e$ at time $t$, combined from tide $H_{\text{tide}}(t)$ ($\text{m}$), rain $R_{\text{rain}}(e,t)$ ($\text{mm}$), and live reports $\Delta_{\text{overlay}}$ ($\text{m}$).
-				\item \textbf{Traffic Factor} $C_{\text{traffic}}(t) \in [0.4, 1.0]$ (unitless): Rush-hour speed multiplier ($1.0$ = free flow, $0.4$ = heavy jam).
+				\setlength{\itemsep}{1.5pt}
+				\item \textbf{Flood Depth} (metres): Water depth on each road at arrival time, combined from:
+				\begin{itemize}
+					\setlength{\itemsep}{1pt}
+					\fontsize{6.5pt}{7.9pt}\selectfont
+					\item Tidal river level (metres)
+					\item Rainfall intensity (millimetres)
+					\item Live verified crowd and news flood reports (metres)
+				\end{itemize}
+				\item \textbf{Traffic Factor} (unitless): Rush-hour speed multiplier from free flow (1.0) to heavy jam (0.4).
 			\end{itemize}
 		\end{column}%
 		\hfill
 		% Right Column: User Query Inputs
 		\begin{column}{0.48\textwidth}
 			\fontsize{6.9pt}{8.5pt}\selectfont
-			\textbf{3. User Query} $(A, B, t_0, \Delta T, c_{\text{veh}}, \alpha)$:
+			\textbf{3. User Query:}
 			\begin{itemize}
 				\setlength{\itemsep}{2.5pt}
-				\item \textbf{Origin \& Destination} ($A, B \in V$): Start and end junctions (e.g., \textit{Hàng Xanh $\to$ Cầu Sài Gòn}).
-				\item \textbf{Departure Time} $t_0$ ($\text{s}$): Planned start time, with optional flexible window $\Delta T \ge 0$ ($\text{s}$; e.g., \textit{17:00, flexible $+7200\text{ s}$ / $120\text{ min}$}).
-				\item \textbf{Vehicle} $c_{\text{veh}} \mapsto H_{\text{safe}}$ ($\text{m}$): Vehicle class mapped to its max safe wading depth:
+				\item \textbf{Origin \& Destination:} Start and end junctions (e.g., \textit{Hàng Xanh $\to$ Cầu Sài Gòn}).
+				\item \textbf{Departure Time} (seconds): Planned start time, with an optional flexible search window (e.g., 17:00, flexible $+120\text{ min}$).
+				\item \textbf{Vehicle Class \& Safe Water Limit} (metres):
 				\begin{itemize}
 					\setlength{\itemsep}{1pt}
-					\fontsize{6.4pt}{7.7pt}\selectfont
+					\fontsize{6.5pt}{7.9pt}\selectfont
 					\item Scooter: $0.20\text{ m}$ \quad|\quad Sedan: $0.25\text{ m}$
 					\item Manual moto: $0.30\text{ m}$ \quad|\quad SUV: $0.50\text{ m}$
 				\end{itemize}
-				\item \textbf{Urgency Weight} $\alpha \in [0.20, 1.0]$ (unitless): Speed-vs.-safety preference ($0.30$ = driest/safest, $0.85$ = fastest).
+				\item \textbf{Urgency Weight} (unitless, $0.20$ to $1.0$): Travel-time versus flood-safety preference ($0.30$ = driest/safest, $0.85$ = fastest).
 			\end{itemize}
 		\end{column}
 	\end{columns}
-	\vfill
-	\hrule\vspace{2pt}
-	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Terms on this slide:} \textbf{$z(e)$}: ground elevation from Digital Elevation Model (DEM); \textbf{$I_{\text{basin}}(e)$}: $1$ if road lies in a low-lying canal zone, $0$ otherwise; \textbf{$\Delta_{\text{overlay}}$}: live crowd/RSS flood weight table.}}
 \end{frame}
 
 % ============================================================================
-% SLIDE 2/3: FIND (Optimization Objectives & Outputs - FULL UNITS & DATA TYPES)
+% SLIDE 2/3: FIND (Optimization Objectives & Outputs)
 % ============================================================================
 \begin{frame}[t, fragile]
 	\frametitle{Well-Defined Problem: Formal Specification (2/3)}
-	\framesubtitle{FIND --- Optimal Route, Explainable ETA \& Safe Fallbacks (Outputs)}
+	\framesubtitle{FIND --- Optimal Route, Explainable ETA \& Safe Fallbacks}
 	
-	\colhead[pathDry]{FIND (REQUIRED SYSTEM OUTPUTS)}
+	\colhead{FIND}
 	\vspace{3pt}
 	\begin{columns}[T, onlytextwidth]
 		% Left Column: Core Routing & Time Breakdown
 		\begin{column}{0.48\textwidth}
 			\fontsize{7.1pt}{8.8pt}\selectfont
-			\textbf{1. Optimal \& Alternative Routes} ($P^*$):
+			\textbf{1. Optimal \& Alternative Routes:}
 			\begin{itemize}
 				\setlength{\itemsep}{2pt}
-				\item \textit{Output:} 1 best sequence of road segments $P^*$ plus up to 2 distinct alternatives.
-				\item \textit{Objective:} Minimize total $\alpha$-weighted cost from $A$ to $B$, evaluating each segment's cost at the exact arrival time $t$ ($\text{s}$) the rider reaches it.
+				\item \textit{Output:} 1 best sequence of road segments plus up to 2 distinct alternative routes.
+				\item \textit{Objective:} Minimize total weighted travel cost from origin to destination, evaluating each segment at the exact arrival time (seconds) the rider reaches it.
 			\end{itemize}
 			\vspace{5pt}
-			\textbf{2. Explainable ETA \& Flood Risk Profile:}
+			\textbf{2. Explainable Estimated Time of Arrival (ETA):}
 			\begin{itemize}
 				\setlength{\itemsep}{2pt}
-				\item \textit{Output \& Unit:} Total ETA ($\text{s}$) and peak water depth $H_{\max}$ ($\text{m}$).
-				\item \textit{Objective:} Split total arrival time into \textit{rolling driving time} $\sum T_{\text{transit}}$ ($\text{s}$) + \textit{red-light wait time} $\sum T_{\text{signal}}$ ($\text{s}$), paired with max water depth $H_{\max}$ ($\text{m}$).
+				\item \textit{Output:} Total arrival time (seconds) and peak water depth along the route (metres).
+				\item \textit{Objective:} Split total ETA into rolling driving time (seconds) plus red-light wait time (seconds), paired with peak water depth.
 			\end{itemize}
 		\end{column}%
 		\hfill
 		% Right Column: Departure Optimization & Safe Fallbacks
 		\begin{column}{0.48\textwidth}
 			\fontsize{7.1pt}{8.8pt}\selectfont
-			\textbf{3. Optimal Departure Time} (when $\Delta T > 0$):
+			\textbf{3. Optimal Departure Time} (when a search window is given):
 			\begin{itemize}
 				\setlength{\itemsep}{2pt}
-				\item \textit{Output \& Unit:} Optimal pair $(P^*, t_0^*)$ with $t_0^* \in [t_0, t_0 + \Delta T]$ ($\text{s}$).
-				\item \textit{Objective:} Find the best departure slot within $\Delta T$ to minimize arrival time ($\text{s}$) and flood depth ($\text{m}$) (e.g., waiting $1800\text{ s}$ / $30\text{ min}$ until tide recedes).
+				\item \textit{Output:} Best pair of route and departure time (seconds) within the flexible window.
+				\item \textit{Objective:} Find the departure slot that minimizes arrival time and flood depth (e.g., waiting 30 minutes until the tide recedes).
 			\end{itemize}
 			\vspace{5pt}
-			\textbf{4. Safe Fallback} (when \texttt{NO\_SAFE\_ROUTE}):
+			\textbf{4. Safe Fallback} (when no safe path exists):
 			\begin{itemize}
 				\setlength{\itemsep}{2pt}
-				\item \textit{Output:} Blockade status and optional two-leg route $A \to v_{\text{hub}}^* \to B$.
-				\item \textit{Objective:} If all paths exceed $H_{\text{safe}}$ ($\text{m}$), never force a dangerous route --- report the blockade (or suggest transfer via elevated hub $v_{\text{hub}}^* \in V_{\text{hub}}$).
+				\item \textit{Output:} Route-blocked status and an optional two-leg route through an elevated dry transit transfer hub.
+				\item \textit{Objective:} Never force a dangerous deep-water route; report the blockade or suggest switching transport at a dry transfer hub.
 			\end{itemize}
 		\end{column}
 	\end{columns}
-	\vfill
-	\hrule\vspace{2pt}
-	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Terms on this slide:} \textbf{ETA}: estimated time of arrival ($\text{s}$); \textbf{$T_{\text{transit}}$}: moving time along road segments ($\text{s}$); \textbf{$T_{\text{signal}}$}: waiting time at red lights ($\text{s}$); \textbf{$v_{\text{hub}}^* \in V_{\text{hub}}$}: elevated dry transit transfer hub.}}
 \end{frame}
 
 % ============================================================================
@@ -168,24 +181,21 @@
 	\frametitle{Well-Defined Problem: Formal Specification (3/3)}
 	\framesubtitle{SUBJECT TO --- Hard Safety Rules, Data Reliability \& Speed Guarantees}
 	
-	\colhead[hazardRed]{SUBJECT TO (SYSTEM INVARIANTS \& CONSTRAINTS)}
+	\colhead{SUBJECT TO}
 	\vspace{4pt}
 	\fontsize{7.4pt}{9.2pt}\selectfont
 	\begin{itemize}
-		\setlength{\itemsep}{6pt}
-		\item \textbf{1. Hard Safety Invariant $\mathcal{I}_1$ (Zero Deep-Water Crossing):}\\
-		Every road segment $e \in P^*$ must have water depth strictly below the vehicle's safe limit ($H_{\text{water}}(e, t) < H_{\text{safe}}$) at the exact moment $t$ the rider arrives, and must not be flagged \texttt{CLOSED}.\\
-		\textcolor{textMuted}{\textit{Guarantee:} Ensures $0\%$ engine-stall / hydrolock risk under the model --- no detour length can ever override vehicle safety.}
+		\setlength{\itemsep}{7pt}
+		\item \textbf{1. Zero Deep-Water Crossing:}\\
+		Every road segment on a returned route must have water depth strictly below the vehicle's safe limit at the exact moment the rider arrives, and must not be marked closed.\\
+		\textcolor{textMuted}{\textit{Guarantee:} Ensures $0\%$ engine-stall risk under the model; no detour length can ever override vehicle safety.}
 		
-		\item \textbf{2. Fail-Closed Data Policy (Safe Behavior Under Missing Feeds):}\\
-		If tide, rainfall, or sensor data goes offline or becomes stale, the system \textbf{never} resets water depth to dry ($H_{\text{water}} = 0$) or displays \texttt{OK}. Instead, it retains the last known flood state and attaches a \texttt{DEGRADED\_DATA} warning flag.\\
-		\textcolor{textMuted}{\textit{Guarantee:} Prevents routing riders blindly into an active flood when an external API drops.}
+		\item \textbf{2. Fail-Closed Data Policy:}\\
+		If tide, rainfall, or sensor feeds go offline or become stale, the system never resets water depth to dry or reports normal status. Instead, it keeps the last known flood state and attaches a degraded-data warning flag.\\
+		\textcolor{textMuted}{\textit{Guarantee:} Defaults to the safest cautious state so riders are never sent blindly into an active flood when a data feed drops.}
 		
 		\item \textbf{3. Real-Time Query Latency:}\\
-		Single-route query latency must stay below $50\text{ ms}$ ($p_{50}, p_{95} < 50\text{ ms}$), with non-blocking reads while live crowd or news flood updates are written in the background.\\
-		\textcolor{textMuted}{\textit{Guarantee:} Keeps the interactive map responsive even when computing 3 $\alpha$-routes simultaneously.}
+		Both median and 95th-percentile query response times must stay below $50\text{ ms}$, with non-blocking reads while live crowd or news flood updates are written in the background.\\
+		\textcolor{textMuted}{\textit{Guarantee:} Keeps the interactive map responsive even when computing 3 preference modes simultaneously.}
 	\end{itemize}
-	\vfill
-	\hrule\vspace{2pt}
-	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Terms on this slide:} \textbf{Invariant $\mathcal{I}_1$}: mandatory rule that must hold true on every valid route; \textbf{Fail-Closed}: defaulting to the safest cautious state upon sensor failure; \textbf{$p_{50}, p_{95}$}: median and 95th-percentile response times.}}
 \end{frame}

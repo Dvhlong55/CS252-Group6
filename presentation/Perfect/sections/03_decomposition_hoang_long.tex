@@ -1,4 +1,126 @@
-% OWNER: Đỗ Viết Hoàng Long (25125024) — System Decomposition
+% OWNER: Đỗ Viết Hoàng Long (25125024) — System Decomposition & Foundational Decisions (D1, D9, D3, D2, D11)
+
+% ============================================================================
+% 1. DECISION 1 -> FUNCTIONAL DECOMPOSITION
+% ============================================================================
+\begin{frame}[t]{Decision 1: Using AI (LLM) to Read Text, Not to Find Routes (1/3)}
+	\vspace{1pt}
+	{\fontsize{7.6pt}{9.3pt}\selectfont\textbf{Question:} \textit{Should we let an AI find the route directly from a Vietnamese message, or only use it to read the text?}\par}
+	\vspace{3pt}
+
+	\centering
+	{\fontsize{8.0pt}{9.8pt}\selectfont
+	``$\underbrace{\text{Khoảng 17h}}_{\text{\textcolor{primaryDark}{\scriptsize time}}}\;
+	\underbrace{\text{đi Vision}}_{\text{\textcolor{primaryDark}{\scriptsize vehicle}}}\;
+	\underbrace{\text{từ Hàng Xanh}}_{\text{\textcolor{primaryDark}{\scriptsize start}}}\;
+	\underbrace{\text{qua Cầu Sài Gòn}}_{\text{\textcolor{primaryDark}{\scriptsize end}}}\text{, }\;
+	\underbrace{\text{ưu tiên an toàn}}_{\text{\textcolor{primaryDark}{\scriptsize priority}}}$''}
+	\vspace{4pt}
+
+	\raggedright
+	\fontsize{7.2pt}{8.9pt}\selectfont
+	\textbf{1. Observation:} Users ask for routes and report floods in casual Vietnamese slang (``ngập nửa bánh xe'', ``tầm 5h chiều chạy Vision''). Letting an AI pick roads directly risks fake street names and unsafe deep-water routes.\par
+	\vspace{3pt}
+	\textbf{2. Pattern:}
+	\begin{itemize}
+		\setlength{\itemsep}{1.5pt}
+		\item \textit{Feature Extraction:} No matter how differently people phrase a message or news article, routing only ever needs the same fixed fields (start point, destination, time, vehicle type, or street name and flood depth).
+		\item \textit{Direct Template Matching:} Everyday Vietnamese words for vehicles, hours, and flood levels follow repeatable patterns that a simple offline keyword rule (\textit{Regex}) can catch without internet.
+	\end{itemize}
+	\vspace{3pt}
+
+	\textbf{3. Options Compared:}
+	\vspace{2pt}
+	\fontsize{7.2pt}{8.9pt}\selectfont
+	\begin{tabularx}{\linewidth}{@{}c L{3.6cm} Y@{}}
+		\textcolor{hazardRed}{\textbf{$\times$}} & \textbf{Keyword rules only} &
+		Fails on missing accents or unusual phrasing, and may mistake rain warnings for real floods. \\[2pt]
+		\textcolor{hazardRed}{\textbf{$\times$}} & \textbf{Let AI find the route} &
+		Slow, expensive, invents non-existent streets, and gives zero flood-safety guarantee. \\[2pt]
+		\textcolor{pathDry}{\textbf{$\checkmark$}} & \textbf{AI reader + backup + checks (Chosen)} &
+		Separate ``reading human text'' from ``finding the route''; use AI (plus offline rules and strict checks) only to prepare clean inputs for $A^*$.
+	\end{tabularx}
+
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{Terms:} \textbf{LLM}: Large Language Model (AI text reader); \textbf{Regex}: offline keyword/pattern matching rules; \textbf{RSS}: automated local news feeds; \textbf{$A^*$}: shortest-path routing algorithm.}}
+\end{frame}
+
+\begin{frame}[t]{Decision 1: How Text Becomes Safe Map Inputs (2/3)}
+	\vspace{2pt}
+	\fontsize{7.6pt}{9.4pt}\selectfont
+	\textbf{4. Abstraction:} Turn messy Vietnamese text into two fixed, structured data forms (\texttt{JSON} key-value format) through a four-stage pipeline:\par
+	\vspace{6pt}
+
+	\centering
+	\begin{tikzpicture}[
+		>=Stealth,
+		box/.style={draw=primaryDark, thick, rounded corners=3pt, fill=cardBg, align=center, font=\fontsize{7.0pt}{8.4pt}\selectfont, minimum height=0.76cm, inner sep=4pt}
+	]
+		\node[box, text width=2.55cm] (in) {\textbf{Vietnamese Text}\\user chat or news};
+		\node[box, text width=2.85cm, right=0.45cm of in] (ai) {\textbf{AI Text Reader}\\backup: offline rules};
+		\node[box, text width=2.75cm, right=0.45cm of ai] (guard) {\textbf{Safety Checks}\\limits \& real streets};
+		\node[box, text width=2.45cm, right=0.45cm of guard] (pilot) {\textbf{Route Finder}\\safe path search};
+		\draw[->, thick, primaryDark] (in) -- (ai);
+		\draw[->, thick, primaryDark] (ai) -- (guard);
+		\draw[->, thick, primaryDark] (guard) -- (pilot);
+	\end{tikzpicture}
+	\vspace{8pt}
+
+	\raggedright
+	\begin{columns}[T, onlytextwidth]
+		\begin{column}{0.475\textwidth}
+			\colhead{USER QUERY SCHEMA}
+			\fontsize{7.3pt}{9.3pt}\selectfont
+			\begin{itemize}
+				\setlength{\itemsep}{3.5pt}
+				\item \texttt{origin}, \texttt{destination}: start \& end points.
+				\item \texttt{departure\_time}: planned start time.
+				\item \texttt{vehicle}: vehicle type (e.g., scooter, SUV).
+				\item $H_{\text{safe}}$: max safe water depth in meters (mapped from \texttt{vehicle}, e.g., Vision $\to 0.20\text{ m}$).
+				\item $\alpha \in [0.20, 1.0]$: speed-vs.-safety preference ($1.0$: fastest; $0.20$: driest/safest).
+			\end{itemize}
+		\end{column}%
+		\begin{column}{0.02\textwidth}\centering\textcolor{dividerLine}{\rule{0.6pt}{0.38\textheight}}\end{column}%
+		\begin{column}{0.475\textwidth}
+			\colhead{INCIDENT REPORT SCHEMA (CROWD \& RSS)}
+			\fontsize{7.3pt}{9.3pt}\selectfont
+			\begin{itemize}
+				\setlength{\itemsep}{3.5pt}
+				\item \texttt{street\_name}: road name matched to OpenStreetMap.
+				\item \texttt{estimated\_depth\_cm}: flood depth in cm (e.g., ``nửa bánh xe'' $\to 25\text{ cm}$).
+				\item \texttt{severity}: flood risk level (low / medium / high).
+				\item \texttt{source\_type}: report source (user vs.\ RSS news).
+			\end{itemize}
+		\end{column}
+	\end{columns}
+
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{Terms:} \textbf{JSON}: structured key-value data format; \textbf{OSM}: OpenStreetMap road database; \textbf{RSS}: automated local news feeds; \textbf{$H_{\text{safe}}$}: vehicle safe water limit (m); \textbf{$\alpha$}: speed-vs.-safety weight.}}
+\end{frame}
+
+\begin{frame}[t]{Decision 1: How Text Becomes Safe Map Inputs (3/3)}
+	\vspace{4pt}
+	\fontsize{7.8pt}{9.9pt}\selectfont
+	\textbf{5. Algorithm:}
+	\begin{itemize}
+		\setlength{\itemsep}{4.5pt}
+		\item \textbf{Step 1:} Send the user query or filtered news article to the AI reader (\texttt{JSON} mode) to fill out the form; if slow or offline, automatically switch to offline keyword rules (\textit{Regex}).
+		\item \textbf{Step 2:} Check valid ranges ($H_{\text{safe}} > 0$, $\alpha \in [0.20, 1.0]$, vehicle-to-height lookup) and verify \texttt{street\_name} exists on OpenStreetMap; reject bad inputs and ask the user to clarify before running $A^*$ or updating $\Delta_{\text{overlay}}$.
+	\end{itemize}
+	\vspace{10pt}
+	\textbf{6. Reasoning:}
+	\begin{itemize}
+		\setlength{\itemsep}{4.5pt}
+		\item \textbf{Inductive $\to$ Deontic:} Because AI guesses patterns (\textit{inductive}, never $100\%$ guaranteed), a strict \textit{deontic} rule forbids AI from setting $H_{\text{safe}}$ or computing routes.
+		\item \textbf{Deductive \& Probabilistic:} \textit{Deductive} input checks block invalid numbers or fake streets before routing, while \textit{probabilistic} source trust lets vetted RSS news ($p = 0.99$) bypass crowd voting.
+	\end{itemize}
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{Terms:} \textbf{Guardrails}: strict data validation rules; \textbf{Regex}: offline keyword matching rules; \textbf{$A^*$}: shortest-path algorithm; \textbf{$\Delta_{\text{overlay}}$}: live flooded road weight table.}}
+\end{frame}
+
 \begin{frame}[t, fragile]
 	\frametitle{Pillar 1 $\cdot$ Functional Decomposition (Module 1--Module 6)}
 	\framesubtitle{1 / 5 --- Process-Based: Breaking the Workflow into Input, Map \& Flood Steps}
@@ -28,7 +150,7 @@
 	\end{columns}
 	\vfill
 	\hrule\vspace{2.5pt}
-	{\fontsize{6.1pt}{7.4pt}\selectfont\textcolor{gray}{\textbf{Why Separate:} Isolate untrusted natural-language input (Module 1 $\to$ Decision 1) from deterministic map and signal tables (Modules 2--3 $\to$ Decisions 2--4), and keep flood physics independent of vehicle limits (Modules 4--6 $\to$ Decisions 5--10).}}
+	{\fontsize{6.1pt}{7.4pt}\selectfont\textcolor{gray}{\textbf{Why Separate:} Isolate untrusted natural-language input (Module 1 $\to$ Decision 1) from deterministic map and signal tables (Modules 2--3 $\to$ Decisions 4, 6, 9), and keep flood physics independent of vehicle limits (Modules 4--6 $\to$ Decisions 2--3, 5, 10--12).}}
 \end{frame}
 
 \begin{frame}[t, fragile]
@@ -60,7 +182,137 @@
 	\end{columns}
 	\vfill
 	\hrule\vspace{2.5pt}
-	{\fontsize{6.1pt}{7.4pt}\selectfont\textcolor{gray}{\textbf{Why Separate:} Decouple vehicle-specific costing, routing, and ETA explanation (Modules 7--9 $\to$ Decisions 11--18) from departure/hub recovery, escape alerts, and offline benchmarking (Modules 10--12 $\to$ Decisions 19--21).}}
+	{\fontsize{6.1pt}{7.4pt}\selectfont\textcolor{gray}{\textbf{Why Separate:} Decouple vehicle-specific costing, routing, and ETA explanation (Modules 7--9 $\to$ Decisions 7--8, 13--18) from departure/hub recovery, escape alerts, and offline benchmarking (Modules 10--12 $\to$ Decisions 19--21).}}
+\end{frame}
+
+% ============================================================================
+% 2. DECISIONS 5 & 9 -> DATA-DRIVEN DECOMPOSITION
+% ============================================================================
+\begin{frame}{Decision 2: Spatio-Temporal Consensus \& Noisy-OR (1/2)}
+	\fontsize{8.0pt}{10.0pt}\selectfont
+	\textbf{1. Observation:} Social/crowd hazard reports often contain noise, GPS drift, reposted old photos, or malicious fake reports; conversely, official channels (traffic police, VOV, mainstream news) have very high reliability but update slower than on-the-ground commuters.\par
+	\vspace{7pt}
+	\textbf{2. Pattern:}
+	\begin{itemize}
+		\setlength{\itemsep}{3pt}
+		\item \textit{Grouping \& Classification:} Real-world floods or roadblocks consistently trigger a spatio-temporal cluster of reports (multiple independent commuters reporting the same location within minutes), unlike isolated fake reports.
+		\item \textit{Feature Extraction:} Incoming data separates into two distinct classes: verified official/editorial feeds (near-certain reliability) and spontaneous crowd reports (fast but noisy).
+	\end{itemize}
+	\vspace{7pt}
+	\textbf{3. Plan Solution (Decision Plan):}
+	\begin{itemize}
+		\setlength{\itemsep}{3pt}
+		\item \textit{Trust Every Single Report:} Update graph immediately on any single report $\implies$ fake reports or GPS errors falsely block arterial roads.
+		\item \textit{Dual-Track Validation (Official Bypass + Spatio-Temporal Noisy-OR --- Chosen):} Split validation: official reports enter the overlay directly, while crowd reports must pass spatio-temporal clustering and a combined probability threshold.
+	\end{itemize}
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Terms on this slide:} \textbf{VOV}: Voice of Vietnam traffic radio; \textbf{Noisy-OR}: probabilistic formula combining independent reports; \textbf{Overlay} ($\Delta_{\text{overlay}}$): live flood table.}}
+\end{frame}
+
+\begin{frame}{Decision 2: Spatio-Temporal Consensus \& Noisy-OR (2/2)}
+	\fontsize{7.7pt}{9.5pt}\selectfont
+	\textbf{4. Abstraction:} Normalize every raw report into a \texttt{HazardReport} record: GPS coordinates $(\text{lat}, \text{lon})$, timestamp $t_{\text{report}}$, hazard type, estimated depth, and base source reliability $p_i \in (0, 1)$ ($p_{\text{official}} = 0.99$ for official bulletins; lower $p_i$ for crowd).\par
+	\vspace{3pt}
+	\textbf{5. Algorithm:}
+	\begin{itemize}
+		\setlength{\itemsep}{2pt}
+		\item \textit{Official Bypass:} If from an official agency or mainstream news ($p_i = 0.99$), skip clustering and map directly onto $\Delta_{\text{overlay}}$.
+		\item \textit{Consensus Clustering \& Noisy-OR:} Cluster same-type crowd reports within Haversine distance $d \le 50\text{ m}$ and window $\Delta t \le 300\text{ s}$; require cluster size $K \ge 2$ and compute combined confidence via \textbf{Noisy-OR}:
+		\[
+			P_{\text{event}} = 1 - \prod_{i=1}^{K} (1 - p_i)
+		\]
+		Commit to $\Delta_{\text{overlay}}$ with expiry $\text{TTL}$ only if $P_{\text{event}}$ exceeds threshold $\tau_{\text{conf}}$.
+	\end{itemize}
+	\vspace{4pt}
+	\textbf{6. Reasoning:}
+	\begin{itemize}
+		\setlength{\itemsep}{2pt}
+		\item \textit{Inductive:} Natural crowd convergence around real incidents generalizes to the cluster rule $(K \ge 2,\; d \le 50\text{ m},\; \Delta t \le 300\text{ s})$ to filter isolated noise and stale reports.
+		\item \textit{Probabilistic:} Treating each report as independent evidence with reliability $p_i$ (error $1 - p_i$), two crowd reports with $p_1 = p_2 = 0.60$ yield $P_{\text{event}} = 1 - (0.40)^2 = 0.84$ ($84\%$), while a single fake report ($K < 2$) is blocked completely.
+	\end{itemize}
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{5.8pt}{7.0pt}\selectfont\textcolor{gray}{\textbf{Variables:} \textbf{$p_i$}: trust score of report $i \in (0,1)$; \textbf{$K$}: number of independent reports; \textbf{$d$}: Haversine distance (m); \textbf{$\Delta t$}: time window (s); \textbf{$P_{\text{event}}$}: combined flood certainty; \textbf{$\tau_{\text{conf}}$}: confirmation threshold ($80\%$); \textbf{$\Delta_{\text{overlay}}$}: live flood table; \textbf{TTL}: expiry duration (s).}}
+\end{frame}
+
+\begin{frame}{Decision 3: Keeping Live Flood Notes Separate from the Base Map (1/3)}
+	\vspace{2pt}
+	{\fontsize{7.8pt}{9.5pt}\selectfont\textbf{Question:} \textit{When flood reports arrive every minute, should we rebuild the whole city road map or store live flood notes separately?}\par}
+	\vspace{5pt}
+	\fontsize{7.7pt}{9.6pt}\selectfont
+	\textbf{1. Observation:} Flood depths change minute by minute during storms or high tides, while the city's street layout ($21{,}928$ road segments) stays fixed. Rebuilding and reloading the whole map on every update freezes the app for seconds and blocks active route searches.\par
+	\vspace{6pt}
+	\textbf{2. Pattern:}
+	\begin{itemize}
+		\setlength{\itemsep}{3pt}
+		\item \textit{Localized Flooding:} At any moment, most city streets stay dry; only a small subset of low-lying roads is temporarily flooded.
+		\item \textit{Fixed Backbone + Small Changes:} Routing on a big map with local delays repeats the pattern of keeping the large static map untouched and tracking only small live changes.
+	\end{itemize}
+	\vspace{6pt}
+	\textbf{3. Plan Solution:}
+	\begin{itemize}
+		\setlength{\itemsep}{3pt}
+		\item \textit{Solution 1 (Full Map Rebuild):} Rebuild the whole road network every $60\text{ s}$ $\implies$ freezes CPU ($15\text{--}30\text{ s}$), blocks queries, and forces separate map copies per vehicle type.
+		\item \textit{Solution 2 (Live Flood Table --- Chosen):} Keep the base map fixed in memory and store only flooded roads in a small live table, merged on the fly during routing.
+	\end{itemize}
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{Terms on this slide:} \textbf{Base Map}: static street network ($21{,}928$ edges); \textbf{Live Flood Table} ($\Delta_{\text{overlay}}$): small in-memory table of currently flooded roads.}}
+\end{frame}
+
+\begin{frame}{Decision 3: How the Live Flood Table Works (2/3)}
+	\vspace{2pt}
+	\fontsize{7.8pt}{9.6pt}\selectfont
+	\textbf{4. Abstraction:} Split network data into two independent layers with clear variables:\par
+	\vspace{6pt}
+	\begin{columns}[T, onlytextwidth]
+		\begin{column}{0.465\textwidth}
+			\colhead{FIXED BASE MAP ($G_{\text{base}} = (V, E)$)}
+			\fontsize{7.4pt}{9.4pt}\selectfont
+			\begin{itemize}
+				\setlength{\itemsep}{4pt}
+				\item $V$: road intersections (nodes).
+				\item $E$: directed road segments (edges $e \in E$).
+				\item $V_{\text{base}}(e)$: normal free-flow speed on road $e$ (m/s).
+				\item $z(e)$: ground elevation of road $e$ (m).
+			\end{itemize}
+		\end{column}
+		\begin{column}{0.02\textwidth}\centering\textcolor{dividerLine}{\rule{0.6pt}{0.46\textheight}}\end{column}
+		\begin{column}{0.465\textwidth}
+			\colhead{LIVE FLOOD TABLE ($\Delta_{\text{overlay}}$)}
+			\fontsize{7.4pt}{9.4pt}\selectfont
+			\begin{itemize}
+				\setlength{\itemsep}{4pt}
+				\item \texttt{EdgeID}: ID of the flooded road segment $e$.
+				\item $H_{\text{peak}}$: peak physical water depth (m, same for all vehicles).
+				\item $t_{\text{report}}$: report timestamp (s).
+				\item \texttt{TTL}: expiry duration before auto-clear (s).
+				\item \texttt{flags}: road status tag (e.g., \texttt{CLOSED}).
+			\end{itemize}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+\begin{frame}{Decision 3: How the Live Flood Table Works (3/3)}
+	\vspace{2pt}
+	\fontsize{7.8pt}{9.8pt}\selectfont
+	\textbf{5. Algorithm:}
+	\begin{itemize}
+		\setlength{\itemsep}{4pt}
+		\item \textit{Fast Write ($< 1\text{ ms}$):} Write verified flood records into $\Delta_{\text{overlay}}[e]$; auto-clear when water drops below $0.01\text{ m}$ or \texttt{TTL} expires.
+		\item \textit{Instant Check ($O(1)$):} During route search, check $\Delta_{\text{overlay}}[e]$; if absent, use $G_{\text{base}}$, otherwise compare $H_{\text{peak}}$ against the user's vehicle safe depth $H_{\text{safe}}$ (m).
+	\end{itemize}
+	\vspace{8pt}
+	\textbf{6. Reasoning:}
+	\begin{itemize}
+		\setlength{\itemsep}{4pt}
+		\item \textit{Inductive:} Because floods hit only a small part of the $21{,}928$ roads at once, rebuilding the whole map is wasteful.
+		\item \textit{Deductive:} Storing only physical depth $H_{\text{peak}}$ lets one $< 500\text{ KB}$ table serve all vehicles with $< 1\text{ ms}$ updates and zero blocked queries.
+	\end{itemize}
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{Terms on this slide:} \textbf{$O(1)$}: constant-time hash lookup regardless of map size; \textbf{$H_{\text{safe}}$}: max safe wading depth of the user's vehicle (m).}}
 \end{frame}
 
 \begin{frame}[t, fragile]
@@ -77,29 +329,110 @@
 		\textbf{1. Infrastructure \& Map} &
 		Road graph topology, lengths, speed limits, elevation (DEM), basins, underpasses, hubs. &
 		Modules 2, 5, 11 &
-		Static base loaded once; never rebuilt per storm (Decisions 2, 9). \\
+		Static base loaded once; never rebuilt per storm (Decisions 3, 6). \\
 		\addlinespace[5pt]
 		\textbf{2. Hydrology \& Hazard} &
 		Tidal levels, rainfall intensity, official RSS news, and crowd hazard reports. &
 		Modules 4--6, 12 &
-		Vehicle-independent physics shared across all users (Decisions 5--10). \\
+		Vehicle-independent physics shared across all users (Decisions 2--3, 5, 10--12). \\
 		\addlinespace[5pt]
 		\textbf{3. Traffic \& Signals} &
 		Intersection red/green cycles, baseline waiting delays, hourly congestion curves. &
 		Modules 3, 7 &
-		Decouples red-light halts from rolling road speed (Decisions 2--4). \\
+		Decouples red-light halts from rolling road speed (Decisions 4, 6, 9). \\
 		\addlinespace[5pt]
 		\textbf{4. Trip Query \& Output} &
 		Origin, destination, departure window, vehicle type, $\alpha$, routes, ETA, alerts. &
 		Modules 1, 7--9, 11 &
-		Per-request clearance limits \& risk modes (Decisions 1, 11--21). \\
+		Per-request clearance limits \& risk modes (Decisions 1, 7--8, 13--21). \\
 		\bottomrule
 	\end{tabularx}
 \end{frame}
 
+% ============================================================================
+% 3. DECISIONS 3 & 6 -> TEMPORAL DECOMPOSITION
+% ============================================================================
+\begin{frame}{Decision 4: Precomputed $O(1)$ Intersection Delay Lookup Table (1/2)}
+	\fontsize{7.9pt}{9.9pt}\selectfont
+	\textbf{1. Observation:} In one query, $A^*$ expands $\sim 3{,}760$ nodes and calls \texttt{weight()} tens of thousands of times across major junctions, keeping $p_{50}$ latency at $16.01\text{ ms}$ if signal delay is recomputed per edge.\par
+	\vspace{7pt}
+	\textbf{2. Pattern:}
+	\begin{itemize}
+		\setlength{\itemsep}{3pt}
+		\item \textit{Shared Repetition:} Signal cycles $(R_v, G_v)$ at junctions are mostly fixed by road tier and repeat identically, completely invariant across user queries.
+	\end{itemize}
+	\vspace{7pt}
+	\textbf{3. Plan Solution (Decision Plan):}
+	\begin{itemize}
+		\setlength{\itemsep}{3pt}
+		\item \textit{On-the-fly Computation:} Recompute $\frac{R_v^2}{2(R_v + G_v)}$ inside \texttt{weight()} on every edge relaxation ($16.01\text{ ms}$ $p_{50}$).
+		\item \textit{Precomputed $O(1)$ Hash Lookup (Chosen):} Compute base delay once at graph load and store in a hash table keyed by \texttt{node\_id}.
+	\end{itemize}
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Variables \& Terms:} \textbf{$A^*$}: shortest-path algorithm; \textbf{$(R_v, G_v)$}: red \& green light duration at junction $v$ (s); \textbf{$p_{50}$}: median query latency (ms); \textbf{$O(1)$}: constant-time lookup.}}
+\end{frame}
+
+\begin{frame}{Decision 4: Precomputed $O(1)$ Intersection Delay Lookup Table (2/2)}
+	\fontsize{7.9pt}{9.9pt}\selectfont
+	\textbf{4. Abstraction:} Static mapping from signalized junctions to base delay $D_{\text{base}}: V_{\text{signal}} \to \mathbb{R}_{\ge 0}$ (seconds), decoupled from dynamic edge weight $W(e, t)$.\par
+	\vspace{6pt}
+	\textbf{5. Algorithm:} Precompute $D_{\text{base}}[v] = \frac{R_v^2}{2(R_v + G_v)}$ at graph load; inside the $A^*$ loop, delay at time $t$ is a single $O(1)$ lookup and scaling:
+	\[
+		T_{\text{signal}}(v, t) = D_{\text{base}}[v] \cdot \frac{1}{C_{\text{traffic}}(t)}
+	\]
+	cutting $p_{50}$ latency from $16.01\text{ ms}$ to $12.76\text{ ms}$.\par
+	\vspace{6pt}
+	\textbf{6. Reasoning:}
+	\begin{itemize}
+		\setlength{\itemsep}{3pt}
+		\item \textit{Inductive:} Invariant $(R_v, G_v)$ cycles imply base delay is independent of route or query time.
+		\item \textit{Deductive:} Memoizing $D_{\text{base}}[v]$ in an $O(1)$ table is mathematically identical to direct division while eliminating repeated arithmetic in the hot search loop.
+	\end{itemize}
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Variables:} \textbf{$D_{\text{base}}[v]$}: precomputed base red-light wait at junction $v$ (s); \textbf{$V_{\text{signal}}$}: set of signalized junctions; \textbf{$W(e,t)$}: edge cost at time $t$; \textbf{$T_{\text{signal}}(v,t)$}: scaled red-light wait (s); \textbf{$C_{\text{traffic}}(t)$}: traffic speed factor $\in [0.4, 1.0]$.}}
+\end{frame}
+
+\begin{frame}{Decision 5: Harmonic Tidal Forecasting with UTide (1/2)}
+	\fontsize{8.0pt}{10.0pt}\selectfont
+	\textbf{1. Observation:} Saigon River water levels rise and fall daily in mixed semi-diurnal tides and surge late in the year. However, weather bulletins only publish 2--4 discrete high/low tide extrema per day, which cannot give water depth at any arbitrary future departure minute $t$.\par
+	\vspace{7pt}
+	\textbf{2. Pattern:}
+	\begin{itemize}
+		\setlength{\itemsep}{3pt}
+		\item \textit{Semi-Diurnal Cycle \& 2--3h Propagation Lag:} Saigon River tides oscillate periodically with lunar cycles; tidal waves entering from the East Sea take a consistent $2\text{--}3\text{ hours}$ to reach central stations (Phú An), creating a stable spatio-temporal phase lag.
+		\item \textit{Seasonal Compounding:} Late-year months (lunar months 9--12) consistently bring annual peak tides as astronomical tides combine with northeast monsoon winds and upstream river discharge.
+	\end{itemize}
+	\vspace{7pt}
+	\textbf{3. Plan Solution (Decision Plan):}
+	\begin{itemize}
+		\setlength{\itemsep}{3pt}
+		\item \textit{Static Tide Table / Linear Interpolation:} Misses the $2\text{--}3\text{ h}$ river phase lag and seasonal monsoon/discharge baseline rise.
+		\item \textit{Harmonic Tidal Analysis with UTide (Chosen):} Fit harmonic constituents on at least $30\text{ days}$ of continuous station observations (gaps $\le 3\text{ h}$) to reconstruct a continuous water-level curve.
+	\end{itemize}
+\end{frame}
+
+\begin{frame}{Decision 5: Harmonic Tidal Forecasting with UTide (2/2)}
+	\fontsize{7.8pt}{9.7pt}\selectfont
+	\textbf{4. Abstraction:} Abstract discrete river-gauge readings into a continuous time-dependent function $H_{\text{tide}}(t)$ (metres, referenced to the national Hòn Dấu vertical datum) using a linear sum of 4 dominant astronomical constituents $(M_2, S_2, K_1, O_1)$ plus the rolling baseline water level.\par
+	\vspace{5pt}
+	\textbf{5. Algorithm:} Fit amplitudes and phases of $(M_2, S_2, K_1, O_1)$ plus mean baseline using \texttt{UTide} over the latest $30\text{-day}$ observed window. At query time $t$, use live gauge readings if $t \approx t_{\text{now}}$, or evaluate $H_{\text{tide}}(t)$ for future departure queries.\par
+	\vspace{5pt}
+	\textbf{6. Reasoning:}
+	\begin{itemize}
+		\setlength{\itemsep}{2pt}
+		\item \textit{Inductive:} Phú An and Nhà Bè gauge series show tidal oscillation combines fixed astronomical periods ($M_2, S_2, K_1, O_1$) with seasonal baseline elevation.
+		\item \textit{Spatiotemporal:} A $30\text{-day}$ sliding window is long enough to separate lunar $M_2$ ($12.42\text{ h}$) from solar $S_2$ ($12.00\text{ h}$) over a full lunar cycle while tracking seasonal monsoon rise and the $2\text{--}3\text{ h}$ inland lag.
+	\end{itemize}
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Variables \& Terms:} \textbf{$H_{\text{tide}}(t)$}: river tide height at time $t$ (m, Hòn Dấu datum); \textbf{$M_2, S_2, K_1, O_1$}: 4 main lunar/solar tidal cycles; \textbf{UTide}: harmonic tidal fitting library; \textbf{$t_{\text{now}}$}: current query time.}}
+\end{frame}
+
 \begin{frame}[t, fragile]
 	\frametitle{Pillar 1 $\cdot$ Temporal (Time-Based) Decomposition}
-	\framesubtitle{3 / 5 --- Splitting by Update Frequency & Execution Phases Over Time}
+	\framesubtitle{3 / 5 --- Splitting by Update Frequency \& Execution Phases Over Time}
 
 	\vspace{4pt}
 	\fontsize{7.3pt}{9.2pt}\selectfont
@@ -125,6 +458,71 @@
 		Applies vehicle clearance, risk preference, and departure-time scan in milliseconds. \\
 		\bottomrule
 	\end{tabularx}
+\end{frame}
+
+% ============================================================================
+% 4. DECISION 2 -> STRUCTURAL DECOMPOSITION
+% ============================================================================
+\begin{frame}[t]{Decision 6: Separating Driving Time \& Red-Light Wait Time (1/2)}
+	\vspace{2pt}
+	{\fontsize{7.8pt}{9.5pt}\selectfont\textbf{Question:} \textit{Why not just divide road length by a single average speed to estimate travel time in the city?}\par}
+	\vspace{4pt}
+	\centering
+	{\fontsize{7.8pt}{9.6pt}\selectfont
+	$\underbrace{\text{1.8\,km at 30\,km/h}}_{\text{\textcolor{primaryDark}{\scriptsize 3.6 min driving}}}
+	\;+\;
+	\underbrace{\text{2 red lights (Hàng Xanh)}}_{\text{\textcolor{primaryDark}{\scriptsize 2.5 min waiting}}}
+	\;=\;
+	\underbrace{\text{6.1\,min total ETA}}_{\text{\textcolor{primaryDark}{\scriptsize realistic trip time}}}$}\par
+	\vspace{5pt}
+	\raggedright
+	\fontsize{7.6pt}{9.5pt}\selectfont
+	\textbf{1. Observation:} At traffic-light intersections (like Hàng Xanh), vehicles slow down to zero and wait at a full stop --- which is completely different from rolling smoothly along a road segment.\par
+	\vspace{5pt}
+	\textbf{2. Pattern:}
+	\begin{itemize}
+		\setlength{\itemsep}{2pt}
+		\item \textit{Feature Extraction \& Trend Analysis:} Red-light stops repeat cyclically at every signalized intersection, so travel time does not grow smoothly with distance alone --- it jumps in discrete steps at each junction.
+	\end{itemize}
+	\vspace{5pt}
+	\textbf{3. Options Compared:}
+	\vspace{2pt}
+	\fontsize{7.4pt}{9.2pt}\selectfont
+	\begin{tabularx}{\linewidth}{@{}c L{3.8cm} Y@{}}
+		\textcolor{hazardRed}{\textbf{$\times$}} & \textbf{Average Speed Formula} &
+		Using $T = \text{Length} / V_{\text{avg}}$ ignores back-to-back red lights, causing large arrival-time errors. \\[3pt]
+		\textcolor{pathDry}{\textbf{$\checkmark$}} & \textbf{Split Road \& Intersection (Chosen)} &
+		Calculate road rolling time and red-light waiting time separately, then add them together.
+	\end{tabularx}
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Variables:} \textbf{$V_{\text{avg}}$}: single average road speed; \textbf{$T$}: estimated travel time.}}
+\end{frame}
+
+\begin{frame}[t]{Decision 6: Separating Driving Time \& Red-Light Wait Time (2/2)}
+	\vspace{2pt}
+	\fontsize{7.8pt}{9.8pt}\selectfont
+	\textbf{4. Abstraction:} Put all red-light waiting delays on intersection nodes $v \in V$ ($T_{\text{signal}}$), and put all rolling driving time on road segments $e \in E$ ($T_{\text{transit}}$).\par
+	\vspace{6pt}
+	\textbf{5. Algorithm:}
+	\begin{itemize}
+		\setlength{\itemsep}{3pt}
+		\item \textbf{Step 1:} Compute rolling road time $T_{\text{transit}}(e, t)$ from road length, speed, and water drag, and intersection red-light wait $T_{\text{signal}}(v, t)$ from signal cycles.
+		\item \textbf{Step 2:} Add the two independent components to obtain total traversal time:
+		\[
+			T_{\text{travel}}(e, t) = T_{\text{transit}}(e, t) + T_{\text{signal}}(v, t)
+		\]
+	\end{itemize}
+	\vspace{4pt}
+	\textbf{6. Reasoning:}
+	\begin{itemize}
+		\setlength{\itemsep}{3pt}
+		\item \textit{Inductive Reasoning:} Repeated zero-speed stops across city trips show that urban travel time comes from two distinct causes: rolling on roads and waiting at intersections.
+		\item \textit{Deductive Reasoning:} Red-light wait depends on junction count and light cycles (not road length), while rolling time depends on road length and water drag; separating them avoids double-counting or missing delays.
+	\end{itemize}
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Variables:} \textbf{$e \in E$}: road segment; \textbf{$v \in V$}: intersection node at end of $e$; \textbf{$t$}: arrival time; \textbf{$T_{\text{travel}}$}: total traversal time (s); \textbf{$T_{\text{transit}}$}: rolling time (s); \textbf{$T_{\text{signal}}$}: red-light wait (s).}}
 \end{frame}
 
 \begin{frame}[t, fragile]
@@ -165,6 +563,87 @@
 	\end{columns}
 \end{frame}
 
+% ============================================================================
+% 5. DECISIONS 11 & 12 -> OBJECT-ORIENTED DECOMPOSITION
+% ============================================================================
+\begin{frame}{Decision 7: Decoupling Vehicle Limit ($H_{\text{safe}}$) from Road Depth ($H_{\text{water}}$) (1/2)}
+	\fontsize{7.9pt}{9.9pt}\selectfont
+	\textbf{1. Observation:} At the same $25\text{ cm}$ flood on Trần Xuân Soạn St., a scooter stalls while a high-clearance SUV passes normally. A single road ``flooded/open'' flag cannot serve all vehicle types simultaneously.\par
+	\vspace{7pt}
+	\textbf{2. Pattern:}
+	\begin{itemize}
+		\setlength{\itemsep}{3pt}
+		\item \textit{Vehicle-Dependent Passability:} On the same flooded road at the same water depth, passability differs across vehicles---some continue safely while others stall.
+	\end{itemize}
+	\vspace{7pt}
+	\textbf{3. Plan Solution (Decision Plan):}
+	\begin{itemize}
+		\setlength{\itemsep}{3pt}
+		\item \textit{Single Road Flag:} Mark edges open/closed globally $\implies$ blocks SUVs unfairly or endangers scooters.
+		\item \textit{Decoupled Vehicle Layer (Chosen):} Separate vehicle flood limit ($H_{\text{safe}}$) from environment water depth ($H_{\text{water}}$) at query intake.
+	\end{itemize}
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Variables:} \textbf{$H_{\text{safe}}$}: max safe wading depth of vehicle (m); \textbf{$H_{\text{water}}$}: physical road flood depth (m).}}
+\end{frame}
+
+\begin{frame}{Decision 7: Decoupling Vehicle Limit ($H_{\text{safe}}$) from Road Depth ($H_{\text{water}}$) (2/2)}
+	\fontsize{7.9pt}{9.9pt}\selectfont
+	\textbf{4. Abstraction:} Split into two independent spaces: infrastructure flood state $H_{\text{water}}(e, t)$ in metres (vehicle-invariant) and intrinsic vehicle wading limit $H_{\text{safe}}$ in metres.\par
+	\vspace{7pt}
+	\textbf{5. Algorithm:} Initialize an independent state variable $H_{\text{safe}}$ per user query, completely separated from the graph's flood depth layer $H_{\text{water}}(e, t)$.\par
+	\vspace{7pt}
+	\textbf{6. Reasoning:}
+	\begin{itemize}
+		\setlength{\itemsep}{3pt}
+		\item \textit{Inductive Reasoning:} From observing one vehicle pass and another stall in the same puddle, passability depends on both road surface and vehicle traits.
+		\item \textit{Deductive Reasoning:} Because $H_{\text{water}}$ belongs to the environment and $H_{\text{safe}}$ to each vehicle, separating them lets the system compute $H_{\text{water}}$ once to serve all vehicles without duplicating the graph.
+	\end{itemize}
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Variables:} \textbf{$H_{\text{water}}(e,t)$}: physical road flood depth at time $t$ (m); \textbf{$H_{\text{safe}}$}: max safe wading depth of the user's vehicle (m).}}
+\end{frame}
+
+\begin{frame}{Decision 8: Standardizing Flood Limits Across 4 Vehicle Segments (1/2)}
+	\fontsize{7.9pt}{9.9pt}\selectfont
+	\textbf{1. Observation:} Hundreds of scooter and car models exist on city streets; asking users to measure exhaust or air-intake height with a ruler is impractical.\par
+	\vspace{7pt}
+	\textbf{2. Pattern:}
+	\begin{itemize}
+		\setlength{\itemsep}{3pt}
+		\item \textit{Feature Extraction:} On internal-combustion vehicles, sensitive drivetrain/electrical parts sit near wheel-axle height ($\approx$ half wheel diameter).
+		\item \textit{Grouping \& Classification:} Commercial wheel sizes cluster stably into 4 urban groups: scooters ($20\text{ cm}$), sedans ($25\text{ cm}$), underbone bikes ($30\text{ cm}$), and SUVs/pickups ($50\text{ cm}$).
+	\end{itemize}
+	\vspace{7pt}
+	\textbf{3. Plan Solution (Decision Plan):}
+	\begin{itemize}
+		\setlength{\itemsep}{3pt}
+		\item \textit{Manual Entry:} High user friction and error-prone.
+		\item \textit{4-Segment Standardization (Chosen):} Group vehicles into 4 classes mapped to 4 standard height constants.
+	\end{itemize}
+\end{frame}
+
+\begin{frame}{Decision 8: Standardizing Flood Limits Across 4 Vehicle Segments (2/2)}
+	\fontsize{7.8pt}{9.7pt}\selectfont
+	\textbf{4. Abstraction:} Abstract complex mechanical specs of hundreds of commercial models into 4 standard height constants $H_{\text{safe}}$ (metres).\par
+	\vspace{6pt}
+	\textbf{5. Algorithm:} Map the user's selected vehicle class via a static lookup table:
+	\[
+		\text{map}(\text{class}) \rightarrow H_{\text{safe}} \in \{0.20\,\text{m},\, 0.25\,\text{m},\, 0.30\,\text{m},\, 0.50\,\text{m}\}
+	\]
+	for Scooter ($0.20\text{ m}$), Sedan ($0.25\text{ m}$), Underbone ($0.30\text{ m}$), and SUV ($0.50\text{ m}$).\par
+	\vspace{6pt}
+	\textbf{6. Reasoning:}
+	\begin{itemize}
+		\setlength{\itemsep}{3pt}
+		\item \textit{Inductive Reasoning:} Consistent wheel-size and component-height alignment across commercial models generalizes into 4 stable height clusters.
+		\item \textit{Deductive Reasoning:} Because safe wading per segment is governed by axle and drivetrain height, 4 constants eliminate manual measurement while preserving mechanical safety.
+	\end{itemize}
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Variables:} \textbf{class}: user vehicle category (\texttt{scooter}, \texttt{sedan}, \texttt{manual\_moto}, \texttt{suv}); \textbf{$H_{\text{safe}}$}: standardized max safe water depth (m).}}
+\end{frame}
+
 \begin{frame}[t, fragile]
 	\frametitle{Pillar 1 $\cdot$ Object-Oriented Decomposition}
 	\framesubtitle{5 / 5 --- Autonomous Real-World Entities with Distinct Data \& Behavior}
@@ -195,5 +674,5 @@
 	\end{columns}
 	\vspace{6pt}
 	\hrule\vspace{2.5pt}
-	{\fontsize{6.2pt}{7.5pt}\selectfont\textcolor{gray}{$H_{\text{water}}(e, t)$: water depth on road segment $e$ at time $t$ (m);\quad $H_{\text{safe}}$: max safe wading depth of vehicle (m);\quad $\alpha$: time-vs.-safety priority weight ($\alpha \in [0.20, 1]$).}}
+	{\fontsize{6.2pt}{7.5pt}\selectfont\textcolor{gray}{$H_{\text{water}}(e, t)$: water depth on road segment $e$ at time $t$ (m);\quad $H_{\text{safe}}$: max safe wading depth of vehicle (m);\quad $\alpha$: time-vs.-safety priority weight ($\alpha \in [0.20, 1.0]$).}}
 \end{frame}

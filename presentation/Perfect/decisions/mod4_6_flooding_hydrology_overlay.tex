@@ -1,88 +1,6 @@
-\begin{frame}{Decision 5: Spatio-Temporal Consensus \& Noisy-OR (1/2)}
-	\fontsize{8.0pt}{10.0pt}\selectfont
-	\textbf{1. Observation:} Social/crowd hazard reports often contain noise, GPS drift, reposted old photos, or malicious fake reports; conversely, official channels (traffic police, VOV, mainstream news) have very high reliability but update slower than on-the-ground commuters.\par
-	\vspace{7pt}
-	\textbf{2. Pattern:}
-	\begin{itemize}
-		\setlength{\itemsep}{3pt}
-		\item \textit{Grouping \& Classification (P7 --- Crowdsource Consensus):} Real-world floods or roadblocks consistently trigger a spatio-temporal cluster of reports (multiple independent commuters reporting the same location within minutes), unlike isolated fake reports.
-		\item \textit{Feature Extraction (Source Reliability Tiers):} Incoming data separates into two distinct classes: verified official/editorial feeds (near-certain reliability) and spontaneous crowd reports (fast but noisy).
-	\end{itemize}
-	\vspace{7pt}
-	\textbf{3. Plan Solution (Decision Plan):}
-	\begin{itemize}
-		\setlength{\itemsep}{3pt}
-		\item \textit{Trust Every Single Report:} Update graph immediately on any single report $\implies$ fake reports or GPS errors falsely block arterial roads.
-		\item \textit{Dual-Track Validation (Official Bypass + Spatio-Temporal Noisy-OR --- Chosen):} Split validation: official reports enter the overlay directly, while crowd reports must pass spatio-temporal clustering and a combined probability threshold.
-	\end{itemize}
-	\vfill
-	\hrule\vspace{2pt}
-	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Terms on this slide:} \textbf{VOV}: Voice of Vietnam traffic radio; \textbf{Noisy-OR}: probabilistic formula combining independent reports; \textbf{Overlay} ($\Delta_{\text{overlay}}$): live flood table.}}
-\end{frame}
+% Decisions 5, 6, 9 moved to Section 3 (sections/03_decomposition_hoang_long.tex) before Data-Driven & Temporal Decomposition.
 
-\begin{frame}{Decision 5: Spatio-Temporal Consensus \& Noisy-OR (2/2)}
-	\fontsize{7.7pt}{9.5pt}\selectfont
-	\textbf{4. Abstraction:} Normalize every raw report into a \texttt{HazardReport} record: GPS coordinates $(\text{lat}, \text{lon})$, timestamp $t_{\text{report}}$, hazard type, estimated depth, and base source reliability $p_i \in (0, 1)$ ($p_{\text{official}} = 0.99$ for official bulletins; lower $p_i$ for crowd).\par
-	\vspace{3pt}
-	\textbf{5. Algorithm:}
-	\begin{itemize}
-		\setlength{\itemsep}{2pt}
-		\item \textit{Official Bypass:} If from an official agency or mainstream news ($p_i = 0.99$), skip clustering and map directly onto $\Delta_{\text{overlay}}$.
-		\item \textit{Consensus Clustering \& Noisy-OR:} Cluster same-type crowd reports within Haversine distance $d \le 50\text{ m}$ and window $\Delta t \le 300\text{ s}$; require cluster size $K \ge 2$ and compute combined confidence via \textbf{Noisy-OR}:
-		\[
-			P_{\text{event}} = 1 - \prod_{i=1}^{K} (1 - p_i)
-		\]
-		Commit to $\Delta_{\text{overlay}}$ with expiry $\text{TTL}$ only if $P_{\text{event}}$ exceeds threshold $\tau_{\text{conf}}$.
-	\end{itemize}
-	\vspace{4pt}
-	\textbf{6. Reasoning:}
-	\begin{itemize}
-		\setlength{\itemsep}{2pt}
-		\item \textit{Inductive:} Natural crowd convergence around real incidents generalizes to the cluster rule $(K \ge 2,\; d \le 50\text{ m},\; \Delta t \le 300\text{ s})$ to filter isolated noise and stale reports.
-		\item \textit{Probabilistic:} Treating each report as independent evidence with reliability $p_i$ (error $1 - p_i$), two crowd reports with $p_1 = p_2 = 0.60$ yield $P_{\text{event}} = 1 - (0.40)^2 = 0.84$ ($84\%$), while a single fake report ($K < 2$) is blocked completely.
-	\end{itemize}
-	\vfill
-	\hrule\vspace{2pt}
-	{\fontsize{5.8pt}{7.0pt}\selectfont\textcolor{gray}{\textbf{Variables:} \textbf{$p_i$}: trust score of report $i \in (0,1)$; \textbf{$K$}: number of independent reports; \textbf{$d$}: Haversine distance (m); \textbf{$\Delta t$}: time window (s); \textbf{$P_{\text{event}}$}: combined flood certainty; \textbf{$\tau_{\text{conf}}$}: confirmation threshold ($80\%$); \textbf{$\Delta_{\text{overlay}}$}: live flood table; \textbf{TTL}: expiry duration (s).}}
-\end{frame}
-
-\begin{frame}{Decision 6: Harmonic Tidal Forecasting with UTide (1/2)}
-	\fontsize{8.0pt}{10.0pt}\selectfont
-	\textbf{1. Observation:} Saigon River water levels rise and fall daily in mixed semi-diurnal tides and surge late in the year. However, weather bulletins only publish 2--4 discrete high/low tide extrema per day, which cannot give water depth at any arbitrary future departure minute $t$.\par
-	\vspace{7pt}
-	\textbf{2. Pattern:}
-	\begin{itemize}
-		\setlength{\itemsep}{3pt}
-		\item \textit{Semi-Diurnal Cycle \& 2--3h Propagation Lag:} Saigon River tides oscillate periodically with lunar cycles; tidal waves entering from the East Sea take a consistent $2\text{--}3\text{ hours}$ to reach central stations (Phú An), creating a stable spatio-temporal phase lag.
-		\item \textit{Seasonal Compounding:} Late-year months (lunar months 9--12) consistently bring annual peak tides as astronomical tides combine with northeast monsoon winds and upstream river discharge.
-	\end{itemize}
-	\vspace{7pt}
-	\textbf{3. Plan Solution (Decision Plan):}
-	\begin{itemize}
-		\setlength{\itemsep}{3pt}
-		\item \textit{Static Tide Table / Linear Interpolation:} Misses the $2\text{--}3\text{ h}$ river phase lag and seasonal monsoon/discharge baseline rise.
-		\item \textit{Harmonic Tidal Analysis with UTide (Chosen):} Fit harmonic constituents on at least $30\text{ days}$ of continuous station observations (gaps $\le 3\text{ h}$) to reconstruct a continuous water-level curve.
-	\end{itemize}
-\end{frame}
-
-\begin{frame}{Decision 6: Harmonic Tidal Forecasting with UTide (2/2)}
-	\fontsize{7.8pt}{9.7pt}\selectfont
-	\textbf{4. Abstraction:} Abstract discrete river-gauge readings into a continuous time-dependent function $H_{\text{tide}}(t)$ (metres, referenced to the national Hòn Dấu vertical datum) using a linear sum of 4 dominant astronomical constituents $(M_2, S_2, K_1, O_1)$ plus the rolling baseline water level.\par
-	\vspace{5pt}
-	\textbf{5. Algorithm:} Fit amplitudes and phases of $(M_2, S_2, K_1, O_1)$ plus mean baseline using \texttt{UTide} over the latest $30\text{-day}$ observed window. At query time $t$, use live gauge readings if $t \approx t_{\text{now}}$, or evaluate $H_{\text{tide}}(t)$ for future departure queries.\par
-	\vspace{5pt}
-	\textbf{6. Reasoning:}
-	\begin{itemize}
-		\setlength{\itemsep}{2pt}
-		\item \textit{Inductive:} Phú An and Nhà Bè gauge series show tidal oscillation combines fixed astronomical periods ($M_2, S_2, K_1, O_1$) with seasonal baseline elevation.
-		\item \textit{Spatiotemporal:} A $30\text{-day}$ sliding window is long enough to separate lunar $M_2$ ($12.42\text{ h}$) from solar $S_2$ ($12.00\text{ h}$) over a full lunar cycle while tracking seasonal monsoon rise and the $2\text{--}3\text{ h}$ inland lag.
-	\end{itemize}
-	\vfill
-	\hrule\vspace{2pt}
-	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Variables \& Terms:} \textbf{$H_{\text{tide}}(t)$}: river tide height at time $t$ (m, Hòn Dấu datum); \textbf{$M_2, S_2, K_1, O_1$}: 4 main lunar/solar tidal cycles; \textbf{UTide}: harmonic tidal fitting library; \textbf{$t_{\text{now}}$}: current query time.}}
-\end{frame}
-
-\begin{frame}{Decision 7: Compound Flood Depth Model (Tide + Rain on DEM) (1/2)}
+\begin{frame}{Decision 10: Compound Flood Depth Model (Tide + Rain on DEM) (1/2)}
 	\fontsize{7.9pt}{9.9pt}\selectfont
 	\textbf{1. Observation:} Low canal-side streets (e.g., Trần Xuân Soạn) flood even on sunny days from high tides, while higher inland streets flood when heavy rain exceeds sewer capacity; when rain hits at peak tide, blocked drainage causes rapid flooding.\par
 	\vspace{7pt}
@@ -104,7 +22,7 @@
 	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Variables \& Terms:} \textbf{DEM}: Digital Elevation Model (ground height map); \textbf{$z(e)$}: elevation of road segment $e$ (m).}}
 \end{frame}
 
-\begin{frame}{Decision 7: Compound Flood Depth Model (Tide + Rain on DEM) (2/2)}
+\begin{frame}{Decision 10: Compound Flood Depth Model (Tide + Rain on DEM) (2/2)}
 	\fontsize{7.8pt}{9.7pt}\selectfont
 	\textbf{4. Abstraction:} Represent each edge's hydrology by DEM elevation $z(e)$ (m), basin flag $I_{\text{basin}}(e) \in \{0, 1\}$, and drainage rate $C_{\text{drain}}(e)$ ($\text{mm/h}$).\par
 	\vspace{6pt}
@@ -124,7 +42,7 @@
 	{\fontsize{5.8pt}{7.0pt}\selectfont\textcolor{gray}{\textbf{Variables:} \textbf{$H_{\text{water}}$}: road flood depth (m); \textbf{$H_{\text{tide}}$}: river tide height (m); \textbf{offset}: datum offset (m); \textbf{$z(e)$}: road DEM elevation (m); \textbf{$I_{\text{basin}}$}: canal-basin flag $\{0,1\}$; \textbf{$R_{\text{total}}$}: total rainfall (mm); \textbf{$C_{\text{drain}}$}: drainage rate (mm/h); \textbf{$\Delta t$}: rain duration (h).}}
 \end{frame}
 
-\begin{frame}{Decision 8: Early Underpass \& Tunnel Trap Detection via OSM Tags (1/2)}
+\begin{frame}{Decision 11: Early Underpass \& Tunnel Trap Detection via OSM Tags (1/2)}
 	\fontsize{7.9pt}{9.9pt}\selectfont
 	\textbf{1. Observation:} Underpasses, bridge undercrossings, and box culverts are local depressions where rainwater collects rapidly during heavy rain---often flooding before crowd reports or sensors update.\par
 	\vspace{7pt}
@@ -142,7 +60,7 @@
 	\end{itemize}
 \end{frame}
 
-\begin{frame}{Decision 8: Early Underpass \& Tunnel Trap Detection via OSM Tags (2/2)}
+\begin{frame}{Decision 11: Early Underpass \& Tunnel Trap Detection via OSM Tags (2/2)}
 	\fontsize{7.8pt}{9.7pt}\selectfont
 	\textbf{4. Abstraction:} Represent each edge's structural profile by its OSM tag set $\mathcal{T}(e)$ and relative vertical layer index $L(e)$.\par
 	\vspace{6pt}
@@ -162,86 +80,9 @@
 	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Variables \& Terms:} \textbf{$\mathcal{T}(e)$}: OpenStreetMap tag set of road segment $e$; \textbf{$L(e)$}: vertical layer index ($<0$ means underground); \textbf{DEM}: Digital Elevation Model.}}
 \end{frame}
 
-\begin{frame}{Decision 9: Keeping Live Flood Notes Separate from the Base Map (1/3)}
-	\vspace{2pt}
-	{\fontsize{7.8pt}{9.5pt}\selectfont\textbf{Question:} \textit{When flood reports arrive every minute, should we rebuild the whole city road map or store live flood notes separately?}\par}
-	\vspace{5pt}
-	\fontsize{7.7pt}{9.6pt}\selectfont
-	\textbf{1. Observation:} Flood depths change minute by minute during storms or high tides, while the city's street layout ($21{,}928$ road segments) stays fixed. Rebuilding and reloading the whole map on every update freezes the app for seconds and blocks active route searches.\par
-	\vspace{6pt}
-	\textbf{2. Pattern:}
-	\begin{itemize}
-		\setlength{\itemsep}{3pt}
-		\item \textit{Localized Flooding (Spatial Sparsity):} At any moment, most city streets stay dry; only a small subset of low-lying roads is temporarily flooded.
-		\item \textit{Fixed Backbone + Small Changes:} Routing on a big map with local delays repeats the pattern of keeping the large static map untouched and tracking only small live changes.
-	\end{itemize}
-	\vspace{6pt}
-	\textbf{3. Plan Solution:}
-	\begin{itemize}
-		\setlength{\itemsep}{3pt}
-		\item \textit{Solution 1 (Full Map Rebuild):} Rebuild the whole road network every $60\text{ s}$ $\implies$ freezes CPU ($15\text{--}30\text{ s}$), blocks queries, and forces separate map copies per vehicle type.
-		\item \textit{Solution 2 (Live Flood Table --- Chosen):} Keep the base map fixed in memory and store only flooded roads in a small live table, merged on the fly during routing.
-	\end{itemize}
-	\vfill
-	\hrule\vspace{2pt}
-	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{Terms on this slide:} \textbf{Base Map}: static street network ($21{,}928$ edges); \textbf{Live Flood Table} ($\Delta_{\text{overlay}}$): small in-memory table of currently flooded roads.}}
-\end{frame}
+% Decision 9 moved to Section 3 (03_decomposition_hoang_long.tex) before Data-Driven Decomposition.
 
-\begin{frame}{Decision 9: How the Live Flood Table Works (2/3)}
-	\vspace{2pt}
-	\fontsize{7.8pt}{9.6pt}\selectfont
-	\textbf{4. Abstraction:} Split network data into two independent layers with clear variables:\par
-	\vspace{6pt}
-	\begin{columns}[T, onlytextwidth]
-		\begin{column}{0.465\textwidth}
-			\colhead{FIXED BASE MAP ($G_{\text{base}} = (V, E)$)}
-			\fontsize{7.4pt}{9.4pt}\selectfont
-			\begin{itemize}
-				\setlength{\itemsep}{4pt}
-				\item $V$: road intersections (nodes).
-				\item $E$: directed road segments (edges $e \in E$).
-				\item $V_{\text{base}}(e)$: normal free-flow speed on road $e$ (m/s).
-				\item $z(e)$: ground elevation of road $e$ (m).
-			\end{itemize}
-		\end{column}
-		\begin{column}{0.02\textwidth}\centering\textcolor{dividerLine}{\rule{0.6pt}{0.46\textheight}}\end{column}
-		\begin{column}{0.465\textwidth}
-			\colhead{LIVE FLOOD TABLE ($\Delta_{\text{overlay}}$)}
-			\fontsize{7.4pt}{9.4pt}\selectfont
-			\begin{itemize}
-				\setlength{\itemsep}{4pt}
-				\item \texttt{EdgeID}: ID of the flooded road segment $e$.
-				\item $H_{\text{peak}}$: peak physical water depth (m, same for all vehicles).
-				\item $t_{\text{report}}$: report timestamp (s).
-				\item \texttt{TTL}: expiry duration before auto-clear (s).
-				\item \texttt{flags}: road status tag (e.g., \texttt{CLOSED}).
-			\end{itemize}
-		\end{column}
-	\end{columns}
-\end{frame}
-
-\begin{frame}{Decision 9: How the Live Flood Table Works (3/3)}
-	\vspace{2pt}
-	\fontsize{7.8pt}{9.8pt}\selectfont
-	\textbf{5. Algorithm:}
-	\begin{itemize}
-		\setlength{\itemsep}{4pt}
-		\item \textit{Fast Write ($< 1\text{ ms}$):} Write verified flood records into $\Delta_{\text{overlay}}[e]$; auto-clear when water drops below $0.01\text{ m}$ or \texttt{TTL} expires.
-		\item \textit{Instant Check ($O(1)$):} During route search, check $\Delta_{\text{overlay}}[e]$; if absent, use $G_{\text{base}}$, otherwise compare $H_{\text{peak}}$ against the user's vehicle safe depth $H_{\text{safe}}$ (m).
-	\end{itemize}
-	\vspace{8pt}
-	\textbf{6. Reasoning:}
-	\begin{itemize}
-		\setlength{\itemsep}{4pt}
-		\item \textit{Inductive:} Because floods hit only a small part of the $21{,}928$ roads at once, rebuilding the whole map is wasteful.
-		\item \textit{Deductive:} Storing only physical depth $H_{\text{peak}}$ lets one $< 500\text{ KB}$ table serve all vehicles with $< 1\text{ ms}$ updates and zero blocked queries.
-	\end{itemize}
-	\vfill
-	\hrule\vspace{2pt}
-	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{Terms on this slide:} \textbf{$O(1)$}: constant-time hash lookup regardless of map size; \textbf{$H_{\text{safe}}$}: max safe wading depth of the user's vehicle (m).}}
-\end{frame}
-
-\begin{frame}{Decision 10: Fail-Closed Safety Policy on Missing Sensor Data (1/2)}
+\begin{frame}{Decision 12: Fail-Closed Safety Policy on Missing Sensor Data (1/2)}
 	\fontsize{7.9pt}{9.9pt}\selectfont
 	\textbf{1. Observation:} During severe storms or peak tides, river-gauge stations or weather radar APIs sometimes suffer packet delays, temporary outages, or missing fields.\par
 	\vspace{7pt}
@@ -262,7 +103,7 @@
 	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Variables:} \textbf{$H_{\text{water}}$}: estimated road flood depth (m); \textbf{Fail-Closed}: keep last known flood state when sensors drop out.}}
 \end{frame}
 
-\begin{frame}{Decision 10: Fail-Closed Safety Policy on Missing Sensor Data (2/2)}
+\begin{frame}{Decision 12: Fail-Closed Safety Policy on Missing Sensor Data (2/2)}
 	\fontsize{7.9pt}{9.9pt}\selectfont
 	\textbf{4. Abstraction:} Represent data integrity per routing response via status flag $\texttt{status} \in \{\texttt{OK},\, \texttt{DEGRADED\_DATA},\, \texttt{NO\_SAFE\_ROUTE}\}$ and diagnostic \texttt{reason\_codes}.\par
 	\vspace{7pt}

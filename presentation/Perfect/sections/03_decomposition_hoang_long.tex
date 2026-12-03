@@ -350,48 +350,121 @@
 \end{frame}
 
 % ============================================================================
-% 3. DECISIONS 3 & 6 -> TEMPORAL DECOMPOSITION
+% 3. DECISIONS 4 & 5 -> TEMPORAL DECOMPOSITION
 % ============================================================================
-\begin{frame}{Decision 4: Precomputed $O(1)$ Intersection Delay Lookup Table (1/2)}
-	\fontsize{7.9pt}{9.9pt}\selectfont
-	\textbf{1. Observation:} In one query, $A^*$ expands $\sim 3{,}760$ nodes and calls \texttt{weight()} tens of thousands of times across major junctions, keeping $p_{50}$ latency at $16.01\text{ ms}$ if signal delay is recomputed per edge.\par
-	\vspace{7pt}
+\begin{frame}[t]{Decision 4: Precomputing Red-Light Wait Once Instead of Per Edge (1/3)}
+	\vspace{1pt}
+	{\fontsize{7.6pt}{9.3pt}\selectfont\textbf{Question:} \textit{Should we recalculate intersection red-light wait on every edge check inside $A^*$, or precompute it once at map load?}\par}
+	\vspace{3pt}
+
+	\centering
+	{\fontsize{7.8pt}{9.6pt}\selectfont
+	$\underbrace{\text{1 route query ($\sim 3{,}760$ nodes)}}_{\text{\textcolor{primaryDark}{\scriptsize tens of thousands of edge checks}}}
+	\;\longrightarrow\;
+	\underbrace{\text{Same }(R_v, G_v)\text{ repeated}}_{\text{\textcolor{primaryDark}{\scriptsize unchanged across user queries}}}
+	\;\longrightarrow\;
+	\underbrace{\text{$O(1)$ hash lookup}}_{\text{\textcolor{primaryDark}{\scriptsize $p_{50}$: $16.01\text{ ms} \to 12.76\text{ ms}$}}}$}\par
+	\vspace{4pt}
+
+	\raggedright
+	\fontsize{7.2pt}{8.9pt}\selectfont
+	\textbf{1. Observation:} In one query, $A^*$ expands $\sim 3{,}760$ nodes and calls \texttt{weight()} tens of thousands of times across major junctions, keeping $p_{50}$ latency at $16.01\text{ ms}$ (Bình Thạnh simulation) if signal delay is recomputed per edge.\par
+	\vspace{3pt}
 	\textbf{2. Pattern:}
 	\begin{itemize}
-		\setlength{\itemsep}{3pt}
+		\setlength{\itemsep}{1.5pt}
 		\item \textit{Shared Repetition:} Signal cycles $(R_v, G_v)$ at junctions are mostly fixed by road tier and repeat identically, completely invariant across user queries.
 	\end{itemize}
-	\vspace{7pt}
-	\textbf{3. Plan Solution (Decision Plan):}
-	\begin{itemize}
-		\setlength{\itemsep}{3pt}
-		\item \textit{On-the-fly Computation:} Recompute $\frac{R_v^2}{2(R_v + G_v)}$ inside \texttt{weight()} on every edge relaxation ($16.01\text{ ms}$ $p_{50}$).
-		\item \textit{Precomputed $O(1)$ Hash Lookup (Chosen):} Compute base delay once at graph load and store in a hash table keyed by \texttt{node\_id}.
-	\end{itemize}
+	\vspace{3pt}
+
+	\textbf{3. Options Compared:}
+	\vspace{2pt}
+	\fontsize{7.2pt}{8.9pt}\selectfont
+	\begin{tabularx}{\linewidth}{@{}c L{4.1cm} Y@{}}
+		\textcolor{hazardRed}{\textbf{$\times$}} & \textbf{On-the-fly Computation} &
+		Recomputes $\frac{R_v^2}{2(R_v + G_v)}$ inside \texttt{weight()} on every edge relaxation ($16.01\text{ ms}$ $p_{50}$, simulation). \\[2pt]
+		\textcolor{pathDry}{\textbf{$\checkmark$}} & \textbf{Precomputed $O(1)$ Lookup (Chosen)} &
+		Compute base delay once at graph load and store in an in-memory hash table keyed by \texttt{node\_id}.
+	\end{tabularx}
+
 	\vfill
 	\hrule\vspace{2pt}
-	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Variables \& Terms:} \textbf{$A^*$}: shortest-path algorithm; \textbf{$(R_v, G_v)$}: red \& green light duration at junction $v$ (s); \textbf{$p_{50}$}: median query latency (ms); \textbf{$O(1)$}: constant-time lookup.}}
+	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{Terms:} \textbf{$A^*$}: shortest-path routing algorithm; \textbf{\texttt{weight()}}: edge-cost function; \textbf{$(R_v, G_v)$}: red \& green light durations at junction $v$ (s); \textbf{\texttt{node\_id}}: junction ID; \textbf{$p_{50}$}: median latency in ms (simulation); \textbf{$O(1)$}: constant-time lookup.}}
 \end{frame}
 
-\begin{frame}{Decision 4: Precomputed $O(1)$ Intersection Delay Lookup Table (2/2)}
-	\fontsize{7.9pt}{9.9pt}\selectfont
-	\textbf{4. Abstraction:} Static mapping from signalized junctions to base delay $D_{\text{base}}: V_{\text{signal}} \to \mathbb{R}_{\ge 0}$ (seconds), decoupled from dynamic edge weight $W(e, t)$.\par
+\begin{frame}[t]{Decision 4: Precomputed $O(1)$ Signal Lookup Table (2/3)}
+	\vspace{2pt}
+	\fontsize{7.6pt}{9.4pt}\selectfont
+	\textbf{4. Abstraction:} Static mapping from signalized junctions to base delay $D_{\text{base}}: V_{\text{signal}} \to \mathbb{R}_{\ge 0}$ (seconds), decoupled from dynamic edge weight $W(e, t)$:\par
 	\vspace{6pt}
-	\textbf{5. Algorithm:} Precompute $D_{\text{base}}[v] = \frac{R_v^2}{2(R_v + G_v)}$ at graph load; inside the $A^*$ loop, delay at time $t$ is a single $O(1)$ lookup and scaling:
-	\[
-		T_{\text{signal}}(v, t) = D_{\text{base}}[v] \cdot \frac{1}{C_{\text{traffic}}(t)}
-	\]
-	cutting $p_{50}$ latency from $16.01\text{ ms}$ to $12.76\text{ ms}$.\par
-	\vspace{6pt}
+
+	\centering
+	\begin{tikzpicture}[
+		>=Stealth,
+		box/.style={draw=primaryDark, thick, rounded corners=3pt, fill=cardBg, align=center, font=\fontsize{7.0pt}{8.4pt}\selectfont, minimum height=0.76cm, inner sep=4pt}
+	]
+		\node[box, text width=2.55cm] (map) {\textbf{Static Road Map}\\junction light cycles};
+		\node[box, text width=2.80cm, right=0.42cm of map] (calc) {\textbf{Compute Wait Once}\\at server startup};
+		\node[box, text width=2.80cm, right=0.42cm of calc] (tbl) {\textbf{Hash Lookup Table}\\one wait per junction};
+		\node[box, text width=2.50cm, right=0.42cm of tbl] (search) {\textbf{Route Search}\\instant wait lookup};
+		\draw[->, thick, primaryDark] (map) -- (calc);
+		\draw[->, thick, primaryDark] (calc) -- (tbl);
+		\draw[->, thick, primaryDark] (tbl) -- (search);
+	\end{tikzpicture}
+	\vspace{8pt}
+
+	\raggedright
+	\begin{columns}[T, onlytextwidth]
+		\begin{column}{0.475\textwidth}
+			\colhead{PRECOMPUTED BASE TABLE (AT STARTUP)}
+			\fontsize{7.3pt}{9.3pt}\selectfont
+			\begin{itemize}
+				\setlength{\itemsep}{3.5pt}
+				\item \texttt{node\_id} (\texttt{Integer}): signalized intersection node $v \in V_{\text{signal}}$.
+				\item $R_v, G_v$ (\texttt{Float}, \textbf{s}): red and green phase durations at junction $v$.
+				\item $D_{\text{base}}[v]$ (\texttt{Float}, \textbf{s}): stored off-peak wait $\frac{R_v^2}{2(R_v + G_v)}$.
+			\end{itemize}
+		\end{column}%
+		\begin{column}{0.02\textwidth}\centering\textcolor{dividerLine}{\rule{0.6pt}{0.36\textheight}}\end{column}%
+		\begin{column}{0.475\textwidth}
+			\colhead{DYNAMIC QUERY SCALING (PER TRIP)}
+			\fontsize{7.3pt}{9.3pt}\selectfont
+			\begin{itemize}
+				\setlength{\itemsep}{3.5pt}
+				\item $t$ (\texttt{Float}, \textbf{s}): estimated arrival clock time at junction $v$.
+				\item $C_{\text{traffic}}(t)$ (\texttt{Float}, unitless $\in [0.4, 1.0]$): rush-hour traffic flow factor.
+				\item $T_{\text{signal}}(v, t)$ (\texttt{Float}, \textbf{s}): actual red-light wait added inside edge cost $W(e, t)$.
+			\end{itemize}
+		\end{column}
+	\end{columns}
+
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{Variables:} \textbf{$V_{\text{signal}}$}: signalized junctions; \textbf{$\mathbb{R}_{\ge 0}$}: non-negative real seconds; \textbf{$D_{\text{base}}[v]$}: precomputed base wait at $v$ (s); \textbf{$C_{\text{traffic}}(t)$}: traffic factor ($1.0$ free-flow, $0.4$ peak); \textbf{$T_{\text{signal}}(v,t)$}: scaled wait (s); \textbf{$W(e,t)$}: edge cost (s).}}
+\end{frame}
+
+\begin{frame}[t]{Decision 4: Precomputed $O(1)$ Signal Lookup Table (3/3)}
+	\vspace{4pt}
+	\fontsize{7.8pt}{9.8pt}\selectfont
+	\textbf{5. Algorithm:}
+	\begin{itemize}
+		\setlength{\itemsep}{4pt}
+		\item \textbf{Step 1:} At graph load (once at server startup), precompute and save $D_{\text{base}}[v] = \frac{R_v^2}{2(R_v + G_v)}$ in an in-memory hash table for every signalized junction $v \in V_{\text{signal}}$.
+		\item \textbf{Step 2:} Inside the $A^*$ search loop at arrival time $t$, fetch $D_{\text{base}}[v]$ in $O(1)$ time and scale by the traffic factor:
+		\[
+			T_{\text{signal}}(v, t) = D_{\text{base}}[v] \cdot \frac{1}{C_{\text{traffic}}(t)}
+		\]
+	\end{itemize}
+	\vspace{8pt}
 	\textbf{6. Reasoning:}
 	\begin{itemize}
-		\setlength{\itemsep}{3pt}
-		\item \textit{Inductive:} Invariant $(R_v, G_v)$ cycles imply base delay is independent of route or query time.
-		\item \textit{Deductive:} Memoizing $D_{\text{base}}[v]$ in an $O(1)$ table is mathematically identical to direct division while eliminating repeated arithmetic in the hot search loop.
+		\setlength{\itemsep}{4pt}
+		\item \textbf{Inductive Reasoning:} Invariant $(R_v, G_v)$ signal cycles across trips imply base intersection delay is independent of the route or query time.
+		\item \textbf{Deductive Reasoning:} Memoizing $D_{\text{base}}[v]$ in an $O(1)$ hash table is mathematically identical to direct division while eliminating repeated arithmetic in the hot search loop (cutting simulation $p_{50}$ latency from $16.01\text{ ms}$ to $12.76\text{ ms}$).
 	\end{itemize}
 	\vfill
 	\hrule\vspace{2pt}
-	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Variables:} \textbf{$D_{\text{base}}[v]$}: precomputed base red-light wait at junction $v$ (s); \textbf{$V_{\text{signal}}$}: set of signalized junctions; \textbf{$W(e,t)$}: edge cost at time $t$; \textbf{$T_{\text{signal}}(v,t)$}: scaled red-light wait (s); \textbf{$C_{\text{traffic}}(t)$}: traffic speed factor $\in [0.4, 1.0]$.}}
+	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{Variables \& Terms:} \textbf{$D_{\text{base}}[v]$}: precomputed base wait at junction $v$ (s); \textbf{$V_{\text{signal}}$}: signalized junctions; \textbf{$C_{\text{traffic}}(t)$}: traffic factor $\in [0.4, 1.0]$; \textbf{$T_{\text{signal}}(v,t)$}: scaled wait (s); \textbf{$O(1)$}: constant-time lookup; \textbf{$p_{50}$}: median latency (Bình Thạnh simulation).}}
 \end{frame}
 
 \begin{frame}{Decision 5: Harmonic Tidal Forecasting with UTide (1/2)}

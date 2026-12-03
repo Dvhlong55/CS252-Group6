@@ -1,44 +1,117 @@
 % Decisions 1, 2, 3 moved to Section 3 (sections/03_decomposition_hoang_long.tex) before their corresponding Decomposition slides.
+% Decision 9 updated by Trần Đức Toàn (25125091) following sample_decision.tex & skill_decision.md.
 
-\begin{frame}{Decision 9: Expected Webster Signal Delay vs. Real-Time SPaT (1/2)}
-	\fontsize{8.0pt}{10.0pt}\selectfont
+\begin{frame}[t]{Decision 9: Expected Webster Signal Delay vs. Real-Time SPaT (1/3)}
+	\vspace{1pt}
+	{\fontsize{7.6pt}{9.3pt}\selectfont\textbf{Question:} \textit{How can we estimate red-light wait when live signal timers are unavailable and police direct rush-hour traffic manually?}\par}
+	\vspace{3pt}
+
+	\centering
+	{\fontsize{7.8pt}{9.6pt}\selectfont
+	$\underbrace{\text{No live light API}}_{\text{\textcolor{primaryDark}{\scriptsize SPaT unavailable in HCMC}}}
+	\;+\;
+	\underbrace{\text{Manual peak control}}_{\text{\textcolor{primaryDark}{\scriptsize breaks countdown timers}}}
+	\;\longrightarrow\;
+	\underbrace{\text{Cycle average }\times\text{ rush scaling}}_{\text{\textcolor{primaryDark}{\scriptsize robust expected wait (s)}}}$}\par
+	\vspace{4pt}
+
+	\raggedright
+	\fontsize{7.2pt}{8.9pt}\selectfont
 	\textbf{1. Observation:} Real-time traffic signal phase APIs (SPaT) are unavailable across HCMC intersections. Moreover, during peak hours traffic police frequently direct traffic manually, overriding automated countdown timers, whereas off-peak junctions keep stable Red/Green cycles by road class.\par
-	\vspace{7pt}
+	\vspace{3pt}
 	\textbf{2. Pattern:}
 	\begin{itemize}
-		\setlength{\itemsep}{3pt}
+		\setlength{\itemsep}{1.5pt}
 		\item \textit{Uniform Arrival in Stable Cycles:} Under automated control, a vehicle's arrival time at an intersection is uniformly distributed within a fixed Red--Green cycle $(R_v, G_v)$, producing a predictable statistical expected wait.
 		\item \textit{Manual Control \& Peak Queue Spillover:} During daily rush hours, surging volume brings manual police control (breaking fixed timers) and multi-cycle queues at stop lines.
 	\end{itemize}
-	\vspace{7pt}
-	\textbf{3. Plan Solution (Decision Plan):}
-	\begin{itemize}
-		\setlength{\itemsep}{3pt}
-		\item \textit{Track S-A (Real-Time SPaT Sync):} Requires second-by-second controller feeds $\implies$ infeasible infrastructure and fails under manual police control.
-		\item \textit{Track S-B (Stochastic Expected Delay --- Chosen):} Use Webster's expected delay scaled by time-dependent traffic factor $C_{\text{traffic}}(t)$.
-	\end{itemize}
+	\vspace{3pt}
+
+	\textbf{3. Options Compared:}
+	\vspace{2pt}
+	\fontsize{7.2pt}{8.9pt}\selectfont
+	\begin{tabularx}{\linewidth}{@{}c L{4.1cm} Y@{}}
+		\textcolor{hazardRed}{\textbf{$\times$}} & \textbf{Real-Time SPaT Sync} &
+		Requires second-by-second controller feeds $\implies$ infeasible infrastructure in HCMC and fails under manual police control. \\[2pt]
+		\textcolor{pathDry}{\textbf{$\checkmark$}} & \textbf{Stochastic Expected Delay (Chosen)} &
+		Use Webster's uniform-arrival expected delay scaled by time-dependent traffic factor $C_{\text{traffic}}(t)$.
+	\end{tabularx}
+
 	\vfill
 	\hrule\vspace{2pt}
-	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Variables \& Terms:} \textbf{SPaT}: live Signal Phase and Timing API; \textbf{$(R_v, G_v)$}: red \& green duration at junction $v$ (s); \textbf{$C_{\text{traffic}}(t)$}: rush-hour traffic factor $\in [0.4, 1.0]$.}}
+	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{Terms:} \textbf{SPaT}: live Signal Phase and Timing API; \textbf{Webster delay}: expected red-light wait under uniform arrivals; \textbf{$(R_v, G_v)$}: red \& green durations at junction $v$ (s); \textbf{$C_{\text{traffic}}(t)$}: rush-hour factor $\in [0.4, 1.0]$.}}
 \end{frame}
 
-\begin{frame}{Decision 9: Expected Webster Signal Delay vs. Real-Time SPaT (2/2)}
+\begin{frame}[t]{Decision 9: Expected Webster Signal Delay vs. Real-Time SPaT (2/3)}
+	\vspace{2pt}
+	\fontsize{7.6pt}{9.4pt}\selectfont
+	\textbf{4. Abstraction:} Abstract physical signal phases and intersection queues at each junction $v$ into static cycle parameters $(R_v, G_v)$ (seconds) and time-varying traffic factor $C_{\text{traffic}}(t) \in (0, 1]$:\par
+	\vspace{6pt}
+
+	\centering
+	\begin{tikzpicture}[
+		>=Stealth,
+		box/.style={draw=primaryDark, thick, rounded corners=3pt, fill=cardBg, align=center, font=\fontsize{7.0pt}{8.4pt}\selectfont, minimum height=0.76cm, inner sep=4pt}
+	]
+		\node[box, text width=2.55cm] (cyc) {\textbf{Junction Tier}\\red \& green durations};
+		\node[box, text width=2.80cm, right=0.42cm of cyc] (avg) {\textbf{Base Cycle Wait}\\uniform arrival average};
+		\node[box, text width=2.80cm, right=0.42cm of avg] (rush) {\textbf{Rush-Hour Scaling}\\peak queue multiplier};
+		\node[box, text width=2.50cm, right=0.42cm of rush] (eta) {\textbf{Signal Delay}\\added to trip time};
+		\draw[->, thick, primaryDark] (cyc) -- (avg);
+		\draw[->, thick, primaryDark] (avg) -- (rush);
+		\draw[->, thick, primaryDark] (rush) -- (eta);
+	\end{tikzpicture}
+	\vspace{8pt}
+
+	\raggedright
+	\begin{columns}[T, onlytextwidth]
+		\begin{column}{0.475\textwidth}
+			\colhead{STATIC JUNCTION CYCLE PARAMETERS}
+			\fontsize{7.3pt}{9.3pt}\selectfont
+			\begin{itemize}
+				\setlength{\itemsep}{3.5pt}
+				\item $R_v$ (\texttt{Float}, \textbf{s}): effective red duration at junction $v$ (defaults: $90\text{ s}$ primary, $60\text{ s}$ secondary; uncalibrated assumption).
+				\item $G_v$ (\texttt{Float}, \textbf{s}): effective green duration at junction $v$ (defaults: $30\text{ s}$ primary, $40\text{ s}$ secondary; uncalibrated assumption).
+				\item $R_v + G_v$ (\texttt{Float}, \textbf{s}): full signal cycle length.
+			\end{itemize}
+		\end{column}%
+		\begin{column}{0.02\textwidth}\centering\textcolor{dividerLine}{\rule{0.6pt}{0.36\textheight}}\end{column}%
+		\begin{column}{0.475\textwidth}
+			\colhead{TRAFFIC QUEUE SCALING \& OUTPUT}
+			\fontsize{7.3pt}{9.3pt}\selectfont
+			\begin{itemize}
+				\setlength{\itemsep}{3.5pt}
+				\item $C_{\text{traffic}}(t)$ (\texttt{Float}, unitless $\in [0.4, 1.0]$): traffic factor ($1.0$ free-flow, $0.4$ peak floor; uncalibrated assumption).
+				\item $T_{\text{signal}}(v, t)$ (\texttt{Float}, calc: \textbf{s} / UI: \textbf{min}): expected intersection waiting time at arrival time $t$.
+			\end{itemize}
+		\end{column}
+	\end{columns}
+
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{Variables:} \textbf{$(R_v, G_v)$}: red \& green light durations (s); \textbf{$(0, 1]$}: positive factor range up to $1.0$; \textbf{$C_{\text{traffic}}(t)$}: traffic factor $\in [0.4, 1.0]$; \textbf{$T_{\text{signal}}(v,t)$}: expected red-light wait (s).}}
+\end{frame}
+
+\begin{frame}[t]{Decision 9: Expected Webster Signal Delay vs. Real-Time SPaT (3/3)}
+	\vspace{4pt}
 	\fontsize{7.8pt}{9.7pt}\selectfont
-	\textbf{4. Abstraction:} Abstract physical signal phases and intersection queues at each junction $v$ into static cycle parameters $(R_v, G_v)$ (seconds) and time-varying traffic factor $C_{\text{traffic}}(t) \in (0, 1]$.\par
-	\vspace{5pt}
-	\textbf{5. Algorithm:} Compute expected intersection waiting time at node $v$ at time $t$:
-	\[
-		T_{\text{signal}}(v, t) = \frac{R_v^2}{2(R_v + G_v)} \cdot \frac{1}{C_{\text{traffic}}(t)}
-	\]
-	where peak congestion $C_{\text{traffic}}(t) = 0.4$ amplifies queue wait by $2.5\times$ compared to off-peak.\par
-	\vspace{5pt}
+	\textbf{5. Algorithm:}
+	\begin{itemize}
+		\setlength{\itemsep}{4pt}
+		\item \textbf{Step 1:} Compute off-peak uniform-arrival wait at junction $v$ from red probability $\frac{R_v}{R_v + G_v}$ and average red wait $\frac{R_v}{2}$, giving $\frac{R_v^2}{2(R_v + G_v)}$.
+		\item \textbf{Step 2:} Scale by time-dependent traffic factor $C_{\text{traffic}}(t)$ at arrival time $t$, where peak congestion ($C_{\text{traffic}}(t) = 0.4$) amplifies queue wait by $2.5\times$:
+		\[
+			T_{\text{signal}}(v, t) = \frac{R_v^2}{2(R_v + G_v)} \cdot \frac{1}{C_{\text{traffic}}(t)}
+		\]
+	\end{itemize}
+	\vspace{7pt}
 	\textbf{6. Reasoning:}
 	\begin{itemize}
-		\setlength{\itemsep}{2pt}
-		\item \textit{Probabilistic:} For uniform arrival over cycle $R_v + G_v$, red-light probability is $\frac{R_v}{R_v + G_v}$ and average red wait is $\frac{R_v}{2}$, yielding exact expectation $\frac{R_v^2}{2(R_v + G_v)}$. Using the expected value leaves a natural $\sim 11\%$ variance across single trips while staying immune to manual overrides.
-		\item \textit{Deductive:} Multiplying by $\frac{1}{C_{\text{traffic}}(t)}$ captures multi-cycle rush-hour queueing ($2.5\times$ wait at $C_{\text{traffic}} = 0.4$) while preserving FIFO monotonicity.
+		\setlength{\itemsep}{4pt}
+		\item \textbf{Probabilistic Reasoning:} For uniform arrival over cycle $R_v + G_v$, red-light probability $\frac{R_v}{R_v + G_v}$ and mean red wait $\frac{R_v}{2}$ yield exact expectation $\frac{R_v^2}{2(R_v + G_v)}$. Using the expected value leaves a natural $\sim 11\%$ theoretical variance across single trips while staying immune to manual overrides.
+		\item \textbf{Deductive Reasoning:} Multiplying by $\frac{1}{C_{\text{traffic}}(t)}$ captures multi-cycle rush-hour queueing ($2.5\times$ wait at $C_{\text{traffic}} = 0.4$) while preserving FIFO monotonicity (no overtaking).
 	\end{itemize}
 	\vfill
 	\hrule\vspace{2pt}
-	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Variables \& Terms:} \textbf{$T_{\text{signal}}(v,t)$}: expected red-light wait at junction $v$ (s); \textbf{$(R_v, G_v)$}: red \& green durations (s); \textbf{$C_{\text{traffic}}(t)$}: traffic factor ($1.0$ free-flow, $0.4$ peak); \textbf{FIFO}: First-In-First-Out (no overtaking).}}
+	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{Variables \& Terms:} \textbf{$T_{\text{signal}}(v,t)$}: expected red-light wait at junction $v$ (s); \textbf{$(R_v, G_v)$}: red \& green durations (s); \textbf{$C_{\text{traffic}}(t)$}: traffic factor ($1.0$ free-flow, $0.4$ peak); \textbf{FIFO}: First-In-First-Out (earlier departure cannot arrive later).}}
 \end{frame}

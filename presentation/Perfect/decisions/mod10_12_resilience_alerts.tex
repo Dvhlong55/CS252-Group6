@@ -224,8 +224,8 @@
 	\textbf{2. Pattern:}
 	\begin{itemize}
 		\setlength{\itemsep}{1.5pt}
-		\item \textit{Clearance-Based Severity Tiers:} The same flood spot maps to recurring risk tiers depending on each vehicle's remaining clearance margin ($H_{\text{safe}} - H_{\text{water}}$): safe, caution, or critical stall risk.
-		\item \textit{Approaching Urgency Escalation:} As distance and time-to-hazard shrink, sensory alert intensity must escalate (visual $\to$ voice $\to$ haptic/alarm) across approach thresholds.
+		\item \textit{Clearance-Based Severity Tiers:} The same flood spot maps to recurring risk tiers base on each vehicle's remaining clearance margin ($H_{\text{safe}} - H_{\text{water}}$).
+		\item \textit{Approaching Urgency Escalation:} As distance and time-to-hazard shrink, riders need higher sensory alert intensity.
 	\end{itemize}
 	\vspace{3pt}
 
@@ -272,8 +272,8 @@
 			\fontsize{7.2pt}{9.1pt}\selectfont
 			\begin{itemize}
 				\setlength{\itemsep}{3pt}
-				\item $d_{\text{rem}}$ (\texttt{Float}, \textbf{m}): route distance ahead to hazard ($< 100\text{ m}$ monitor threshold; uncalibrated assumption).
-				\item $\tau_{\text{arr}}$ (\texttt{Float}, \textbf{s}): estimated arrival time to hazard at current speed.
+				\item $d_{\text{rem}}$ (\texttt{Float}, \textbf{m}): remaining route distance ahead to hazard.
+				\item $v, \tau_{\text{arr}}$ (\texttt{Float}, \textbf{m/s}, \textbf{s}): approach speed ($V_{\text{base}} \cdot C_{\text{traffic}}(t)$ or GPS) and arrival time $d_{\text{rem}}/v$.
 				\item $H_{\text{water}}, H_{\text{safe}}$ (\texttt{Float}, \textbf{m}): flood depth ahead and vehicle safe limit.
 			\end{itemize}
 		\end{column}%
@@ -292,34 +292,37 @@
 
 	\vfill
 	\hrule\vspace{2pt}
-	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{Variables \& Terms:} \textbf{$d_{\text{rem}}$}: remaining route distance (m); \textbf{$\tau_{\text{arr}}$}: estimated time to hazard (s); \textbf{$H_{\text{water}}$}: flood depth (m); \textbf{$H_{\text{safe}}$}: vehicle limit (m); \textbf{AlertPayload}: standardized UI alert object.}}
+	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Variables \& Terms:} \textbf{$d_{\text{rem}}$}: route distance to hazard (m); \textbf{$v$}: approach speed (m/s); \textbf{$\tau_{\text{arr}}$}: time to hazard (s); \textbf{$H_{\text{water}}, H_{\text{safe}}$}: flood depth \& vehicle limit (m); \textbf{AlertPayload}: standardized UI alert object.}}
 \end{frame}
 
 \begin{frame}[t]{Decision 21: 3-Tier Proximity \& Multi-Channel Alerting (3/3)}
-	\vspace{3pt}
-	\fontsize{7.5pt}{9.2pt}\selectfont
+	\vspace{2pt}
+	\fontsize{7.2pt}{8.8pt}\selectfont
 	\textbf{5. Algorithm:}
 	\begin{itemize}
-		\setlength{\itemsep}{2.5pt}
-		\item \textbf{Step 1:} Evaluate hazards ahead within monitor radius ($d_{\text{rem}} < 100\text{ m}$ or reaction window $\tau_{\text{arr}}$; uncalibrated assumption).
+		\setlength{\itemsep}{2pt}
+		\item \textbf{Step 1:} Evaluate hazards ahead when $d_{\text{rem}} \le d_{\text{alert}}(v)$, using AASHTO wet-pavement stopping distance plus voice playback time:
+		\[
+			d_{\text{alert}}(v) = v(t_{\text{voice}} + t_r) + \frac{v^2}{2 a_{\text{wet}}} \qquad \bigl(t_{\text{voice}} = 4.0\text{ s},\; t_r = 2.5\text{ s},\; a_{\text{wet}} = 3.4\text{ m/s}^2\bigr)
+		\]
 		\item \textbf{Step 2:} Classify risk into 3 tiers from water depth vs.\ vehicle limit:
 		\begin{itemize}
-			\setlength{\itemsep}{1.5pt}
-			\fontsize{7.1pt}{8.7pt}\selectfont
+			\setlength{\itemsep}{1pt}
+			\fontsize{6.9pt}{8.4pt}\selectfont
 			\item \textit{Tier 1 --- \texttt{INFO}} ($H_{\text{water}} < 0.01\text{ m}$ / minor note): Light visual \texttt{POPUP} without distraction.
 			\item \textit{Tier 2 --- \texttt{WARNING}} ($0.01\text{ m} \le H_{\text{water}} \le H_{\text{safe}}$): \texttt{POPUP} + Vietnamese voice (\texttt{SOUND} via \texttt{speechSynthesis}) advising slow wading.
 			\item \textit{Tier 3 --- \texttt{CRITICAL}} ($H_{\text{water}} > H_{\text{safe}}$ or \texttt{CLOSED}): Urgent \texttt{POPUP} + continuous \texttt{SOUND} + \texttt{VIBRATION} to turn or reroute immediately.
 		\end{itemize}
 		\item \textbf{Step 3:} On \texttt{CRITICAL}, trigger \texttt{navigator.vibrate} on Android, or fallback to \texttt{Visual Flash + Web Audio Beep} on iOS Safari where vibration API is unsupported.
 	\end{itemize}
-	\vspace{4pt}
+	\vspace{3pt}
 	\textbf{6. Reasoning:}
 	\begin{itemize}
-		\setlength{\itemsep}{2pt}
+		\setlength{\itemsep}{1.5pt}
 		\item \textbf{Deontic Reasoning:} Exceeding $H_{\text{safe}}$ risks engine failure, requiring maximum multi-sensory escalation without taking eyes off the road.
-		\item \textbf{Spatiotemporal Reasoning:} Combining distance $d_{\text{rem}}$ and time-to-hazard $\tau_{\text{arr}}$ scales warning lead time with speed (earlier at high speed, suppressed when stopped in traffic), while Visual Flash + Beep ensures iOS Safari compatibility.
+		\item \textbf{Spatiotemporal Reasoning:} Scaling $d_{\text{alert}}(v)$ with speed $v$ warns earlier on fast roads ($\approx 119\text{ m}$ at $50\text{ km/h}$), tightens in peak traffic ($\approx 23\text{ m}$ at $12\text{ km/h}$), and suppresses alerts when stopped ($v = 0$), while Visual Flash + Beep ensures iOS Safari compatibility.
 	\end{itemize}
 	\vfill
 	\hrule\vspace{2pt}
-	{\fontsize{5.8pt}{7.0pt}\selectfont\textcolor{gray}{\textbf{Variables \& Terms:} \textbf{$d_{\text{rem}}$}: distance to hazard (m); \textbf{$\tau_{\text{arr}}$}: time to hazard (s); \textbf{$H_{\text{water}}, H_{\text{safe}}$}: flood depth \& vehicle limit (m); \textbf{\texttt{CLOSED}}: roadblock flag; \textbf{\texttt{speechSynthesis}}: browser voice API; \textbf{\texttt{navigator.vibrate}}: Android haptic API.}}
+	{\fontsize{5.7pt}{6.9pt}\selectfont\textcolor{gray}{\textbf{Terms:} \textbf{$v$}: approach speed (m/s); \textbf{$t_{\text{voice}}$}: voice playback time ($4.0\text{ s}$); \textbf{$t_r$}: AASHTO reaction time ($2.5\text{ s}$); \textbf{$a_{\text{wet}}$}: wet-pavement braking deceleration ($3.4\text{ m/s}^2$); \textbf{AASHTO}: highway design standard; \textbf{\texttt{speechSynthesis}} / \textbf{\texttt{navigator.vibrate}}: browser voice \& Android haptic APIs.}}
 \end{frame}

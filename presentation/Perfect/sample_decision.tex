@@ -1,0 +1,202 @@
+\documentclass[aspectratio=169, 10pt]{beamer}
+
+% ==============================================================================
+% INLINED TEMPLATE (Group 6 - CS252 Computational Thinking Standard)
+% ==============================================================================
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\renewcommand{\familydefault}{\sfdefault}
+
+\usepackage[vietnamese]{babel}
+\AtBeginDocument{\shorthandoff{"}}
+
+\usepackage{amsmath, amssymb, amsfonts}
+\usepackage{mathtools}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, calc}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{ragged2e}
+
+\newcolumntype{L}[1]{>{\RaggedRight\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\RaggedRight\arraybackslash}X}
+
+\definecolor{primaryDark}{HTML}{0B1B33}
+\definecolor{accentGold}{HTML}{F2B705}
+\definecolor{bgLight}{HTML}{F8FAFC}
+\definecolor{cardBg}{HTML}{EEF2F7}
+\definecolor{textMain}{HTML}{0F172A}
+\definecolor{textMuted}{HTML}{475569}
+\definecolor{dividerLine}{HTML}{CBD5E1}
+\definecolor{pathDry}{HTML}{16A34A}
+\definecolor{hazardRed}{HTML}{DC2626}
+
+\setbeamercolor{background canvas}{bg=bgLight}
+\setbeamercolor{normal text}{fg=textMain}
+\usebeamercolor[fg]{normal text}
+\setbeamertemplate{navigation symbols}{}
+
+\setbeamertemplate{itemize item}{\raisebox{0.2ex}{\scalebox{0.65}{\textcolor{primaryDark}{$\blacksquare$}}}}
+\setlength{\leftmargini}{1.2em}
+
+\setbeamertemplate{footline}{
+	\begin{beamercolorbox}[wd=\paperwidth, ht=4ex, dp=2ex, right, rightskip=5mm]{footline}
+		\textcolor{textMuted}{\footnotesize\insertframenumber}
+	\end{beamercolorbox}
+}
+
+\makeatletter
+\setbeamertemplate{frametitle}{%
+	\vskip 0.14cm%
+	\begin{minipage}[t]{\textwidth}
+		{\fontsize{12.8pt}{14pt}\selectfont\bfseries\textcolor{primaryDark}{\insertframetitle}}\par
+		\vspace{2.5pt}%
+		{\color{accentGold}\hrule width 3.2cm height 2.0pt}\par
+		\ifx\beamer@framesubtitle\@empty\else
+			\vspace{2.5pt}%
+			{\fontsize{8.5pt}{10pt}\selectfont\bfseries\textcolor{textMuted}{\insertframesubtitle}}\par
+		\fi
+	\end{minipage}%
+	\vskip -0.15cm%
+}
+\makeatother
+
+\newcommand{\colhead}[2][primaryDark]{%
+	{\fontsize{7.8pt}{9.4pt}\selectfont\bfseries\textcolor{#1}{#2}}\par
+	\vspace{2.5pt}%
+	{\color{dividerLine}\hrule height 0.8pt}%
+	\vspace{4pt}%
+}
+
+\begin{document}
+
+% ============================================================================
+% DECISION 1 (1/3): Observation, Visual Example, Pattern & Options Compared
+% ============================================================================
+\begin{frame}[t]{Decision 1: Using AI (LLM) to Read Text, Not to Find Routes (1/3)}
+	\vspace{1pt}
+	{\fontsize{7.6pt}{9.3pt}\selectfont\textbf{Question:} \textit{Should we let an AI find the route directly from a Vietnamese message, or only use it to read the text?}\par}
+	\vspace{3pt}
+
+	\centering
+	{\fontsize{8.0pt}{9.8pt}\selectfont
+	``$\underbrace{\text{Khoảng 17h}}_{\text{\textcolor{primaryDark}{\scriptsize time}}}\;
+	\underbrace{\text{đi Vision}}_{\text{\textcolor{primaryDark}{\scriptsize vehicle}}}\;
+	\underbrace{\text{từ Hàng Xanh}}_{\text{\textcolor{primaryDark}{\scriptsize start}}}\;
+	\underbrace{\text{qua Cầu Sài Gòn}}_{\text{\textcolor{primaryDark}{\scriptsize end}}}\text{, }\;
+	\underbrace{\text{ưu tiên an toàn}}_{\text{\textcolor{primaryDark}{\scriptsize priority}}}$''}
+	\vspace{4pt}
+
+	\raggedright
+	\fontsize{7.2pt}{8.9pt}\selectfont
+	\textbf{1. Observation:} Users ask for routes and report floods in casual Vietnamese slang (``ngập nửa bánh xe'', ``tầm 5h chiều chạy Vision''). Letting an AI pick roads directly risks fake street names and unsafe deep-water routes.\par
+	\vspace{3pt}
+	\textbf{2. Pattern:}
+	\begin{itemize}
+		\setlength{\itemsep}{1.5pt}
+		\item \textit{Feature Extraction:} No matter how differently people phrase a message or news article, routing only ever needs the same fixed fields (start point, destination, time, vehicle type, or street name and flood depth).
+		\item \textit{Direct Template Matching:} Everyday Vietnamese words for vehicles, hours, and flood levels follow repeatable patterns that a simple offline keyword rule (\textit{Regex}) can catch without internet.
+	\end{itemize}
+	\vspace{3pt}
+
+	\textbf{3. Options Compared:}
+	\vspace{2pt}
+	\fontsize{7.2pt}{8.9pt}\selectfont
+	\begin{tabularx}{\linewidth}{@{}c L{3.6cm} Y@{}}
+		\textcolor{hazardRed}{\textbf{$\times$}} & \textbf{Keyword rules only} &
+		Fails on missing accents or unusual phrasing, and may mistake rain warnings for real floods. \\[2pt]
+		\textcolor{hazardRed}{\textbf{$\times$}} & \textbf{Let AI find the route} &
+		Slow, expensive, invents non-existent streets, and gives zero flood-safety guarantee. \\[2pt]
+		\textcolor{pathDry}{\textbf{$\checkmark$}} & \textbf{AI reader + backup + checks (Chosen)} &
+		Separate ``reading human text'' from ``finding the route''; use AI (plus offline rules and strict checks) only to prepare clean inputs for $A^*$.
+	\end{tabularx}
+
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{Terms:} \textbf{LLM}: Large Language Model (AI text reader); \textbf{Regex}: offline keyword/pattern matching rules; \textbf{RSS}: automated local news feeds; \textbf{$A^*$}: shortest-path routing algorithm.}}
+\end{frame}
+
+% ============================================================================
+% DECISION 1 (2/3): Abstraction — Unified Pipeline & Simple Schemas
+% ============================================================================
+\begin{frame}[t]{Decision 1: How Text Becomes Safe Map Inputs (2/3)}
+	\vspace{2pt}
+	\fontsize{7.6pt}{9.4pt}\selectfont
+	\textbf{4. Abstraction:} Turn messy Vietnamese text into two fixed, structured data forms (\texttt{JSON} key-value format) through a four-stage pipeline:\par
+	\vspace{6pt}
+
+	\centering
+	\begin{tikzpicture}[
+		>=Stealth,
+		box/.style={draw=primaryDark, thick, rounded corners=3pt, fill=cardBg, align=center, font=\fontsize{7.0pt}{8.4pt}\selectfont, minimum height=0.76cm, inner sep=4pt}
+	]
+		\node[box, text width=2.55cm] (in) {\textbf{Vietnamese Text}\\user chat or news};
+		\node[box, text width=2.85cm, right=0.45cm of in] (ai) {\textbf{AI Text Reader}\\backup: offline rules};
+		\node[box, text width=2.75cm, right=0.45cm of ai] (guard) {\textbf{Safety Checks}\\limits \& real streets};
+		\node[box, text width=2.45cm, right=0.45cm of guard] (pilot) {\textbf{Route Finder}\\safe path search};
+		\draw[->, thick, primaryDark] (in) -- (ai);
+		\draw[->, thick, primaryDark] (ai) -- (guard);
+		\draw[->, thick, primaryDark] (guard) -- (pilot);
+	\end{tikzpicture}
+	\vspace{8pt}
+
+	\raggedright
+	\begin{columns}[T, onlytextwidth]
+		\begin{column}{0.475\textwidth}
+			\colhead{USER QUERY SCHEMA}
+			\fontsize{7.3pt}{9.3pt}\selectfont
+			\begin{itemize}
+				\setlength{\itemsep}{3.5pt}
+				\item \texttt{origin}, \texttt{destination}: start \& end points.
+				\item \texttt{departure\_time}: planned start time.
+				\item \texttt{vehicle}: vehicle type (e.g., scooter, SUV).
+				\item $H_{\text{safe}}$: max safe water depth in meters (mapped from \texttt{vehicle}, e.g., Vision $\to 0.20\text{ m}$).
+				\item $\alpha \in [0.20, 1.0]$: speed-vs.-safety preference ($1.0$: fastest; $0.20$: driest/safest).
+			\end{itemize}
+		\end{column}%
+		\begin{column}{0.02\textwidth}\centering\textcolor{dividerLine}{\rule{0.6pt}{0.38\textheight}}\end{column}%
+		\begin{column}{0.475\textwidth}
+			\colhead{INCIDENT REPORT SCHEMA (CROWD \& RSS)}
+			\fontsize{7.3pt}{9.3pt}\selectfont
+			\begin{itemize}
+				\setlength{\itemsep}{3.5pt}
+				\item \texttt{street\_name}: road name matched to OpenStreetMap.
+				\item \texttt{estimated\_depth\_cm}: flood depth in cm (e.g., ``nửa bánh xe'' $\to 25\text{ cm}$).
+				\item \texttt{severity}: flood risk level (low / medium / high).
+				\item \texttt{source\_type}: report source (user vs.\ RSS news).
+			\end{itemize}
+		\end{column}
+	\end{columns}
+
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{Terms:} \textbf{JSON}: structured key-value data format; \textbf{OSM}: OpenStreetMap road database; \textbf{RSS}: automated local news feeds; \textbf{$H_{\text{safe}}$}: vehicle safe water limit (m); \textbf{$\alpha$}: speed-vs.-safety weight.}}
+\end{frame}
+
+% ============================================================================
+% DECISION 1 (3/3): Algorithm (Step 1, Step 2) & CS252 Reasoning Modes
+% ============================================================================
+\begin{frame}[t]{Decision 1: How Text Becomes Safe Map Inputs (3/3)}
+	\vspace{4pt}
+	\fontsize{7.8pt}{9.9pt}\selectfont
+	\textbf{5. Algorithm:}
+	\begin{itemize}
+		\setlength{\itemsep}{4.5pt}
+		\item \textbf{Step 1:} Send the user query or filtered news article to the AI reader (\texttt{JSON} mode) to fill out the form; if slow or offline, automatically switch to offline keyword rules (\textit{Regex}).
+		\item \textbf{Step 2:} Check valid ranges ($H_{\text{safe}} > 0$, $\alpha \in [0.20, 1.0]$, vehicle-to-height lookup) and verify \texttt{street\_name} exists on OpenStreetMap; reject bad inputs and ask the user to clarify before running $A^*$ or updating $\Delta_{\text{overlay}}$.
+	\end{itemize}
+	\vspace{10pt}
+	\textbf{6. Reasoning:}
+	\begin{itemize}
+		\setlength{\itemsep}{4.5pt}
+		\item \textbf{Inductive $\to$ Deontic:} Because AI guesses patterns (\textit{inductive}, never $100\%$ guaranteed), a strict \textit{deontic} rule forbids AI from setting $H_{\text{safe}}$ or computing routes.
+		\item \textbf{Deductive \& Probabilistic:} \textit{Deductive} input checks block invalid numbers or fake streets before routing, while \textit{probabilistic} source trust lets vetted RSS news ($p = 0.99$) bypass crowd voting.
+	\end{itemize}
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{Terms:} \textbf{Guardrails}: strict data validation rules; \textbf{Regex}: offline keyword matching rules; \textbf{$A^*$}: shortest-path algorithm; \textbf{$\Delta_{\text{overlay}}$}: live flooded road weight table.}}
+\end{frame}
+
+\end{document}

@@ -14,7 +14,7 @@
 				\midrule
 				\textbf{D17:} TD-$A^*$ vs.\ Dijkstra & $p_{50}$ $25.0$ vs.\ $32.3$ ms; $p_{95}$ $53.7$ vs.\ $78.1$ ms; both meet $p_{50}<50$ ms at pilot scale, gap matters mostly citywide \\
 				\addlinespace[3pt]
-				\textbf{D4:} Table vs.\ on-the-fly & $25.06$ vs.\ $25.27$ ms standalone, same nodes; $I_4$ full loop drops $16.01 \to 12.76$ ms ($p_{95}$ $40.68 \to 28.45$ ms) \\
+				\textbf{D3:} Table vs.\ on-the-fly & $25.06$ vs.\ $25.27$ ms standalone, same nodes; $I_4$ full loop drops $16.01 \to 12.76$ ms ($p_{95}$ $40.68 \to 28.45$ ms) \\
 				\addlinespace[3pt]
 				\textbf{D19:} Leave now vs.\ 9 slots & Leave-now earliest in $64/64$; window search saves $4.93$ min on the road, no arrival saving \\
 				\addlinespace[3pt]
@@ -38,12 +38,12 @@
 	\vspace{8pt}
 	\hrule\vspace{4pt}
 	{\fontsize{6.8pt}{8.4pt}\selectfont
-		\textbf{\textcolor{primaryDark}{Note:}} Simulation (seed 42), Binh Thanh pilot graph, not field data. Other Decisions (e.g. D1 Guardrails, D9 Webster, D12 Fail-Closed, D21 Alerts) were chosen because alternatives fail a safety or feasibility requirement, not because they were slightly slower.\par}
+		\textbf{\textcolor{primaryDark}{Note:}} Simulation (seed 42), Binh Thanh pilot graph, not field data. Other Decisions (e.g. D1 Guardrails, D4 Webster, D10 Fail-Closed, D21 Alerts) were chosen because alternatives fail a safety or feasibility requirement, not because they were slightly slower.\par}
 \end{frame}
 
 \begin{frame}[t, fragile]
 	\frametitle{Model Evolution Benchmark (V1 $\to$ V3)}
-	\framesubtitle{Validating Decisions 6 \& 13 (Scenarios S2 Peak Flood \& S3 Wide Flood)}
+	\framesubtitle{Validating Decisions 2 \& 13 (Scenarios S2 Peak Flood \& S3 Wide Flood)}
 
 	{\fontsize{7.8pt}{9.4pt}\selectfont\bfseries\textcolor{textMuted}{DISCIPLINED ITERATIVE EVALUATION (SCENARIOS S2 PEAK FLOOD \& S3 WIDE FLOOD)}}\par
 	\vspace{4pt}

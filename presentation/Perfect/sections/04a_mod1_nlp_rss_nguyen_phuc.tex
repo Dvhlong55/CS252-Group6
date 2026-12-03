@@ -1,43 +1,41 @@
 % OWNER: Lê Quang Nguyên Phúc (25125070) — Module 1 Worked Examples & Stress Tests
 
-\begin{frame}[t]{Worked Examples: Text \& News to Safe Inputs (1/2)}{Concrete Examples (Explicit Data Types, Units \& Stamped Values)}
+\begin{frame}[t]{Worked Examples: Text \& News to Safe Inputs (1/2)}{Concrete Examples: User Query \& Flood News Parsing (Module 1)}
 	\begin{columns}[T, onlytextwidth]
 		\begin{column}{0.475\textwidth}
-			\colhead{1. RIDER'S MESSAGE $\to$ BOARDING PASS}
-			\fontsize{6.9pt}{8.6pt}\selectfont
-			\textbf{Rider types (\texttt{str}):} \textit{``Khoảng 17h đi Vision từ Hàng Xanh qua Cầu Sài Gòn, ưu tiên an toàn cho xe.''}\par
-			\vspace{4pt}
-			\setlength{\tabcolsep}{3pt}
-			\begin{tabularx}{\linewidth}{@{}L{2.05cm} L{1.85cm} Y@{}}
+			\colhead{1. RIDER'S MESSAGE $\to$ TRIP PARAMETERS}
+			\fontsize{7.2pt}{9.0pt}\selectfont
+			\textbf{Rider types:} \textit{``Khoảng 17h đi Vision từ Hàng Xanh qua Cầu Sài Gòn, ưu tiên an toàn cho xe.''}\par
+			\vspace{5pt}
+			\setlength{\tabcolsep}{4pt}
+			\begin{tabularx}{\linewidth}{@{}L{2.35cm} Y@{}}
 				\toprule
-				\textbf{Field} & \textbf{Type (Unit)} & \textbf{Stamped Value \& Origin} \\
+				\textbf{Field} & \textbf{Parsed Value \& Rule} \\
 				\midrule
-				\texttt{origin} & \texttt{(float,float)} (deg) & \texttt{(10.8012, 106.7114)} --- Hang Xanh \\
-				\texttt{destination} & \texttt{(float,float)} (deg) & \texttt{(10.7990, 106.7267)} --- Saigon Bridge \\
-				\texttt{departure\_time} & \texttt{datetime} (ISO) & \texttt{2026-12-02T17:00+07:00} \\
-				\texttt{vehicle\_class} & \texttt{Enum} (4 tiers) & \texttt{scooter} (from ``Vision'') \\
-				\texttt{H\_safe} & \texttt{float} (\textbf{m}) & \textbf{\texttt{0.20 m}} (fixed table, never AI) \\
-				\texttt{alpha} & \texttt{float} (unitless) & \textbf{\texttt{0.30}} (Safe mode; $\in [0.20, 1.0]$) \\
+				\texttt{origin} & \texttt{(10.8012, 106.7114)} --- Hang Xanh \\
+				\texttt{destination} & \texttt{(10.7990, 106.7267)} --- Saigon Bridge \\
+				\texttt{departure\_time} & \texttt{2026-12-02T17:00+07:00} \\
+				\texttt{vehicle\_class} & \texttt{scooter} (from ``Vision'') \\
+				\texttt{H\_safe} & \textbf{\texttt{0.20 m}} (fixed table, never AI) \\
+				\texttt{alpha} & \textbf{\texttt{0.30}} (Safe mode; $\in [0.20, 1.0]$) \\
 				\bottomrule
 			\end{tabularx}
 		\end{column}%
-		\begin{column}{0.02\textwidth}\centering\textcolor{dividerLine}{\rule{0.6pt}{0.56\textheight}}\end{column}%
+		\begin{column}{0.02\textwidth}\centering\textcolor{dividerLine}{\rule{0.6pt}{0.54\textheight}}\end{column}%
 		\begin{column}{0.475\textwidth}
-			\colhead[pathWet]{2. NEWS HEADLINE $\to$ FLOOD BULLETIN}
-			\fontsize{6.9pt}{8.6pt}\selectfont
-			\textbf{VnExpress RSS (\texttt{str}):} \textit{``Triều cường gây ngập nửa bánh xe trên đường Nguyễn Hữu Cảnh, Bình Thạnh.''}\par
-			\vspace{4pt}
-			\setlength{\tabcolsep}{3pt}
-			\begin{tabularx}{\linewidth}{@{}L{2.05cm} L{1.85cm} Y@{}}
+			\colhead{2. NEWS HEADLINE $\to$ FLOOD REPORT}
+			\fontsize{7.2pt}{9.0pt}\selectfont
+			\textbf{VnExpress RSS:} \textit{``Triều cường gây ngập nửa bánh xe trên đường Nguyễn Hữu Cảnh, Bình Thạnh.''}\par
+			\vspace{5pt}
+			\setlength{\tabcolsep}{4pt}
+			\begin{tabularx}{\linewidth}{@{}L{2.35cm} Y@{}}
 				\toprule
-				\textbf{Field} & \textbf{Type (Unit)} & \textbf{Stamped Value \& Rule} \\
+				\textbf{Field} & \textbf{Parsed Value \& Rule} \\
 				\midrule
-				\texttt{street\_name} & \texttt{str} $\to$ \texttt{List[int]} & ``Nguyễn Hữu Cảnh'' $\to$ OSM \texttt{EdgeID}s \\
-				\texttt{depth\_m} & \texttt{float} (\textbf{m}) & \textbf{\texttt{0.30 m}} (``nửa bánh xe'' lookup) \\
-				\texttt{severity} & \texttt{Enum} & \texttt{HIGH} ($\ge H_{\text{safe}}$ of scooter/sedan) \\
-				\texttt{source\_type} & \texttt{Enum} & \texttt{OFFICIAL\_RSS} (vetted paper) \\
-				\texttt{confidence} & \texttt{float} ($[0,1]$) & \textbf{\texttt{0.99}} (skips crowd voting) \\
-				\texttt{TTL} & \texttt{int} (\textbf{seconds}) & \texttt{3600 s} (60 min expiry) \\
+				\texttt{street\_name} & ``Nguyễn Hữu Cảnh'' (verified on OpenStreetMap) \\
+				\texttt{depth\_m} & \textbf{\texttt{0.30 m}} (``nửa bánh xe'' lookup) \\
+				\texttt{severity} & \texttt{HIGH} (deep urban flood) \\
+				\texttt{source\_type} & \texttt{OFFICIAL\_RSS} (vetted local news) \\
 				\bottomrule
 			\end{tabularx}
 		\end{column}
@@ -47,7 +45,7 @@
 \begin{frame}[t]{Worked Examples: Stress Tests Caught by Guardrails (2/2)}{Rejecting Forecast Noise, Prompt Injection \& Handling Storm Outages}
 	\vspace{4pt}
 	\fontsize{7.8pt}{10.0pt}\selectfont
-	\textbf{3 Concrete Stress Tests Caught Before Touching $A^*$ or $\Delta_{\text{overlay}}$:}
+	\textbf{3 Concrete Stress Tests Caught Before Routing:}
 	\vspace{6pt}
 	\begin{itemize}
 		\setlength{\itemsep}{8pt}

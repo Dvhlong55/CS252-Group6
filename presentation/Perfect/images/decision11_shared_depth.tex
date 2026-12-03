@@ -1,0 +1,23 @@
+% Illustrative 25 cm road depth from Decision 11. Vehicle entries are from
+% src/smartroute/crowd_consensus/dataset.py. Outcomes use routing/costs.py.
+\begin{tikzpicture}[x=\linewidth,y=1pt,inner sep=0pt,outer sep=0pt,
+    labeltext/.style={anchor=base west,text=textMuted,font=\fontsize{7.4pt}{9pt}\selectfont},
+    entry/.style={anchor=base west,text=primaryDark,font=\bfseries\fontsize{9.2pt}{11pt}\selectfont}]
+  \path[use as bounding box] (0,0) rectangle (.997,55);
+  \fill[pathWet!7!bgLight,rounded corners=2pt] (0,0) rectangle (.297,55);
+  \node[labeltext] at (.019,43) {Estimated road depth};
+  \node[entry,font=\bfseries\fontsize{18pt}{20pt}\selectfont,text=pathWet!75!primaryDark]
+    at (.019,22) {25\,cm};
+  \node[labeltext] at (.019,7) {Trần Xuân Soạn scenario};
+  \node[labeltext] at (.327,45) {Selected vehicle};
+  \node[labeltext] at (.613,45) {Limit};
+  \node[labeltext] at (.746,45) {Router outcome};
+  \draw[dividerLine,line width=.6pt] (.327,39.5) -- (.995,39.5);
+  \draw[dividerLine,line width=.4pt] (.327,19.5) -- (.995,19.5);
+  \node[entry] at (.327,26) {Honda Vision};
+  \node[entry] at (.613,26) {20\,cm};
+  \node[entry,text=hazardRed!82!primaryDark] at (.746,26) {Blocked};
+  \node[entry] at (.327,6) {Toyota Fortuner};
+  \node[entry] at (.613,6) {50\,cm};
+  \node[entry] at (.746,6) {Eligible, slowed};
+\end{tikzpicture}

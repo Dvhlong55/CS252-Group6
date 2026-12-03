@@ -1,2 +1,47 @@
-% OWNER: Nguyễn Thái Bảo (25125051) — Modules 7-9 Worked Example (Modes & Routing)
-% TODO: Thêm 1 slide ví dụ so sánh điểm chọn đường Safe (\alpha=0.30) vs. Urgent (\alpha=0.85) & lộ trình chính/phụ
+% OWNER: Nguyễn Thái Bảo (25125051) — Modules 7–9, routing modes.
+% The two viewports show the selected switch and the same map extent from each
+% original 2304 x 1440 SmartRoute screenshot. Coordinates are in PDF points.
+% The route scores use AlphaObjective in src/smartroute/routing/costs.py.
+\begin{frame}[t]{Route choice in Safe, Balanced and Urgent modes}
+  \pdfbookmark[3]{Three routing modes on the same trip}{bao-modes-replay}
+  {\fontsize{8.2pt}{10pt}\selectfont
+    \textbf{Hàng Xanh to Cầu Sài Gòn} \enspace$\cdot$\enspace Honda Vision at 17:00
+    \enspace$\cdot$\enspace 20\,cm scooter limit\par}
+  \vspace{4pt}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.317\textwidth}
+      \colhead{\strut Safe \hfill $\alpha=0.30$}
+      \includegraphics[viewport=52 950 680 1014,clip,width=\linewidth]{images/route_mode_safe.png}\par
+      \vspace{1pt}
+      \includegraphics[viewport=718 270 2028 1310,clip,width=\linewidth]{images/route_mode_safe.png}\par
+      \vspace{3pt}
+      {\fontsize{10.1pt}{11.4pt}\selectfont\bfseries 10 min 18 s\par}
+      {\fontsize{7.6pt}{9.2pt}\selectfont 2.95\,km \enspace$\cdot$\enspace dry route\par
+       Dry score \textbf{185} / shallow 194\par}
+    \end{column}\hfill
+    \begin{column}{.317\textwidth}
+      \colhead{\strut Balanced \hfill $\alpha=0.60$}
+      \includegraphics[viewport=52 950 680 1014,clip,width=\linewidth]{images/route_mode_balanced.png}\par
+      \vspace{1pt}
+      \includegraphics[viewport=718 270 2028 1310,clip,width=\linewidth]{images/route_mode_balanced.png}\par
+      \vspace{3pt}
+      {\fontsize{10.1pt}{11.4pt}\selectfont\bfseries 8 min 08 s\par}
+      {\fontsize{7.6pt}{9.2pt}\selectfont 1.77\,km \enspace$\cdot$\enspace up to 12\,cm\par
+       Dry score 371 / shallow \textbf{320}\par}
+    \end{column}\hfill
+    \begin{column}{.317\textwidth}
+      \colhead{\strut Urgent \hfill $\alpha=0.85$}
+      \includegraphics[viewport=52 950 680 1014,clip,width=\linewidth]{images/route_mode_urgent.png}\par
+      \vspace{1pt}
+      \includegraphics[viewport=718 270 2028 1310,clip,width=\linewidth]{images/route_mode_urgent.png}\par
+      \vspace{3pt}
+      {\fontsize{10.1pt}{11.4pt}\selectfont\bfseries 8 min 08 s\par}
+      {\fontsize{7.6pt}{9.2pt}\selectfont 1.77\,km \enspace$\cdot$\enspace up to 12\,cm\par
+       Dry score 525 / shallow \textbf{425}\par}
+    \end{column}
+  \end{columns}
+  \vfill\hrule\vspace{2pt}
+  {\fontsize{6.65pt}{8pt}\selectfont\color{textMuted}
+   The lower score wins. Higher $\alpha$ puts more weight on travel time. Taking the 12\,cm crossing saves 2\,min 10\,s.
+   SmartRoute simulation, 3 Dec 2026. Map \textcopyright{} OpenStreetMap contributors.\par}
+\end{frame}

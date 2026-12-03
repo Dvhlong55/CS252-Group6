@@ -226,7 +226,7 @@
 	\textbf{5. Algorithm:}
 	\begin{itemize}
 		\setlength{\itemsep}{4pt}
-		\item \textit{Fast Write ($< 1\text{ ms}$):} Write verified flood records into $\Delta_{\text{overlay}}[e]$; auto-clear when water drops below $0.05\text{ m}$ or \texttt{TTL} expires.
+		\item \textit{Fast Write ($< 1\text{ ms}$):} Write verified flood records into $\Delta_{\text{overlay}}[e]$; auto-clear when water drops below $0.01\text{ m}$ or \texttt{TTL} expires.
 		\item \textit{Instant Check ($O(1)$):} During route search, check $\Delta_{\text{overlay}}[e]$; if absent, use $G_{\text{base}}$, otherwise compare $H_{\text{peak}}$ against the user's vehicle safe depth $H_{\text{safe}}$ (m).
 	\end{itemize}
 	\vspace{8pt}

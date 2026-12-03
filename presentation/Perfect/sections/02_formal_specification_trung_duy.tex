@@ -55,11 +55,6 @@
 		Verified Flood Note & Confirmed street flood from news/police or $\ge 2$ riders & \texttt{Record(Str, Float, ...)} & Depth: metres (UI: cm); Time: s \\
 		\bottomrule
 	\end{tabularx}
-	\vspace{4pt}
-	\begin{cardbox}
-		\fontsize{7.1pt}{8.6pt}\selectfont
-		\textbf{Consistent Units:} Internal calculations convert UI centimetres ($\div 100$) and minutes ($\times 60$) into \textbf{metres} and \textbf{seconds}. Any street with water depth $\ge$ the vehicle's flood limit is blocked completely.
-	\end{cardbox}
 \end{frame}
 
 % ============================================================================
@@ -109,7 +104,6 @@
 		\bottomrule
 	\end{tabularx}
 	\vspace{6pt}
-	\hrule\vspace{3pt}
 	{\fontsize{7.0pt}{8.8pt}\selectfont
 		\textbf{\textcolor{primaryDark}{How inputs combine (one rule per road):}}
 		if water $\ge H_{\text{safe}}$ the road is removed; otherwise cost $= \alpha\cdot$time $+ (1-\alpha)\cdot$risk, where time $=$ moving $+$ red-light waiting, read at the moment the rider arrives.\par}
@@ -137,7 +131,6 @@
 		\bottomrule
 	\end{tabularx}
 	\vspace{6pt}
-	\hrule\vspace{3pt}
 	{\fontsize{7.0pt}{8.8pt}\selectfont
 		\textbf{\textcolor{primaryDark}{Model Safety Invariant Note ($\mathcal{I}_1$):}}
 		All safety claims in this specification denote a strict model invariant ($\forall e \in P^*,\; H_{\text{water}}(e,t) < H_{\text{safe}}$). Real-world field safety additionally depends on rainfall/gauge accuracy, DEM elevation precision, and driver behavior.\par}
@@ -193,7 +186,6 @@
 		\bottomrule
 	\end{tabularx}
 	\vspace{8pt}
-	\hrule\vspace{3pt}
 	{\fontsize{7.0pt}{8.8pt}\selectfont
 		\textbf{\textcolor{primaryDark}{Type Integrity Across Module Boundaries:}} Every runtime schema above is validated deterministically at module boundaries (\texttt{M1} Guardrails $\to$ \texttt{M8} \texttt{verify\_route()} $\to$ \texttt{M9/M12} renderers), ensuring zero silent type mismatches or unverified ETA values.\par}
 \end{frame}

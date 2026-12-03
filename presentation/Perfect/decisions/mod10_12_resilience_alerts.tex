@@ -108,8 +108,8 @@
 	\textbf{5. Algorithm:} Evaluate within monitor radius ($d_{\text{rem}} < 100\text{ m}$ or reaction $\tau_{\text{arr}}$):
 	\begin{itemize}
 		\setlength{\itemsep}{1.5pt}
-		\item \textit{Tier 1 --- \texttt{INFO} ($H_{\text{water}} < 0.05\text{ m}$ / minor note):} Light visual \texttt{POPUP} without distraction.
-		\item \textit{Tier 2 --- \texttt{WARNING} ($0.05\text{ m} \le H_{\text{water}} \le H_{\text{safe}}$):} \texttt{POPUP} + Vietnamese voice (\texttt{SOUND} via \texttt{speechSynthesis}) advising slow wading.
+		\item \textit{Tier 1 --- \texttt{INFO} ($H_{\text{water}} < 0.01\text{ m}$ / minor note):} Light visual \texttt{POPUP} without distraction.
+		\item \textit{Tier 2 --- \texttt{WARNING} ($0.01\text{ m} \le H_{\text{water}} \le H_{\text{safe}}$):} \texttt{POPUP} + Vietnamese voice (\texttt{SOUND} via \texttt{speechSynthesis}) advising slow wading.
 		\item \textit{Tier 3 --- \texttt{CRITICAL} ($H_{\text{water}} > H_{\text{safe}}$ or \texttt{CLOSED}):} Urgent \texttt{POPUP} + continuous \texttt{SOUND} + \texttt{VIBRATION} (\texttt{navigator.vibrate} on Android; \texttt{Visual Flash + Web Audio Beep} on iOS Safari) to turn/reroute immediately.
 	\end{itemize}
 	\vspace{3pt}

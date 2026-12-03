@@ -44,7 +44,7 @@
 				\item \texttt{departure\_time}: planned start time.
 				\item \texttt{vehicle}: vehicle type (e.g., scooter, SUV).
 				\item $H_{\text{safe}}$: max safe water depth in meters (mapped from \texttt{vehicle}, e.g., Vision $\to 0.20\text{ m}$).
-				\item $\alpha \in [0, 1]$: speed-vs.-safety preference ($\alpha = 1$: fastest route; $\alpha = 0$: driest/safest route).
+				\item $\alpha \in [0.20, 1.0]$: speed-vs.-safety preference ($\alpha = 1.0$: fastest route; $\alpha = 0.20$: driest/safest route).
 			\end{itemize}
 		\end{column}
 		\begin{column}{0.02\textwidth}\centering\textcolor{dividerLine}{\rule{0.6pt}{0.46\textheight}}\end{column}
@@ -75,7 +75,7 @@
 	\begin{itemize}
 		\setlength{\itemsep}{4pt}
 		\item \textit{Step 1 (Semantic Extraction):} Send the user query or keyword-filtered RSS article to the LLM (\texttt{application/json}) to fill out the form; if slow or offline, automatically switch to local \textit{Regex} keyword rules ($p_{50} = 0.14\text{ ms}$, max $0.95\text{ ms}$).
-		\item \textit{Step 2 (Guardrails Validation):} Check valid number ranges ($H_{\text{safe}} > 0$, $\alpha \in [0, 1]$, vehicle-to-height lookup) and verify \texttt{street\_name} exists on OpenStreetMap (OSM); reject bad data and ask the user to clarify before running $A^*$ or updating $\Delta_{\text{overlay}}$.
+		\item \textit{Step 2 (Guardrails Validation):} Check valid number ranges ($H_{\text{safe}} > 0$, $\alpha \in [0.20, 1.0]$, vehicle-to-height lookup) and verify \texttt{street\_name} exists on OpenStreetMap (OSM); reject bad data and ask the user to clarify before running $A^*$ or updating $\Delta_{\text{overlay}}$.
 	\end{itemize}
 	\vspace{8pt}
 	\textbf{6. Reasoning:}

@@ -119,24 +119,24 @@
 
 \begin{frame}{Decision 14: Piecewise Hydrodynamic Drag Function ($\Phi_{\text{water}}$) (1/2)}
 	\fontsize{7.9pt}{9.9pt}\selectfont
-	\textbf{1. Observation:} Thin surface puddles do not slow traffic, but once water rises past a threshold, vehicle speed drops noticeably long before deep-flood engine stall.\par
+	\textbf{1. Observation:} Thin surface films do not slow traffic, but once water exceeds $1\text{ cm}$ (localized ponding), hydrodynamic drag and splash force drivers to slow down long before deep-flood engine stall.\par
 	\vspace{7pt}
 	\textbf{2. Pattern:}
 	\begin{itemize}
 		\setlength{\itemsep}{3pt}
-		\item \textit{Small-Puddle Threshold:} Water $< 5\text{ cm}$ creates negligible drag and does not alter speed.
+		\item \textit{Micro-Roughness \& Tread Drainage ($< 0.01\text{ m}$):} Asphalt aggregate peaks ($0.5\text{--}1\text{ mm}$) protrude above damp films for direct tire grip, and $7\text{--}8\text{ mm}$ tread grooves clear thin water; noticeable speed loss begins past $1\text{ cm}$ ($10\text{ mm}$).
 		\item \textit{Margin-Based Slowdown:} In passable water, speed depends not on raw depth alone, but on how close water is to the vehicle's limit: low-clearance bikes crawl cautiously while SUVs keep steady speed.
 	\end{itemize}
 	\vspace{7pt}
 	\textbf{3. Plan Solution (Decision Plan):}
 	\begin{itemize}
 		\setlength{\itemsep}{3pt}
-		\item \textit{Constant Penalty:} Over-penalizes $< 5\text{ cm}$ puddles and treats bikes and SUVs identically.
-		\item \textit{Piecewise Impedance (Chosen):} Scale drag by remaining clearance margin $(H_{\text{safe}} - 0.05)$.
+		\item \textit{Constant Penalty:} Over-penalizes $< 1\text{ cm}$ wet films and treats bikes and SUVs identically.
+		\item \textit{Piecewise Impedance (Chosen):} Scale drag by remaining clearance margin $(H_{\text{safe}} - 0.01)$.
 	\end{itemize}
 	\vfill
 	\hrule\vspace{2pt}
-	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Variables:} \textbf{$\Phi_{\text{water}}$}: water drag slowdown factor ($\ge 1.0$); \textbf{$H_{\text{safe}}$}: vehicle safe water limit (m); \textbf{$0.05\text{ m}$}: $5\text{ cm}$ shallow-puddle threshold.}}
+	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Variables:} \textbf{$\Phi_{\text{water}}$}: water drag slowdown factor ($\ge 1.0$); \textbf{$H_{\text{safe}}$}: vehicle safe water limit (m); \textbf{$0.01\text{ m}$}: $1\text{ cm}$ ($10\text{ mm}$) localized-ponding drag onset.}}
 \end{frame}
 
 \begin{frame}{Decision 14: Piecewise Hydrodynamic Drag Function ($\Phi_{\text{water}}$) (2/2)}
@@ -146,8 +146,8 @@
 	\textbf{5. Algorithm:} Compute piecewise drag and wading speed $V_{\text{real}}(e, t)$:
 	\[
 		\Phi_{\text{water}}(e, t) = \begin{cases}
-			1.0, & H < 0.05\text{ m} \\
-			1 + 2\frac{H - 0.05}{H_{\text{safe}} - 0.05}, & 0.05\text{ m} \le H < H_{\text{safe}} \\
+			1.0, & H < 0.01\text{ m} \\
+			1 + 2\frac{H - 0.01}{H_{\text{safe}} - 0.01}, & 0.01\text{ m} \le H < H_{\text{safe}} \\
 			+\infty, & H \ge H_{\text{safe}}
 		\end{cases}
 		\quad \implies \quad
@@ -158,6 +158,7 @@
 	\begin{itemize}
 		\setlength{\itemsep}{3pt}
 		\item \textit{Inductive:} Observing 3 distinct urban regimes (damp, axle-deep wading, and stalling) shows a uniform slowdown fails; speed must follow a 3-zone piecewise curve scaled by each vehicle's safety margin.
+		\item \textit{Design Scope:} The $0.01\text{ m}$ ($1\text{ cm}$) drag onset aligns with ponding past asphalt micro-roughness ($0.5\text{--}1\text{ mm}$) and tread drainage ($7\text{--}8\text{ mm}$); slope $2.0$ ($3\times$ max slowdown near $H_{\text{safe}}$) is an uncalibrated design assumption.
 	\end{itemize}
 	\vfill
 	\hrule\vspace{2pt}
@@ -228,7 +229,7 @@
 
 \begin{frame}{Decision 16: Multi-Mode $\alpha$ Calibration via Phase Threshold $\alpha^*$ (2/2)}
 	\fontsize{7.8pt}{9.7pt}\selectfont
-	\textbf{4. Abstraction:} Abstract driver risk appetite into a single continuous scalar $\alpha \in [0, 1]$ (\textit{Time-Priority Factor}), representing the weight placed on travel time versus mechanical wading penalty.\par
+	\textbf{4. Abstraction:} Abstract driver risk appetite into a single continuous scalar $\alpha \in [0.20, 1.0]$ (\textit{Time-Priority Factor}), representing the weight placed on travel time versus mechanical wading penalty.\par
 	\vspace{5pt}
 	\textbf{5. Algorithm:} Expand feasible edge cost ($H_{\text{water}} < H_{\text{safe}}$) as a convex combination of $\alpha$:
 	\[
@@ -239,7 +240,7 @@
 	\textbf{6. Reasoning:}
 	\begin{itemize}
 		\setlength{\itemsep}{2pt}
-		\item \textit{Inductive:} Observed rainy-season behavior (urgent riders wading vs. cautious riders detouring) generalizes into a continuous $\alpha \in [0, 1]$ spectrum grouped into 3 intuitive modes.
+		\item \textit{Inductive:} Observed rainy-season behavior (urgent riders wading vs. cautious riders detouring) generalizes into a continuous $\alpha \in [0.20, 1.0]$ spectrum grouped into 3 intuitive modes.
 		\item \textit{Deductive (Sensitivity Analysis):} Across $1{,}000$ bottleneck samples, once $\alpha$ crosses $\alpha^* \approx 0.55$, the $A^*$ optimum $P^*$ deterministically shifts from the dry detour to the shorter shallow-flood path while preserving the hard gate ($+\infty$ if $H_{\text{water}} \ge H_{\text{safe}}$).
 	\end{itemize}
 	\vfill

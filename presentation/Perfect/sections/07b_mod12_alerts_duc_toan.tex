@@ -10,12 +10,12 @@
 		\textbf{Alert Tier} & \textbf{Trigger Condition} & \textbf{Output Channels} & \textbf{Expected Action} \\
 		\midrule
 		\textbf{Tier 1 $\cdot$ INFO} &
-		Water $< 5\text{ cm}$ ($0.05\text{ m}$) or pothole / roadwork &
+		Water $< 1\text{ cm}$ ($0.01\text{ m}$) or pothole / roadwork &
 		Light visual \texttt{POPUP} &
 		Situational awareness; zero audio distraction. \\
 		\addlinespace[4pt]
 		\textbf{Tier 2 $\cdot$ WARNING} &
-		$5\text{ cm} \le \text{Water} < H_{\text{safe}}$ (shallow, passable) &
+		$1\text{ cm} \le \text{Water} < H_{\text{safe}}$ (shallow, passable) &
 		\texttt{POPUP} + Vietnamese Voice (\texttt{SOUND}) &
 		Slow down; vehicle clearance margin is still positive. \\
 		\addlinespace[4pt]
@@ -60,7 +60,7 @@
 	\begin{columns}[T, onlytextwidth]
 		\begin{column}{0.485\textwidth}
 			\begin{cardbox}[top=6pt, bottom=6pt, left=8pt, right=8pt, colback=white]
-				{\small\bfseries\textcolor{primaryDark}{Decision Rule (D18, when $dH/dt > 0$)}}\par
+				{\small\bfseries\textcolor{primaryDark}{Decision Rule (D20, when $dH/dt > 0$)}}\par
 				\cardrule
 				\small
 				\textbf{1. Time left before flood hits $H_{\text{safe}}$:}

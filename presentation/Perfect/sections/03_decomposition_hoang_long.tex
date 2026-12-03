@@ -26,6 +26,9 @@
 			\end{itemize}
 		\end{column}
 	\end{columns}
+	\vfill
+	\hrule\vspace{2.5pt}
+	{\fontsize{6.1pt}{7.4pt}\selectfont\textcolor{gray}{\textbf{Why Separate:} Isolate untrusted natural-language input (Module 1 $\to$ Decision 1) from deterministic map and signal tables (Modules 2--3 $\to$ Decisions 2--4), and keep flood physics independent of vehicle limits (Modules 4--6 $\to$ Decisions 5--10).}}
 \end{frame}
 
 \begin{frame}[t, fragile]
@@ -55,6 +58,9 @@
 			\end{itemize}
 		\end{column}
 	\end{columns}
+	\vfill
+	\hrule\vspace{2.5pt}
+	{\fontsize{6.1pt}{7.4pt}\selectfont\textcolor{gray}{\textbf{Why Separate:} Decouple vehicle-specific costing, routing, and ETA explanation (Modules 7--9 $\to$ Decisions 11--18) from departure/hub recovery, escape alerts, and offline benchmarking (Modules 10--12 $\to$ Decisions 19--21).}}
 \end{frame}
 
 \begin{frame}[t, fragile]
@@ -62,27 +68,31 @@
 	\framesubtitle{2 / 5 --- Splitting the Problem by Data Types \& Domains}
 
 	\vspace{4pt}
-	\fontsize{7.3pt}{9.2pt}\selectfont
-	\setlength{\tabcolsep}{4pt}
-	\begin{tabularx}{\linewidth}{@{}L{3.2cm} Y L{2.8cm}@{}}
+	\fontsize{7.0pt}{8.9pt}\selectfont
+	\setlength{\tabcolsep}{3.5pt}
+	\begin{tabularx}{\linewidth}{@{}L{2.5cm} L{3.9cm} L{1.9cm} Y@{}}
 		\toprule
-		\textbf{Data Domain} & \textbf{Data States \& Inputs / Outputs} & \textbf{Handled By} \\
+		\textbf{Data Domain} & \textbf{Data States \& Inputs / Outputs} & \textbf{Handled By} & \textbf{Why Separate} \\
 		\midrule
-		\textbf{1. Infrastructure \& Map Data} &
-		Road graph topology, lengths, speed limits, DEM elevation, flood basins, underpasses, and transit hubs. &
-		Modules 2, 5, 11 \\
-		\addlinespace[6pt]
-		\textbf{2. Hydrological \& Hazard Data} &
-		Tidal levels, rainfall intensity, official RSS flood news, and crowdsourced hazard reports. &
-		Modules 4, 5, 6, 12 \\
-		\addlinespace[6pt]
-		\textbf{3. Traffic \& Signal Data} &
-		Intersection red/green cycles, baseline waiting delays, and hourly congestion curves. &
-		Modules 3, 7 \\
-		\addlinespace[6pt]
-		\textbf{4. Trip Query \& Output Data} &
-		Origin, destination, departure window, vehicle type, risk mode, chosen routes, ETA breakdown, and alerts. &
-		Modules 1, 7, 8, 9, 11 \\
+		\textbf{1. Infrastructure \& Map} &
+		Road graph topology, lengths, speed limits, elevation (DEM), basins, underpasses, hubs. &
+		Modules 2, 5, 11 &
+		Static base loaded once; never rebuilt per storm (Decisions 2, 9). \\
+		\addlinespace[5pt]
+		\textbf{2. Hydrology \& Hazard} &
+		Tidal levels, rainfall intensity, official RSS news, and crowd hazard reports. &
+		Modules 4--6, 12 &
+		Vehicle-independent physics shared across all users (Decisions 5--10). \\
+		\addlinespace[5pt]
+		\textbf{3. Traffic \& Signals} &
+		Intersection red/green cycles, baseline waiting delays, hourly congestion curves. &
+		Modules 3, 7 &
+		Decouples red-light halts from rolling road speed (Decisions 2--4). \\
+		\addlinespace[5pt]
+		\textbf{4. Trip Query \& Output} &
+		Origin, destination, departure window, vehicle type, $\alpha$, routes, ETA, alerts. &
+		Modules 1, 7--9, 11 &
+		Per-request clearance limits \& risk modes (Decisions 1, 11--21). \\
 		\bottomrule
 	\end{tabularx}
 \end{frame}

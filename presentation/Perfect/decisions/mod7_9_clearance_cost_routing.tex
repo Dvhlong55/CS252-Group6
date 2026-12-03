@@ -134,7 +134,7 @@
   \clearanceNotes{\textbf{Terms:} $H_{\rm safe}$ = selected routing limit. Examples use standard selection. An explicit custom limit can also be supplied.\enspace\mbox{\textit{Lookup rules}}}
 \end{frame}
 
-\begin{frame}[t]{Decision 13: Blocking a road at the vehicle limit (1/3)}
+\begin{frame}[t]{Decision 13: Blocking a road at the vehicle limit (1/2)}
   \pdfbookmark[3]{Decision 13 - Blocking roads at the limit}{bao-d13-flood-gate}
   \raggedright\fontsize{8.7pt}{10.7pt}\selectfont
   \textbf{Question:} If the road depth equals the vehicle's limit, can the route still use it?\par
@@ -154,50 +154,9 @@
   \clearanceNotes{\textbf{Terms:} Eligible = passes the flood-depth check. Other road restrictions still apply. Depths are from the illustrative Bình Quới scenario.}
 \end{frame}
 
-\begin{frame}[t]{Decision 13: Where the 30~cm comes from (2/3)}
+\begin{frame}[t]{Decision 13: Why the blocked cost is infinite (2/2)}
   \raggedright\fontsize{8.7pt}{10.7pt}\selectfont
-  \textbf{4. Abstraction:} In the Bình Quới example, Module 5 estimates the water on one canal-side road during one hour. Decision 13 compares that estimate with the vehicle limit.\par
-  \vspace{2pt}
-  {\centering\begin{tikzpicture}[x=\linewidth,y=1pt,>=Stealth,outer sep=0pt]
-\path[use as bounding box] (0,0) rectangle (.995,22);
-\node[clearanceflow,text width=.272\linewidth,minimum height=17pt] (n0) at (0.153,11) {Add tide and rain};
-\node[clearanceflow,text width=.272\linewidth,minimum height=17pt] (n1) at (0.499,11) {Compare with the vehicle limit};
-\node[clearanceflow,text width=.272\linewidth,minimum height=17pt] (n2) at (0.845,11) {Keep or skip the road};
-\draw[->,primaryDark,line width=.85pt] (n0.east) -- (n1.west);
-\draw[->,primaryDark,line width=.85pt] (n1.east) -- (n2.west);
-\end{tikzpicture}\par}
-  \vspace{3pt}
-  \begin{columns}[T,onlytextwidth]
-    \begin{column}{.475\textwidth}
-      \colhead{Tide above the road}
-      \fontsize{8.45pt}{10.6pt}\selectfont
-      The Phú An tide level is 1.56\,m. Add 0.89\,m to use the road's height reference, then subtract its 2.25\,m elevation.\par\vspace{4pt}
-      {\color{primaryDark}$(1.56+0.89-2.25)\,\mathrm{m} = \mathbf{20\,\mathrm{cm}}$\par}
-    \end{column}
-    \begin{column}{.475\textwidth}
-      \colhead{Rain left after drainage}
-      \fontsize{8.45pt}{10.6pt}\selectfont
-      The scenario adds 127.5\,mm of rain in one hour. During that hour, 27.5\,mm drains away.\par\vspace{4pt}
-      {\color{primaryDark}$(127.5-27.5)\,\mathrm{mm} = \mathbf{10\,\mathrm{cm}}$\par}
-    \end{column}
-  \end{columns}
-  \vspace{8pt}
-  {\centering
-    \begin{tikzpicture}[x=\linewidth,y=1pt,inner sep=0pt,outer sep=0pt]
-      \path[use as bounding box] (0,0) rectangle (.996,29);
-      \fill[pathWet!7!bgLight,rounded corners=2pt] (0,0) rectangle (.996,29);
-      \node[anchor=base west,text=primaryDark,font=\bfseries\fontsize{9.4pt}{11pt}\selectfont] at (.022,11.5) {Estimated road depth};
-      \node[anchor=base east,text=pathWet!74!primaryDark,font=\bfseries\fontsize{13pt}{15pt}\selectfont] at (.972,9.5)
-        {$20\,\mathrm{cm}+10\,\mathrm{cm}=\mathbf{30\,\mathrm{cm}}$};
-    \end{tikzpicture}\par}
-  \vspace{5pt}
-  The estimate $H_{\rm water}(e,t)$ can change as the tide or rain changes. The selected vehicle keeps the same~limit.\par
-  % Source: presentation/Perfect/sections/05b_mod5_hydrology_tien_dung.tex
-  \clearanceNotes{\textbf{Variables:} $e$ = this road, $t$ = the modelled time. This example assumes all excess rain ponds on the road. The model is uncalibrated.\enspace\mbox{\textit{Project example}}}
-\end{frame}
-
-\begin{frame}[t]{Decision 13: Why the blocked cost is infinite (3/3)}
-  \raggedright\fontsize{8.7pt}{10.7pt}\selectfont
+  \textbf{4. Abstraction:} The flood check marks a road as usable or blocked for this vehicle.\par\vspace{3pt}
   \textbf{5. Algorithm:}\par\vspace{2pt}
   \textbf{Step 1:} Compare the road depth with the selected vehicle limit. The router caps that limit at 50\,cm.\par\vspace{2pt}
   \textbf{Step 2:} At or above the limit, skip the road. Below it, continue to the speed calculation in Decision 14.\par

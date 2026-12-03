@@ -100,12 +100,12 @@
 		\textbf{1. Infrastructure \& Map} &
 		Road graph topology, lengths, speed limits, elevation (DEM), basins, underpasses, hubs. &
 		Modules 2, 5, 11 &
-		Static base loaded once; never rebuilt per storm (Decisions 2, 9). \\
+		Static base loaded once; never rebuilt per storm (Decisions 2, 8). \\
 		\addlinespace[4pt]
 		\textbf{2. Hydrology \& Hazard} &
 		Tidal levels, rainfall intensity, official RSS news, and crowd hazard reports. &
 		Modules 4--6, 12 &
-		Official feeds go straight to overlay; noisy crowd pings pass consensus first (Decisions 5--10). \\
+		Official feeds go straight to overlay; noisy crowd pings pass consensus first (Decisions 5--9). \\
 		\addlinespace[4pt]
 		\textbf{3. Traffic \& Signals} &
 		Intersection red/green cycles, baseline waiting delays, hourly congestion curves. &
@@ -115,7 +115,7 @@
 		\textbf{4. Trip Query \& Output} &
 		Origin, destination, departure window, vehicle type, $\alpha$, routes, ETA, alerts. &
 		Modules 1, 7--9, 11 &
-		Per-request clearance limits \& risk modes (Decisions 1, 11--21). \\
+		Per-request clearance limits \& risk modes (Decisions 1, 10--17). \\
 		\bottomrule
 	\end{tabularx}
 \end{frame}

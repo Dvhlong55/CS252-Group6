@@ -1,8 +1,8 @@
-% Nguyễn Thái Bảo — Decision 19. Preserve the official 17:45 / 22 min illustrative case.
+% Nguyễn Thái Bảo — Decision 15. Preserve the official 17:45 / 22 min illustrative case.
 % Figure: fresh in-process /api/departure_advisor call, Hàng Xanh to FTU2, scooter, 2025-11-06 17:00 ICT, live=0.
 % Aggregate result: tests/evaluation_results/w10/T4b_departure_window_rerun.md.
-\begin{frame}[t]{Decision 19: Leaving later during peak flooding (1/3)}
-  \pdfbookmark[3]{Decision 19 - Choosing a departure time}{bao-decision-19}
+\begin{frame}[t]{Decision 15: Leaving later during peak flooding (1/3)}
+  \pdfbookmark[3]{Decision 15 - Choosing a departure time}{bao-decision-19}
   {\fontsize{8.2pt}{10.2pt}\selectfont
   \textbf{Question:} \textit{Can waiting shorten the ride even when the rider reaches the destination later?}\par}\vspace{2pt}
   {\centering\fontsize{8.8pt}{10.4pt}\selectfont
@@ -25,7 +25,7 @@
   {\fontsize{6.05pt}{7.35pt}\selectfont\color{textMuted}\textbf{Variables:} \(t_{\rm now}\) = time of request. \(t_0\) = candidate departure. \(\Delta T\) = search window (120 min). The 55- and 22-minute trips are the original design illustration.\par}
 \end{frame}
 
-\begin{frame}[t]{Decision 19: Waiting time, riding time and arrival (2/3)}
+\begin{frame}[t]{Decision 15: Waiting time, riding time and arrival (2/3)}
   \fontsize{7.9pt}{9.8pt}\selectfont
   \textbf{4. Abstraction:} Expand search from path $P$ at fixed $t_{\text{now}}$ to joint optimization over $(P, t_0)$ with $t_0 \in [t_{\text{now}}, t_{\text{now}} + \Delta T]$, evaluating predicted $\text{ETA}(P, t_0)$, wait time $(t_0 - t_{\text{now}})$, and flood risk profile.
   \par\vspace{4pt}{\centering
@@ -61,7 +61,7 @@
   {\fontsize{6.05pt}{7.35pt}\selectfont\color{textMuted}\textbf{Variables:} \(P\) = route. \(t_{\rm now},t_0\) = request and departure times. \(\Delta T\) = two-hour search window. ETA = predicted duration on the road (min here). ICT = Indochina Time.\par}
 \end{frame}
 
-\begin{frame}[t]{Decision 19: Checking all nine departures (3/3)}
+\begin{frame}[t]{Decision 15: Checking all nine departures (3/3)}
   \fontsize{7.9pt}{9.7pt}\selectfont
   \textbf{5. Algorithm:}\par\vspace{3pt}
   \textbf{Step 1:} Generate candidate times \(t_0=t_{\rm now}+k\delta\) with \(\delta=15\,\mathrm{min}\),
@@ -79,9 +79,9 @@
 \end{frame}
 
 % ============================================================================
-% DECISION 20A (1/2 & 2/2): Multi-Modal Hub Transfer
+% DECISION 16A (1/2 & 2/2): Multi-Modal Hub Transfer
 % ============================================================================
-\begin{frame}[t]{Decision 20A: Multi-Modal Hub Transfer on Blocked Roads (1/2)}
+\begin{frame}[t]{Decision 16A: Multi-Modal Hub Transfer on Blocked Roads (1/2)}
 	\vspace{2pt}
 	\fontsize{7.8pt}{9.8pt}\selectfont
 	\textbf{Observation \& Pattern:} In simulated Bình Thạnh floods ($100$ trips each), \textbf{$15\%$ (peak flood S2)} to \textbf{$24\%$ (wide flood S3)} of scooter trips have \textit{every} exit deeper than $20\text{ cm}$ (\texttt{NO\_SAFE\_ROUTE}). Yet high-floor buses ($50\text{ cm}$ clearance) and elevated Metro still cross flooded corridors.\par
@@ -102,7 +102,7 @@
 	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{Context:} S2 (peak flood) and S3 (wide flood) are $100$-trip Bình Thạnh pilot simulations; \textbf{Dry Hubs}: 5--10 high-ground parking/Metro/bus points (e.g., Hàng Xanh, Tân Cảng).}}
 \end{frame}
 
-\begin{frame}[t]{Decision 20A: Multi-Modal Hub Transfer on Blocked Roads (2/2)}
+\begin{frame}[t]{Decision 16A: Multi-Modal Hub Transfer on Blocked Roads (2/2)}
 	\vspace{2pt}
 	\centering
 	\begin{tikzpicture}[
@@ -141,9 +141,9 @@
 \end{frame}
 
 % ============================================================================
-% DECISION 20B (1/2 & 2/2): Point-of-No-Return Escape Alert
+% DECISION 16B (1/2 & 2/2): Point-of-No-Return Escape Alert
 % ============================================================================
-\begin{frame}[t]{Decision 20B: Point-of-No-Return Alert Before a Rising Flood (1/2)}
+\begin{frame}[t]{Decision 16B: Point-of-No-Return Alert Before a Rising Flood (1/2)}
 	\vspace{2pt}
 	\fontsize{7.8pt}{9.8pt}\selectfont
 	\textbf{Observation \& Pattern:} Heavy rain during a trip can flood a low dip ahead faster than expected. Because water rises steadily (measurable in $\text{cm/min}$), we can predict how much time remains before the road crosses the vehicle's safe limit.\par
@@ -164,7 +164,7 @@
 	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{Term:} \textbf{Point of No Return (PoNR)}: the last road junction where a rider can still turn away before entering a rising flooded dip.}}
 \end{frame}
 
-\begin{frame}[t]{Decision 20B: Point-of-No-Return Alert Before a Rising Flood (2/2)}
+\begin{frame}[t]{Decision 16B: Point-of-No-Return Alert Before a Rising Flood (2/2)}
 	\vspace{2pt}
 	\centering
 	\begin{tikzpicture}[
@@ -201,9 +201,9 @@
 	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Variables:} \textbf{$H_{\text{safe}}$}: vehicle limit (cm); \textbf{$H_{\text{water}}$}: current depth (cm); \textbf{$r$}: water rise rate (cm/min $\to$ cm/s); \textbf{$t_{\text{left}}$}: safe time remaining (s); \textbf{$t_{\text{cross}}$}: dip crossing time (s); \textbf{$\tau_{\text{buf}}$}: safety margin (s).}}
 \end{frame}
 
-% Decision 21 updated by Trần Đức Toàn (25125091) following sample_decision.tex & skill_decision.md.
+% Decision 17 updated by Trần Đức Toàn (25125091) following sample_decision.tex & skill_decision.md.
 
-\begin{frame}[t]{Decision 21: 3-Tier Proximity \& Multi-Channel Alerting (1/3)}
+\begin{frame}[t]{Decision 17: 3-Tier Proximity \& Multi-Channel Alerting (1/3)}
 	\vspace{1pt}
 	{\fontsize{7.6pt}{9.3pt}\selectfont\textbf{Question:} \textit{Should the app show the same static icon for every flood spot, or escalate warnings by severity and approach urgency?}\par}
 	\vspace{3pt}
@@ -244,7 +244,7 @@
 	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{Variables:} \textbf{$H_{\text{safe}}$}: vehicle safe water limit (m); \textbf{$H_{\text{water}}$}: road flood depth (m); \textbf{$H_{\text{safe}} - H_{\text{water}}$}: remaining clearance margin (m).}}
 \end{frame}
 
-\begin{frame}[t]{Decision 21: 3-Tier Proximity \& Multi-Channel Alerting (2/3)}
+\begin{frame}[t]{Decision 17: 3-Tier Proximity \& Multi-Channel Alerting (2/3)}
 	\vspace{2pt}
 	\fontsize{7.6pt}{9.4pt}\selectfont
 	\textbf{4. Abstraction:} Represent approach state at time $t$ by remaining route distance $d_{\text{rem}}$ (\texttt{distance\_m}), estimated arrival $\tau_{\text{arr}}$ (\texttt{time\_to\_hazard\_s}), depth $H_{\text{water}}$, and vehicle limit $H_{\text{safe}}$; standardize output as \texttt{AlertPayload}:\par
@@ -295,7 +295,7 @@
 	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Variables \& Terms:} \textbf{$d_{\text{rem}}$}: route distance to hazard (m); \textbf{$v$}: approach speed (m/s); \textbf{$\tau_{\text{arr}}$}: time to hazard (s); \textbf{$H_{\text{water}}, H_{\text{safe}}$}: flood depth \& vehicle limit (m); \textbf{AlertPayload}: standardized UI alert object.}}
 \end{frame}
 
-\begin{frame}[t]{Decision 21: 3-Tier Proximity \& Multi-Channel Alerting (3/3)}
+\begin{frame}[t]{Decision 17: 3-Tier Proximity \& Multi-Channel Alerting (3/3)}
 	\vspace{2pt}
 	\fontsize{7.2pt}{8.8pt}\selectfont
 	\textbf{5. Algorithm:}

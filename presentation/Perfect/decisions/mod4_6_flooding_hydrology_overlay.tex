@@ -340,69 +340,7 @@
 	{\fontsize{5.8pt}{7.0pt}\selectfont\textcolor{gray}{\textbf{Variables:} \textbf{$H_{\text{water}}$}: road flood depth (m); \textbf{$H_{\text{tide}}$}: river tide height (m); \textbf{offset}: datum offset (m); \textbf{$z(e)$}: road DEM elevation (m); \textbf{$I_{\text{basin}}$}: canal-basin flag $\{0,1\}$; \textbf{$R_{\text{total}}$}: total rainfall (mm); \textbf{$C_{\text{drain}}$}: drainage rate (mm/h); \textbf{$\Delta t$}: rain duration (h).}}
 \end{frame}
 
-\begin{frame}[t]{Decision 8: Early Underpass \& Tunnel Trap Detection via OSM Tags (1/3)}
-	\raggedright\fontsize{8.0pt}{9.9pt}\selectfont
-	\textbf{Question:} How can the app warn about underpasses and tunnels before sensors or crowd reports catch up?\par\vspace{4pt}
-	{\centering\setlength{\fboxsep}{5pt}\colorbox{cardBg}{\parbox{.94\linewidth}{\centering\color{primaryDark}\bfseries\fontsize{9.2pt}{11pt}\selectfont Road tagged \texttt{tunnel} or below ground level $\;\to\;$ marked as a possible water trap\par}}\par}\vspace{4pt}
-	\textbf{1. Observation:} Underpasses, bridge undercrossings, and box culverts are local depressions where rainwater collects rapidly during heavy rain---often flooding before crowd reports or sensors update.\par\vspace{4pt}
-	\textbf{2. Pattern:} \textit{Topographical Road Tags (P6):} Sub-surface road structures consistently form local basins acting as dangerous water traps during heavy rain regardless of surrounding district elevation.\par\vspace{4pt}
-	\textbf{3. Options Compared:}\par\vspace{2pt}
-	{\fontsize{7.8pt}{9.4pt}\selectfont\begin{tabularx}{\linewidth}{@{}c L{3.6cm} Y@{}}
-		\textcolor{hazardRed}{\textbf{$\times$}} & \textbf{DEM + Live Reports Only} & Coarse DEMs smooth out narrow underpasses, and crowd reports lag behind rapid underpass flooding. \\[3pt]
-		\textcolor{pathDry}{\textbf{$\checkmark$}} & \textbf{Static OSM Tag Matching \mbox{(Chosen)}} & Pre-tag sub-surface structures from OpenStreetMap during graph construction.
-	\end{tabularx}\par}
-	\vfill
-	\hrule\vspace{2pt}
-	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{Terms:} \textbf{OSM}: OpenStreetMap, the open map the road graph is built from. \textbf{DEM}: Digital Elevation Model, a ground-height map. \textbf{Underpass}: a road that dips below the surrounding street level.}}
-\end{frame}
-
-\begin{frame}[t]{Decision 8: Early Underpass \& Tunnel Trap Detection via OSM Tags (2/3)}
-	\raggedright\fontsize{8.0pt}{9.9pt}\selectfont
-	\textbf{4. Abstraction:} Represent each edge's structural profile by its OSM tag set $\mathcal{T}(e)$ and relative vertical layer index $L(e)$.\par\vspace{5pt}
-	{\centering\begin{tikzpicture}[x=\linewidth,y=1pt,>=Stealth,outer sep=0pt]
-		\path[use as bounding box] (0,0) rectangle (.995,22);
-		\tikzset{d8flow/.style={draw=primaryDark,fill=cardBg,line width=.7pt,rounded corners=2pt,align=center,font=\fontsize{7.2pt}{8.6pt}\selectfont\color{primaryDark}}}
-		\node[d8flow,text width=.21\linewidth,minimum height=17pt] (a) at (0.125,11) {Read map road tags};
-		\node[d8flow,text width=.21\linewidth,minimum height=17pt] (b) at (0.375,11) {Check for tunnel or underground};
-		\node[d8flow,text width=.21\linewidth,minimum height=17pt] (c) at (0.625,11) {Mark as possible water trap};
-		\node[d8flow,text width=.21\linewidth,minimum height=17pt] (d) at (0.875,11) {Warn when heavy rain};
-		\draw[->,primaryDark,line width=.85pt] (a.east) -- (b.west);
-		\draw[->,primaryDark,line width=.85pt] (b.east) -- (c.west);
-		\draw[->,primaryDark,line width=.85pt] (c.east) -- (d.west);
-	\end{tikzpicture}\par}
-	\vspace{6pt}
-	\begin{columns}[T,onlytextwidth]
-		\begin{column}{0.475\textwidth}
-			\colhead{Road tags: $\mathcal{T}(e)$}
-			The set of OpenStreetMap labels on a road segment $e$. The ones that matter here are \texttt{tunnel}, \texttt{building\_passage} and \texttt{culvert}.\par
-		\end{column}%
-		\hfill
-		\begin{column}{0.49\textwidth}
-			\colhead{Vertical layer: $L(e)$}
-			Which level the road is on compared with the ground. A value below $0$ means the road runs underground.\par
-		\end{column}
-	\end{columns}
-	\vfill
-	\hrule\vspace{2pt}
-	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{Variables:} \textbf{$\mathcal{T}(e)$}: OpenStreetMap tag set of road segment $e$. \textbf{$L(e)$}: vertical layer index ($<0$ means underground). \textbf{Edge}: one road segment between two junctions.}}
-\end{frame}
-
-\begin{frame}[t]{Decision 8: Early Underpass \& Tunnel Trap Detection via OSM Tags (3/3)}
-	\raggedright\fontsize{8.0pt}{9.9pt}\selectfont
-	\textbf{5. Algorithm:}\par\vspace{3pt}
-	\textbf{Step 1:} Scan every edge during offline graph preprocessing:
-	\[
-		\big(\mathcal{T}(e) \cap \{\texttt{tunnel},\, \texttt{building\_passage},\, \texttt{culvert}\} \neq \emptyset\big) \lor (L(e) < 0)
-	\]
-	\textbf{Step 2:} Flag matching edges as potential flood traps; during heavy rain, emit tailored structural warnings even without local sensors.\par\vspace{6pt}
-	\textbf{6. Reasoning:}\par\vspace{2pt}
-	\textit{Spatial \& Deductive.} By gravity, sub-grade structures ($L(e) < 0$ or enclosed tunnels) accumulate runoff first; pre-tagging at startup costs $0\text{ ms}$ at query time and covers coarse-DEM blind spots.\par
-	\vfill
-	\hrule\vspace{2pt}
-	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{Terms:} \textbf{Preprocessing}: work done once when the map graph is built, not on every route request. \textbf{Spatial}: reasoning from where things are. \textbf{Deductive}: if the premise holds, the conclusion must follow.}}
-\end{frame}
-
-\begin{frame}{Decision 9: Keeping Live Flood Notes Separate from the Base Map (1/3)}
+\begin{frame}{Decision 8: Keeping Live Flood Notes Separate from the Base Map (1/3)}
 	\vspace{2pt}
 	{\fontsize{7.8pt}{9.5pt}\selectfont\textbf{Question:} \textit{When flood reports arrive every minute, should we rebuild the whole city road map or store live flood notes separately?}\par}
 	\vspace{5pt}
@@ -430,7 +368,7 @@
 	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{Terms on this slide:} \textbf{Base Map}: static street network ($21{,}928$ edges); \textbf{Live Flood Table} ($\Delta_{\text{overlay}}$): small in-memory table of currently flooded roads.}}
 \end{frame}
 
-\begin{frame}{Decision 9: How the Live Flood Table Works (2/3)}
+\begin{frame}{Decision 8: How the Live Flood Table Works (2/3)}
 	\vspace{2pt}
 	\fontsize{7.8pt}{9.6pt}\selectfont
 	\textbf{4. Abstraction:} Split network data into two independent layers with clear variables:\par
@@ -463,7 +401,7 @@
 	\end{columns}
 \end{frame}
 
-\begin{frame}{Decision 9: How the Live Flood Table Works (3/3)}
+\begin{frame}{Decision 8: How the Live Flood Table Works (3/3)}
 	\vspace{2pt}
 	\fontsize{7.8pt}{9.8pt}\selectfont
 	\textbf{5. Algorithm:}
@@ -484,7 +422,7 @@
 	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{Terms on this slide:} \textbf{$O(1)$}: constant-time hash lookup regardless of map size; \textbf{$H_{\text{safe}}$}: max safe wading depth of the user's vehicle (m).}}
 \end{frame}
 
-\begin{frame}[t]{Decision 10: Fail-Closed Policy When Sensors Drop Out (1/2)}
+\begin{frame}[t]{Decision 9: Fail-Closed Policy When Sensors Drop Out (1/2)}
 	\vspace{2pt}
 	\centering
 	\begin{tikzpicture}[>=Stealth, font=\fontsize{6.6pt}{7.8pt}\selectfont]
@@ -529,7 +467,7 @@
 	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{Term:} \textbf{Fail-Closed}: when live data disappears, keep the cautious last-known hazard state rather than assuming the road is safe.}}
 \end{frame}
 
-\begin{frame}[t]{Decision 10: Fail-Closed Policy When Sensors Drop Out (2/2)}
+\begin{frame}[t]{Decision 9: Fail-Closed Policy When Sensors Drop Out (2/2)}
 	\vspace{2pt}
 	\fontsize{7.6pt}{9.5pt}\selectfont
 	\textbf{Abstraction:} Every route response carries an explicit data-health status so the app never hides a broken feed behind a normal green route:\par

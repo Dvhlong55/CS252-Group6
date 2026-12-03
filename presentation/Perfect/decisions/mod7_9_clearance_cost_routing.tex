@@ -12,8 +12,8 @@
   rounded corners=2pt,align=center,inner xsep=4pt,inner ysep=4pt,
   font=\bfseries\fontsize{8.1pt}{9.5pt}\selectfont,text=primaryDark}}
 
-\begin{frame}[t]{Decision 11: One road depth, two vehicle limits (1/2)}
-  \pdfbookmark[3]{Decision 11 - Road depth and vehicle limits}{bao-d11-road-and-vehicle}
+\begin{frame}[t]{Decision 10: One road depth, two vehicle limits (1/2)}
+  \pdfbookmark[3]{Decision 10 - Road depth and vehicle limits}{bao-d11-road-and-vehicle}
   \raggedright\fontsize{8.7pt}{10.7pt}\selectfont
   \textbf{Question:} Can one \emph{open} or \emph{closed} label serve every vehicle on this road?\par
   \vspace{5pt}
@@ -33,7 +33,7 @@
   \clearanceNotes{\textbf{Terms:} Depth and limit are in cm. SUV = sport utility vehicle. The 25\,cm depth is an illustrative input.\enspace\mbox{\textit{Vehicle catalogue}}}
 \end{frame}
 
-\begin{frame}[t]{Decision 11: Where the two values come from (2/2)}
+\begin{frame}[t]{Decision 10: Where the two values come from (2/2)}
   \raggedright\fontsize{8.7pt}{10.7pt}\selectfont
   \textbf{4. Abstraction:} Store the flood depth with the road. Store the vehicle limit with the trip.\par
   \vspace{5pt}
@@ -71,8 +71,8 @@
   \clearanceNotes{\textbf{Variables:} $e$ = road segment. $t$ = time of crossing. $H_{\rm water}$ and $H_{\rm safe}$ are in metres in the code.\enspace\mbox{\textit{Road-depth model}}}
 \end{frame}
 
-\begin{frame}[t]{Decision 12: Four default water-depth limits (1/2)}
-  \pdfbookmark[3]{Decision 12 - Four vehicle defaults}{bao-d12-vehicle-defaults}
+\begin{frame}[t]{Decision 11: Four default water-depth limits (1/2)}
+  \pdfbookmark[3]{Decision 11 - Four vehicle defaults}{bao-d12-vehicle-defaults}
   \raggedright\fontsize{8.7pt}{10.7pt}\selectfont
   \textbf{Question:} What limit can the router use when it knows only the vehicle class?\par
   \vspace{6pt}
@@ -99,7 +99,7 @@
   \clearanceNotes{\textbf{Terms:} Each bar shows a SmartRoute design assumption for water depth in cm. SUV = sport utility vehicle.\enspace\mbox{\textit{Routing defaults}}}
 \end{frame}
 
-\begin{frame}[t]{Decision 12: Looking up a specific vehicle (2/2)}
+\begin{frame}[t]{Decision 11: Looking up a specific vehicle (2/2)}
   \raggedright\fontsize{8.7pt}{10.7pt}\selectfont
   \textbf{4. Abstraction:} A vehicle selection gives the router one water-depth limit for this trip.\par
   \vspace{2pt}
@@ -134,8 +134,8 @@
   \clearanceNotes{\textbf{Terms:} $H_{\rm safe}$ = selected routing limit. Examples use standard selection. An explicit custom limit can also be supplied.\enspace\mbox{\textit{Lookup rules}}}
 \end{frame}
 
-\begin{frame}[t]{Decision 13: Blocking a road at the vehicle limit (1/2)}
-  \pdfbookmark[3]{Decision 13 - Blocking roads at the limit}{bao-d13-flood-gate}
+\begin{frame}[t]{Decision 12: Blocking a road at the vehicle limit (1/2)}
+  \pdfbookmark[3]{Decision 12 - Blocking roads at the limit}{bao-d13-flood-gate}
   \raggedright\fontsize{8.7pt}{10.7pt}\selectfont
   \textbf{Question:} If the road depth equals the vehicle's limit, can the route still use it?\par
   \vspace{5pt}
@@ -154,12 +154,12 @@
   \clearanceNotes{\textbf{Terms:} Eligible = passes the flood-depth check. Other road restrictions still apply. Depths are from the illustrative Bình Quới scenario.}
 \end{frame}
 
-\begin{frame}[t]{Decision 13: Why the blocked cost is infinite (2/2)}
+\begin{frame}[t]{Decision 12: Why the blocked cost is infinite (2/2)}
   \raggedright\fontsize{8.7pt}{10.7pt}\selectfont
   \textbf{4. Abstraction:} The flood check marks a road as usable or blocked for this vehicle.\par\vspace{3pt}
   \textbf{5. Algorithm:}\par\vspace{2pt}
   \textbf{Step 1:} Compare the road depth with the selected vehicle limit. The router caps that limit at 50\,cm.\par\vspace{2pt}
-  \textbf{Step 2:} At or above the limit, skip the road. Below it, continue to the speed calculation in Decision 14.\par
+  \textbf{Step 2:} At or above the limit, skip the road. Below it, continue to the speed calculation in Decision 13.\par
   \vspace{2pt}
   {\centering\fontsize{10.5pt}{12.5pt}\selectfont
    $H_{\rm water}(e,t)\ \geq\ \min(H_{\rm safe},\,0.50\,{\rm m})
@@ -180,10 +180,10 @@
   \clearanceNotes{\textbf{Variables:} $W_{\rm eff}$ = routing cost. $+\infty$ excludes a road from the search. The example compares travel time only.\enspace\mbox{\textit{Flood-cost code}}}
 \end{frame}
 
-% Decision 14 (1/3).
-\begin{frame}[t]{Decision 14: How water slows a vehicle (1/3)}
+% Decision 13 (1/3).
+\begin{frame}[t]{Decision 13: How water slows a vehicle (1/3)}
 \raggedright\fontsize{8.4pt}{10.2pt}\selectfont
-\pdfbookmark[3]{Decision 14 - How water slows a vehicle}{bao-reviewed-d14}
+\pdfbookmark[3]{Decision 13 - How water slows a vehicle}{bao-reviewed-d14}
 \textbf{Question:} At 12~cm of water, why does the same road take longer for a scooter than for an SUV?\par\vspace{3pt}
 {\centering\setlength{\fboxsep}{5pt}\colorbox{cardBg}{\parbox{.94\linewidth}{\centering\color{primaryDark}\bfseries\fontsize{9.7pt}{11.5pt}\selectfont Road depth 12~cm     ·     Honda Vision limit 20~cm     ·     Toyota Fortuner limit 50~cm\par}}\par}\vspace{5pt}
 \textbf{1. Observation:} Both vehicles can use the road in this example. The water is much closer to the Vision's~limit.\par\vspace{3pt}
@@ -197,8 +197,8 @@
 \clearanceNotes{\textbf{Terms:} Slowdown starts at 1~cm in the design and 5~cm in code. SUV = sport utility vehicle.\enspace\mbox{\textit{Routing settings}}}
 \end{frame}
 
-% Decision 14 (2/3).
-\begin{frame}[t]{Decision 14: Reading the slowdown chart (2/3)}
+% Decision 13 (2/3).
+\begin{frame}[t]{Decision 13: Reading the slowdown chart (2/3)}
 \raggedright\fontsize{8.4pt}{10.2pt}\selectfont
 \textbf{4. Abstraction:} The water factor $\Phi$ is wet driving time divided by dry driving time on the same road.\par\vspace{3pt}
 {\centering\begin{tikzpicture}[x=\linewidth,y=1pt,>=Stealth,outer sep=0pt]
@@ -223,8 +223,8 @@ The code starts slowing at 5~cm. At 12~cm the Vision has used (12 $-$ 5)/(20 $-$
 \clearanceNotes{\textbf{Variables:} H = road depth. $H_{\rm safe}$ = vehicle limit. $h_0$ = depth where slowing starts. $\Phi$ = time multiplier.\enspace\mbox{\textit{Flood-cost code}}}
 \end{frame}
 
-% Decision 14 (3/3).
-\begin{frame}[t]{Decision 14: The three water-depth rules (3/3)}
+% Decision 13 (3/3).
+\begin{frame}[t]{Decision 13: The three water-depth rules (3/3)}
 \raggedright\fontsize{8.4pt}{10.2pt}\selectfont
 \textbf{5. Algorithm:}\par\vspace{2pt}
 \textbf{Step 1:} Read the water depth H and the vehicle limit $H_{\rm safe}$. At or above the limit, exclude the road.\par\vspace{3pt}
@@ -239,7 +239,7 @@ The code starts slowing at 5~cm. At 12~cm the Vision has used (12 $-$ 5)/(20 $-$
 
 % Numerical illustration using src/smartroute/routing/costs.py::water_drag_factor and flood_cost.
 % Both vehicles are assigned the same illustrative dry speed and road length.
-\begin{frame}[t]{Worked Example: Water drag at 12~cm (Decision 14)}
+\begin{frame}[t]{Worked Example: Water drag at 12~cm (Decision 13)}
   \pdfbookmark[3]{Worked example - Water drag at 12~cm}{bao-water-drag-calculation}
   {\fontsize{8.3pt}{10.3pt}\selectfont
     In this example, both vehicles cross the same \textbf{600\,m} road. At a dry speed of \textbf{36\,km/h} (10\,m/s),
@@ -274,67 +274,13 @@ The code starts slowing at 5~cm. At 12~cm the Vision has used (12 $-$ 5)/(20 $-$
     \(r\) = fraction of the range used. \(\Phi\) = rolling-time multiplier. Router simulation with fixed traffic.\par}
 \end{frame}
 
-% Decision 15 (1/3).
-\begin{frame}[t]{Decision 15: Why trip time changes with traffic (1/3)}
-\raggedright\fontsize{8.4pt}{10.2pt}\selectfont
-\pdfbookmark[3]{Decision 15 - Why trip time changes with traffic}{bao-reviewed-d15}
-\textbf{Question:} How much longer can the same dry road take at rush hour?\par\vspace{3pt}
-{\centering\setlength{\fboxsep}{5pt}\colorbox{cardBg}{\parbox{.94\linewidth}{\centering\color{primaryDark}\bfseries\fontsize{9.7pt}{11.5pt}\selectfont Example: 36~km/h on a clear road     $\to$     14.4~km/h at 40\% of that speed\par}}\par}\vspace{5pt}
-\textbf{1. Observation:} When traffic is heavy, the same road can take longer even if there is no water.\par\vspace{3pt}
-\textbf{2. Pattern:} \textit{Trend \& Sequence Analysis.} The pilot traffic model repeats two slow periods each day.\par\vspace{3pt}
-\textbf{3. Options Compared:}\par\vspace{1pt}
-{\fontsize{8.1pt}{9.6pt}\selectfont\begin{tabularx}{\linewidth}{@{}c L{4.48cm} Y@{}}
-\clearanceNo & \textbf{One fixed speed} & The route gets the same driving time at noon and at rush hour. \\[2pt]
-\clearanceYes & \textbf{Speed by time of day \mbox{(Chosen)}} & Multiply dry speed by the fraction left at that hour.
-\end{tabularx}\par}
-% Source: https://github.com/Dvhlong55/CS252-Group6/blob/093a672e6f84640f271a7a9a59274d862e674c73/src/smartroute/routing/routing_config.yaml
-\clearanceNotes{\textbf{Terms:} 40\% is the configured rush-hour minimum. The 36~km/h starting speed is an example. km/h = kilometres per hour.\enspace\mbox{\textit{Routing settings}}}
-\end{frame}
 
-% Decision 15 (2/3).
-\begin{frame}[t]{Decision 15: The project's daily traffic curve (2/3)}
-\raggedright\fontsize{8.4pt}{10.2pt}\selectfont
-\textbf{4. Abstraction:} The router reads the clock and looks up C, the share of normal speed available at that time.\par\vspace{3pt}
-{\centering\begin{tikzpicture}[x=\linewidth,y=1pt,>=Stealth,outer sep=0pt]
-\path[use as bounding box] (0,0) rectangle (.995,22);
-\node[clearanceflow,text width=.272\linewidth,minimum height=17pt] (n0) at (0.153,11) {Read the local time};
-\node[clearanceflow,text width=.272\linewidth,minimum height=17pt] (n1) at (0.499,11) {Look up the speed fraction};
-\node[clearanceflow,text width=.272\linewidth,minimum height=17pt] (n2) at (0.845,11) {Adjust the road speed};
-\draw[->,primaryDark,line width=.85pt] (n0.east) -- (n1.west);
-\draw[->,primaryDark,line width=.85pt] (n1.east) -- (n2.west);
-\end{tikzpicture}\par}
-\vspace{5pt}
-\begin{columns}[T,onlytextwidth]\begin{column}{.475\textwidth}
-\colhead{Two settings in the project}
-08:00 and 17:45 are the two configured peaks. Driving speed falls to 40\% at each peak and returns close to 100\% between them.\par\vspace{3pt}
-The router adds signal wait separately at the~junction.\par\vspace{3pt}
-\end{column}\begin{column}{.49\textwidth}
-\colhead{Speed at each hour}
-{\centering\includegraphics[width=\linewidth,height=72pt,keepaspectratio]{images/decision15_traffic_speed.png}\par}
-\vspace{2pt}{\fontsize{7.1pt}{8.6pt}\selectfont\color{textMuted}Dots mark 08:00 and 17:45. The curve comes from the project configuration.\par}
-\end{column}\end{columns}
-% Source: https://github.com/Dvhlong55/CS252-Group6/blob/093a672e6f84640f271a7a9a59274d862e674c73/src/smartroute/routing/routing_config.yaml
-\clearanceNotes{\textbf{Variables:} C ranges from 0.40 to 1.00. All times are local to Ho Chi Minh City. These are pilot assumptions.\enspace\mbox{\textit{Routing settings}}}
-\end{frame}
 
-% Decision 15 (3/3).
-\begin{frame}[t]{Decision 15: Combining traffic, water and distance (3/3)}
-\raggedright\fontsize{8.4pt}{10.2pt}\selectfont
-\textbf{5. Algorithm:}\par\vspace{2pt}
-\textbf{Step 1:} Multiply dry speed by the traffic fraction C. On a flooded but passable road, divide that speed by the water factor $\Phi$.\par\vspace{3pt}
-\textbf{Step 2:} Divide road length L by the resulting speed. Add any signal wait afterwards.\par\vspace{3pt}
-{\centering\fontsize{9.4pt}{11.4pt}\selectfont \(\displaystyle V_{\rm moving}=\frac{V_{\rm dry}\,C}{\Phi},\qquad T_{\rm moving}=\frac{L}{V_{\rm moving}}\)\par}\vspace{4pt}
-{\centering\setlength{\fboxsep}{5pt}\colorbox{cardBg}{\parbox{.94\linewidth}{\centering\color{primaryDark}\bfseries\fontsize{9.7pt}{11.5pt}\selectfont Example: 10~m/s $\times$ 0.40 $\div$ 2 = 2~m/s. A 600~m road then takes 300~seconds.\par}}\par}\vspace{5pt}
-\textbf{6. Reasoning:}\par\vspace{1pt}
-\textit{Deductive.} A positive speed gives a finite driving time. First in, first out (FIFO) also requires that entering a road later cannot yield an earlier exit.\par\vspace{3pt}
-% Source: https://github.com/Dvhlong55/CS252-Group6/blob/093a672e6f84640f271a7a9a59274d862e674c73/src/smartroute/routing/temporal.py#L1-L12
-\clearanceNotes{\textbf{Terms:} V = speed (m/s), L = length (m), T = driving time (s), C = traffic fraction. $\Phi$ = water factor. FIFO compares road exit times.\enspace\mbox{\textit{Time-dependent model}}}
-\end{frame}
 
-% Decision 16 (1/3).
-\begin{frame}[t]{Decision 16: Choosing between a dry detour and a faster ride (1/3)}
+% Decision 14 (1/3).
+\begin{frame}[t]{Decision 14: Choosing between a dry detour and a faster ride (1/3)}
 \raggedright\fontsize{8.4pt}{10.2pt}\selectfont
-\pdfbookmark[3]{Decision 16 - Choosing between a dry detour and a faster ride}{bao-reviewed-d16}
+\pdfbookmark[3]{Decision 14 - Choosing between a dry detour and a faster ride}{bao-reviewed-d16}
 \textbf{Question:} If both roads can be used, how much should the app favour a shorter trip over a drier one?\par\vspace{3pt}
 {\centering\includegraphics[viewport=52 950 680 1014,clip,width=.62\linewidth,height=19pt,keepaspectratio]{images/route_mode_balanced.png}\par}
 {\centering\fontsize{8.1pt}{9.8pt}\selectfont Safe $\alpha$ = 0.30     ·     Balanced $\alpha$ = 0.60     ·     Urgent $\alpha$ = 0.85\par}\vspace{5pt}
@@ -349,8 +295,8 @@ The router adds signal wait separately at the~junction.\par\vspace{3pt}
 \clearanceNotes{\textbf{Variables:} $\alpha$ is the share of the score assigned to time. The rest, 1 $-$ $\alpha$, is assigned to the water penalty. The three values are design choices.\enspace\mbox{\textit{App mode settings}}}
 \end{frame}
 
-% Decision 16 (2/3).
-\begin{frame}[t]{Decision 16: When the preferred route changes (2/3)}
+% Decision 14 (2/3).
+\begin{frame}[t]{Decision 14: When the preferred route changes (2/3)}
 \raggedright\fontsize{8.4pt}{10.2pt}\selectfont
 \textbf{4. Abstraction:} For each usable route, the app combines predicted travel time with a separate penalty for riding through water.\par\vspace{3pt}
 {\centering\begin{tikzpicture}[x=\linewidth,y=1pt,>=Stealth,outer sep=0pt]
@@ -375,8 +321,8 @@ The Fortuner spends 208~s driving and 30~s waiting, for 238~s. The scores tie at
 \clearanceNotes{\textbf{Terms:} s = seconds. $\alpha$ is the time weight. The wet route covers 1.2~km at a dry speed of 30~km/h. The dry detour covers 2.8~km at 40~km/h.\enspace\mbox{\textit{Week 7 simulation}}}
 \end{frame}
 
-% Decision 16 (3/3).
-\begin{frame}[t]{Decision 16: Calculating the route score (3/3)}
+% Decision 14 (3/3).
+\begin{frame}[t]{Decision 14: Calculating the route score (3/3)}
 \raggedright\fontsize{8.4pt}{10.2pt}\selectfont
 \textbf{5. Algorithm:}\par\vspace{2pt}
 \textbf{Step 1:} Exclude roads at the vehicle limit. For each remaining route add its travel time T and water penalty R with the selected weights.\par\vspace{3pt}
@@ -391,8 +337,8 @@ Where 128 comes from: 144~s of dry driving $\times$ 4 $\times$ (15 $-$ 5)/(50 $-
 \end{frame}
 
 % SmartRoute UI replay. All three original screenshots use the same map extent.
-\begin{frame}[t]{Decision 16 example: Three modes on the same trip}
-  \pdfbookmark[3]{Decision 16 - Three app maps}{bao-d16-three-route-maps}
+\begin{frame}[t]{Decision 14 example: Three modes on the same trip}
+  \pdfbookmark[3]{Decision 14 - Three app maps}{bao-d16-three-route-maps}
   {\fontsize{8.4pt}{10.1pt}\selectfont
     Hàng Xanh to Cầu Sài Gòn, 17:00. The rider uses a Honda Vision with a 20\,cm limit.\par}
   \vspace{4pt}
@@ -424,134 +370,10 @@ Where 128 comes from: 144~s of dry driving $\times$ 4 $\times$ (15 $-$ 5)/(50 $-
   \clearanceNotes{\textbf{Terms:} $\alpha$ weights travel time. Blue marks the chosen route. SmartRoute simulation, 3~Dec~2026. \sectionSixMapCredit{}}
 \end{frame}
 
-% Decision 17 (1/3).
-\begin{frame}[t]{Decision 17: Choosing a route search method (1/3)}
-\raggedright\fontsize{8.4pt}{10.2pt}\selectfont
-\pdfbookmark[3]{Decision 17 - Choosing a route search method}{bao-reviewed-d17}
-\textbf{Question:} How can we find a low-cost route quickly while keeping flooded roads out of the search?\par\vspace{3pt}
-{\centering\setlength{\fboxsep}{5pt}\colorbox{cardBg}{\parbox{.94\linewidth}{\centering\color{primaryDark}\bfseries\fontsize{9.7pt}{11.5pt}\selectfont Bình Thạnh map: 9,654 junctions and road nodes     ·     21,928 directed road segments\par}}\par}\vspace{5pt}
-\textbf{1. Observation:} Road costs can change with water and traffic. The search still needs an explicit depth~check.\par\vspace{3pt}
-\textbf{2. Pattern:} \textit{Feature Extraction.} A junction's location helps estimate how much travelling remains before the destination.\par\vspace{3pt}
-\textbf{3. Options Compared:}\par\vspace{1pt}
-{\fontsize{8.1pt}{9.6pt}\selectfont\begin{tabularx}{\linewidth}{@{}c L{3.76cm} Y@{}}
-\clearanceNo & \textbf{Dijkstra's algorithm} & Tries the lowest cost from the start. It also checks roads that lead away from the destination. \\[2pt]
-\clearanceNo & \textbf{Reinforcement learning (RL)} & Learns by trial and reward, such as a reward for a short ride. Any learned route still needs the flood check. \\[2pt]
-\clearanceYes & \textbf{A* search (A-star) \mbox{(Chosen)}} & Tries the junction with the lowest cost so far plus the estimated cost left to the destination.
-\end{tabularx}\par}
-% Source: https://github.com/Dvhlong55/CS252-Group6/blob/093a672e6f84640f271a7a9a59274d862e674c73/data/graphs/binh_thanh.meta.json#L45-L51
-\clearanceNotes{\textbf{Terms:} Node = map point. A directed road has a permitted travel direction. RL = reinforcement~learning.\enspace\mbox{\textit{Map counts}}}
-\end{frame}
 
-% Decision 17 (2/3).
-\begin{frame}[t]{Decision 17: What A* checks next (2/3)}
-\raggedright\fontsize{8.4pt}{10.2pt}\selectfont
-\textbf{4. Abstraction:} A* adds the cost already paid to a lower estimate of the cost still needed to reach the destination.\par\vspace{3pt}
-{\centering\begin{tikzpicture}[x=\linewidth,y=1pt,>=Stealth,outer sep=0pt]
-\path[use as bounding box] (0,0) rectangle (.995,22);
-\node[clearanceflow,text width=.272\linewidth,minimum height=17pt] (n0) at (0.153,11) {Add the cost so far};
-\node[clearanceflow,text width=.272\linewidth,minimum height=17pt] (n1) at (0.499,11) {Estimate the cost left};
-\node[clearanceflow,text width=.272\linewidth,minimum height=17pt] (n2) at (0.845,11) {Try the lowest total};
-\draw[->,primaryDark,line width=.85pt] (n0.east) -- (n1.west);
-\draw[->,primaryDark,line width=.85pt] (n1.east) -- (n2.west);
-\end{tikzpicture}\par}
-\vspace{5pt}
-{\centering\input{images/decision17_search_example}\par}
-\vspace{3pt}
-\begin{columns}[T,onlytextwidth]\begin{column}{.475\textwidth}
-\colhead{Time-only example}
-Already spent: 40~s. Distance to the destination: 600~m. Maximum model speed: 20~m/s. At least \mbox{\(600/20=30\)~s} remain.\par\vspace{3pt}
-The queue priority is \mbox{\(40+30=70\)~s}. The route may take longer.\par\vspace{3pt}
-\end{column}\begin{column}{.49\textwidth}
-\colhead{What the symbols mean}
-\(g(u)\) is the cost so far. \(h(u)\) is the estimate left. The queue priority is \mbox{\(f(u)=g(u)+h(u)\)}.\par\vspace{3pt}
-The code uses distance on a sphere from map coordinates, divided by maximum speed. With a time weight $\alpha$, the bound is scaled by $\alpha$.\par\vspace{3pt}
-\end{column}\end{columns}
-% Source: https://github.com/Dvhlong55/CS252-Group6/blob/093a672e6f84640f271a7a9a59274d862e674c73/src/smartroute/routing/search.py#L1-L13
-\clearanceNotes{\textbf{Variables:} u = current node. B = destination. g, h and f use the same units. The numbers in the example are illustrative.\enspace\mbox{\textit{Search code}}}
-\end{frame}
 
-% Decision 17 (3/3).
-\begin{frame}[t]{Decision 17: What the 50 route tests showed (3/3)}
-\raggedright\fontsize{8.4pt}{10.2pt}\selectfont
-\textbf{5. Algorithm:}\par\vspace{2pt}
-\textbf{Step 1:} Skip blocked roads. Update the lowest cost found for each next junction.\par\vspace{3pt}
-\textbf{Step 2:} Try the lowest total estimate first. Stop at the destination or when the queue is empty.\par\vspace{3pt}
-{\centering\includegraphics[width=.95\linewidth,height=60pt,keepaspectratio]{images/decision17_search_benchmark.png}\par}
-{\centering\fontsize{7.3pt}{8.6pt}\selectfont Same 50 simulated origin--destination pairs. Left: average nodes expanded. Right: median query time.\par}\vspace{3pt}
-\textbf{6. Reasoning:}\par\vspace{1pt}
-\textit{Inductive.} A* expanded about 24\% fewer nodes: $(5{,}076-3{,}880)/5{,}076$. Median time fell about 20\% ($73.9 \to 59.4$ ms, laptop run).\par\vspace{3pt}
-\textit{Deductive.} The estimate must stay consistent along each road. For time-changing costs, entering later must not give an earlier exit.\par\vspace{3pt}
-% Source: https://github.com/Dvhlong55/CS252-Group6/blob/f09036e81303471d9f80eb0c4b0d9dd9652dc8e0/docs/routing/evidence/algorithm_summary.csv
-\clearanceNotes{\textbf{Terms:} ms = milliseconds. Median = middle query time. The 50~ms per-query target is a design goal.\enspace\mbox{\textit{50-pair benchmark}}}
-\end{frame}
 
-% Decision 18 (1/3).
-\begin{frame}[t]{Decision 18: Showing a warning and a choice of routes (1/3)}
-\raggedright\fontsize{8.4pt}{10.2pt}\selectfont
-\pdfbookmark[3]{Decision 18 - Showing a warning and a choice of routes}{bao-reviewed-d18}
-\textbf{Question:} How can a commuter see a new flood and compare routes around it?\par\vspace{3pt}
-\begin{columns}[c,onlytextwidth]\begin{column}{.34\textwidth}
-{\centering\includegraphics[viewport=995 912 1370 1102,clip,width=\linewidth,height=42pt,keepaspectratio]{images/route_mode_safe.png}\par}
-\end{column}\begin{column}{.63\textwidth}
-{\fontsize{8.2pt}{9.7pt}\selectfont The map marks 17~cm at this location. A rider can see this warning before choosing a route. SmartRoute simulation.\par\sectionSixMapCredit{}\par}
-\end{column}\end{columns}\vspace{4pt}
-\textbf{1. Observation:} A familiar road can flood after the rider last used it. One suggested detour gives the rider little to compare.\par\vspace{3pt}
-\textbf{2. Pattern:} \textit{Trend \& Sequence Analysis.} A commuter may check the usual road first, then compare a detour if the map shows a flood.\par\vspace{3pt}
-\textbf{3. Options Compared:}\par\vspace{1pt}
-{\fontsize{8.1pt}{9.6pt}\selectfont\begin{tabularx}{\linewidth}{@{}c L{4.85cm} Y@{}}
-\clearanceNo & \textbf{One route on request} & A rider who only checks the map can miss a new report. \\[2pt]
-\clearanceYes & \textbf{Map warnings and routes \mbox{(Chosen)}} & Show active reports on the map. When asked, offer the main route and up to two alternatives.
-\end{tabularx}\par}
-% Source: https://github.com/Dvhlong55/CS252-Group6/blob/093a672e6f84640f271a7a9a59274d862e674c73/src/smartroute/routing/alternatives.py#L65-L117
-\clearanceNotes{\textbf{Terms:} An alternative is another usable route. Two is the configured maximum. Some trips have fewer choices.\enspace\mbox{\textit{Route comparison rules}}}
-\end{frame}
 
-% Decision 18 (2/3).
-\begin{frame}[t]{Decision 18: What the route comparison shows (2/3)}
-\raggedright\fontsize{8.4pt}{10.2pt}\selectfont
-\textbf{4. Abstraction:} Each map warning belongs to a road and expires after a set time. Each route has a predicted duration, distance and water depth.\par\vspace{3pt}
-{\centering\begin{tikzpicture}[x=\linewidth,y=1pt,>=Stealth,outer sep=0pt]
-\path[use as bounding box] (0,0) rectangle (.995,22);
-\node[clearanceflow,text width=.272\linewidth,minimum height=17pt] (n0) at (0.153,11) {Show active reports};
-\node[clearanceflow,text width=.272\linewidth,minimum height=17pt] (n1) at (0.499,11) {Find usable routes};
-\node[clearanceflow,text width=.272\linewidth,minimum height=17pt] (n2) at (0.845,11) {Compare time and water};
-\draw[->,primaryDark,line width=.85pt] (n0.east) -- (n1.west);
-\draw[->,primaryDark,line width=.85pt] (n1.east) -- (n2.west);
-\end{tikzpicture}\par}
-\vspace{5pt}
-\begin{columns}[T,onlytextwidth]\begin{column}{.475\textwidth}
-\colhead{Hàng Xanh to Cầu Sài Gòn}
-{\centering\includegraphics[viewport=740 292 1980 890,clip,width=\linewidth,height=80pt,keepaspectratio]{images/route_mode_balanced.png}\par}
-\vspace{2pt}{\fontsize{7.1pt}{8.6pt}\selectfont\color{textMuted}Main route in blue, first alternative in white.\par\sectionSixMapCredit{}\par}
-\end{column}\begin{column}{.49\textwidth}
-\colhead{Same trip and vehicle}
-\textbf{Main route:} 8~min~08~s, 1.77~km.\par\vspace{2pt}
-\textbf{First alternative:} 9~min~11~s, 1.89~km.\par\vspace{2pt}
-Both reach a modelled depth of 12~cm.\par\vspace{3pt}
-These routes share about 1.06~km. That is about 60\% of the shorter route.\par\vspace{3pt}
-\end{column}\end{columns}
-% Source: https://github.com/Dvhlong55/CS252-Group6/blob/093a672e6f84640f271a7a9a59274d862e674c73/presentation/Perfect/sections/06_mod7_9_routing_modes_thai_bao.tex
-% Route times, distances and shared roads: presentation/Perfect/evidence/decision18_route_comparison.json
-\clearanceNotes{\textbf{Terms:} Shared roads count in the same travel direction. Times and segments come from the SmartRoute simulation.\enspace\mbox{\textit{Project map replay}}}
-\end{frame}
 
-% Decision 18 (3/3).
-\begin{frame}[t]{Decision 18: Which alternatives are kept? (3/3)}
-\raggedright\fontsize{8.4pt}{10.2pt}\selectfont
-\textbf{5. Algorithm:}\par\vspace{2pt}
-\textbf{Step 1:} Temporarily multiply the cost of roads already used by 1.4 and search again. Try at most six times.\par\vspace{3pt}
-\textbf{Step 2:} Recheck each route with the original costs and the vehicle's flood limit. Keep up to two alternatives that pass both checks.\par\vspace{2pt}
-{\fontsize{8.2pt}{9.8pt}\selectfont
-\begin{tabularx}{\linewidth}{@{}l Y@{}}
-  \textbf{Shared roads} & Under 70\% overlap with the main route and each accepted alternative.\\[2pt]
-  \textbf{Ride time} & At most 1.5~times the main route's travel time.
-\end{tabularx}\par}\vspace{3pt}
-{\centering\fontsize{9.4pt}{11.4pt}\selectfont \(\displaystyle \text{overlap}=\frac{\text{length of shared directed roads}}{\text{length of the shorter route}}\)\par}\vspace{4pt}
-\textbf{6. Reasoning:}\par\vspace{1pt}
-\textit{Deductive.} In the map example, 551/488 $\approx$ 1.13. The first alternative passes both the time and overlap~checks.\par\vspace{3pt}
-\textit{Inductive.} The map and the route check use the flood data available at the time. New flooding can change the result.\par\vspace{3pt}
-% Source: https://github.com/Dvhlong55/CS252-Group6/blob/093a672e6f84640f271a7a9a59274d862e674c73/src/smartroute/routing/routing_config.yaml
-\clearanceNotes{\textbf{Terms:} 1.4, six attempts, 70\% and 1.5 are design settings. The app uses conditions at departure for these alternatives.\enspace\mbox{\textit{Routing settings}}}
-\end{frame}
 
 \endgroup

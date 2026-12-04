@@ -73,6 +73,38 @@ window.SmartRouteMap = (function () {
       map.once('movestart', () => { map._smartrouteMoved = true; });
     }
 
+    // --- Sovereignty-safe East Sea (Biển Đông) overlay -------------------------------------
+    // OpenStreetMap raster tiles are drawn on OSM's servers and label the Hoàng Sa (Paracel)
+    // and Trường Sa (Spratly) archipelagos with the names/administrative units of another
+    // country. We cannot change those pixels, so we cover the two archipelago areas with a
+    // plain sea-coloured layer and put our own Vietnamese labels on top. Pure client-side.
+    // Boxes are [[south, west], [north, east]] and stay clear of Hainan, Palawan and Sabah.
+    (function addEastSeaOverlay() {
+      const SEA = '#aad3df';
+      const pane = map.createPane('eastSeaMask');
+      pane.style.zIndex = '205';           // above map tiles (200), below routes/markers
+      pane.style.pointerEvents = 'none';
+      const areas = [
+        { name: 'Quần đảo Hoàng Sa (Việt Nam)', box: [[15.6, 110.9], [17.3, 113.1]], at: [16.45, 112.0] },
+        { name: 'Quần đảo Trường Sa (Việt Nam)', box: [[6.5, 111.0], [12.1, 116.0]], at: [9.3, 113.5] },
+      ];
+      areas.forEach((a) => {
+        L.rectangle(a.box, {
+          pane: 'eastSeaMask', interactive: false, stroke: false,
+          fillColor: SEA, fillOpacity: 1,
+        }).addTo(map);
+        L.marker(a.at, {
+          interactive: false, keyboard: false,
+          icon: L.divIcon({
+            className: 'east-sea-label',
+            html: '<span style="font:italic 600 11px/1.2 system-ui,sans-serif;color:#1b4f72;'
+              + 'text-shadow:0 0 3px #fff,0 0 3px #fff;white-space:nowrap;">' + a.name + '</span>',
+            iconSize: [190, 16], iconAnchor: [95, 8],
+          }),
+        }).addTo(map);
+      });
+    })();
+
     // Primary free OpenStreetMap DE tile layer (no API key) with fallback to standard OSM
     let switchedFallback = false;
     const primaryTiles = L.tileLayer(

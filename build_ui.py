@@ -731,10 +731,10 @@ html = """<!DOCTYPE html>
       box-sizing: border-box;
     }
     .ios-visual-flash-overlay.flash-critical {
-      animation: iosFlashCritical 0.45s ease-in-out 4;
+      animation: iosFlashCritical 0.5s ease-in-out 5;
     }
     .ios-visual-flash-overlay.flash-warning {
-      animation: iosFlashWarning 0.5s ease-in-out 3;
+      animation: iosFlashWarning 0.5s ease-in-out 4;
     }
     @keyframes iosFlashCritical {
       0%, 100% { opacity: 0; border-color: rgba(220, 38, 38, 0); box-shadow: inset 0 0 0 rgba(220, 38, 38, 0); }
@@ -3397,8 +3397,18 @@ html = """<!DOCTYPE html>
       const depthText = coverage
         ? (depth > 0 ? `${fmt.format(depth)} cm trên các đoạn có dữ liệu` : 'Chưa xác định')
         : fmt.format(depth) + ' cm · thêm ' + fmt.format(d.water_delay_s) + ' giây';
+      const signalS = Number(d.signal_s || 0);
+      const waterS = Number(d.water_delay_s || 0);
+      const totalS = Number(route.total_time_s || (signalS + waterS));
+      const driveS = Math.max(0, totalS - signalS - waterS);
+      const safeTot = Math.max(1, driveS + signalS + waterS);
+      const pDrive = Math.round((driveS / safeTot) * 100);
+      const pSig = Math.round((signalS / safeTot) * 100);
+      const pWater = Math.max(0, 100 - pDrive - pSig);
+
       const entries = [
-        ['Đèn tín hiệu', d.signal_count + ' nút · ' + fmt.format(d.signal_s) + ' giây chờ'],
+        ['Tách ETA', `Chạy xe ${fmt.format(driveS / 60)} phút (${Math.round(driveS)}s) + Chờ đèn ${fmt.format(signalS / 60)} phút (${Math.round(signalS)}s)${waterS > 0 ? ' + Cản nước ' + Math.round(waterS) + 's' : ''}`],
+        ['Đèn tín hiệu', d.signal_count + ' nút · ' + fmt.format(signalS) + ' giây chờ'],
         ['Ngập trên tuyến', route.hasFlood ? fmt.format(depth) + ' cm · vượt ngưỡng' : depthText],
         ['Hầm / đường ngầm', d.underpasses.length ? d.underpasses.join(' · ') : '0 đoạn có nhãn OSM'],
         ['Cao độ FABDEM', d.terrain_edges
@@ -3414,11 +3424,11 @@ html = """<!DOCTYPE html>
           ? `dH/dt ${fmt.format(s.max_dh_dt_cm_per_min)} cm/phút`
           : 'dH/dt N/A';
         const bufTxt = (s.min_safety_buffer_s !== null && s.min_safety_buffer_s !== undefined)
-          ? (s.min_safety_buffer_s <= 0 ? 'Buffer <= 0s (PONR)' : `Buffer ${Math.round(s.min_safety_buffer_s / 60)} phút`)
+          ? (s.min_safety_buffer_s <= 0 ? `Buffer ${Math.round(s.min_safety_buffer_s)}s <= 0 (PONR)` : `Buffer ${Math.round(s.min_safety_buffer_s / 60)} phút`)
           : 'Buffer > 2 giờ';
         const levelMap = { NONE: 'An toàn', WARNING: 'Cảnh báo', CRITICAL: 'Point of No Return' };
-        entries.splice(2, 0, [
-          'M5 Safety Buffer',
+        entries.splice(3, 0, [
+          'Đệm an toàn ngập',
           coverage && !['WARNING', 'CRITICAL'].includes(s.alert_level)
             ? 'Chưa xác định'
             : `${levelMap[s.alert_level] || s.alert_level} · ${rateTxt} · ${bufTxt}`
@@ -3426,6 +3436,20 @@ html = """<!DOCTYPE html>
       }
       const body = document.getElementById('routeMetrics');
       body.replaceChildren();
+      const barWrap = document.createElement('div');
+      barWrap.style.cssText = 'grid-column:1/-1;margin:2px 0 6px;';
+      barWrap.innerHTML =
+        `<div style="display:flex;height:7px;border-radius:99px;overflow:hidden;background:#e2e8f0;margin-bottom:4px">` +
+          `<div style="width:${pDrive}%;background:#2563eb" title="Chạy xe"></div>` +
+          `<div style="width:${pSig}%;background:#f59e0b" title="Chờ đèn đỏ"></div>` +
+          `<div style="width:${pWater}%;background:#dc2626" title="Cản nước"></div>` +
+        `</div>` +
+        `<div style="display:flex;gap:8px;flex-wrap:wrap;font-size:0.68rem;color:#475569">` +
+          `<span><b style="color:#2563eb">●</b> Chạy xe ${pDrive}%</span>` +
+          `<span><b style="color:#d97706">●</b> Chờ đèn ${pSig}%</span>` +
+          (waterS > 0 ? `<span><b style="color:#dc2626">●</b> Cản nước ${pWater}%</span>` : '') +
+        `</div>`;
+      body.append(barWrap);
       for (const [label, value] of entries) {
         const dt = document.createElement('dt'), dd = document.createElement('dd');
         dt.textContent = label; dd.textContent = value; body.append(dt, dd);
@@ -4621,10 +4645,13 @@ html = """<!DOCTYPE html>
       const feedbackEn = platform === 'ios' ? 'Visual flash & iOS audio alert' : 'Vibrating & playing voice alert';
       if (titleEl) {
         titleEl.textContent = opts.customTitle || (
-          currentLang === 'en' ? `HAZARD ALERT · ${roundedM}M AHEAD` : `CẢNH BÁO NGUY HIỂM · ${roundedM}M`
+          isCritical
+            ? (currentLang === 'en' ? `CRITICAL HAZARD · ${roundedM}M AHEAD` : `CẢNH BÁO KHẨN CẤP · ${roundedM}M`)
+            : (currentLang === 'en' ? `FLOOD WARNING · ${roundedM}M AHEAD` : `CẢNH BÁO TIẾP CẬN NGẬP · ${roundedM}M`)
         );
       }
       if (banner && sub) {
+        banner.style.background = isCritical ? '#dc2626' : '#d97706';
         sub.innerHTML = opts.customSub || (currentLang === 'en'
           ? `Ahead <b>${roundedM} m</b>: <b>${hazardName} (${depthCm} cm)</b>! ${feedbackEn}.`
           : `Phía trước <b>${roundedM} mét</b> có điểm <b>${hazardName} (${depthCm} cm)</b>! ${feedbackVi}.`);
@@ -4848,7 +4875,7 @@ html = """<!DOCTYPE html>
           : Math.round((m5Result.first_threat?.current_depth_m || 0.30) * 100);
         const rateCmMin = m5Result.max_dh_dt_cm_per_min != null ? Number(m5Result.max_dh_dt_cm_per_min).toFixed(2) : '0.00';
         const bufTxt = m5Result.min_safety_buffer_s != null
-          ? (m5Result.min_safety_buffer_s <= 0 ? '0s (PONR!)' : `${Math.round(m5Result.min_safety_buffer_s)}s`)
+          ? (m5Result.min_safety_buffer_s <= 0 ? `Buffer ${Math.round(m5Result.min_safety_buffer_s)}s <= 0 (PONR!)` : `Buffer ${Math.round(m5Result.min_safety_buffer_s)}s`)
           : '> 2h';
 
         if (threatPt) {
@@ -4863,7 +4890,7 @@ html = """<!DOCTYPE html>
           const threatBadge = L.divIcon({
             className: 'hazard-badge',
             iconAnchor: [48, 12],
-            html: `<span style="display:inline-block;background:#ff3b30;color:#fff;padding:3px 9px;border-radius:10px;font-size:11px;font-weight:700;white-space:nowrap">Ngập tăng nhanh</span>`
+            html: `<span style="display:inline-block;background:#ff3b30;color:#fff;padding:3px 9px;border-radius:10px;font-size:11px;font-weight:700;white-space:nowrap">Ngập tăng nhanh (${depthCm} cm)</span>`
           });
           m5PonrLayers.push(L.marker(threatPt, { icon: threatBadge, interactive: false }).addTo(map));
         }
@@ -4872,23 +4899,48 @@ html = """<!DOCTYPE html>
           const escBadge = L.divIcon({
             className: 'hazard-badge',
             iconAnchor: [52, 12],
-            html: `<span style="display:inline-block;background:#0f766e;color:#fff;padding:3px 9px;border-radius:10px;font-size:11px;font-weight:700;white-space:nowrap">Lối rẽ tránh ngập</span>`
+            html: `<span style="display:inline-block;background:#0f766e;color:#fff;padding:3px 9px;border-radius:10px;font-size:11px;font-weight:700;white-space:nowrap">↪ Ngã tư thoát hiểm (PONR)</span>`
           });
           m5PonrLayers.push(L.marker(m5Result.decision_point, { icon: escBadge, interactive: false }).addTo(map));
         }
 
+        let drawnBranches = 0;
         (m5Result.escape_branches || []).forEach(br => {
           if (br.coords && br.coords.length >= 2) {
+            drawnBranches++;
             m5PonrLayers.push(L.polyline(br.coords, {
-              color: '#34c759',
+              color: '#10b981',
               weight: 7,
-              opacity: 0.9,
+              opacity: 0.92,
               dashArray: '8, 6'
             }).addTo(map));
           }
         });
+        if (!drawnBranches && m5Result.decision_point && typeof BINH_THANH_GRAPH !== 'undefined') {
+          const dp = m5Result.decision_point;
+          const decNode = snapToGraphNode(dp[0], dp[1], vehTier);
+          if (decNode >= 0) {
+            const adj = (BINH_THANH_GRAPH.edges || []).filter(ed => ed[0] === decNode);
+            for (const ed of adj) {
+              const nb = BINH_THANH_GRAPH.nodes[ed[1]];
+              if (!nb) continue;
+              const distToThreat = threatPt ? calculateDistanceM(nb[0], nb[1], threatPt[0], threatPt[1]) : 999;
+              const decToThreat = threatPt ? calculateDistanceM(dp[0], dp[1], threatPt[0], threatPt[1]) : 0;
+              if (distToThreat >= decToThreat) {
+                m5PonrLayers.push(L.polyline([dp, [nb[0], nb[1]]], {
+                  color: '#10b981', weight: 7, opacity: 0.92, dashArray: '8, 6'
+                }).addTo(map));
+                break;
+              }
+            }
+          }
+        }
 
-        const msgVi = 'Cảnh báo: Mưa lớn đột ngột phía trước, đang tìm lối rẽ tránh ngập.';
+        const isPonrCrit = !!m5Result.point_of_no_return || m5Result.alert_level === 'CRITICAL';
+        const distAlertM = Math.max(25, Math.round(m5Result.distance_to_threat_m || 180));
+        const msgVi = isPonrCrit
+          ? `Cảnh báo khẩn: Đệm an toàn không đủ! Phía trước ${distAlertM} mét nước dâng nhanh, hãy rẽ ngay tại ngã tư thoát hiểm!`
+          : 'Cảnh báo: Mưa lớn đột ngột phía trước, đang tìm lối rẽ tránh ngập.';
         const noticeEl = document.getElementById('routingNotice');
         if (noticeEl) {
           noticeEl.dataset.viText = msgVi;
@@ -4896,10 +4948,14 @@ html = """<!DOCTYPE html>
           noticeEl.hidden = false;
         }
         triggerHapticAndVoiceAlert(
-          Math.round(m5Result.distance_to_threat_m || 250),
+          distAlertM,
           Math.max(depthCm, Math.round(hSafeM * 100)),
-          `M5 Safety Buffer (${rateCmMin} cm/phút · ${bufTxt})`,
-          { isCritical: !!m5Result.point_of_no_return, customVoice: msgVi }
+          `ngập tăng nhanh (${rateCmMin} cm/phút · ${bufTxt})`,
+          {
+            isCritical: isPonrCrit,
+            customTitle: isPonrCrit ? `CRITICAL ESCAPE TURN · PONR (${distAlertM}M)` : `WARNING · MƯA TĂNG NHANH (${distAlertM}M)`,
+            customVoice: msgVi
+          }
         );
         showFabToast('Mưa lớn đột ngột phía trước — đang đổi tuyến tránh ngập.', 4000);
         stopDriveSimulation();

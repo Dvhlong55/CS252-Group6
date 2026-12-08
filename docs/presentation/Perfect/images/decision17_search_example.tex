@@ -1,0 +1,13 @@
+% Illustrative time-only A* example. Solid = cost already paid. Dashed = lower bound left.
+\begin{tikzpicture}[x=\linewidth,y=1pt,inner sep=0pt,outer sep=0pt,text=primaryDark,
+    font=\fontsize{8.3pt}{9.6pt}\selectfont]
+  \path[use as bounding box] (0,-3) rectangle (.99,31);
+  \draw[primaryDark,line width=1.15pt] (.08,8) -- (.47,8);
+  \draw[primaryDark,dashed,line width=1.1pt] (.47,8) -- (.89,8);
+  \foreach \pos in {.08,.47,.89}{\fill[primaryDark] (\pos,8) circle[radius=2.4pt];}
+  \node[anchor=base] at (.275,17) {40 s spent};
+  \node[anchor=base] at (.68,17) {at least 30 s left};
+  \node[anchor=base] at (.08,-2) {Start};
+  \node[anchor=base] at (.47,-2) {Current junction};
+  \node[anchor=base] at (.89,-2) {Destination};
+\end{tikzpicture}

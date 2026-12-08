@@ -1,0 +1,102 @@
+% OWNER: Trần Đức Toàn (25125091) — Module 12 Worked Example (Point of No Return)
+
+\begin{frame}[t, fragile]
+	\frametitle{Point of No Return: Warning Before the Trap Closes}
+	\framesubtitle{Rising-Water Inertia (Pattern P8) $\cdot$ Decision 16 $\cdot$ Modules 12 \& 5}
+
+	\fontsize{7.3pt}{9.2pt}\selectfont
+	\textbf{Pattern P8 (Hydrological Inertia):} Storm water rises at measurable speed ($dH/dt > 0$). By reading rising rates from Module 5, Module 12 warns riders at the \textbf{last escape turn} before a road dip floods mid-crossing.\par
+
+	\vspace{8pt}
+	\begin{columns}[T, onlytextwidth]
+		\begin{column}{0.475\textwidth}
+			\colhead{DECISION RULE (WHEN $dH/dt > 0$)}
+			\fontsize{7.1pt}{9.0pt}\selectfont
+			\textbf{1. Time left before flood hits $H_{\text{safe}}$:}
+			\[
+				\text{Time Left (s)} = \frac{H_{\text{safe}} - \text{Current Depth}}{\text{Rising Speed }(dH/dt)}
+			\]
+			\textbf{2. Spare Buffer at Last Upstream Turn:}
+			\[
+				\text{Spare Buffer} = \text{Time Left} - \text{Crossing Time}
+			\]
+			\begin{itemize}
+				\setlength{\itemsep}{2.5pt}
+				\item $0 < \text{Spare Buffer} \le 300\text{ s}$ $\implies$ \texttt{WARNING} (turn early).
+				\item $\text{Spare Buffer} \le 0\text{ s}$ $\implies$ \textbf{\texttt{CRITICAL Escape Turn!}}
+			\end{itemize}
+		\end{column}%
+		\begin{column}{0.03\textwidth}\centering\textcolor{dividerLine}{\rule{0.6pt}{0.44\textheight}}\end{column}%
+		\begin{column}{0.475\textwidth}
+			\colhead[hazardRed]{WORKED EXAMPLE: SCOOTER ($H_{\text{safe}} = 20\text{ cm}$)}
+			\fontsize{7.1pt}{9.0pt}\selectfont
+			\begin{itemize}
+				\setlength{\itemsep}{3.5pt}
+				\item \textbf{Road dip ahead:} 600\,m long, currently 16\,cm deep, rising at \textbf{6\,cm/min} ($0.1\text{ cm/s}$).
+				\item \textbf{Clearance left:} $20 - 16 = \mathbf{4\text{ cm}}$.
+				\item \textbf{Time left until unsafe:} $4\text{ cm} \div 0.1\text{ cm/s} = \mathbf{40\text{ s}}$.
+				\item \textbf{Crossing time at 30\,km/h ($8.33\text{ m/s}$):} $600\text{ m} \div 8.33\text{ m/s} = \mathbf{72\text{ s}}$.
+				\item \textbf{Result:} $72\text{ s} > 40\text{ s}$ ($\text{Spare} = -32\text{ s} \le 0$) $\implies$ water exceeds 20\,cm mid-dip; fire \textbf{CRITICAL Escape Turn!}
+			\end{itemize}
+		\end{column}
+	\end{columns}
+
+	\vfill
+	\hrule\vspace{2.5pt}
+	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Reasoning \& Key:} \textit{Deontic}---warning at the last upstream turn keeps an exit open; $dH/dt$ = rising speed (cm/min from Module 5). Warning buffer $300\text{ s}$ matches one $5\text{-min}$ Module 5 forecast step (plus rain-burst/queue cushion); $8.33\text{ m/s}$ ($30\text{ km/h}$) is configurable.}}
+\end{frame}
+
+% ============================================================================
+% SLIDE 2: Live UI Evidence — WARNING / CRITICAL PoNR Alert & Audio Controls
+% Place screenshot at: presentation/Perfect/images/ponr_alert.png
+% ============================================================================
+\begin{frame}[t]{Live UI Evidence: Point-of-No-Return \& Voice Alert}{Real-Time \texttt{WARNING} / \texttt{CRITICAL} Banner, Escape Turn \& Audio Telemetry $\cdot$ Module 12}
+	\vspace{2pt}
+	\begin{columns}[T, onlytextwidth]
+		\begin{column}{0.60\textwidth}
+			\colhead{LIVE APP SCREENSHOT (SUDDEN RAIN SURGE)}
+			\centering
+			\IfFileExists{images/ponr_alert.png}{%
+				{\setlength{\fboxsep}{0pt}\setlength{\fboxrule}{0.6pt}\fcolorbox{dividerLine}{white}{%
+					\includegraphics[width=0.99\linewidth, height=0.55\textheight, keepaspectratio]{images/ponr_alert.png}%
+				}}%
+			}{%
+				\IfFileExists{images/ponr_alert.jpg}{%
+					{\setlength{\fboxsep}{0pt}\setlength{\fboxrule}{0.6pt}\fcolorbox{dividerLine}{white}{%
+						\includegraphics[width=0.99\linewidth, height=0.55\textheight, keepaspectratio]{images/ponr_alert.jpg}%
+					}}%
+				}{%
+					\begin{tikzpicture}
+						\node[draw=primaryDark, dashed, thick, rounded corners=4pt, fill=cardBg,
+							minimum width=0.98\linewidth, minimum height=0.53\textheight, align=center,
+							font=\fontsize{7.4pt}{9.4pt}\selectfont, text=textMuted] {%
+							\textbf{\textcolor{primaryDark}{UI Screenshot Placeholder}}\\[4pt]
+							Save screenshot as:\\
+							\texttt{presentation/Perfect/images/ponr\_alert.png}\\[4pt]
+							(Shows \texttt{WARNING}/\texttt{CRITICAL} PoNR banner,\\
+							escape-turn branch, and audio/voice button)%
+						};
+					\end{tikzpicture}%
+				}%
+			}
+		\end{column}%
+		\begin{column}{0.025\textwidth}\centering\textcolor{dividerLine}{\rule{0.6pt}{0.58\textheight}}\end{column}%
+		\begin{column}{0.365\textwidth}
+			\colhead{KEY UI EVIDENCE (DECISIONS 16--21)}
+			\fontsize{7.1pt}{8.9pt}\selectfont
+			\begin{itemize}
+				\setlength{\itemsep}{4.5pt}
+				\item \textbf{1. Urgent Top Alert Banner:}\\
+				Displays exact distance ahead, water rising rate ($dH/dt$), and safety buffer (\texttt{WARNING} vs.\ \texttt{CRITICAL} \texttt{0s PONR!}).
+				\item \textbf{2. Escape Turn Before Sink:}\\
+				Marks the flooded zone in red and highlights the \textbf{last upstream escape junction} plus green detour branch on the map.
+				\item \textbf{3. Audio \& Voice Controls:}\\
+				Start/voice controls unlock Vietnamese speech (\texttt{vi-VN}) + Web Audio alarm (Android vibrate; iOS screen flash + beep).
+			\end{itemize}
+		\end{column}
+	\end{columns}
+
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Terms:} \textbf{PoNR} (\textit{Point of No Return}): last safe junction before water reaches $H_{\text{safe}}$; \textbf{$dH/dt$}: water rise speed (cm/min); \textbf{\texttt{vi-VN}}: Vietnamese browser voice synthesis; \textbf{Web Audio}: cross-platform alarm beep.}}
+\end{frame}

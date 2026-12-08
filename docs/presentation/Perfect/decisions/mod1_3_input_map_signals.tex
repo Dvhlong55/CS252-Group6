@@ -1,0 +1,341 @@
+\begin{frame}[t]{Decision 1: Using AI (LLM) to Read Text, Not to Find Routes (1/3)}
+	\vspace{1pt}
+	{\fontsize{7.6pt}{9.3pt}\selectfont\textbf{Question:} \textit{Should we let an AI find the route directly from a Vietnamese message, or only use it to read the text?}\par}
+	\vspace{3pt}
+
+	\centering
+	{\fontsize{8.0pt}{9.8pt}\selectfont
+	``$\underbrace{\text{Khoảng 17h}}_{\text{\textcolor{primaryDark}{\scriptsize time}}}\;
+	\underbrace{\text{đi Vision}}_{\text{\textcolor{primaryDark}{\scriptsize vehicle}}}\;
+	\underbrace{\text{từ Hàng Xanh}}_{\text{\textcolor{primaryDark}{\scriptsize start}}}\;
+	\underbrace{\text{qua Cầu Sài Gòn}}_{\text{\textcolor{primaryDark}{\scriptsize end}}}\text{, }\;
+	\underbrace{\text{ưu tiên an toàn}}_{\text{\textcolor{primaryDark}{\scriptsize priority}}}$''}
+	\vspace{4pt}
+
+	\raggedright
+	\fontsize{7.2pt}{8.9pt}\selectfont
+	\textbf{1. Observation:} Users ask for routes and report floods in casual Vietnamese slang (``ngập nửa bánh xe'', ``tầm 5h chiều chạy Vision''). Letting an AI pick roads directly risks fake street names and unsafe deep-water routes.\par
+	\vspace{3pt}
+	\textbf{2. Pattern:}
+	\begin{itemize}
+		\setlength{\itemsep}{1.5pt}
+		\item \textit{Feature Extraction:} No matter how differently people phrase a message or news article, routing only ever needs the same fixed fields (start point, destination, time, vehicle type, or street name and flood depth).
+		\item \textit{Direct Template Matching:} Everyday Vietnamese words for vehicles (\textit{``Vision''}, \textit{``Wave''}, \textit{``bán tải''}), hours (\textit{``17h''}, \textit{``5h30 chiều''}), and flood levels (\textit{``ngập 30 cm''}, \textit{``ngập tới đầu gối''}) follow repeatable templates that a simple offline keyword rule can catch without internet.
+	\end{itemize}
+	\vspace{3pt}
+
+	\textbf{3. Options Compared:}
+	\vspace{2pt}
+	\fontsize{7.2pt}{8.9pt}\selectfont
+	\begin{tabularx}{\linewidth}{@{}c L{3.6cm} Y@{}}
+		\textcolor{hazardRed}{\textbf{$\times$}} & \textbf{Keyword rules only} &
+		Fails on missing accents or unusual phrasing, and may mistake rain warnings for real floods. \\[2pt]
+		\textcolor{hazardRed}{\textbf{$\times$}} & \textbf{Let AI find the route} &
+		Slow, expensive, invents non-existent streets, and gives zero flood-safety guarantee. \\[2pt]
+		\textcolor{pathDry}{\textbf{$\checkmark$}} & \textbf{AI reader + backup + checks (Chosen)} &
+		Separate ``reading human text'' from ``finding the route''; use AI (plus offline rules and strict checks) only to prepare clean inputs for $A^*$.
+	\end{tabularx}
+
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{Terms:} \textbf{LLM}: Large Language Model (AI text reader); \textbf{Regex}: offline keyword/pattern matching rules; \textbf{RSS}: automated local news feeds; \textbf{$A^*$}: shortest-path routing algorithm.}}
+\end{frame}
+
+\begin{frame}[t]{Decision 1: How Text Becomes Safe Map Inputs (2/3)}
+	\vspace{2pt}
+	\fontsize{7.6pt}{9.4pt}\selectfont
+	\textbf{4. Abstraction:} Turn messy Vietnamese text into two fixed, structured data forms (\texttt{JSON} key-value format) through a four-stage pipeline:\par
+	\vspace{6pt}
+
+	\centering
+	\begin{tikzpicture}[
+		>=Stealth,
+		box/.style={draw=primaryDark, thick, rounded corners=3pt, fill=cardBg, align=center, font=\fontsize{7.0pt}{8.4pt}\selectfont, minimum height=0.76cm, inner sep=4pt}
+	]
+		\node[box, text width=2.55cm] (in) {\textbf{Vietnamese Text}\\user chat or news};
+		\node[box, text width=2.85cm, right=0.45cm of in] (ai) {\textbf{AI Text Reader}\\backup: offline rules};
+		\node[box, text width=2.75cm, right=0.45cm of ai] (guard) {\textbf{Safety Checks}\\limits \& real streets};
+		\node[box, text width=2.45cm, right=0.45cm of guard] (pilot) {\textbf{Route Finder}\\safe path search};
+		\draw[->, thick, primaryDark] (in) -- (ai);
+		\draw[->, thick, primaryDark] (ai) -- (guard);
+		\draw[->, thick, primaryDark] (guard) -- (pilot);
+	\end{tikzpicture}
+	\vspace{8pt}
+
+	\raggedright
+	\begin{columns}[T, onlytextwidth]
+		\begin{column}{0.475\textwidth}
+			\colhead{USER QUERY SCHEMA}
+			\fontsize{7.3pt}{9.3pt}\selectfont
+			\begin{itemize}
+				\setlength{\itemsep}{3.5pt}
+				\item \texttt{origin}, \texttt{destination}: start \& end points.
+				\item \texttt{departure\_time}: planned start time.
+				\item \texttt{vehicle}: vehicle type (e.g., scooter, SUV).
+				\item $H_{\text{safe}}$: max safe water depth in meters (mapped from \texttt{vehicle}, e.g., Vision $\to 0.20\text{ m}$).
+				\item $\alpha \in [0.20, 1.0]$: speed-vs.-safety preference ($1.0$: fastest; $0.20$: driest/safest).
+			\end{itemize}
+		\end{column}%
+		\begin{column}{0.02\textwidth}\centering\textcolor{dividerLine}{\rule{0.6pt}{0.38\textheight}}\end{column}%
+		\begin{column}{0.475\textwidth}
+			\colhead{INCIDENT REPORT SCHEMA (CROWD \& RSS)}
+			\fontsize{7.3pt}{9.3pt}\selectfont
+			\begin{itemize}
+				\setlength{\itemsep}{3.5pt}
+				\item \texttt{street\_name}: road name matched to OpenStreetMap.
+				\item \texttt{estimated\_depth\_cm}: flood depth in cm (e.g., ``nửa bánh xe'' $\to 25\text{ cm}$).
+				\item \texttt{severity}: flood risk level (low / medium / high).
+				\item \texttt{source\_type}: report source (user vs.\ RSS news).
+			\end{itemize}
+		\end{column}
+	\end{columns}
+
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{Terms:} \textbf{JSON}: structured key-value data format; \textbf{OSM}: OpenStreetMap road database; \textbf{RSS}: automated local news feeds; \textbf{$H_{\text{safe}}$}: vehicle safe water limit (m); \textbf{$\alpha$}: speed-vs.-safety weight.}}
+\end{frame}
+
+\begin{frame}[t]{Decision 1: How Text Becomes Safe Map Inputs (3/3)}
+	\vspace{4pt}
+	\fontsize{7.8pt}{9.9pt}\selectfont
+	\textbf{5. Algorithm:}
+	\begin{itemize}
+		\setlength{\itemsep}{4.5pt}
+		\item \textbf{Step 1:} Send the user query or filtered news article to the AI reader (\texttt{JSON} mode) to fill out the form; if slow or offline, automatically switch to offline keyword rules (\textit{Regex}).
+		\item \textbf{Step 2:} Check valid ranges ($H_{\text{safe}} > 0$, $\alpha \in [0.20, 1.0]$, vehicle-to-height lookup) and verify \texttt{street\_name} exists on OpenStreetMap; reject bad inputs and ask the user to clarify before running $A^*$ or updating $\Delta_{\text{overlay}}$.
+	\end{itemize}
+	\vspace{10pt}
+	\textbf{6. Reasoning:}
+	\begin{itemize}
+		\setlength{\itemsep}{4.5pt}
+		\item \textbf{Inductive $\to$ Deontic:} Because AI guesses patterns (\textit{inductive}, never $100\%$ guaranteed), a strict \textit{deontic} rule forbids AI from setting $H_{\text{safe}}$ or computing routes.
+		\item \textbf{Deductive \& Probabilistic:} \textit{Deductive} input checks block invalid numbers or fake streets before routing, while \textit{probabilistic} source trust lets vetted RSS news ($p = 0.99$) bypass crowd voting.
+	\end{itemize}
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{Terms:} \textbf{Guardrails}: strict data validation rules; \textbf{Regex}: offline keyword matching rules; \textbf{$A^*$}: shortest-path algorithm; \textbf{$\Delta_{\text{overlay}}$}: live flooded road weight table.}}
+\end{frame}
+
+
+% ============================================================================
+% DECISION 2 (1/2): Decomposing Total Travel Time — Problem & Options
+% ============================================================================
+\begin{frame}[t]{Decision 2: Decomposing the total travel time into driving and waiting time (1/2)}
+	\fontsize{7.8pt}{9.6pt}\selectfont
+	\textbf{Question}\quad Why not divide road length by a single average speed to estimate urban travel time?\par
+	\vspace{4pt}
+	\centering
+	{\fontsize{7.7pt}{9.5pt}\selectfont
+	$\underbrace{\text{1.8\,km rolling ($V \ne 0$)}}_{\text{\textcolor{primaryDark}{\scriptsize 3.6 min driving time}}}
+	\;+\;
+	\underbrace{\text{2 red lights stopped ($V = 0$)}}_{\text{\textcolor{primaryDark}{\scriptsize 2.5 min waiting time}}}
+	\;=\;
+	\underbrace{\text{6.1\,min total ETA}}_{\text{\textcolor{primaryDark}{\scriptsize realistic trip time}}}$}\par
+	\vspace{5pt}
+	\raggedright
+	\textbf{1. Observation}\quad Along road segments, vehicles roll forward ($V \ne 0$). At traffic-light intersections (such as Hàng Xanh), vehicles come to a full stop ($V = 0$) and wait through red phases---two physically distinct motion states.\par
+	\vspace{5pt}
+	\textbf{2. Pattern}\quad Red-light stops repeat in discrete steps at signalized junctions. Driving time ($V \ne 0$) is \textbf{mostly affected} by road length, speed, and water drag, whereas waiting time ($V = 0$) is \textbf{mostly affected} by junction count and signal cycles.\par
+	\vspace{5pt}
+	\textbf{3. Options compared}\par
+	\vspace{2pt}
+	\fontsize{7.5pt}{9.3pt}\selectfont
+	\begin{tabularx}{\linewidth}{@{}c L{4.2cm} Y@{}}
+		\textcolor{hazardRed}{$\times$} & \textbf{Single average speed} &
+		$T = \text{Length} / V_{\text{avg}}$ lumps moving ($V \ne 0$) and stopped ($V = 0$) states together, causing large arrival-time errors across signal-heavy streets. \\[4pt]
+		\textcolor{pathDry}{$\checkmark$} & \textbf{Decompose total travel time} &
+		Decompose total travel time into road driving time ($V \ne 0$) and intersection waiting time ($V = 0$), then sum both components.
+	\end{tabularx}
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Variables:} \textbf{$V$}: vehicle speed ($V \ne 0$ moving, $V = 0$ stopped); \textbf{$V_{\text{avg}}$}: single average speed; \textbf{$T$}: estimated travel time (s); \textbf{ETA}: Estimated Time of Arrival.}}
+\end{frame}
+
+% DECISION 2 (2/2): Abstraction, Algorithm & Reasoning
+\begin{frame}[t]{Decision 2: Decomposing the total travel time into driving and waiting time (2/2)}
+	\fontsize{7.8pt}{9.8pt}\selectfont
+	\textbf{4. Abstraction}\quad Assign moving driving time $T_{\text{transit}}(e, t)$ ($V \ne 0$) to each road segment $e \in E$, and assign stopped waiting time $T_{\text{signal}}(v, t)$ ($V = 0$) to each signalized intersection $v \in V$.\par
+	\vspace{7pt}
+	\textbf{5. Algorithm}
+	\begin{enumerate}
+		\setlength{\itemsep}{3.5pt}
+		\item Compute driving time $T_{\text{transit}}(e, t)$ along segment $e$ when moving ($V \ne 0$) from segment length, speed, and water drag.
+		\item Compute intersection waiting time $T_{\text{signal}}(v, t)$ at node $v$ when stopped ($V = 0$) from signal cycles and rush-hour queueing (estimated in Decision 4).
+		\item Sum both components to obtain total traversal time:
+		\[
+			T_{\text{travel}}(e, t) = T_{\text{transit}}(e, t) + T_{\text{signal}}(v, t)
+		\]
+	\end{enumerate}
+	\vspace{5pt}
+	\textbf{6. Reasoning}
+	\begin{itemize}
+		\setlength{\itemsep}{3pt}
+		\item \textbf{Inductive:} Repeated full stops ($V = 0$) across city trips show that urban travel time combines two distinct physical regimes: rolling on roads ($V \ne 0$) and waiting at signals ($V = 0$).
+		\item \textbf{Deductive:} Because driving time ($V \ne 0$) is \textbf{mostly affected} by road length, speed, and water drag while waiting time ($V = 0$) is \textbf{mostly affected} by junction count and signal cycles, decomposing total travel time into $T_{\text{transit}} + T_{\text{signal}}$ avoids double-counting or missing stop delays.
+	\end{itemize}
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Variables:} \textbf{$e \in E$}: road segment; \textbf{$v \in V$}: intersection node at end of $e$; \textbf{$t$}: arrival time (s); \textbf{$T_{\text{travel}}$}: total traversal time (s); \textbf{$T_{\text{transit}}$}: driving time (s); \textbf{$T_{\text{signal}}$}: waiting time (s).}}
+\end{frame}
+
+% ============================================================================
+% DECISION 3 (1/2): Precomputing Static Waiting Time — Problem & Options (WHAT)
+% ============================================================================
+\begin{frame}[t]{Decision 3: Precomputing Static Intersection Waiting Time (1/2)}
+	\fontsize{7.8pt}{9.8pt}\selectfont
+	\textbf{Question}\quad Should we recalculate each intersection's baseline waiting time during every route query, or precompute it once when the map loads?\par
+	\vspace{7pt}
+	\textbf{1. Observation}\quad A single route search evaluates thousands of junctions ($\sim 3{,}880$ nodes on the Bình Thạnh pilot graph) and tens of thousands of road transitions. Recalculating the same static baseline waiting time on every query wastes work and slows live routing ($59.4\text{ ms}$ median latency).\par
+	\vspace{7pt}
+	\textbf{2. Pattern}\quad \textit{Shared Repetition:} Red--green light cycles at signalized intersections are mostly fixed by road tier and stay identical across all user queries, so each junction's off-peak baseline wait is static and reusable.\par
+	\vspace{7pt}
+	\textbf{3. Options compared}\par
+	\vspace{3pt}
+	\fontsize{7.6pt}{9.5pt}\selectfont
+	\begin{tabularx}{\linewidth}{@{}c L{4.2cm} Y@{}}
+		\textcolor{hazardRed}{$\times$} & \textbf{Recompute per query} &
+		Recalculates the same baseline waiting time repeatedly during every route search, adding avoidable query latency ($59.4\text{ ms}$ median). \\[5pt]
+		\textcolor{pathDry}{$\checkmark$} & \textbf{Precompute once at map load} &
+		Compute each signalized junction's static baseline waiting time once at startup and reuse that stored value across all route queries.
+	\end{tabularx}
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Terms:} \textbf{Baseline waiting time}: off-peak expected red-light wait at a signalized junction (s); \textbf{Median latency ($p_{50}$)}: typical route query time on the Bình Thạnh pilot graph (ms).}}
+\end{frame}
+
+% DECISION 3 (2/2): Abstraction, Workflow (WHAT) & Reasoning
+\begin{frame}[t]{Decision 3: Precomputing Static Intersection Waiting Time (2/2)}
+	\fontsize{7.8pt}{9.8pt}\selectfont
+	\textbf{4. Abstraction}\quad Decouple each junction's \textbf{static baseline waiting time} $D_{\text{base}}(v)$ (computed once at startup) from the \textbf{dynamic time-of-day adjustment} applied during each trip query.\par
+	\vspace{8pt}
+	\centering
+	\begin{tikzpicture}[>=Stealth,
+		box/.style={draw=primaryDark, thick, rounded corners=3pt, fill=cardBg, align=center, text width=3.3cm, minimum height=0.95cm, font=\fontsize{7.4pt}{8.9pt}\selectfont}]
+		\node[box] (map) {\textbf{Static Road Map}\\signalized junctions};
+		\node[box, right=0.6cm of map] (pre) {\textbf{Precompute Once}\\baseline wait at map load};
+		\node[box, right=0.6cm of pre] (query) {\textbf{Live Route Queries}\\reuse value \& scale by time};
+		\draw[->, thick, primaryDark] (map) -- (pre);
+		\draw[->, thick, primaryDark] (pre) -- (query);
+	\end{tikzpicture}\par
+	\vspace{8pt}
+	\raggedright
+	\textbf{5. Algorithm (What Runs When)}
+	\begin{enumerate}
+		\setlength{\itemsep}{3.5pt}
+		\item \textbf{At map load (once):} Compute and store the static baseline waiting time $D_{\text{base}}(v)$ for every signalized intersection $v \in V_{\text{signal}}$ (estimation formula derived in Decision 4).
+		\item \textbf{During each route query:} Reuse the stored $D_{\text{base}}(v)$ directly instead of recalculating from signal cycles, then adjust by the arrival-time congestion factor.
+	\end{enumerate}
+	\vspace{6pt}
+	\textbf{6. Reasoning}
+	\begin{itemize}
+		\setlength{\itemsep}{3pt}
+		\item \textbf{Inductive:} Because junction signal cycles stay invariant across trips, baseline waiting time depends only on the intersection, not on the route or user query.
+		\item \textbf{Deductive:} Precomputing $D_{\text{base}}(v)$ once yields the exact same waiting time as recomputing per query while eliminating redundant work during live search.
+	\end{itemize}
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Variables:} \textbf{$V_{\text{signal}}$}: set of signalized intersections; \textbf{$D_{\text{base}}(v)$}: precomputed off-peak baseline waiting time at junction $v$ (s).}}
+\end{frame}
+
+% ============================================================================
+% DECISION 4 (1/3): How to Estimate Waiting Time — Problem & Approaches
+% ============================================================================
+\begin{frame}[t]{Decision 4: How to estimate the waiting time? (1/3)}
+	\fontsize{7.8pt}{9.7pt}\selectfont
+	\textbf{Question}\quad How should we estimate red-light waiting time at intersections when live signal timers are unavailable and police direct rush-hour traffic manually?\par
+	\vspace{6pt}
+	\textbf{1. Observation}\quad Real-time signal phase APIs (SPaT) are not publicly available across HCMC intersections. During peak hours, traffic police frequently override automated countdown timers manually, whereas off-peak junctions keep stable Red/Green cycles by road class.\par
+	\vspace{6pt}
+	\textbf{2. Pattern}
+	\begin{itemize}
+		\setlength{\itemsep}{2pt}
+		\item \textit{Uniform arrival in stable cycles:} Under automated lights, a vehicle arrives uniformly within a fixed cycle $(R_v, G_v)$, producing a predictable expected wait.
+		\item \textit{Peak queue spillover:} During rush hours, surging volume brings manual police control (breaking fixed timers) and multi-cycle queues at stop lines.
+	\end{itemize}
+	\vspace{6pt}
+	\textbf{3. Options compared}\par
+	\vspace{3pt}
+	\fontsize{7.5pt}{9.3pt}\selectfont
+	\begin{tabularx}{\linewidth}{@{}c L{4.3cm} Y@{}}
+		\textcolor{hazardRed}{$\times$} & \textbf{Approach 1: Real-Time SPaT Sync} &
+		Requires second-by-second signal controller feeds---too fragile for HCMC because public SPaT APIs do not exist and manual police control breaks live timers. \\[5pt]
+		\textcolor{pathDry}{$\checkmark$} & \textbf{Approach 2: Webster Expected Delay} &
+		Estimate expected red-light wait from cycle durations $(R_v, G_v)$ under uniform arrival, then scale by the time-of-day traffic factor $C_{\text{traffic}}(t)$.
+	\end{tabularx}
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Terms:} \textbf{SPaT}: live Signal Phase and Timing API; \textbf{$(R_v, G_v)$}: red \& green light durations at junction $v$ (s); \textbf{$C_{\text{traffic}}(t)$}: rush-hour traffic factor $\in [0.4, 1.0]$.}}
+\end{frame}
+
+% DECISION 4 (2/3): Abstraction — Inputs, Pipeline & Output
+\begin{frame}[t]{Decision 4: How to estimate the waiting time? (2/3)}
+	\fontsize{7.8pt}{9.7pt}\selectfont
+	\textbf{4. Abstraction}\quad Abstract intersection signal phases and queues at each junction $v$ into static cycle parameters $(R_v, G_v)$ and a time-varying congestion factor $C_{\text{traffic}}(t) \in [0.4, 1.0]$.\par
+	\vspace{7pt}
+	\centering
+	\begin{tikzpicture}[>=Stealth,
+		box/.style={draw=primaryDark, thick, rounded corners=3pt, fill=cardBg, align=center, font=\fontsize{7.1pt}{8.5pt}\selectfont, minimum height=0.80cm, inner sep=4pt}]
+		\node[box, text width=2.55cm] (cyc) {\textbf{Junction Tier}\\red \& green durations};
+		\node[box, text width=2.80cm, right=0.42cm of cyc] (avg) {\textbf{Base Cycle Wait}\\uniform arrival average};
+		\node[box, text width=2.80cm, right=0.42cm of avg] (rush) {\textbf{Rush-Hour Scaling}\\peak queue multiplier};
+		\node[box, text width=2.50cm, right=0.42cm of rush] (eta) {\textbf{Waiting Time}\\added to trip time};
+		\draw[->, thick, primaryDark] (cyc) -- (avg);
+		\draw[->, thick, primaryDark] (avg) -- (rush);
+		\draw[->, thick, primaryDark] (rush) -- (eta);
+	\end{tikzpicture}\par
+	\vspace{9pt}
+	\raggedright
+	\begin{columns}[T, onlytextwidth]
+		\begin{column}{0.475\textwidth}
+			\colhead{STATIC JUNCTION PARAMETERS}
+			\fontsize{7.4pt}{9.4pt}\selectfont
+			\begin{itemize}
+				\setlength{\itemsep}{3.5pt}
+				\item $R_v$ (\texttt{Float}, \textbf{s}): effective red duration at junction $v$ (defaults: $90\text{ s}$ primary, $60\text{ s}$ secondary; uncalibrated).
+				\item $G_v$ (\texttt{Float}, \textbf{s}): effective green duration at junction $v$ (defaults: $30\text{ s}$ primary, $40\text{ s}$ secondary; uncalibrated).
+				\item $R_v + G_v$ (\texttt{Float}, \textbf{s}): full signal cycle length.
+			\end{itemize}
+		\end{column}%
+		\begin{column}{0.02\textwidth}\centering\textcolor{dividerLine}{\rule{0.6pt}{0.36\textheight}}\end{column}%
+		\begin{column}{0.475\textwidth}
+			\colhead{CONGESTION SCALING \& OUTPUT}
+			\fontsize{7.4pt}{9.4pt}\selectfont
+			\begin{itemize}
+				\setlength{\itemsep}{3.5pt}
+				\item $C_{\text{traffic}}(t)$ (\texttt{Float}, unitless $\in [0.4, 1.0]$): traffic factor ($1.0$ free-flow, $0.4$ peak floor; uncalibrated).
+				\item $D_{\text{base}}(v)$ (\texttt{Float}, \textbf{s}): off-peak expected wait precomputed in Decision 3.
+				\item $T_{\text{signal}}(v, t)$ (\texttt{Float}, calc: \textbf{s} / UI: \textbf{min}): expected waiting time at arrival time $t$.
+			\end{itemize}
+		\end{column}
+	\end{columns}
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Notes:} $C_{\text{traffic}}(t) = 1.0$ represents free flow ($\approx 30\text{ km/h}$); floor $0.4$ ($\approx 12\text{ km/h}$ crawl) prevents division by zero and reflects multi-cycle peak queues.}}
+\end{frame}
+
+% DECISION 4 (3/3): Algorithm (Formula) & Reasoning + Worked Check
+\begin{frame}[t]{Decision 4: How to estimate the waiting time? (3/3)}
+	\fontsize{7.7pt}{9.6pt}\selectfont
+	\textbf{5. Algorithm}\quad Compute the static off-peak wait once (stored per Decision 3), then scale at query arrival time $t$:
+	\begin{enumerate}
+		\setlength{\itemsep}{3pt}
+		\item \textbf{Base cycle wait (Webster uniform-arrival average):} Multiply the chance of arriving on red ($\frac{R_v}{R_v + G_v}$) by the mean wait when red ($\frac{R_v}{2}$):
+		\[
+			D_{\text{base}}(v) = \frac{R_v}{R_v + G_v} \cdot \frac{R_v}{2} = \frac{R_v^2}{2(R_v + G_v)}
+		\]
+		\item \textbf{Rush-hour queue scaling:} Divide by $C_{\text{traffic}}(t)$ at arrival time $t$, amplifying wait up to $2.5\times$ when $C_{\text{traffic}}(t) = 0.4$:
+		\[
+			T_{\text{signal}}(v, t) = \frac{D_{\text{base}}(v)}{C_{\text{traffic}}(t)} = \frac{R_v^2}{2(R_v + G_v)} \cdot \frac{1}{C_{\text{traffic}}(t)}
+		\]
+	\end{enumerate}
+	\vspace{4pt}
+	\textbf{6. Reasoning \& Check}
+	\begin{itemize}
+		\setlength{\itemsep}{2.5pt}
+		\item \textbf{Probabilistic:} Under uniform arrival, $\frac{R_v^2}{2(R_v + G_v)}$ is the exact expected wait; using expectation accepts natural trip-to-trip phase variance ($\sim 11\%$) while remaining immune to manual police overrides.
+		\item \textbf{Deductive \& Example:} Dividing by $C_{\text{traffic}}(t)$ captures multi-cycle peak queues while preserving FIFO order. For a $60\text{ s}$ red / $60\text{ s}$ green junction, $D_{\text{base}} = 15.0\text{ s}$ off-peak ($C_{\text{traffic}} = 1.0$) and rises to $37.5\text{ s}$ at evening peak ($C_{\text{traffic}} = 0.4$).
+	\end{itemize}
+	\vfill
+	\hrule\vspace{2pt}
+	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Variables \& Terms:} \textbf{$T_{\text{signal}}(v,t)$}: expected wait at junction $v$ (s); \textbf{$(R_v, G_v)$}: red \& green durations (s); \textbf{$C_{\text{traffic}}(t)$}: traffic factor $\in [0.4, 1.0]$; \textbf{FIFO}: First-In-First-Out (earlier departure cannot arrive later).}}
+\end{frame}

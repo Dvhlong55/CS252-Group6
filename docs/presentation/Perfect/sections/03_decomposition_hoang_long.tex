@@ -1,0 +1,279 @@
+% OWNER: Đỗ Viết Hoàng Long (25125024) — System Decomposition (5 Views with Pattern-Driven Cuts)
+
+% ============================================================================
+% 1. FUNCTIONAL DECOMPOSITION (Lead-in Pattern + 2 Module Slides)
+% ============================================================================
+\begin{frame}[t]{1 / 5 $\cdot$ Why Functional Decomposition?}
+	\framesubtitle{Breaking One End-to-End Trip into Four Clear Sequential Steps}
+
+	\vspace{2pt}
+	\centering
+	\begin{tikzpicture}[
+		>=Stealth,
+		stage/.style={rectangle, draw=primaryDark, thick, fill=cardBg, rounded corners=2.5pt, inner sep=3.5pt, align=center, font=\fontsize{6.6pt}{7.8pt}\selectfont, text width=2.45cm}
+	]
+		\node[stage] (s1) at (0,0) {\textbf{1. Read \& Map}\\M1--M3};
+		\node[stage] (s2) at (3.2,0) {\textbf{2. Estimate Floods}\\M4--M6};
+		\node[stage] (s3) at (6.4,0) {\textbf{3. Find Safe Route}\\M7--M9};
+		\node[stage] (s4) at (9.6,0) {\textbf{4. Fallback \& Verify}\\M10--M12};
+		\draw[->, thick, primaryDark] (s1.east) -- (s2.west);
+		\draw[->, thick, primaryDark] (s2.east) -- (s3.west);
+		\draw[->, thick, primaryDark] (s3.east) -- (s4.west);
+	\end{tikzpicture}
+	\vspace{6pt}
+
+	\raggedright
+	\fontsize{7.2pt}{9.0pt}\selectfont
+	\textbf{Real-World Pattern:} Every rainy-day trip in HCMC follows the same four-step workflow---clarify the trip \& streets, check which roads are flooded, pick a route that fits your vehicle, and adapt if roads get blocked mid-trip $\implies$ split into four sequential stages:\par
+	\vspace{4pt}
+	\fontsize{7.1pt}{8.9pt}\selectfont
+	\setlength{\tabcolsep}{4pt}
+	\begin{tabularx}{\linewidth}{@{}L{3.55cm} L{3.6cm} Y@{}}
+		\toprule
+		\textbf{Pipeline Stage} & \textbf{What Goes In $\to$ Out} & \textbf{Why Keep It Separate} \\
+		\midrule
+		\textbf{1. Request \& Static Map}\newline (M1--M3) &
+		User text + city data $\to$ validated trip params \& road graph &
+		Clean up messy inputs once before any routing runs. \\[3pt]
+		\textbf{2. Live Flooding}\newline (M4--M6) &
+		Tide, rain, news \& crowd pings $\to$ water depth (cm) per road &
+		Physical flood depth is the same for every rider, so compute it once. \\[3pt]
+		\textbf{3. Cost \& Routing}\newline (M7--M9) &
+		Road depths + rider vehicle $\to$ safe routes \& ETA breakdown &
+		Vehicle clearance and speed-vs.-safety choices only apply per rider. \\[3pt]
+		\textbf{4. Resilience \& Eval}\newline (M10--M12) &
+		Route plan + live changes $\to$ wait/hub plans, alerts \& benchmarks &
+		Edge-case recovery and testing stay outside the fast core search. \\
+		\bottomrule
+	\end{tabularx}\par
+	\vspace{5pt}
+	\fontsize{7.2pt}{9.0pt}\selectfont
+	\textbf{Resulting Cut:} \textbf{12 single-purpose modules} arranged along these 4 stages, so each step can be built, tested, and swapped without rewriting the rest.
+\end{frame}
+
+\begin{frame}[t, fragile]
+	\frametitle{Pillar 1 $\cdot$ Functional Decomposition (Module 1--Module 6)}
+	\framesubtitle{1 / 5 --- Process-Based: Input, Static Map \& Flood Estimation Pipeline}
+
+	\begin{columns}[T, onlytextwidth]
+		\begin{column}{0.465\textwidth}
+			\colhead{REQUEST \& STATIC MAP (MODULES 1--3)}
+			\fontsize{7.4pt}{9.5pt}\selectfont
+			\begin{itemize}
+				\setlength{\itemsep}{6pt}
+				\item \textbf{Module 1 $\cdot$ Request Understanding:} Turns natural-language text or UI input into structured trip parameters (origin, destination, departure time, vehicle type, risk preference).
+				\item \textbf{Module 2 $\cdot$ Road \& Elevation Map:} Holds the static street network, speed limits, elevation, flood-prone basins, underpasses, and transit hubs.
+				\item \textbf{Module 3 $\cdot$ Intersection Signal Delay:} Supplies baseline red-light waiting times at signalized junctions.
+			\end{itemize}
+		\end{column}%
+		\begin{column}{0.02\textwidth}\centering\textcolor{dividerLine}{\rule{0.6pt}{0.56\textheight}}\end{column}%
+		\begin{column}{0.465\textwidth}
+			\colhead{LIVE FLOODING \& OVERRIDES (MODULES 4--6)}
+			\fontsize{7.4pt}{9.5pt}\selectfont
+			\begin{itemize}
+				\setlength{\itemsep}{6pt}
+				\item \textbf{Module 4 $\cdot$ Hazard Ingestion:} Collects tide, rainfall, official flood news, and crowdsourced commuter reports, filtering out noise.
+				\item \textbf{Module 5 $\cdot$ Flood Depth Estimation:} Estimates physical water depth on each road from tide and rain (independent of vehicle type).
+				\item \textbf{Module 6 $\cdot$ Dynamic State Overlay:} Applies live incident updates and safety fallbacks without modifying the base map.
+			\end{itemize}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+\begin{frame}[t, fragile]
+	\frametitle{Pillar 1 $\cdot$ Functional Decomposition (Module 7--Module 12)}
+	\framesubtitle{1 / 5 --- Process-Based: Costing, Routing, Resilience \& Evaluation Pipeline}
+
+	\begin{columns}[T, onlytextwidth]
+		\begin{column}{0.465\textwidth}
+			\colhead{DECISION, ROUTING \& OUTPUT (MODULES 7--9)}
+			\fontsize{7.4pt}{9.5pt}\selectfont
+			\begin{itemize}
+				\setlength{\itemsep}{6pt}
+				\item \textbf{Module 7 $\cdot$ Clearance \& Cost Scoring:} Blocks roads deeper than the user's vehicle limit and scores passable roads by rolling drag, signals, and risk preference.
+				\item \textbf{Module 8 $\cdot$ Route Search \& Verification:} Finds the fastest safe path plus up to two distinct alternatives and verifies safety constraints.
+				\item \textbf{Module 9 $\cdot$ Explanation \& Feedback:} Presents the ETA breakdown (rolling vs.\ signal wait), risk tags, and collects user reports.
+			\end{itemize}
+		\end{column}%
+		\begin{column}{0.02\textwidth}\centering\textcolor{dividerLine}{\rule{0.6pt}{0.56\textheight}}\end{column}%
+		\begin{column}{0.465\textwidth}
+			\colhead{RESILIENCE \& EVALUATION (MODULES 10--12)}
+			\fontsize{7.4pt}{9.5pt}\selectfont
+			\begin{itemize}
+				\setlength{\itemsep}{6pt}
+				\item \textbf{Module 10 $\cdot$ Evaluation Harness:} Benchmarks routing speed, ETA accuracy, and safety rate across test scenarios and real trips.
+				\item \textbf{Module 11 $\cdot$ Departure \& Hub Transfer:} Checks better departure times when flooded, and plans two-leg hub transfers if all roads are blocked.
+				\item \textbf{Module 12 $\cdot$ Proximity \& Escape Alerts:} Watches rising water ahead during a trip and warns the rider before the last turn-off.
+			\end{itemize}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+% ============================================================================
+% 2. DATA-DRIVEN DECOMPOSITION (Split by Data Shape, Sparsity & Storage Structure)
+% ============================================================================
+\begin{frame}[t]{Pillar 1 $\cdot$ Data-Driven Decomposition}
+	\framesubtitle{2 / 5 --- Splitting by Data Shape, Sparsity \& Storage Structure (Not Time)}
+
+	\fontsize{7.2pt}{9.0pt}\selectfont
+	\textbf{Pattern:} Urban routing combines four distinct data shapes---a dense city road network, a sparse set of flooded streets ($< 10\%$ of roads), small lookup tables, and structured user payloads $\implies$ store each shape in its own data structure to avoid wasting memory or copying the full graph.\par
+	\vspace{6pt}
+
+	\fontsize{7.0pt}{8.8pt}\selectfont
+	\setlength{\tabcolsep}{3.5pt}
+	\begin{tabularx}{\linewidth}{@{}L{2.7cm} L{2.6cm} L{3.6cm} Y@{}}
+		\toprule
+		\textbf{Data Store} & \textbf{Structure / Shape} & \textbf{Contents} & \textbf{Why Separate} \\
+		\midrule
+		\textbf{1. Base Road Network} &
+		Dense directed graph ($21{,}928$ edges) &
+		Streets, lengths, speed limits, elevation, basins, underpasses, hubs &
+		Optimized for graph traversal; stays read-only across all queries. \\
+		\addlinespace[4pt]
+		\textbf{2. Live Flood Overlay} &
+		Sparse hash map (\texttt{edge\_id $\to$ depth}) &
+		Only currently flooded segments + verified incident reports &
+		Stores $< 10\%$ of roads ($< 500\text{ KB}$) for $O(1)$ patch \& lookup. \\
+		\addlinespace[4pt]
+		\textbf{3. Reference Profiles} &
+		Small lookup tables &
+		4 vehicle clearances, road-tier signal cycles, congestion multipliers &
+		Tiny fixed tables shared by all queries with zero graph duplication. \\
+		\addlinespace[4pt]
+		\textbf{4. Trip Payloads} &
+		Structured JSON records &
+		Origin, destination, vehicle, risk weight $\alpha$, ranked routes, alerts &
+		Validated per-user input/output contract isolating UI from routing. \\
+		\bottomrule
+	\end{tabularx}
+\end{frame}
+
+% ============================================================================
+% 3. TEMPORAL DECOMPOSITION (Split Purely by Execution Clock / Schedule)
+% ============================================================================
+\begin{frame}[t]{Pillar 1 $\cdot$ Temporal (Time-Based) Decomposition}
+	\framesubtitle{3 / 5 --- Splitting by When Work Runs (Update Clocks \& Latency Budget)}
+
+	\fontsize{7.2pt}{9.0pt}\selectfont
+	\textbf{Pattern:} City inputs change on four distinct clocks (fixed streets, hourly tides/rush hour, minute-by-minute storms, millisecond rider queries) $\implies$ push slow-changing work to startup and background schedules so live routing stays under $50\text{ ms}$.\par
+	\vspace{6pt}
+
+	\fontsize{7.1pt}{8.9pt}\selectfont
+	\setlength{\tabcolsep}{4pt}
+	\begin{tabularx}{\linewidth}{@{}L{2.7cm} L{2.8cm} Y@{}}
+		\toprule
+		\textbf{Execution Clock} & \textbf{When It Runs} & \textbf{Work Offloaded to This Clock} \\
+		\midrule
+		\textbf{1. Startup (Offline)} &
+		Once at server boot &
+		Load the $21{,}928$-edge road network and precompute baseline red-light waits $D_{\text{base}}[v]$ once before serving riders. \\
+		\addlinespace[4.5pt]
+		\textbf{2. Scheduled Batch} &
+		Hourly / daily cron &
+		Generate tidal curves (\texttt{UTide}) and refresh hourly congestion profiles ahead of peak hours. \\
+		\addlinespace[4.5pt]
+		\textbf{3. Event Stream} &
+		Every $1\text{--}5\text{ min}$ &
+		Ingest rainfall, news RSS, and crowd consensus updates into the live flood table asynchronously without blocking riders. \\
+		\addlinespace[4.5pt]
+		\textbf{4. Real-Time Query} &
+		On demand &
+		Check water depth at edge arrival time $t_{\text{arr}}$, run $A^*$ + fallbacks, and trigger live mid-trip escape alerts. \\
+		\bottomrule
+	\end{tabularx}
+\end{frame}
+
+% ============================================================================
+% 4. STRUCTURAL DECOMPOSITION (Lead-in Pattern + 3-Layer Slide)
+% ============================================================================
+\begin{frame}[t, fragile]
+	\frametitle{4 / 5 $\cdot$ Why Structural Decomposition?}
+	\framesubtitle{Separating Rolling Motion from Signal Halts, and Hard Blocking from Elastic Trade-offs}
+
+	\fontsize{7.8pt}{9.8pt}\selectfont
+	\textbf{Real-World Patterns:}
+	\begin{itemize}
+		\setlength{\itemsep}{4.5pt}
+		\item \textit{Rolling vs.\ Stopping:} City driving alternates between continuous motion along road segments ($V > 0$) and full stops at red lights ($V = 0$); waiting time depends on junction count, not street length.
+		\item \textit{Slowdown vs.\ Engine Stall:} Shallow water merely adds rolling drag, whereas water at or above $H_{\text{safe}}$ stalls the engine immediately---no extra detour time can trade off against hydrolock.
+	\end{itemize}
+	\vspace{8pt}
+	\textbf{Resulting Decomposition Cut:}
+	\begin{itemize}
+		\setlength{\itemsep}{4.5pt}
+		\item Slice the architecture into 3 layers (\textbf{Static Graph}, \textbf{Physical Cost Engine}, \textbf{Dynamic Routing}), splitting cost into additive $T_{\text{transit}} + T_{\text{signal}}$ and flood checks into a two-tier \textbf{Hard Gate ($+\infty$)} + \textbf{Elastic Cost}.
+	\end{itemize}
+\end{frame}
+
+\begin{frame}[t, fragile]
+	\frametitle{Pillar 1 $\cdot$ Structural Decomposition}
+	\framesubtitle{4 / 5 --- Top-Down Slicing into 3 Logical Layers \& Split Cost Structure}
+
+	\vspace{6pt}
+	\begin{columns}[T, onlytextwidth]
+		\begin{column}{0.305\textwidth}
+			\colhead{1. STATIC GRAPH LAYER}
+			\fontsize{7.4pt}{9.5pt}\selectfont
+			\begin{itemize}
+				\setlength{\itemsep}{5pt}
+				\item Holds road geometry, free-flow speeds, elevation, underpasses, and transfer hubs.
+				\item Completely decoupled from live weather, traffic, or vehicle limits.
+			\end{itemize}
+		\end{column}%
+		\begin{column}{0.02\textwidth}\centering\textcolor{dividerLine}{\rule{0.6pt}{0.52\textheight}}\end{column}%
+		\begin{column}{0.305\textwidth}
+			\colhead{2. PHYSICAL COST ENGINE}
+			\fontsize{7.4pt}{9.5pt}\selectfont
+			\begin{itemize}
+				\setlength{\itemsep}{5pt}
+				\item Separates \textbf{intersection waiting} ($T_{\text{signal}}$) from \textbf{rolling transit} ($T_{\text{transit}}$).
+				\item Splits flood evaluation into \textbf{Hard Gate ($+\infty$)} + \textbf{Elastic Cost}.
+			\end{itemize}
+		\end{column}%
+		\begin{column}{0.02\textwidth}\centering\textcolor{dividerLine}{\rule{0.6pt}{0.52\textheight}}\end{column}%
+		\begin{column}{0.305\textwidth}
+			\colhead{3. DYNAMIC ROUTING \& ALERTS}
+			\fontsize{7.4pt}{9.5pt}\selectfont
+			\begin{itemize}
+				\setlength{\itemsep}{5pt}
+				\item Evaluates route costs at arrival time along the path.
+				\item Orchestrates departure-time scan, hub transfer, and escape alerts.
+			\end{itemize}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+% ============================================================================
+% 5. OBJECT-ORIENTED DECOMPOSITION (Pattern directly above 2 columns)
+% ============================================================================
+\begin{frame}[t, fragile]
+	\frametitle{Pillar 1 $\cdot$ Object-Oriented Decomposition}
+	\framesubtitle{5 / 5 --- Autonomous Real-World Entities with Distinct Data \& Behavior}
+
+	\fontsize{7.2pt}{9.0pt}\selectfont
+	\textbf{Pattern:} A $25\text{ cm}$ flood depth is a physical property of the \textit{street} (identical for every vehicle), whereas wading clearance across $138$ commercial models clusters into $4$ \textit{vehicle} tiers $\implies$ encapsulate \texttt{RoadSegment} ($H_{\text{water}}$) separately from \texttt{Vehicle} ($H_{\text{safe}}$) so one map serves all $4$ fleets.\par
+	\vspace{6pt}
+
+	\begin{columns}[T, onlytextwidth]
+		\begin{column}{0.465\textwidth}
+			\colhead{ENVIRONMENT \& INFRASTRUCTURE OBJECTS}
+			\fontsize{7.3pt}{9.2pt}\selectfont
+			\begin{itemize}
+				\setlength{\itemsep}{5pt}
+				\item \textbf{\texttt{RoadSegment} Object:} Owns physical geometry, elevation, and vehicle-independent flood depth $H_{\text{water}}(e, t)$.
+				\item \textbf{\texttt{HazardReport} Object:} Owns GPS coordinates, timestamp, source reliability, and expiry time.
+				\item \textbf{\texttt{TransitHub} Object:} Owns elevated transfer location and mode-switch wait time.
+			\end{itemize}
+		\end{column}%
+		\begin{column}{0.02\textwidth}\centering\textcolor{dividerLine}{\rule{0.6pt}{0.44\textheight}}\end{column}%
+		\begin{column}{0.465\textwidth}
+			\colhead{USER \& VEHICLE OBJECTS}
+			\fontsize{7.3pt}{9.2pt}\selectfont
+			\begin{itemize}
+				\setlength{\itemsep}{5pt}
+				\item \textbf{\texttt{Vehicle} Object:} Owns safe wading clearance $H_{\text{safe}}$ (scooter $20\text{ cm}$, sedan $25\text{ cm}$, manual $30\text{ cm}$, SUV $50\text{ cm}$) and drag behavior.
+				\item \textbf{\texttt{TripQuery} Object:} Owns origin, destination, departure window, and time-vs.-safety priority $\alpha$.
+			\end{itemize}
+		\end{column}
+	\end{columns}
+\end{frame}

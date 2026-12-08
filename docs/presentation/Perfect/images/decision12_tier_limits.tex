@@ -1,0 +1,18 @@
+% The common zero and bar lengths encode the four vehicle defaults in
+% src/smartroute/routing/routing_config.yaml. All labels are in centimetres.
+\begin{tikzpicture}[x=\linewidth,y=1pt,inner sep=0pt,outer sep=0pt,
+    rowlabel/.style={anchor=base west,text=primaryDark,font=\fontsize{8.6pt}{10pt}\selectfont}]
+  \path[use as bounding box] (0,0) rectangle (1,62);
+  \def\startX{.396}
+  \def\spanX{.428}
+  \draw[dividerLine,line width=.5pt] (\startX,4) -- (\startX,59);
+  \foreach \rowY/\tier/\depth in {
+        53/{Scooter}/20,37.5/{Sedan}/25,22/{Manual motorbike}/30,6.5/{SUV or pickup}/50}{
+    \node[rowlabel] at (0,\rowY) {\tier};
+    \pgfmathsetmacro{\endX}{\startX+\spanX*\depth/50}
+    \fill[cardBg] (\startX,\rowY) rectangle ({\startX+\spanX},{\rowY+5.9});
+    \fill[primaryDark!83!pathWet] (\startX,\rowY) rectangle (\endX,{\rowY+5.9});
+    \node[rowlabel,font=\bfseries\fontsize{8.5pt}{10pt}\selectfont]
+      at (.856,\rowY) {\depth\,cm};
+  }
+\end{tikzpicture}

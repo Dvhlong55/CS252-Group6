@@ -138,7 +138,7 @@
 \begin{frame}[t]{Decision 6: Harmonic Tidal Forecasting with UTide (2/3)}
 	\vspace{2pt}
 	\fontsize{7.6pt}{9.4pt}\selectfont
-	\textbf{4. Abstraction:} Turn discrete river-gauge readings into a smooth water-level curve $H_{\text{tide}}(t)$ (in metres, aligned with road elevation) by adding 4 main Moon/Sun pull cycles $(M_2, S_2, K_1, O_1)$ to the recent base water level:\par
+	\textbf{4. Abstraction:} Turn discrete river-gauge readings into a smooth water-level curve $H_{\text{tide}}(t)$ (in metres, aligned with road elevation) by adding the 4 main Moon and Sun tidal cycles to the recent base water level:\par
 	\vspace{6pt}
 
 	\centering
@@ -164,8 +164,8 @@
 			\begin{itemize}
 				\setlength{\itemsep}{3.5pt}
 				\item \textbf{30-day window:} recent Phú An \& Nhà Bè station logs at least every 3 hours.
-				\item \textbf{$M_2, S_2$ (twice-daily):} main Moon ($12.42\text{ h}$) \& Sun ($12.00\text{ h}$) pull cycles.
-				\item \textbf{$K_1, O_1$ (once-daily):} extra cycles making one daily high tide taller than the other.
+				\item \textbf{Twice-daily Moon \& Sun cycles:} main lunar ($12.42\text{ h}$) and solar ($12.00\text{ h}$) pulls that align to create spring tides.
+				\item \textbf{Once-daily tidal cycles:} slower daily Moon--Sun cycles that make one high tide each day taller than the other.
 				\item \textbf{Rolling base level:} recent average height capturing monsoon winds \& upstream flow.
 			\end{itemize}
 		\end{column}%
@@ -185,7 +185,7 @@
 
 	\vfill
 	\hrule\vspace{2pt}
-	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{Variables \& Terms:} \textbf{$H_{\text{tide}}(t)$}: river water height at time $t$ (m, Hòn Dấu reference); \textbf{$M_2, S_2, K_1, O_1$}: 4 main Moon/Sun tidal cycles; \textbf{$t_{\text{now}}$}: current time.}}
+	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{Variables \& Terms:} \textbf{$H_{\text{tide}}(t)$}: river water height at time $t$ (m, Hòn Dấu reference); \textbf{Spring tide}: extra-high tide when Moon and Sun pulls align; \textbf{$t_{\text{now}}$}: current time.}}
 \end{frame}
 
 % ============================================================================
@@ -197,7 +197,7 @@
 	\textbf{5. Algorithm:}
 	\begin{itemize}
 		\setlength{\itemsep}{4.5pt}
-		\item \textbf{Step 1:} Use \texttt{UTide} on the latest $30\text{ days}$ of station readings (gaps $\le 3\text{ h}$) to fit the size and timing of the 4 main cycles $(M_2, S_2, K_1, O_1)$ plus the rolling base level.
+		\item \textbf{Step 1:} Use \texttt{UTide} on the latest $30\text{ days}$ of station readings (gaps $\le 3\text{ h}$) to fit the size and timing of the 4 main twice-daily and once-daily Moon/Sun cycles plus the rolling base level.
 		\item \textbf{Step 2:} At query time $t$, use the live gauge reading if $t \approx t_{\text{now}}$, or plug $t$ into the smooth curve $H_{\text{tide}}(t)$ for future departures.
 	\end{itemize}
 	\vspace{10pt}
@@ -209,7 +209,7 @@
 	\end{itemize}
 	\vfill
 	\hrule\vspace{2pt}
-	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{Variables \& Terms:} \textbf{$H_{\text{tide}}(t)$}: river water height at time $t$ (m, Hòn Dấu reference); \textbf{$M_2, S_2, K_1, O_1$}: 4 main Moon/Sun tidal cycles; \textbf{UTide}: tidal wave fitting library; \textbf{$t_{\text{now}}$}: current time.}}
+	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{Variables \& Terms:} \textbf{$H_{\text{tide}}(t)$}: river water height at time $t$ (m, Hòn Dấu reference); \textbf{UTide}: tidal wave fitting library; \textbf{$t_{\text{now}}$}: current time.}}
 \end{frame}
 
 % ============================================================================
@@ -340,46 +340,7 @@
 	{\fontsize{5.8pt}{7.0pt}\selectfont\textcolor{gray}{\textbf{Variables:} \textbf{$H_{\text{water}}$}: road flood depth (m); \textbf{$H_{\text{tide}}$}: river tide height (m); \textbf{offset}: datum offset (m); \textbf{$z(e)$}: road DEM elevation (m); \textbf{$I_{\text{basin}}$}: canal-basin flag $\{0,1\}$; \textbf{$R_{\text{total}}$}: total rainfall (mm); \textbf{$C_{\text{drain}}$}: drainage rate (mm/h); \textbf{$\Delta t$}: rain duration (h).}}
 \end{frame}
 
-\begin{frame}{Decision 8: Early Underpass \& Tunnel Trap Detection via OSM Tags (1/2)}
-	\fontsize{7.9pt}{9.9pt}\selectfont
-	\textbf{1. Observation:} Underpasses, bridge undercrossings, and box culverts are local depressions where rainwater collects rapidly during heavy rain---often flooding before crowd reports or sensors update.\par
-	\vspace{7pt}
-	\textbf{2. Pattern:}
-	\begin{itemize}
-		\setlength{\itemsep}{3pt}
-		\item \textit{Topographical Road Tags (P6):} Sub-surface road structures consistently form local basins acting as dangerous water traps during heavy rain regardless of surrounding district elevation.
-	\end{itemize}
-	\vspace{7pt}
-	\textbf{3. Plan Solution (Decision Plan):}
-	\begin{itemize}
-		\setlength{\itemsep}{3pt}
-		\item \textit{DEM + Live Reports Only:} Coarse DEMs smooth out narrow underpasses, and crowd reports lag behind rapid underpass flooding.
-		\item \textit{Static OSM Tag Matching (Chosen):} Pre-tag sub-surface structures from OpenStreetMap during graph construction.
-	\end{itemize}
-\end{frame}
-
-\begin{frame}{Decision 8: Early Underpass \& Tunnel Trap Detection via OSM Tags (2/2)}
-	\fontsize{7.8pt}{9.7pt}\selectfont
-	\textbf{4. Abstraction:} Represent each edge's structural profile by its OSM tag set $\mathcal{T}(e)$ and relative vertical layer index $L(e)$.\par
-	\vspace{6pt}
-	\textbf{5. Algorithm:} Scan every edge during offline graph preprocessing:
-	\[
-		\big(\mathcal{T}(e) \cap \{\texttt{tunnel},\, \texttt{building\_passage},\, \texttt{culvert}\} \neq \emptyset\big) \lor (L(e) < 0)
-	\]
-	Flag matching edges as potential flood traps; during heavy rain, emit tailored structural warnings even without local sensors.\par
-	\vspace{6pt}
-	\textbf{6. Reasoning:}
-	\begin{itemize}
-		\setlength{\itemsep}{3pt}
-		\item \textit{Spatial \& Deductive:} By gravity, sub-grade structures ($L(e) < 0$ or enclosed tunnels) accumulate runoff first; pre-tagging at startup costs $0\text{ ms}$ at query time and covers coarse-DEM blind spots.
-	\end{itemize}
-	\vfill
-	\hrule\vspace{2pt}
-	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Variables \& Terms:} \textbf{$\mathcal{T}(e)$}: OpenStreetMap tag set of road segment $e$; \textbf{$L(e)$}: vertical layer index ($<0$ means underground); \textbf{DEM}: Digital Elevation Model.}}
-\end{frame}
-
-
-\begin{frame}{Decision 9: Keeping Live Flood Notes Separate from the Base Map (1/3)}
+\begin{frame}{Decision 8: Keeping Live Flood Notes Separate from the Base Map (1/3)}
 	\vspace{2pt}
 	{\fontsize{7.8pt}{9.5pt}\selectfont\textbf{Question:} \textit{When flood reports arrive every minute, should we rebuild the whole city road map or store live flood notes separately?}\par}
 	\vspace{5pt}
@@ -407,7 +368,7 @@
 	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{Terms on this slide:} \textbf{Base Map}: static street network ($21{,}928$ edges); \textbf{Live Flood Table} ($\Delta_{\text{overlay}}$): small in-memory table of currently flooded roads.}}
 \end{frame}
 
-\begin{frame}{Decision 9: How the Live Flood Table Works (2/3)}
+\begin{frame}{Decision 8: How the Live Flood Table Works (2/3)}
 	\vspace{2pt}
 	\fontsize{7.8pt}{9.6pt}\selectfont
 	\textbf{4. Abstraction:} Split network data into two independent layers with clear variables:\par
@@ -440,7 +401,7 @@
 	\end{columns}
 \end{frame}
 
-\begin{frame}{Decision 9: How the Live Flood Table Works (3/3)}
+\begin{frame}{Decision 8: How the Live Flood Table Works (3/3)}
 	\vspace{2pt}
 	\fontsize{7.8pt}{9.8pt}\selectfont
 	\textbf{5. Algorithm:}
@@ -461,7 +422,7 @@
 	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{Terms on this slide:} \textbf{$O(1)$}: constant-time hash lookup regardless of map size; \textbf{$H_{\text{safe}}$}: max safe wading depth of the user's vehicle (m).}}
 \end{frame}
 
-\begin{frame}[t]{Decision 10: Fail-Closed Policy When Sensors Drop Out (1/2)}
+\begin{frame}[t]{Decision 9: Fail-Closed Policy When Sensors Drop Out (1/2)}
 	\vspace{2pt}
 	\centering
 	\begin{tikzpicture}[>=Stealth, font=\fontsize{6.6pt}{7.8pt}\selectfont]
@@ -506,7 +467,7 @@
 	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{Term:} \textbf{Fail-Closed}: when live data disappears, keep the cautious last-known hazard state rather than assuming the road is safe.}}
 \end{frame}
 
-\begin{frame}[t]{Decision 10: Fail-Closed Policy When Sensors Drop Out (2/2)}
+\begin{frame}[t]{Decision 9: Fail-Closed Policy When Sensors Drop Out (2/2)}
 	\vspace{2pt}
 	\fontsize{7.6pt}{9.5pt}\selectfont
 	\textbf{Abstraction:} Every route response carries an explicit data-health status so the app never hides a broken feed behind a normal green route:\par

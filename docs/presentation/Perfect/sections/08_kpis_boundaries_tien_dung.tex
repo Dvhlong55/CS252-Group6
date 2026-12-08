@@ -11,7 +11,8 @@
 				\setlength{\itemsep}{4pt}
 				\item \textbf{Road Network:} Binh Thanh District OSM graph ($|V| = 9{,}654$, $|E| = 21{,}928$) with FABDEM elevation and flood-basin tags.
 				\item \textbf{4 Vehicle Tiers:} Deterministic clearance limits $H_{\text{safe}}$ relying on type of vehicle.
-				\item \textbf{Dynamic Risk \& Resilience:} Additive tide + rain hydrology (\texttt{UTide}), sparse $\Delta_{\text{overlay}}$ updates, Time Dependent-$A^*$ with $\alpha \in [0.20, 1.0]$, 9-slot departure scan, $V_{\text{hub}}$ 2-leg recovery, and Point-of-No-Return alerts.
+				\item \textbf{Flood depth (D6--D7).} UTide fits a tide curve to the latest 30 days of gauge readings. For each segment, add tidal overflow where $\mathrm{NR}(S_{\mathrm{ID}})=1$ and rain remaining after drainage.
+				\item \textbf{Routing and resilience.} Sparse $\Delta_{\text{overlay}}$ updates, time-dependent $A^*$ with $\alpha \in [0.20, 1.0]$, a 9-slot departure scan, $V_{\text{hub}}$ 2-leg recovery, and Point-of-No-Return alerts.
 			\end{itemize}
 		\end{column}%
 		\hfill

@@ -3407,8 +3407,8 @@ html = """<!DOCTYPE html>
       const pWater = Math.max(0, 100 - pDrive - pSig);
 
       const entries = [
-        ['Tách ETA (M3)', `Chạy xe ${fmt.format(driveS / 60)} phút (${Math.round(driveS)}s) + Chờ đèn ${fmt.format(signalS / 60)} phút (${Math.round(signalS)}s)${waterS > 0 ? ' + Cản nước ' + Math.round(waterS) + 's' : ''}`],
-        ['Đèn tín hiệu', d.signal_count + ' nút · ' + fmt.format(signalS) + ' giây chờ (Webster)'],
+        ['Tách ETA', `Chạy xe ${fmt.format(driveS / 60)} phút (${Math.round(driveS)}s) + Chờ đèn ${fmt.format(signalS / 60)} phút (${Math.round(signalS)}s)${waterS > 0 ? ' + Cản nước ' + Math.round(waterS) + 's' : ''}`],
+        ['Đèn tín hiệu', d.signal_count + ' nút · ' + fmt.format(signalS) + ' giây chờ'],
         ['Ngập trên tuyến', route.hasFlood ? fmt.format(depth) + ' cm · vượt ngưỡng' : depthText],
         ['Hầm / đường ngầm', d.underpasses.length ? d.underpasses.join(' · ') : '0 đoạn có nhãn OSM'],
         ['Cao độ FABDEM', d.terrain_edges
@@ -3428,7 +3428,7 @@ html = """<!DOCTYPE html>
           : 'Buffer > 2 giờ';
         const levelMap = { NONE: 'An toàn', WARNING: 'Cảnh báo', CRITICAL: 'Point of No Return' };
         entries.splice(3, 0, [
-          'M5 Safety Buffer',
+          'Đệm an toàn ngập',
           coverage && !['WARNING', 'CRITICAL'].includes(s.alert_level)
             ? 'Chưa xác định'
             : `${levelMap[s.alert_level] || s.alert_level} · ${rateTxt} · ${bufTxt}`
@@ -4645,10 +4645,13 @@ html = """<!DOCTYPE html>
       const feedbackEn = platform === 'ios' ? 'Visual flash & iOS audio alert' : 'Vibrating & playing voice alert';
       if (titleEl) {
         titleEl.textContent = opts.customTitle || (
-          currentLang === 'en' ? `HAZARD ALERT · ${roundedM}M AHEAD` : `CẢNH BÁO NGUY HIỂM · ${roundedM}M`
+          isCritical
+            ? (currentLang === 'en' ? `CRITICAL HAZARD · ${roundedM}M AHEAD` : `CẢNH BÁO KHẨN CẤP · ${roundedM}M`)
+            : (currentLang === 'en' ? `FLOOD WARNING · ${roundedM}M AHEAD` : `CẢNH BÁO TIẾP CẬN NGẬP · ${roundedM}M`)
         );
       }
       if (banner && sub) {
+        banner.style.background = isCritical ? '#dc2626' : '#d97706';
         sub.innerHTML = opts.customSub || (currentLang === 'en'
           ? `Ahead <b>${roundedM} m</b>: <b>${hazardName} (${depthCm} cm)</b>! ${feedbackEn}.`
           : `Phía trước <b>${roundedM} mét</b> có điểm <b>${hazardName} (${depthCm} cm)</b>! ${feedbackVi}.`);
@@ -4947,7 +4950,7 @@ html = """<!DOCTYPE html>
         triggerHapticAndVoiceAlert(
           distAlertM,
           Math.max(depthCm, Math.round(hSafeM * 100)),
-          `M5 Safety Buffer (${rateCmMin} cm/phút · ${bufTxt})`,
+          `ngập tăng nhanh (${rateCmMin} cm/phút · ${bufTxt})`,
           {
             isCritical: isPonrCrit,
             customTitle: isPonrCrit ? `CRITICAL ESCAPE TURN · PONR (${distAlertM}M)` : `WARNING · MƯA TĂNG NHANH (${distAlertM}M)`,

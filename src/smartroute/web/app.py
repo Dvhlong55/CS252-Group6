@@ -147,6 +147,7 @@ class DevHazardSubmitRequest(BaseModel):
     lat: float | None = Field(default=None, ge=-90.0, le=90.0)
     lon: float | None = Field(default=None, ge=-180.0, le=180.0)
     is_official: bool = Field(default=False)
+    ttl_s: float | None = Field(default=None, gt=0.0, le=86400.0)
     sim_session_id: str = Field(default="default_dev", min_length=1, max_length=64)
 
 
@@ -1156,6 +1157,7 @@ def create_app(
             source_type="sim",
             raw_text=body.text or f"[DEV SIM] {street} {body.depth_cm}cm",
             require_distinct_reporters=False,
+            ttl_override_s=body.ttl_s,
         )
         return {
             "id": ingested["id"],

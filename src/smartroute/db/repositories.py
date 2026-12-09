@@ -504,6 +504,7 @@ class HazardRepository:
         anomaly_flag: str | None = None,
         quorum_override: int | None = None,
         require_distinct_reporters: bool | None = None,
+        ttl_override_s: float | None = None,
     ) -> dict[str, Any]:
         if environment not in ("prod", "dev"):
             raise ValueError("environment phải là 'prod' hoặc 'dev'.")
@@ -570,7 +571,10 @@ class HazardRepository:
             )
 
             status = "verified" if is_verified else "pending"
-            ttl = self.verified_ttl_s if is_verified else self.max_time_window_s
+            if ttl_override_s is not None and ttl_override_s > 0:
+                ttl = float(ttl_override_s)
+            else:
+                ttl = self.verified_ttl_s if is_verified else self.max_time_window_s
             expires_at = now + ttl
             report_id = f"haz_{uuid.uuid4().hex[:16]}"
             corroborated = 1

@@ -1987,7 +1987,11 @@ class RuntimeResources:
 
         if mode == "prod":
             fc, query_dt, weather_meta = self.resolve_production_hydrology(depart_dt_vn, force_refresh=force_refresh)
-            verified_floods = self.hazards.list_active_floods(time.time(), environment="prod")
+            verified_floods = self.hazards.list_active_floods(
+                time.time(),
+                environment="prod",
+                hold_last_known=bool(data_reason_codes(weather_meta)),
+            )
         else:
             fc, query_dt, weather_meta, _ = self.resolve_dev_hydrology(
                 depart_dt_vn,

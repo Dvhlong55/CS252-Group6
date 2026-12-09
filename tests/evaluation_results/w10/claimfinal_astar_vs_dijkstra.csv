@@ -1,0 +1,4 @@
+config,pairs,mean_nodes,median_nodes,mean_edges,median_edges,p50_ms,p95_ms,max_eta_diff_s,node_reduction_pct,edge_reduction_pct,p50_speedup_pct
+I2: Dijkstra (early stop),50,4739.0,5114.0,5687.3,6136.5,70.42,117.98,0.0,0.0,0.0,0.0
+I3: A* + Heuristic (time-dependent),50,3956.7,4172.5,4784.3,5058.0,66.44,137.8,0.0,16.5,15.9,5.7
+I4: A* + Heuristic + Precomputed D_base,50,3956.6,4166.5,4784.1,5047.5,67.21,137.72,14.195235,16.5,15.9,4.6

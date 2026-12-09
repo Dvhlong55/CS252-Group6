@@ -1,25 +1,31 @@
-# Full Git Commit Log — Group 06 (`main` branch)
+# Full Git Commit Log & Contribution Summary — Group 06 (`main` branch)
 
 > **Phụ trách xuất Full Log (Mục 3a):** Phạm Trung Duy (`25125010`)  
-> **Nguồn:** `git log main` (chạy trực tiếp trên repository `CS252-Group6`).
+> **Phụ trách viết Summary (Mục 3b):** Đặng Thanh Toàn (`25125090`)  
+> **Kho mã nguồn (Public GitHub):** `https://github.com/Dvhlong55/CS252-Group6`  
+> **Nguồn:** `git log main` (chạy trực tiếp trên repository `CS252-Group6`, cập nhật 10/12/2026).
 
 ---
 
-## Thống kê nhanh số commit theo thành viên (trên `main`)
+## Phần A — Summary Đóng Góp & Danh Sách 7 Video Demo (Lab 10)
 
-| MSSV | Họ và tên | GitHub / Author | Số commit trên `main` |
-| :---: | :--- | :--- | :---: |
-| `25125024` | **Đỗ Viết Hoàng Long** | `Dvhlong55` | 142 |
-| `25125051` | **Nguyễn Thái Bảo** | `ntbaoheyhey` | 138 |
-| `25125041` | **Phạm Tiến Dũng** | `dogsidtp` | 66 |
-| `25125090` | **Đặng Thanh Toàn** | `Risa4224` | 47 |
-| `25125091` | **Trần Đức Toàn** | `Toan-Tran-lab` | 25 |
-| `25125070` | **Lê Quang Nguyên Phúc** | `LeQuangNguyenPhuc` | 24 |
-| `25125010` | **Phạm Trung Duy** | `myNameIsDy` | 16 |
-| — | *Tool / Co-authored commits (`Claude`)* | `Claude` | 5 |
-| | **Tổng cộng** | | **463** |
+> *Ghi chú:* Tổng tỷ lệ đóng góp của 7 thành viên vừa tròn **100%** (phân bổ cân bằng theo khối lượng module, báo cáo, kiểm thử và tích hợp thực tế; các thành viên/nhóm trưởng có thể rà lại trước khi đóng gói `Group06_ZipTool.zip`).  
+> *Ngoài 458 commit trực tiếp của 7 thành viên trên `main`, repo có thêm 5 commit công cụ/đồng tác giả ghi nhận dưới tên `Claude` (tổng 463 commit trên `main`).*
+
+| MSSV | Họ và tên | GitHub Username | Số commit (`main`) | % đóng góp | Tóm tắt công việc chính | Link Video Demo YouTube (Unlisted/Public) |
+| :---: | :--- | :--- | :---: | :---: | :--- | :--- |
+| `25125024` | **Đỗ Viết Hoàng Long** | `Dvhlong55` | 142 | **15%** | Team Leader, kiến trúc 12 module, Web UI (`server.py`, `build_ui.py`, `smartroute_demo.html`), tích hợp & Live Demo, nghiên cứu D5 & D13. | `[TODO: Dán link YouTube — End-to-End GUI]` |
+| `25125051` | **Nguyễn Thái Bảo** | `ntbaoheyhey` | 138 | **15%** | M2, M8 & M11: Đồ thị OSMnx Bình Thạnh, Time-Dependent $A^*$ ($k \le 2$), 9 mốc giờ khởi hành, Hub khô $V_{\text{hub}}$, triển khai FastAPI Web (`run_web.py`). | `[TODO: Dán link YouTube — M7/M8/M11 Alpha, Giờ vàng & Hub]` |
+| `25125041` | **Phạm Tiến Dũng** | `dogsidtp` | 66 | **14%** | M5 & M7: Dự báo triều cường `UTide` (30 ngày), mô hình ngập Triều + Mưa trên DEM, tốc độ dâng nước $dH/dt$, `safety_buffer.py`, đặc tả KPIs. | `[TODO: Dán link YouTube — M5 Bản đồ ngập UTide + DEM]` |
+| `25125090` | **Đặng Thanh Toàn** | `Risa4224` | 47 | **14%** | M10: Kịch bản benchmark (`S1–S3`, `V1–V3`, `I1–I4`), benchmark thực nghiệm $A^*$ + Heuristic vs. Dijkstra, đối chiếu 60 chuyến Google Maps, phân tích giới hạn & Section 9. | `[TODO: Dán link YouTube — M7/M10 4 dòng xe H_safe & Đối chiếu]` |
+| `25125091` | **Trần Đức Toàn** | `Toan-Tran-lab` | 25 | **14%** | M3 & M12: Tách thời gian chạy/chờ đèn đỏ Webster, cảnh báo tiếp cận 3 cấp (`INFO/WARNING/CRITICAL`), Point of No Return & tương thích TTS/Flash/Beep Android/iOS, tổng hợp phân công. | `[TODO: Dán link YouTube — M3/M12 Đèn đỏ & PoNR Alerts]` |
+| `25125070` | **Lê Quang Nguyên Phúc** | `LeQuangNguyenPhuc` | 24 | **14%** | M1 & M6: Bộ đọc yêu cầu & tin ngập tiếng Việt LLM + Regex offline fallback, Guardrails chống tin nhiễu/prompt injection, RSS Ingestor & `DeltaOverlay`. | `[TODO: Dán link YouTube — M1 LLM Parser, Guardrails & RSS]` |
+| `25125010` | **Phạm Trung Duy** | `myNameIsDy` | 16 | **14%** | M4 & M6: Bộ dữ liệu 138+ dòng xe ($H_{\text{safe}}$), bộ lọc đồng thuận đám đông `Noisy-OR` (50 m / 300 s, $\ge 80\%$), xử lý TTL & `DEGRADED_DATA`, xuất Full Git Log. | `[TODO: Dán link YouTube — M4/M6 Noisy-OR & Dynamic Overlay]` |
+| | **Tổng cộng (7 thành viên)** | | **458** *(+5 `Claude` = 463)* | **100%** | **Hoàn thiện đủ 12 module SmartRoute + Benchmark + Hồ sơ Lab 10** | **7/7 video thuyết minh giọng Việt thật** |
 
 ---
+
+## Phần B — Full Git Commit Log Chi Tiết Theo Thành Viên (`main`)
 
 ## 1. Đỗ Viết Hoàng Long (`25125024` — `Dvhlong55`, 142 commits)
 

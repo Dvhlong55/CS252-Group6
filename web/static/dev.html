@@ -90,9 +90,10 @@
       <div class="dev-card" style="background:#f8fafc;border-color:#e2e8f0">
         <div style="font-weight:700">🌊 Thả điểm ngập giả / Nạp RSS mẫu (Chỉ trong Sandbox)</div>
         <div class="input-row">
-          <input id="devFloodDepthInput" type="number" class="input-box" value="40" min="5" max="150" style="width:74px" title="Độ sâu (cm)">
+          <input id="devFloodDepthInput" type="number" class="input-box" value="40" min="5" max="150" style="width:68px" title="Độ sâu (cm)">
+          <input id="devFloodTtlInput" type="number" class="input-box" value="7200" min="1" max="86400" style="width:74px" title="TTL tự xóa (giây)">
           <label style="font-size:0.72rem;white-space:nowrap"><input id="chkDevOfficial" type="checkbox" checked> Official</label>
-          <button id="btnDropSimFlood" type="button" class="btn-secondary" style="flex:1">📍 Chạm bản đồ thả ngập</button>
+          <button id="btnDropSimFlood" type="button" class="btn-secondary" style="flex:1">📍 Thả ngập</button>
         </div>
         <div class="chip-row">
           <button id="btnToggleFloodLayer" type="button" class="chip active">🗺️ Lớp ngập 5km</button>

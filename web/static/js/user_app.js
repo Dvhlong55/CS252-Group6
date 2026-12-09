@@ -283,29 +283,31 @@
     }
   }
 
-  function renderProvenance(weather) {
+  function renderProvenance(weather, routeStatus = null, reasonCodes = null) {
     const el = document.getElementById('provenanceCard');
     if (!el) return;
     if (!weather) {
       el.className = 'provenance-card stale';
-      el.innerHTML = '<strong>⚠️ Không kết nối được máy chủ dữ liệu thời tiết thực</strong>';
+      el.innerHTML = '<strong>⚠️ DEGRADED_DATA · Không kết nối được máy chủ dữ liệu thời tiết thực</strong>';
       return;
     }
     const fresh = weather.freshness || 'UNAVAILABLE';
     const rain = weather.rainfall_1h_mm != null ? `${weather.rainfall_1h_mm} mm/1h` : 'N/A';
     const tide = weather.tide_level_m != null ? `${Number(weather.tide_level_m).toFixed(2)} m` : 'N/A';
     const drain = weather.effective_drainage_mm_h != null ? `${weather.effective_drainage_mm_h} mm/h` : 'N/A';
+    const isDegraded = routeStatus === 'DEGRADED_DATA' || (fresh !== 'LIVE' && fresh !== 'CACHED');
 
-    if (fresh === 'LIVE' || fresh === 'CACHED') {
+    if (!isDegraded) {
       el.className = 'provenance-card live';
       el.innerHTML = `
         <div><strong>🌦️ Dữ liệu thực (${escapeHtml(fresh)})</strong> · Nguồn: ${escapeHtml(weather.provider || 'Open-Meteo')} + UTide/Phú An</div>
         <div>Mưa: <strong>${rain}</strong> · Triều: <strong>${tide}</strong> · C_drain: <strong>${drain}</strong></div>
       `;
     } else {
+      const codes = Array.isArray(reasonCodes) && reasonCodes.length ? ` · ${escapeHtml(reasonCodes.join(', '))}` : '';
       el.className = 'provenance-card stale';
       el.innerHTML = `
-        <div><strong>⚠️ Trạng thái: ${escapeHtml(fresh)} (Chỉ dùng dữ liệu thực, không tự chèn kịch bản giả)</strong></div>
+        <div><strong>⚠️ DEGRADED_DATA (${escapeHtml(fresh)}) — Giữ mức ngập gần nhất, không coi đường là khô${codes}</strong></div>
         <div>Triều thiên văn: <strong>${tide}</strong> · Mưa gần nhất: <strong>${rain}</strong>${
           weather.fallback_reason ? ` · Lý do: ${escapeHtml(weather.fallback_reason)}` : ''
         }</div>
@@ -436,7 +438,7 @@
       if (reqId !== routeReqId) return;
 
       if (!routeResp.ok || data.status === 'INVALID_INPUT' || data.status === 'NO_SAFE_ROUTE') {
-        renderProvenance(data.weather_forecast);
+        renderProvenance(data.weather_forecast, data.status, data.reason_codes);
         routeList = [];
         mapCtrl.routeLayer.clearLayers();
         document.getElementById('routeBreakdownCard').style.display = 'none';
@@ -454,7 +456,7 @@
         return;
       }
 
-      renderProvenance(data.weather_forecast);
+      renderProvenance(data.weather_forecast, data.status, data.reason_codes);
       lastVerifiedFloods = data.verified_floods || [];
       mapCtrl.renderVerifiedHazards(lastVerifiedFloods);
 
@@ -648,7 +650,7 @@
         : '';
     resBox.textContent = data.verified
       ? `✅ Đã xác thực đồng thuận (${Math.round(data.consensus_probability * 100)}%) tại ${data.parsed.street} (${data.parsed.depth_cm} cm)!`
-      : `⏳ Đã ghi nhận vào DB (${data.parsed.street}, ${data.parsed.depth_cm} cm). Cần ${data.required_quorum} người dùng độc lập xác thực${anomalyNote}.`;
+      : `⏳ Đã ghi nhận tạm (${Math.round((data.consensus_probability || 0) * 100)}% < 80% — chưa chặn đường) tại ${data.parsed.street} (${data.parsed.depth_cm} cm). Cần ${data.required_quorum} thiết bị độc lập xác thực${anomalyNote}.`;
     await runRouting();
   }
 

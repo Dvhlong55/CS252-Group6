@@ -385,6 +385,8 @@
 
   async function injectDevFloodAt(lat, lon) {
     const depthCm = Number(document.getElementById('devFloodDepthInput').value || 40);
+    const ttlRaw = Number(document.getElementById('devFloodTtlInput')?.value || 7200);
+    const ttlS = Number.isFinite(ttlRaw) && ttlRaw > 0 ? ttlRaw : 7200;
     const official = document.getElementById('chkDevOfficial').checked;
     const resp = await fetch('/api/dev/hazards', {
       method: 'POST',
@@ -397,11 +399,12 @@
         lat,
         lon,
         is_official: official,
+        ttl_s: ttlS,
         sim_session_id: simSessionId,
       }),
     });
     const data = await resp.json();
-    showToast(`🧪 Đã thêm ngập ${data.depth_cm} cm vào sandbox ${simSessionId} (${data.verified ? 'verified' : 'pending'})`);
+    showToast(`🧪 Đã thêm ngập ${data.depth_cm} cm (TTL ${ttlS}s) vào sandbox ${simSessionId} (${data.verified ? 'verified' : 'pending'})`);
     await runDevRouting();
   }
 
@@ -493,6 +496,7 @@
       const r = await fetch('/api/dev/ingestion/run', { method: 'POST', credentials: 'include' });
       const d = await r.json();
       showToast(`✅ Đã dọn ${d.purged_expired} hết hạn · Weather: ${d.weather_status}`);
+      await runDevRouting();
     });
     document.getElementById('btnToggleFloodLayer').addEventListener('click', (e) => {
       floodVisible = !floodVisible;

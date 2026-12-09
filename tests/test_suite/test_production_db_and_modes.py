@@ -369,3 +369,41 @@ def test_legacy_server_blocks_repo_root_static_exposure():
         finally:
             httpd.shutdown()
             t.join()
+
+
+def test_dev_hazard_custom_ttl_expiry_and_ingestion_purge(prod_app_and_dev_app):
+    import time as _time
+
+    app, _, _ = prod_app_and_dev_app
+    client = TestClient(app)
+    dev_headers = {"X-Dev-Key": "super-secret-dev-key"}
+
+    resp = client.post(
+        "/api/dev/hazards",
+        json={
+            "street": "TTL Demo Street",
+            "hazard_type": "FLOOD",
+            "depth_cm": 35.0,
+            "lat": 10.8035,
+            "lon": 106.7152,
+            "is_official": True,
+            "ttl_s": 0.1,
+            "sim_session_id": "ttl_demo",
+        },
+        headers=dev_headers,
+    )
+    assert resp.status_code == 200
+    assert resp.json()["verified"] is True
+
+    _time.sleep(0.15)
+    purged = client.post("/api/dev/ingestion/run", headers=dev_headers)
+    assert purged.status_code == 200
+    assert purged.json()["purged_expired"] >= 1
+
+    remaining = client.get(
+        "/api/dev/hazards",
+        params={"sim_session_id": "ttl_demo"},
+        headers=dev_headers,
+    )
+    assert remaining.status_code == 200
+    assert remaining.json()["total"] == 0

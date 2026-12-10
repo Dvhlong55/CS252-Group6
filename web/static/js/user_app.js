@@ -139,10 +139,14 @@
   }
 
   function applyFloodMapResponse(fmap) {
-    if (!fmap || fmap.status !== 'OK') return;
-    currentFloodData = fmap;
-    mapCtrl.renderFloodMap(fmap);
-    if (fmap.weather_forecast) renderProvenance(fmap.weather_forecast);
+    if (!fmap || !['OK', 'DEGRADED'].includes(fmap.status)) return;
+    if (fmap.status === 'OK') {
+      currentFloodData = fmap;
+      mapCtrl.renderFloodMap(fmap);
+    }
+    if (fmap.weather_forecast) {
+      renderProvenance(fmap.weather_forecast, fmap.status === 'DEGRADED' ? 'DEGRADED_DATA' : null);
+    }
     if (Array.isArray(fmap.verified_floods)) {
       lastVerifiedFloods = fmap.verified_floods;
       mapCtrl.renderVerifiedHazards(lastVerifiedFloods);
@@ -206,11 +210,11 @@
       }
       const fmap = await resp.json();
       if (reqId !== floodReqId) return null;
-      if (!fmap || fmap.status !== 'OK') {
+      if (!fmap || !['OK', 'DEGRADED'].includes(fmap.status)) {
         reportFloodMapFailure('không tải được bản đồ ngập');
       } else {
         applyFloodMapResponse(fmap);
-        if (saveGpsCache && !originIsManual && dep) {
+        if (fmap.status === 'OK' && saveGpsCache && !originIsManual && dep) {
           writeCachedGpsFloodMap({
             lat: targetLat,
             lon: targetLon,
@@ -449,7 +453,7 @@
         if (navBtn) navBtn.disabled = true;
         if (mapResp && mapResp.ok) {
           const fmap = await mapResp.json();
-          if (reqId === routeReqId && fmap.status === 'OK') {
+          if (reqId === routeReqId && ['OK', 'DEGRADED'].includes(fmap.status)) {
             applyFloodMapResponse(fmap);
           }
         }
@@ -483,9 +487,9 @@
       if (mapResp && mapResp.ok) {
         const fmap = await mapResp.json();
         if (reqId !== routeReqId) return;
-        if (fmap.status === 'OK') {
+        if (['OK', 'DEGRADED'].includes(fmap.status)) {
           applyFloodMapResponse(fmap);
-          if (!originIsManual && userGps && dep) {
+          if (fmap.status === 'OK' && !originIsManual && userGps && dep) {
             writeCachedGpsFloodMap({
               lat: endpoints.origin.lat,
               lon: endpoints.origin.lon,

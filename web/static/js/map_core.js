@@ -302,7 +302,7 @@ window.SmartRouteMap = (function () {
 
       const m5 = routeData.m5_safety;
       const m5Html = m5
-        ? `<div class="metric-cell"><label>M5 Safety Buffer</label><strong>${escapeHtml(m5.alert_level)} · ${
+        ? `<div class="metric-cell"><label>Đệm an toàn ngập</label><strong>${escapeHtml(m5.alert_level)} · ${
             m5.min_safety_buffer_s != null ? Math.round(m5.min_safety_buffer_s / 60) + ' phút' : warning ? 'Chưa xác định' : '> 2 giờ'
           }</strong></div>`
         : '';
@@ -321,7 +321,7 @@ window.SmartRouteMap = (function () {
         </div>
         <div class="breakdown-legend">
           <span><i class="dot-swatch" style="background:#3b82f6"></i>Chạy nền ${Math.round(d.base_drive_s || 0)}s</span>
-          <span><i class="dot-swatch" style="background:#f59e0b"></i>Đèn Webster (${d.signal_count}) ${Math.round(d.signal_s || 0)}s</span>
+          <span><i class="dot-swatch" style="background:#f59e0b"></i>Đèn tín hiệu (${d.signal_count}) ${Math.round(d.signal_s || 0)}s</span>
           <span><i class="dot-swatch" style="background:#ef4444"></i>Cản nước ${Math.round(d.water_delay_s || 0)}s</span>
         </div>
         <div class="metric-grid">

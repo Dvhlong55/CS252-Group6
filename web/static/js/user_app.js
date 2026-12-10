@@ -23,6 +23,7 @@
   let lastFloodGps = null;
   let currentFloodData = null;
   let originIsManual = false;
+  let activeAlpha = null;
   let routeReqId = 0;
   let floodReqId = 0;
 
@@ -48,14 +49,16 @@
     const diffMin = (target.getTime() - now.getTime()) / 60000;
     let isTomorrow = false;
     // Handle midnight-crossing forecast window (e.g., at 23:30 picking 00:15 -> tomorrow)
+    let inWindow = diffMin >= -15 && diffMin <= 360;
     if (diffMin < -15 && diffMin + 1440 <= 360) {
       target.setDate(target.getDate() + 1);
       isTomorrow = true;
+      inWindow = true;
     }
     const yyyy = target.getFullYear();
     const mo = String(target.getMonth() + 1).padStart(2, '0');
     const dd = String(target.getDate()).padStart(2, '0');
-    return { date: `${yyyy}-${mo}-${dd}`, time: timeVal, isTomorrow };
+    return { date: `${yyyy}-${mo}-${dd}`, time: timeVal, isTomorrow, inWindow };
   }
 
   function setPickingRole(role) {
@@ -410,6 +413,7 @@
       custom_h: String(veh.h_safe_m),
       alternatives: 'true',
     });
+    if (activeAlpha != null) params.set('alpha', String(activeAlpha));
     buildEndpointParams(params);
 
     const floodParams = new URLSearchParams({
@@ -529,6 +533,11 @@
       showToast('⚠️ Không trích xuất được câu lệnh.');
       return;
     }
+    if (data.guardrails && data.guardrails.guardrails_passed === false) {
+      const warn = (data.guardrails.warnings || []).join('; ') || 'Câu lệnh chưa đủ tin cậy hoặc có tham số không hợp lệ.';
+      showToast(`⚠️ Guardrails: ${warn}`, 4500);
+      return;
+    }
     originIsManual = true;
     endpoints.origin = {
       key: data.origin_key,
@@ -544,12 +553,23 @@
     };
     document.getElementById('originInput').value = endpoints.origin.label;
     document.getElementById('destInput').value = endpoints.dest.label;
-    if (data.departure_time) document.getElementById('userDepartTime').value = data.departure_time;
+    activeAlpha = data.alpha ?? data.alpha_mode ?? null;
+    let timeNote = '';
+    if (data.departure_time) {
+      const parsedDep = resolveDepartureDateTime(data.departure_time);
+      if (parsedDep && parsedDep.inWindow) {
+        document.getElementById('userDepartTime').value = data.departure_time;
+      } else {
+        setDefaultNowTime();
+        timeNote = ` · dùng giờ hiện tại (${data.departure_time} ngoài khung +6h)`;
+      }
+    }
     const foundVeh = Auth.state.vehicles.find(
       (v) => v.display_name.toLowerCase() === String(data.vehicle_name || '').toLowerCase()
     );
     if (foundVeh) await Auth.selectVehicleById(foundVeh.id, { silent: true, skipOnChange: true });
-    showToast(`✨ ${data.origin_label} → ${data.dest_label} (${data.vehicle_name})`);
+    const modeNote = data.alpha_mode ? ` · ${data.alpha_mode}` : '';
+    showToast(`✨ ${data.origin_label} → ${data.dest_label} (${data.vehicle_name}${modeNote}${timeNote})`);
     await runRouting();
   }
 

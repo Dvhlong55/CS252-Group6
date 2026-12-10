@@ -1,6 +1,6 @@
 /* SmartRoute Production User App (Strictly /api/v1/* Real Data & Prod DB) */
 (function () {
-  const { escapeHtml, showToast, distanceM, createController } = window.SmartRouteMap;
+  const { escapeHtml, showToast, distanceM, buildRouteList, createController } = window.SmartRouteMap;
   const Auth = window.SmartRouteAuth;
   const Geo = window.SmartRouteGeocoder;
   const GpsNav = window.SmartRouteGpsNav;
@@ -474,21 +474,12 @@
       lastVerifiedFloods = data.verified_floods || [];
       mapCtrl.renderVerifiedHazards(lastVerifiedFloods);
 
-      routeList = [
-        {
-          ...data,
-          label: data.flood_coverage?.message_vi ? 'Thời gian ước tính' : data.is_rerouted ? 'An toàn (đã né ngập)' : 'Nhanh & An toàn',
-          blocked: false,
-        },
-      ];
-      if (data.comparison && data.comparison.coords && data.comparison.coords.length >= 2) {
-        routeList.push({
-          ...data.comparison,
-          label: data.comparison.blocked ? `Ngập ${data.comparison.depth_cm} cm` : 'Tuyến thay thế',
-          blocked: Boolean(data.comparison.blocked),
-          latency_ms: data.latency_ms,
-        });
-      }
+      const primaryLabel = data.flood_coverage?.message_vi
+        ? 'Thời gian ước tính'
+        : data.is_rerouted
+          ? 'An toàn (đã né ngập)'
+          : 'Nhanh & An toàn';
+      routeList = buildRouteList(data, primaryLabel);
       selectRoute(0);
       if (navigatorCtrl.isRunning()) {
         navigatorCtrl.updateActiveRoute(routeList[0], lastVerifiedFloods);

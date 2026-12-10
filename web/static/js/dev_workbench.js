@@ -1,6 +1,6 @@
 /* SmartRoute Dev Simulation Workbench (Strictly /api/dev/* & Isolated Sandbox Partition) */
 (function () {
-  const { escapeHtml, showToast, createController, bearingDeg } = window.SmartRouteMap;
+  const { escapeHtml, showToast, buildRouteList, createController, bearingDeg } = window.SmartRouteMap;
   const Geo = window.SmartRouteGeocoder;
 
   let mapCtrl = null;
@@ -274,15 +274,7 @@
       return;
     }
 
-    routeList = [{ ...data, label: data.is_rerouted ? 'Tuyến né ngập (Dev A*)' : 'Tuyến tối ưu (Dev A*)', blocked: false }];
-    if (data.comparison && data.comparison.coords && data.comparison.coords.length >= 2) {
-      routeList.push({
-        ...data.comparison,
-        label: data.comparison.blocked ? `Tuyến khô bị ngập ${data.comparison.depth_cm} cm` : 'Tuyến thay thế',
-        blocked: Boolean(data.comparison.blocked),
-        latency_ms: data.latency_ms,
-      });
-    }
+    routeList = buildRouteList(data, data.is_rerouted ? 'Tuyến né ngập (Dev A*)' : 'Tuyến tối ưu (Dev A*)');
     selectRoute(0);
     renderAlgoInspector(data);
 

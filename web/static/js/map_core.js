@@ -391,5 +391,36 @@ window.SmartRouteMap = (function () {
     };
   }
 
-  return { escapeHtml, floodColor, distanceM, bearingDeg, showToast, createController };
+  function buildRouteList(data, primaryLabel) {
+    const list = [{ ...data, label: primaryLabel, blocked: false }];
+    const isDup = (cand) =>
+      list.some(
+        (r) =>
+          Math.abs((r.distance_m || 0) - (cand.distance_m || 0)) < 5 &&
+          Math.abs((r.total_time_s || 0) - (cand.total_time_s || 0)) < 3 &&
+          (r.coords?.length || 0) === (cand.coords?.length || 0)
+      );
+    if (data.comparison && data.comparison.coords && data.comparison.coords.length >= 2) {
+      list.push({
+        ...data.comparison,
+        label: data.comparison.blocked ? `Ngập ${data.comparison.depth_cm} cm` : 'Tuyến thay thế 1',
+        blocked: Boolean(data.comparison.blocked),
+        latency_ms: data.latency_ms,
+      });
+    }
+    for (const alt of data.alternatives || []) {
+      if (list.length >= 3) break;
+      if (alt && alt.coords && alt.coords.length >= 2 && !isDup(alt)) {
+        list.push({
+          ...alt,
+          label: `Tuyến thay thế ${list.length}`,
+          blocked: false,
+          latency_ms: data.latency_ms,
+        });
+      }
+    }
+    return list;
+  }
+
+  return { escapeHtml, floodColor, distanceM, bearingDeg, showToast, buildRouteList, createController };
 })();

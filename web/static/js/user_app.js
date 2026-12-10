@@ -141,6 +141,36 @@
     } catch (_) {}
   }
 
+  function renderSafetyAlertBanner(m5Safety) {
+    const el = document.getElementById('safetyAlertBanner');
+    if (!el) return;
+    const lvl = String(m5Safety?.alert_level || 'NONE').toUpperCase();
+    const isCrit = lvl === 'CRITICAL' || Boolean(m5Safety?.point_of_no_return);
+    const isWarn = lvl === 'WARNING';
+    if (!m5Safety || (!isCrit && !isWarn)) {
+      el.style.display = 'none';
+      el.innerHTML = '';
+      return;
+    }
+    el.style.display = 'block';
+    el.style.background = isCrit ? '#dc2626' : '#d97706';
+    const title = isCrit
+      ? '🚨 CẢNH BÁO KHẨN CẤP · SẮP QUA ĐIỂM QUAY ĐẦU'
+      : '⚠️ CẢNH BÁO TIẾP CẬN NGẬP PHÍA TRƯỚC';
+    const metrics = [];
+    if (m5Safety.min_safety_buffer_s != null) {
+      metrics.push(`Đệm an toàn: ${Math.round(m5Safety.min_safety_buffer_s)} giây`);
+    }
+    if (m5Safety.max_dh_dt_cm_per_min != null && m5Safety.max_dh_dt_cm_per_min > 0) {
+      metrics.push(`Nước dâng: ${m5Safety.max_dh_dt_cm_per_min} cm/phút`);
+    }
+    el.innerHTML = `
+      <div style="font-weight:800;margin-bottom:2px">${title}</div>
+      <div>${escapeHtml(m5Safety.message_vi || '')}</div>
+      ${metrics.length ? `<div style="margin-top:3px;font-size:0.71rem;opacity:0.95">${escapeHtml(metrics.join(' · '))}</div>` : ''}
+    `;
+  }
+
   function applyFloodMapResponse(fmap) {
     if (!fmap || !['OK', 'DEGRADED'].includes(fmap.status)) return;
     if (fmap.status === 'OK') {
@@ -166,6 +196,7 @@
 
   function enterFloodOnlyMode({ pan = false } = {}) {
     routeList = [];
+    renderSafetyAlertBanner(null);
     const breakdownEl = document.getElementById('routeBreakdownCard');
     if (breakdownEl) breakdownEl.style.display = 'none';
     const etaEl = document.getElementById('etaValue');
@@ -447,6 +478,7 @@
 
       if (!routeResp.ok || data.status === 'INVALID_INPUT' || data.status === 'NO_SAFE_ROUTE') {
         renderProvenance(data.weather_forecast, data.status, data.reason_codes);
+        renderSafetyAlertBanner(null);
         routeList = [];
         document.getElementById('routeBreakdownCard').style.display = 'none';
         const mm = data.multimodal;
@@ -475,6 +507,7 @@
       }
 
       renderProvenance(data.weather_forecast, data.status, data.reason_codes);
+      renderSafetyAlertBanner(data.m5_safety);
       lastVerifiedFloods = data.verified_floods || [];
       mapCtrl.renderVerifiedHazards(lastVerifiedFloods);
 

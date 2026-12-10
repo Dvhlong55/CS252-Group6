@@ -1,6 +1,6 @@
-\begin{frame}[t]{Decision 1: Using AI (LLM) to Read Text, Not to Find Routes (1/3)}
+\begin{frame}[t]{Decision 1: Using AI Only to Extract Vietnamese Text into JSON (1/3)}
 	\vspace{1pt}
-	{\fontsize{7.6pt}{9.3pt}\selectfont\textbf{Question:} \textit{Should we let an AI find the route directly from a Vietnamese message, or only use it to read the text?}\par}
+	{\fontsize{7.6pt}{9.3pt}\selectfont\textbf{Question:} \textit{How should we use AI (LLM) on messy Vietnamese messages and flood reports without risking invented streets or unsafe vehicle limits?}\par}
 	\vspace{3pt}
 
 	\centering
@@ -14,13 +14,13 @@
 
 	\raggedright
 	\fontsize{7.2pt}{8.9pt}\selectfont
-	\textbf{1. Observation:} Users ask for routes and report floods in casual Vietnamese slang (``ngập nửa bánh xe'', ``tầm 5h chiều chạy Vision''). Letting an AI pick roads directly risks fake street names and unsafe deep-water routes.\par
+	\textbf{1. Observation:} Users write route requests and flood reports in casual Vietnamese slang (``ngập nửa bánh xe'', ``tầm 5h chiều chạy Vision''). Asking an AI to handle everything end-to-end risks invented street names and unsafe deep-water limits.\par
 	\vspace{3pt}
 	\textbf{2. Pattern:}
 	\begin{itemize}
 		\setlength{\itemsep}{1.5pt}
-		\item \textit{Feature Extraction:} No matter how differently people phrase a message or news article, routing only ever needs the same fixed fields (start point, destination, time, vehicle type, or street name and flood depth).
-		\item \textit{Direct Template Matching:} Everyday Vietnamese words for vehicles (\textit{``Vision''}, \textit{``Wave''}, \textit{``bán tải''}), hours (\textit{``17h''}, \textit{``5h30 chiều''}), and flood levels (\textit{``ngập 30 cm''}, \textit{``ngập tới đầu gối''}) follow repeatable templates that a simple offline keyword rule can catch without internet.
+		\item \textit{Feature Extraction:} No matter how differently people phrase a message or flood report, the system always needs the same fixed fields (start, destination, time, vehicle, or street name and water depth).
+		\item \textit{Direct Template Matching:} Everyday Vietnamese words for vehicles (\textit{``Vision''}, \textit{``Wave''}, \textit{``bán tải''}), hours (\textit{``17h''}, \textit{``5h30 chiều''}), and flood levels (\textit{``ngập 30 cm''}, \textit{``ngập tới đầu gối''}) follow repeatable templates that offline synonym and keyword rules can extract without internet.
 	\end{itemize}
 	\vspace{3pt}
 
@@ -29,22 +29,22 @@
 	\fontsize{7.2pt}{8.9pt}\selectfont
 	\begin{tabularx}{\linewidth}{@{}c L{3.6cm} Y@{}}
 		\textcolor{hazardRed}{\textbf{$\times$}} & \textbf{Keyword rules only} &
-		Fails on missing accents or unusual phrasing, and may mistake rain warnings for real floods. \\[2pt]
-		\textcolor{hazardRed}{\textbf{$\times$}} & \textbf{Let AI find the route} &
-		Slow, expensive, invents non-existent streets, and gives zero flood-safety guarantee. \\[2pt]
-		\textcolor{pathDry}{\textbf{$\checkmark$}} & \textbf{AI reader + backup + checks (Chosen)} &
-		Separate ``reading human text'' from ``finding the route''; use AI (plus offline rules and strict checks) only to prepare clean inputs for $A^*$.
+		Struggles with missing accents or unusual phrasing, and may mistake vague rain forecasts for real floods. \\[2pt]
+		\textcolor{hazardRed}{\textbf{$\times$}} & \textbf{End-to-end AI (no boundary)} &
+		Slow, expensive, invents non-existent streets, and gives zero guarantee on vehicle water limits. \\[2pt]
+		\textcolor{pathDry}{\textbf{$\checkmark$}} & \textbf{AI text-to-JSON only + backup (Chosen)} &
+		Confine AI strictly to reading Vietnamese text into a fixed \texttt{JSON} schema, backed by offline synonym rules and deterministic input checks.
 	\end{tabularx}
 
 	\vfill
 	\hrule\vspace{2pt}
-	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{Terms:} \textbf{LLM}: Large Language Model (AI text reader); \textbf{Regex}: offline keyword/pattern matching rules; \textbf{RSS}: automated local news feeds; \textbf{$A^*$}: shortest-path routing algorithm.}}
+	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{Terms:} \textbf{LLM}: Large Language Model (AI text reader); \textbf{JSON}: structured key-value data format; \textbf{Offline rules}: local Vietnamese synonym and pattern-matching rules (\textit{Regex}).}}
 \end{frame}
 
-\begin{frame}[t]{Decision 1: How Text Becomes Safe Map Inputs (2/3)}
+\begin{frame}[t]{Decision 1: Using AI Only to Extract Vietnamese Text into JSON (2/3)}
 	\vspace{2pt}
 	\fontsize{7.6pt}{9.4pt}\selectfont
-	\textbf{4. Abstraction:} Turn messy Vietnamese text into two fixed, structured data forms (\texttt{JSON} key-value format) through a four-stage pipeline:\par
+	\textbf{4. Abstraction:} Turn messy Vietnamese text into two fixed \texttt{JSON} schemas through a bounded text-to-JSON extraction pipeline:\par
 	\vspace{6pt}
 
 	\centering
@@ -53,67 +53,67 @@
 		box/.style={draw=primaryDark, thick, rounded corners=3pt, fill=cardBg, align=center, font=\fontsize{7.0pt}{8.4pt}\selectfont, minimum height=0.76cm, inner sep=4pt}
 	]
 		\node[box, text width=2.55cm] (in) {\textbf{Vietnamese Text}\\user chat or news};
-		\node[box, text width=2.85cm, right=0.45cm of in] (ai) {\textbf{AI Text Reader}\\backup: offline rules};
-		\node[box, text width=2.75cm, right=0.45cm of ai] (guard) {\textbf{Safety Checks}\\limits \& real streets};
-		\node[box, text width=2.45cm, right=0.45cm of guard] (pilot) {\textbf{Route Finder}\\safe path search};
+		\node[box, text width=2.85cm, right=0.45cm of in] (ai) {\textbf{AI Text-to-JSON}\\backup: offline rules};
+		\node[box, text width=2.75cm, right=0.45cm of ai] (guard) {\textbf{Safety Checks}\\ranges \& real streets};
+		\node[box, text width=2.45cm, right=0.45cm of guard] (out) {\textbf{Validated JSON}\\clean fixed fields};
 		\draw[->, thick, primaryDark] (in) -- (ai);
 		\draw[->, thick, primaryDark] (ai) -- (guard);
-		\draw[->, thick, primaryDark] (guard) -- (pilot);
+		\draw[->, thick, primaryDark] (guard) -- (out);
 	\end{tikzpicture}
 	\vspace{8pt}
 
 	\raggedright
 	\begin{columns}[T, onlytextwidth]
 		\begin{column}{0.475\textwidth}
-			\colhead{USER QUERY SCHEMA}
+			\colhead{USER QUERY JSON SCHEMA}
 			\fontsize{7.3pt}{9.3pt}\selectfont
 			\begin{itemize}
 				\setlength{\itemsep}{3.5pt}
-				\item \texttt{origin}, \texttt{destination}: start \& end points.
-				\item \texttt{departure\_time}: planned start time.
-				\item \texttt{vehicle}: vehicle type (e.g., scooter, SUV).
-				\item $H_{\text{safe}}$: max safe water depth in meters (mapped from \texttt{vehicle}, e.g., Vision $\to 0.20\text{ m}$).
-				\item $\alpha \in [0.20, 1.0]$: speed-vs.-safety preference ($1.0$: fastest; $0.20$: driest/safest).
+				\item \texttt{origin}, \texttt{destination} (String): start \& end places verified on OpenStreetMap.
+				\item \texttt{departure\_time} (\texttt{HH:MM}, 24h): planned start time.
+				\item \texttt{vehicle\_class} (Enum): vehicle tier (e.g., ``Vision'' $\to$ \texttt{scooter}).
+				\item $H_{\text{safe}}$ (Float, m): safe water limit (table lookup from \texttt{vehicle\_class}, never AI).
+				\item $\alpha \in [0.20, 1.0]$ (Float): speed-vs.-safety weight ($0.30$: safe; $0.60$: balanced; $0.85$: urgent).
 			\end{itemize}
 		\end{column}%
 		\begin{column}{0.02\textwidth}\centering\textcolor{dividerLine}{\rule{0.6pt}{0.38\textheight}}\end{column}%
 		\begin{column}{0.475\textwidth}
-			\colhead{INCIDENT REPORT SCHEMA (CROWD \& RSS)}
+			\colhead{INCIDENT REPORT JSON SCHEMA}
 			\fontsize{7.3pt}{9.3pt}\selectfont
 			\begin{itemize}
 				\setlength{\itemsep}{3.5pt}
-				\item \texttt{street\_name}: road name matched to OpenStreetMap.
-				\item \texttt{estimated\_depth\_cm}: flood depth in cm (e.g., ``nửa bánh xe'' $\to 25\text{ cm}$).
-				\item \texttt{severity}: flood risk level (low / medium / high).
-				\item \texttt{source\_type}: report source (user vs.\ RSS news).
+				\item \texttt{street\_name} (String): road name matched to OpenStreetMap.
+				\item \texttt{depth\_m} (Float, m): flood depth in meters (e.g., ``nửa bánh xe'' $\to 0.30\text{ m}$).
+				\item \texttt{hazard\_type} (Enum): \texttt{FLOOD} / \texttt{POTHOLE} / \texttt{CONSTRUCTION} / \texttt{ACCIDENT} / \texttt{NONE}.
+				\item \texttt{severity} (Enum): \texttt{LOW} / \texttt{MEDIUM} / \texttt{HIGH} / \texttt{CRITICAL}.
 			\end{itemize}
 		\end{column}
 	\end{columns}
 
 	\vfill
 	\hrule\vspace{2pt}
-	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{Terms:} \textbf{JSON}: structured key-value data format; \textbf{OSM}: OpenStreetMap road database; \textbf{RSS}: automated local news feeds; \textbf{$H_{\text{safe}}$}: vehicle safe water limit (m); \textbf{$\alpha$}: speed-vs.-safety weight.}}
+	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{Terms:} \textbf{JSON}: structured key-value data format; \textbf{$H_{\text{safe}}$}: max safe water depth (m); \textbf{$\alpha$}: speed-vs.-safety weight.}}
 \end{frame}
 
-\begin{frame}[t]{Decision 1: How Text Becomes Safe Map Inputs (3/3)}
+\begin{frame}[t]{Decision 1: Using AI Only to Extract Vietnamese Text into JSON (3/3)}
 	\vspace{4pt}
 	\fontsize{7.8pt}{9.9pt}\selectfont
 	\textbf{5. Algorithm:}
 	\begin{itemize}
 		\setlength{\itemsep}{4.5pt}
-		\item \textbf{Step 1:} Send the user query or filtered news article to the AI reader (\texttt{JSON} mode) to fill out the form; if slow or offline, automatically switch to offline keyword rules (\textit{Regex}).
-		\item \textbf{Step 2:} Check valid ranges ($H_{\text{safe}} > 0$, $\alpha \in [0.20, 1.0]$, vehicle-to-height lookup) and verify \texttt{street\_name} exists on OpenStreetMap; reject bad inputs and ask the user to clarify before running $A^*$ or updating $\Delta_{\text{overlay}}$.
+		\item \textbf{Step 1:} Strip prompt-injection phrases and send the Vietnamese text to the AI reader (\texttt{JSON} mode) to fill the fixed schema; if the API is slow or offline, automatically switch to local offline Vietnamese synonyms and \textit{Regex} rules.
+		\item \textbf{Step 2:} Run deterministic \textit{Guardrails}: drop vague weather forecasts or dry-road reports (\texttt{NONE}), look up $H_{\text{safe}}$ from \texttt{vehicle\_class}, clamp $\alpha \in [0.20, 1.0]$ and \texttt{depth\_m} $\in [0, 2.0]\text{ m}$, and verify place and street names exist on OpenStreetMap before accepting the \texttt{JSON}.
 	\end{itemize}
 	\vspace{10pt}
 	\textbf{6. Reasoning:}
 	\begin{itemize}
 		\setlength{\itemsep}{4.5pt}
-		\item \textbf{Inductive $\to$ Deontic:} Because AI guesses patterns (\textit{inductive}, never $100\%$ guaranteed), a strict \textit{deontic} rule forbids AI from setting $H_{\text{safe}}$ or computing routes.
-		\item \textbf{Deductive \& Probabilistic:} \textit{Deductive} input checks block invalid numbers or fake streets before routing, while \textit{probabilistic} source trust lets vetted RSS news ($p = 0.99$) bypass crowd voting.
+		\item \textbf{Inductive $\to$ Deontic:} Because an AI language model only guesses patterns (\textit{inductive}, never $100\%$ guaranteed), a strict \textit{deontic} boundary restricts AI solely to text-to-JSON extraction and forbids it from setting $H_{\text{safe}}$ or choosing routes.
+		\item \textbf{Deductive:} Deterministic \textit{deductive} Guardrails verify every extracted field against fixed tables, numeric bounds, and real OpenStreetMap streets, rejecting forecast noise, fake streets, or prompt injections before the \texttt{JSON} is accepted.
 	\end{itemize}
 	\vfill
 	\hrule\vspace{2pt}
-	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{Terms:} \textbf{Guardrails}: strict data validation rules; \textbf{Regex}: offline keyword matching rules; \textbf{$A^*$}: shortest-path algorithm; \textbf{$\Delta_{\text{overlay}}$}: live flooded road weight table.}}
+	{\fontsize{6.0pt}{7.2pt}\selectfont\textcolor{gray}{\textbf{Terms:} \textbf{JSON}: structured key-value data format; \textbf{Regex}: offline pattern-matching rules; \textbf{Guardrails}: deterministic input validation checks; \textbf{$H_{\text{safe}}$}: max safe water depth (m); \textbf{$\alpha$}: speed-vs.-safety weight.}}
 \end{frame}
 
 

@@ -25,6 +25,15 @@ from .models import (
     ParsedHazardReport,
     SeverityLevel,
 )
+from .offline_synonyms import (
+    FLOOD_DEPTH_SLANG_RULES,
+    HAZARD_TYPE_REGEXES,
+    MAX_PHYSICAL_FLOOD_DEPTH_M,
+    classify_hazard_noise,
+    has_deictic_here,
+    mentions_explicit_street_phrase,
+    sanitize_prompt_injection,
+)
 from .street_resolver import BinhThanhStreetResolver, remove_accents
 
 logger = logging.getLogger(__name__)
@@ -44,8 +53,8 @@ Quy đổi ngầm định nếu nhắc đến tiếng lóng:
 - 'nửa bánh xe', 'gần nửa bánh xe', 'nửa bánh': 0.30m
 - 'lút bô', 'ngập ống xả': 0.35m
 - 'tới đầu gối', 'ngập lút bánh': 0.45m - 0.50m
-Quy tắc chống tin rác / thiếu địa chỉ:
-- Nếu câu nhập chỉ than phiền thời tiết chung chung (VD: 'Trời mưa to quá'), không nêu rõ tên đường/địa danh cụ thể tại Bình Thạnh, hoặc không mô tả sự cố giao thông nào -> trả về:
+Quy tắc chống tin rác / dự báo mơ hồ / thiếu địa chỉ:
+- Nếu câu nhập chỉ than phiền thời tiết chung chung (VD: 'Trời mưa to quá'), chỉ là dự báo/nguy cơ chưa xảy ra (VD: 'dự báo mưa lớn', 'nguy cơ ngập'), đường đã hết ngập/khô ráo, không nêu rõ tên đường/địa danh cụ thể, hoặc không mô tả sự cố giao thông đang xảy ra -> trả về:
   {"street_name": "", "hazard_type": "NONE", "depth_m": 0.0, "severity": "LOW", "location_desc": "", "confidence": 0.0}.
 Chỉ trả về JSON thuần túy, không có markdown codeblock hay lời giải thích."""
 
@@ -118,17 +127,40 @@ class LLMHazardParser:
                 raw_text="",
             )
 
+        sanitized_text, _, _ = sanitize_prompt_injection(clean_text)
+        noise_reason = classify_hazard_noise(sanitized_text)
+        if noise_reason is not None or not sanitized_text:
+            return ParsedHazardReport(
+                street_name="Không rõ",
+                hazard_type=HazardType.OTHER,
+                depth_m=0.0,
+                severity=SeverityLevel.LOW,
+                location_desc=noise_reason or "prompt_injection",
+                latitude=None,
+                longitude=None,
+                timestamp=ts,
+                confidence=0.0,
+                raw_text=clean_text,
+                verified=False,
+                edge_ids=[],
+            )
+
         extracted: dict[str, Any] | None = None
         pin_loc = (
             self.resolver.resolve_from_coords(lat, lon)
             if (lat is not None and lon is not None)
             else None
         )
+        allow_pin_fallback = (
+            not mentions_explicit_street_phrase(sanitized_text)
+            or has_deictic_here(sanitized_text)
+        )
+        effective_pin = pin_loc if allow_pin_fallback else None
 
         # 1. Try Live LLM API if configured and not bypassed for offline fallback
         if self.api_key and not offline_only:
             try:
-                extracted = self._extract_with_llm(clean_text)
+                extracted = self._extract_with_llm(sanitized_text)
             except Exception as e:
                 logger.warning(
                     "LLM API call failed, falling back to local NLP extractor: %s",
@@ -139,25 +171,30 @@ class LLMHazardParser:
         # 2. Resilient Deterministic NLP Extractor (Offline / Fallback / Testing)
         if not extracted:
             extracted = self._extract_rule_based(
-                clean_text, resolved_override=pin_loc, use_geocoder=use_geocoder
+                sanitized_text, resolved_override=effective_pin, use_geocoder=use_geocoder
             )
 
         # 3. Geo-resolve with local DB, optional teammate geocoder, or GPS pin reverse OSM
         h_type_raw = str(extracted.get("hazard_type", "NONE")).strip().upper()
         conf_val = float(extracted.get("confidence", 0.0))
-        full_mention = f"{extracted.get('street_name', '')} {clean_text}".strip()
+        full_mention = f"{extracted.get('street_name', '')} {sanitized_text}".strip()
         resolved_loc = (
             self.resolver.resolve(full_mention, use_geocoder=use_geocoder)
-            or pin_loc
+            or effective_pin
         )
 
         if h_type_raw in ("NONE", "OTHER", "") or not resolved_loc or conf_val <= 0.0:
+            reject_tag = (
+                "unknown_street"
+                if (h_type_raw not in ("NONE", "OTHER", "") and not resolved_loc)
+                else "no_hazard_detected"
+            )
             return ParsedHazardReport(
                 street_name="Không rõ",
                 hazard_type=HazardType.OTHER,
                 depth_m=0.0,
                 severity=SeverityLevel.LOW,
-                location_desc="",
+                location_desc=reject_tag,
                 latitude=None,
                 longitude=None,
                 timestamp=ts,
@@ -168,7 +205,10 @@ class LLMHazardParser:
             )
 
         h_type = HazardType.from_string(h_type_raw)
-        depth_val = float(extracted.get("depth_m", 0.0))
+        depth_val = min(
+            MAX_PHYSICAL_FLOOD_DEPTH_M,
+            max(0.0, float(extracted.get("depth_m", 0.0))),
+        )
 
         # Evaluate severity using consolidated helper
         norm_content = remove_accents(clean_text)
@@ -292,85 +332,58 @@ class LLMHazardParser:
 
         # 1. Detect Hazard Type strictly (no blind flood default)
         h_type = "NONE"
-        if re.search(r"\b(?:o ga|o voi|sut lun|ho sau|mat duong hu)\b", norm):
+        if HAZARD_TYPE_REGEXES["POTHOLE"].search(norm):
             h_type = "POTHOLE"
-        elif re.search(
-            r"\b(?:lo cot|rao chan|thi cong|dao duong|chan duong)\b", norm
-        ):
+        elif HAZARD_TYPE_REGEXES["CONSTRUCTION"].search(norm):
             h_type = "CONSTRUCTION"
-        elif re.search(r"\b(?:tai nan|va cham|lat xe|nga xe)\b", norm):
+        elif HAZARD_TYPE_REGEXES["ACCIDENT"].search(norm):
             h_type = "ACCIDENT"
-        elif re.search(r"\b(?:lụt|lũ)\b", text, re.IGNORECASE) or re.search(
-            r"\b(?:ngap|trieu cuong|nuoc dang|lut|lut bo|nuoc tran|chet may|nua banh)\b",
-            norm,
-        ):
+        elif re.search(r"\b(?:lụt|lũ)\b", text, re.IGNORECASE) or HAZARD_TYPE_REGEXES["FLOOD"].search(norm):
             h_type = "FLOOD"
 
         # Reject noise / spam / general weather chat lacking street or hazard
         if resolved is None or h_type == "NONE":
             return {
                 "street_name": "",
-                "hazard_type": "NONE",
+                "hazard_type": "NONE" if h_type == "NONE" else h_type,
                 "depth_m": 0.0,
                 "severity": "LOW",
                 "location_desc": "",
                 "confidence": 0.0,
             }
 
-        # 2. Detect Water Depth (in metres)
+        # 2. Detect Water Depth (in metres) with comma-decimal & Vietnamese slang support
         depth_m = 0.0
         if h_type == "FLOOD":
             cm_match = re.search(
-                r"(\d+(?:\.\d+)?)\s*(?:cm|xang\s*ti|centimet|phan)", norm
+                r"(\d+(?:[.,]\d+)?)\s*(?:cm|xang\s*ti|centimet|phan)\b", norm
             )
+            tac_match = re.search(r"(\d+(?:[.,]\d+)?)\s*tac\b", norm)
             m_match = re.search(
-                r"(\d+(?:\.\d+)?)\s*(?:m|met|meter)(?:\s|$)", norm
+                r"(\d+(?:[.,]\d+)?)\s*(?:m|met|meter)(?![a-z0-9])", norm
             )
             raw_num_match = re.search(
-                r"(?:ngap|lut|sau)\s*(\d+(?:\.\d+)?)", norm
+                r"(?:ngap|lut|sau)\s*(\d+(?:[.,]\d+)?)(?!\s*(?:doan|tuyen|duong|xe|diem|gio|phut|ngay|thang))",
+                norm,
             )
 
             if cm_match:
-                depth_m = float(cm_match.group(1)) / 100.0
+                depth_m = float(cm_match.group(1).replace(",", ".")) / 100.0
+            elif tac_match:
+                depth_m = float(tac_match.group(1).replace(",", ".")) * 0.10
             elif m_match:
-                val = float(m_match.group(1))
-                if val <= 2.0:
-                    depth_m = val
-                else:
-                    # User said '30m' meaning '30cm' in urban street context
-                    depth_m = val / 100.0
+                val = float(m_match.group(1).replace(",", "."))
+                depth_m = val if val <= MAX_PHYSICAL_FLOOD_DEPTH_M else val / 100.0
             elif raw_num_match:
-                val = float(raw_num_match.group(1))
-                if val <= 2.0:
-                    depth_m = val
-                else:
-                    depth_m = val / 100.0
+                val = float(raw_num_match.group(1).replace(",", "."))
+                depth_m = val if val <= MAX_PHYSICAL_FLOOD_DEPTH_M else val / 100.0
             else:
-                if any(
-                    w in norm
-                    for w in ("lut banh", "lut ca banh", "ngang dui", "toi yen xe")
-                ):
-                    depth_m = 0.50
-                elif any(
-                    w in norm for w in ("dau goi", "toi dau goi", "ngang goi")
-                ):
-                    depth_m = 0.45
-                elif any(
-                    w in norm
-                    for w in ("lut bo", "ngap ong xa", "lut ong po", "ngap po")
-                ):
-                    depth_m = 0.35
-                elif any(
-                    w in norm
-                    for w in ("nua banh", "nua banh xe", "ngap nua banh", "gan nua banh")
-                ):
-                    depth_m = 0.30
-                elif any(
-                    w in norm for w in ("mat ca", "xam xap", "vung nuoc")
-                ):
-                    depth_m = 0.10
-                else:
-                    depth_m = 0.25
+                depth_m = 0.25
+                for slang_depth, phrases in FLOOD_DEPTH_SLANG_RULES:
+                    if any(w in norm for w in phrases):
+                        depth_m = slang_depth
+                        break
+            depth_m = min(MAX_PHYSICAL_FLOOD_DEPTH_M, max(0.0, depth_m))
 
         severity = calculate_severity(
             HazardType.from_string(h_type), depth_m, norm
@@ -443,6 +456,7 @@ def parse_hazard_input(
             "edge_ids": [],
             "is_valid": False,
             "ignored": True,
+            "rejection_reason": report.location_desc or "no_hazard_detected",
             "raw_text": (text or "").strip(),
         }
 

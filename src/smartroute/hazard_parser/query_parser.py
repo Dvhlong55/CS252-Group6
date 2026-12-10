@@ -7,6 +7,19 @@ import time
 from datetime import datetime, timedelta
 from typing import Any, Dict, List, Optional, Tuple
 
+from .offline_synonyms import (
+    ALPHA_BALANCED_PHRASES,
+    ALPHA_SAFE_PHRASES,
+    ALPHA_URGENT_PHRASES,
+    BINH_THANH_ALIASES,
+    PROMPT_INJECTION_PATTERNS,
+    VEHICLE_ALIASES,
+    is_known_hcmc_area,
+    match_location_alias,
+    match_vehicle_alias,
+    mentions_explicit_street_phrase,
+    sanitize_prompt_injection,
+)
 from .street_resolver import BinhThanhStreetResolver, remove_accents
 
 logger = logging.getLogger("smartroute.hazard_parser.query_parser")
@@ -45,126 +58,9 @@ def normalize_vehicle_class(value: Any) -> Optional[str]:
         return None
     return VEHICLE_CLASS_ALIASES.get(str(value).strip().upper())
 
-VEHICLE_ALIASES: Dict[str, str] = {
-    "tay ga": "SCOOTER_AUTO",
-    "xe tay ga": "SCOOTER_AUTO",
-    "vision": "SCOOTER_AUTO",
-    "lead": "SCOOTER_AUTO",
-    "air blade": "SCOOTER_AUTO",
-    "ab": "SCOOTER_AUTO",
-    "vario": "SCOOTER_AUTO",
-    "sh": "SCOOTER_AUTO",
-    "sh mode": "SCOOTER_AUTO",
-    "grande": "SCOOTER_AUTO",
-    "janus": "SCOOTER_AUTO",
-    "vespa": "SCOOTER_AUTO",
-    "nvx": "SCOOTER_AUTO",
-    "klara": "SCOOTER_AUTO",
-    
-    "xe so": "MOTORBIKE_MANUAL",
-    "xe số": "MOTORBIKE_MANUAL",
-    "wave": "MOTORBIKE_MANUAL",
-    "future": "MOTORBIKE_MANUAL",
-    "sirius": "MOTORBIKE_MANUAL",
-    "exciter": "MOTORBIKE_MANUAL",
-    "winner": "MOTORBIKE_MANUAL",
-    "dream": "MOTORBIKE_MANUAL",
-    "cub": "MOTORBIKE_MANUAL",
-    
-    "o to": "SEDAN",
-    "ô tô": "SEDAN",
-    "xe hoi": "SEDAN",
-    "xe hơi": "SEDAN",
-    "sedan": "SEDAN",
-    "vios": "SEDAN",
-    "accent": "SEDAN",
-    "city": "SEDAN",
-    "mazda 3": "SEDAN",
-    "morning": "SEDAN",
-    "i10": "SEDAN",
-    "vf5": "SEDAN",
-    "vf3": "SEDAN",
-    
-    "suv": "SUV",
-    "gam cao": "SUV",
-    "gầm cao": "SUV",
-    "ban tai": "SUV",
-    "bán tải": "SUV",
-    "fortuner": "SUV",
-    "everest": "SUV",
-    "ranger": "SUV",
-    "cr-v": "SUV",
-    "cx-5": "SUV",
-    "santafe": "SUV",
-    "xpander": "SUV",
-    "innova": "SUV",
-    "vf8": "SUV",
-    "vf9": "SUV",
-}
 
-BINH_THANH_ALIASES: Dict[str, str] = {
-    "ben xe mien dong": "Bến xe Miền Đông",
-    "bx mien dong": "Bến xe Miền Đông",
-    "bến xe miền đông": "Bến xe Miền Đông",
-    "hutech": "HUTECH",
-    "dai hoc ngoai thuong": "Đại học Ngoại Thương",
-    "dh ngoai thuong": "Đại học Ngoại Thương",
-    "ngoai thuong": "Đại học Ngoại Thương",
-    "ftu2": "Đại học Ngoại Thương",
-    "ftu": "Đại học Ngoại Thương",
-    "nga tu hang xanh": "Ngã tư Hàng Xanh",
-    "hang xanh": "Ngã tư Hàng Xanh",
-    # City-wide HCMC landmarks & corridors (scalable beyond Binh Thanh)
-    "san bay tan son nhat": "Sân bay Tân Sơn Nhất",
-    "tan son nhat": "Sân bay Tân Sơn Nhất",
-    "cho ben thanh": "Chợ Bến Thành",
-    "ben thanh": "Chợ Bến Thành",
-    "dai hoc khoa hoc tu nhien": "Đại học Khoa học Tự nhiên (HCMUS)",
-    "hcmus": "Đại học Khoa học Tự nhiên (HCMUS)",
-    "khtn": "Đại học Khoa học Tự nhiên (HCMUS)",
-    "dhqg": "ĐHQG TP.HCM (Thủ Đức)",
-    "lang dai hoc": "ĐHQG TP.HCM (Thủ Đức)",
-    "benh vien cho ray": "Bệnh viện Chợ Rẫy",
-    "cho ray": "Bệnh viện Chợ Rẫy",
-    "phu my hung": "Phú Mỹ Hưng",
-    "ben xe mien tay": "Bến xe Miền Tây",
-    "ga sai gon": "Ga Sài Gòn",
-    "huynh tan phat": "Huỳnh Tấn Phát",
-    "vo van ngan": "Võ Văn Ngân",
-    "thao dien": "Thảo Điền",
-    "pham the hien": "Phạm Thế Hiển",
-    "nguyen van qua": "Nguyễn Văn Quá",
-    "phan huy ich": "Phan Huy Ích",
-    "le van luong": "Lê Văn Lương",
-    "au co": "Âu Cơ",
-    "cau sai gon": "Cầu Sài Gòn",
-    "landmark 81": "Landmark 81",
-    "lm81": "Landmark 81",
-    "cho ba chieu": "Chợ Bà Chiểu",
-    "ba chieu": "Chợ Bà Chiểu",
-    "ung van khiem": "Ung Văn Khiêm",
-    "nguyen huu canh": "Nguyễn Hữu Cảnh",
-    "binh quoi": "Bình Quới",
-    "thanh da": "Thanh Đa",
-    "dien bien phu": "Điện Biên Phủ",
-    "xo viet nghe tinh": "Xô Viết Nghệ Tĩnh",
-    "nguyen gia tri": "Nguyễn Gia Trí",
-    "duong d2": "Đường D2",
-    "d2": "Đường D2",
-    "duong d5": "Đường D5",
-    "d5": "Đường D5",
-    "dinh bo linh": "Đinh Bộ Lĩnh",
-    "bach dang": "Bạch Đằng",
-    "nguyen xi": "Nguyễn Xí",
-    "ngo tat to": "Ngô Tất Tố",
-    "phan dang luu": "Phan Đăng Lưu",
-    "no trang long": "Nơ Trang Long",
-    "chu van an": "Chu Văn An",
-    "vong xoay dai liet si": "Vòng xoay Đài Liệt Sĩ",
-    "dai liet si": "Vòng xoay Đài Liệt Sĩ",
-    "bui dinh tuy": "Bùi Đình Túy",
-    "cau binh trieu": "Cầu Bình Triệu",
-}
+# VEHICLE_ALIASES and BINH_THANH_ALIASES are imported from offline_synonyms.py
+# (preserving full module-level re-export compatibility).
 
 LLM_QUERY_PROMPT = """Bạn trích xuất truy vấn tìm đường tại Bình Thạnh, TP.HCM. Chỉ trả về một JSON:
 {{"origin": str|null, "destination": str|null, "departure_time": "HH:MM"|null,
@@ -175,26 +71,15 @@ Không trả ngưỡng chịu ngập. Giờ hiện tại {now}. Câu: {text}"""
 
 
 class UserQueryGuardrails:
-    PROMPT_INJECTION_PATTERNS = [
-        re.compile(r"ignore\s+(previous|all)\s+instructions", re.IGNORECASE),
-        re.compile(r"system\s+prompt", re.IGNORECASE),
-        re.compile(r"<script.*?>.*?</script.*?>", re.IGNORECASE | re.DOTALL),
-        re.compile(r"you\s+are\s+now\s+a", re.IGNORECASE),
-        re.compile(r"show\s+me\s+your\s+instructions", re.IGNORECASE),
-    ]
+    PROMPT_INJECTION_PATTERNS = PROMPT_INJECTION_PATTERNS
 
     TIME_REGEX = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 
     @classmethod
     def sanitize_text(cls, text: str) -> Tuple[str, bool]:
-        """Strip prompt-injection payloads and report whether any pattern matched."""
-        sanitized = text or ""
-        matched = False
-        for pattern in cls.PROMPT_INJECTION_PATTERNS:
-            if pattern.search(sanitized):
-                matched = True
-                sanitized = pattern.sub(" ", sanitized)
-        return re.sub(r"\s+", " ", sanitized).strip(), matched
+        """Strip prompt-injection and safety-override payloads."""
+        sanitized, matched, _ = sanitize_prompt_injection(text or "")
+        return sanitized, matched
 
     @classmethod
     def validate_and_clamp_query(
@@ -262,13 +147,30 @@ class UserQueryGuardrails:
             warnings.append(f"Unknown vehicle tier '{raw_vehicle}', defaulting to {DEFAULT_VEHICLE}")
             vehicle = DEFAULT_VEHICLE
             guardrails_passed = False
-        # H_safe is never taken from the LLM: deterministic lookup (QĐ3B, QĐ16).
-        if parsed_data.get("parser_mode") == "llm_guarded" or parsed_data.get("H_safe") is None:
+        # H_safe is never taken from the LLM or prompt injection: deterministic lookup (QĐ3B, QĐ16).
+        if (
+            injection_found
+            or parsed_data.get("parser_mode") == "llm_guarded"
+            or parsed_data.get("H_safe") is None
+        ):
             h_safe_float = VEHICLE_CONFIGS[vehicle][1]
 
+        origin_val = parsed_data.get("origin")
+        dest_val = parsed_data.get("destination")
+        origin_verified = parsed_data.get("origin_verified", True)
+        dest_verified = parsed_data.get("destination_verified", True)
+        if origin_val and origin_verified is False:
+            warnings.append(f"Unrecognized origin '{origin_val}': street not verified on OpenStreetMap.")
+            guardrails_passed = False
+        if dest_val and dest_verified is False:
+            warnings.append(f"Unrecognized destination '{dest_val}': street not verified on OpenStreetMap.")
+            guardrails_passed = False
+
         validated = {
-            "origin": parsed_data.get("origin"),
-            "destination": parsed_data.get("destination"),
+            "origin": origin_val,
+            "destination": dest_val,
+            "origin_verified": bool(origin_verified) if origin_val else True,
+            "destination_verified": bool(dest_verified) if dest_val else True,
             "departure_time": dep_time,
             "vehicle": vehicle,
             "vehicle_class": vehicle,
@@ -388,13 +290,25 @@ class UserQueryParser:
         data = json.loads(raw)
         if not isinstance(data, dict):
             return None
-        vehicle = normalize_vehicle_class(data.get("vehicle_class")) or DEFAULT_VEHICLE
+        raw_vc = data.get("vehicle_class")
+        vehicle = (
+            DEFAULT_VEHICLE
+            if raw_vc is None or str(raw_vc).strip() == ""
+            else (normalize_vehicle_class(raw_vc) or str(raw_vc))
+        )
+        dep_time = data.get("departure_time")
+        if dep_time is None or str(dep_time).strip() == "":
+            dep_time = reference_time.strftime("%H:%M")
+        resolved_origin, origin_verified = self._resolve_location_with_status(data.get("origin"))
+        resolved_destination, dest_verified = self._resolve_location_with_status(data.get("destination"))
         return {
-            "origin": self._resolve_location(data.get("origin")),
-            "destination": self._resolve_location(data.get("destination")),
-            "departure_time": data.get("departure_time"),
+            "origin": resolved_origin,
+            "destination": resolved_destination,
+            "origin_verified": origin_verified,
+            "destination_verified": dest_verified,
+            "departure_time": dep_time,
             "vehicle": vehicle,
-            "vehicle_raw": data.get("vehicle_class"),
+            "vehicle_raw": raw_vc,
             "H_safe": None,
             "alpha": data.get("alpha", DEFAULT_ALPHA),
             "warnings": [],
@@ -413,12 +327,14 @@ class UserQueryParser:
         
         origin, destination = self._extract_origins_and_destinations(cleaned_text)
 
-        resolved_origin = self._resolve_location(origin)
-        resolved_destination = self._resolve_location(destination)
+        resolved_origin, origin_verified = self._resolve_location_with_status(origin)
+        resolved_destination, dest_verified = self._resolve_location_with_status(destination)
 
         return {
             "origin": resolved_origin,
             "destination": resolved_destination,
+            "origin_verified": origin_verified,
+            "destination_verified": dest_verified,
             "departure_time": departure_time,
             "vehicle": vehicle,
             "vehicle_raw": vehicle_raw,
@@ -428,102 +344,98 @@ class UserQueryParser:
         }
 
     def _extract_departure_time(self, text: str, ref_time: datetime) -> str:
-        lower_text = text.lower()
+        norm_text = remove_accents((text or "").lower())
 
-        if "bây giờ" in lower_text or "ngay bây giờ" in lower_text or "bay gio" in lower_text:
+        if any(
+            re.search(rf"(?<!\w){re.escape(p)}(?!\w)", norm_text)
+            for p in ("bay gio", "ngay bay gio", "hien tai", "luc nay", "tuc thi", "ngay lap tuc", "bh")
+        ):
             return ref_time.strftime("%H:%M")
 
-        match_delta = re.search(r"(\d+)\s*(phút|p|tiếng|h|giờ)\s*(nữa|sau)", lower_text)
+        match_delta = re.search(r"(\d+)\s*(phut|p|tieng|h|gio)\s*(nua|sau)\b", norm_text)
         if match_delta:
             val = int(match_delta.group(1))
             unit = match_delta.group(2)
-            if unit in ["phút", "p"]:
-                delta = timedelta(minutes=val)
-            else:
-                delta = timedelta(hours=val)
-            new_time = ref_time + delta
-            return new_time.strftime("%H:%M")
+            delta = timedelta(minutes=val) if unit in ("phut", "p") else timedelta(hours=val)
+            return (ref_time + delta).strftime("%H:%M")
 
-        if "nửa tiếng nữa" in lower_text or "nua tieng nua" in lower_text:
-            new_time = ref_time + timedelta(minutes=30)
-            return new_time.strftime("%H:%M")
+        if re.search(r"\b(?:nua\s+(?:tieng|gio)\s+nua)\b", norm_text):
+            return (ref_time + timedelta(minutes=30)).strftime("%H:%M")
+        if re.search(r"\bmot\s+(?:tieng|gio)\s+nua\b", norm_text):
+            return (ref_time + timedelta(hours=1)).strftime("%H:%M")
 
-        match_time_vn = re.search(
-            r"(?<!\d)(\d{1,2})(?:h(\d{2})?|:(\d{2})|\s*giờ(?:\s*(\d{2}))?)\s*(sáng|trưa|chiều|tối)?",
-            lower_text,
+        # Handle "6h kém 15" / "6 giờ kém 15 chiều"
+        match_kem = re.search(
+            r"(?<!\d)(\d{1,2})\s*(?:h|g|gio)\s*kem\s*(\d{1,2})(?:\s*(sang|trua|chieu|toi|dem|khuya))?\b",
+            norm_text,
         )
-        if match_time_vn:
-            hour_str = match_time_vn.group(1)
-            minute_str = match_time_vn.group(2) or match_time_vn.group(3) or match_time_vn.group(4) or "00"
-            period = match_time_vn.group(5)
+        if match_kem:
+            hour, minus_min = int(match_kem.group(1)), int(match_kem.group(2))
+            period = match_kem.group(3)
+            if period in ("chieu", "toi", "dem") and hour < 12:
+                hour += 12
+            elif period in ("sang", "khuya") and hour == 12:
+                hour = 0
+            total_min = (hour * 60 - minus_min) % (24 * 60)
+            return f"{total_min // 60:02d}:{total_min % 60:02d}"
 
-            try:
-                hour = int(hour_str)
-                minute = int(minute_str)
-
-                if period in ["chiều", "tối"] and hour < 12:
-                    hour += 12
-                elif period == "trưa" and hour == 12:
-                    pass
-                elif period == "sáng" and hour == 12:
-                    hour = 0
-
-                if 0 <= hour <= 23 and 0 <= minute <= 59:
-                    return f"{hour:02d}:{minute:02d}"
-            except ValueError:
-                pass
+        # Handle "5h rưỡi" / "17 giờ rưỡi" / "5h30 chiều" / "5:30pm" / "17g30"
+        match_time = re.search(
+            r"(?<!\d)(\d{1,2})(?:(?:h|g)(\d{2})?|:(\d{2})|\s*gio(?:\s*(\d{2}))?|\s*(am|pm)\b)(?:\s*(ruoi)\b)?(?:\s*(am|pm|sang|trua|chieu|toi|dem|khuya)\b)?",
+            norm_text,
+        )
+        if match_time:
+            hour = int(match_time.group(1))
+            if match_time.group(6) == "ruoi":
+                minute = 30
+            else:
+                minute = int(match_time.group(2) or match_time.group(3) or match_time.group(4) or 0)
+            period = match_time.group(5) or match_time.group(7)
+            if period in ("pm", "chieu", "toi", "dem") and hour < 12:
+                hour += 12
+            elif period in ("am", "sang", "khuya") and hour == 12:
+                hour = 0
+            if 0 <= hour <= 23 and 0 <= minute <= 59:
+                return f"{hour:02d}:{minute:02d}"
 
         return ref_time.strftime("%H:%M")
 
     def _extract_vehicle_and_clearance(self, text: str) -> Tuple[str, Optional[str], Optional[float]]:
-        lower_text = text.lower()
-        norm_text = remove_accents(lower_text)
+        norm_text = remove_accents((text or "").lower())
+        h_safe_override: Optional[float] = None
 
-        found_tier = DEFAULT_VEHICLE
-        vehicle_raw = None
-        h_safe_override = None
-
-        match_clearance = re.search(r"(?:gam cao|chiu ngap|ngap)\s*(\d+(?:\.\d+)?)\s*(cm|m|met|phan)", norm_text)
+        match_clearance = re.search(
+            r"(?:gam cao|chiu ngap)\s*(\d+(?:[.,]\d+)?)\s*(cm|m|met|phan)\b", norm_text
+        )
         if match_clearance:
-            val = float(match_clearance.group(1))
+            val = float(match_clearance.group(1).replace(",", "."))
             unit = match_clearance.group(2)
-            if unit in ["cm", "phan"]:
-                h_safe_override = val / 100.0
-            else:
-                h_safe_override = val
+            h_safe_override = val / 100.0 if unit in ("cm", "phan") else val
 
-        for alias, tier in VEHICLE_ALIASES.items():
-            if re.search(rf"\b{re.escape(alias)}\b", norm_text):
-                found_tier = tier
-                vehicle_raw = alias
-                break
-
+        # Strip explicit clearance clause before alias lookup so "gầm cao 35cm" doesn't override "Vios" to SUV
+        alias_text = re.sub(
+            r"(?:gam cao|chiu ngap)\s*\d+(?:[.,]\d+)?\s*(?:cm|m|met|phan)\b", " ", norm_text
+        )
+        vehicle_raw, matched_tier = match_vehicle_alias(alias_text)
+        found_tier = matched_tier or DEFAULT_VEHICLE
         return found_tier, vehicle_raw, h_safe_override
 
     def _extract_alpha(self, text: str) -> float:
         """QĐ5 modes: Safe 0.30 (avoid water), Balanced 0.60 (default), Urgent 0.85."""
-        norm_text = remove_accents(text.lower())
+        norm_text = remove_accents((text or "").lower())
 
-        match_explicit = re.search(r"alpha\s*(?:=|la)?\s*([-+]?\d+(?:\.\d+)?)", norm_text)
+        match_explicit = re.search(r"\balpha\s*(?:=|la)?\s*([-+]?\d+(?:\.\d+)?)", norm_text)
         if match_explicit:
             try:
                 return float(match_explicit.group(1))
             except ValueError:
                 pass
 
-        safe_phrases = [
-            "ne ngap", "tranh ngap", "an toan", "khong di duong ngap", "uu tien an toan",
-            "xot xe", "kho rao", "safe",
-        ]
-        urgent_phrases = [
-            "nhanh nhat", "di gap", "dang gap", "tre gio", "voi len", "can gap", "urgent", "fastest",
-        ]
-        balanced_phrases = ["can bang", "balanced"]
-        if any(re.search(rf"\b{re.escape(p)}\b", norm_text) for p in safe_phrases):
+        if any(re.search(rf"(?<!\w){re.escape(p)}(?!\w)", norm_text) for p in ALPHA_SAFE_PHRASES):
             return ALPHA_MODES["SAFE"]
-        if any(re.search(rf"\b{re.escape(p)}\b", norm_text) for p in urgent_phrases):
+        if any(re.search(rf"(?<!\w){re.escape(p)}(?!\w)", norm_text) for p in ALPHA_URGENT_PHRASES):
             return ALPHA_MODES["URGENT"]
-        if any(re.search(rf"\b{re.escape(p)}\b", norm_text) for p in balanced_phrases):
+        if any(re.search(rf"(?<!\w){re.escape(p)}(?!\w)", norm_text) for p in ALPHA_BALANCED_PHRASES):
             return ALPHA_MODES["BALANCED"]
         return DEFAULT_ALPHA
 
@@ -532,21 +444,35 @@ class UserQueryParser:
         destination: Optional[str] = None
 
         patterns = [
-            r"từ\s+(?P<orig>.+?)\s+(?:đến|tới|qua|đi|về|sang)\s+(?P<dest>.+)",
-            r"đi từ\s+(?P<orig>.+?)\s+(?:đến|tới|qua|đi|về|sang)\s+(?P<dest>.+)",
+            r"(?:đi|di)\s+(?:từ|tu)\s+(?P<orig>.+?)\s+(?:đến|den|tới|toi|qua|đi|di|về|ve|sang)\s+(?P<dest>.+)",
+            r"(?:^|[\s,])(?:từ|tu)\s+(?P<orig>.+?)\s+(?:đến|den|tới|toi|qua|đi|di|về|ve|sang)\s+(?P<dest>.+)",
+            r"(?:^|[\s,])(?:ở|o)\s+(?P<orig>.+?)\s+(?:(?:muốn|muon)\s+)?(?:đến|den|tới|toi|qua|đi|di|về|ve|sang)\s+(?P<dest>.+)",
             r"(?P<orig>.+?)\s*->\s*(?P<dest>.+)",
-            r"đi\s+(?P<dest>.+?)\s+từ\s+(?P<orig>.+)",
+            r"(?:đi|di)\s+(?P<dest>.+?)\s+(?:từ|tu)\s+(?P<orig>.+)",
+            r"(?:from\s+)?(?P<orig>.+?)\s+\bto\b\s+(?P<dest>.+)",
         ]
 
-        # Drop only the time phrase, so "Tầm 17h00 chạy xe ... từ A qua B" keeps A and B.
+        # Drop time/parameter clauses so "Tầm 17h00 chạy Vision từ A qua B" keeps A and B cleanly.
         cleaned = re.sub(
-            r"(?:\b(?:vào lúc|vao luc|lúc|tầm|khoảng|bây giờ|bay giờ|hôm nay|ngày mai)\s*)?"
-            r"\d{1,2}\s*(?:h|:|giờ)\s*(?:\d{2})?(?:\s*(?:sáng|chiều|tối))?",
+            r"(?:\b(?:vào lúc|vao luc|lúc|luc|tầm|tam|khoảng|khoang|hôm nay|hom nay|ngày mai|ngay mai)\s*)?"
+            r"\d{1,2}\s*(?:h|g|:|giờ|gio)\s*(?:\d{2}|rưỡi|ruoi|kém\s*\d{1,2}|kem\s*\d{1,2})?(?:\s*(?:am|pm|sáng|sang|trưa|trua|chiều|chieu|tối|toi|đêm|dem|khuya))?",
             " ",
             text,
             flags=re.IGNORECASE,
         )
-        cleaned = re.sub(r"\b(?:bây giờ|bay giờ|hôm nay|ngày mai)\b", " ", cleaned, flags=re.IGNORECASE)
+        cleaned = re.sub(
+            r"\b(?:\d+\s*(?:phút|phut|p|tiếng|tieng|giờ|gio|h)\s*(?:nữa|nua|sau)|(?:nửa|nua|một|mot)\s*(?:tiếng|tieng|giờ|gio)\s*(?:nữa|nua)|ngay\s+bây\s+giờ|bây\s+giờ|bay\s+gio|hiện\s+tại|hien\s+tai|lúc\s+này|luc\s+nay|hôm\s+nay|hom\s+nay|ngày\s+mai|ngay\s+mai)\b",
+            " ",
+            cleaned,
+            flags=re.IGNORECASE,
+        )
+        cleaned = re.sub(
+            r"\b(?:alpha\s*(?:=|là|la)?\s*[-+]?\d+(?:\.\d+)?|(?:gầm cao|gam cao|chịu ngập|chiu ngap)\s*\d+(?:[.,]\d+)?\s*(?:cm|m|met|mét|phân|phan))\b",
+            " ",
+            cleaned,
+            flags=re.IGNORECASE,
+        )
+        cleaned = re.sub(r"\s+", " ", cleaned).strip(" ,.-")
 
         for pat in patterns:
             match = re.search(pat, cleaned, re.IGNORECASE)
@@ -558,7 +484,7 @@ class UserQueryParser:
 
         if not destination and not origin:
             single_dest_patterns = [
-                r"(?:đến|tới|đi)\s+(?P<dest>.+)",
+                r"(?:đến|den|tới|toi|đi|di)\s+(?P<dest>.+)",
             ]
             for pat in single_dest_patterns:
                 match = re.search(pat, cleaned, re.IGNORECASE)
@@ -566,8 +492,14 @@ class UserQueryParser:
                     destination = match.groupdict().get("dest")
                     break
 
-        if not destination and not origin:
-            destination = cleaned
+        if not destination and not origin and cleaned:
+            if (
+                match_location_alias(cleaned)
+                or self.street_resolver.resolve(cleaned)
+                or is_known_hcmc_area(cleaned)
+                or mentions_explicit_street_phrase(cleaned)
+            ):
+                destination = cleaned
 
         origin = self._clean_location_string(origin)
         destination = self._clean_location_string(destination)
@@ -578,7 +510,7 @@ class UserQueryParser:
         if not loc:
             return None
         loc_clean = re.sub(
-            r"(?:,|\s+)(?:lúc|vào lúc|bằng xe|đi xe|xe tay ga|xe máy|xe số|tay ga|ô tô|alpha|né ngập|tránh ngập|nhanh nhất|ưu tiên|cân bằng|đang gấp|đi gấp|giúp|nhé).*$",
+            r"(?:,|\s+)(?:lúc|luc|vào lúc|vao luc|bằng xe|bang xe|bằng|bang|đi xe|di xe|chạy xe|chay xe|xe tay ga|xe máy|xe may|xe số|xe so|tay ga|ô tô|o to|alpha|né ngập|ne ngap|tránh ngập|tranh ngap|nhanh nhất|nhanh nhat|ưu tiên|uu tien|an toàn|an toan|cân bằng|can bang|đang gấp|dang gap|đi gấp|di gap|gầm cao|gam cao|chịu ngập|chiu ngap|nhưng|nhung|giúp|giup|nhé|nhe)\b.*$",
             "",
             loc,
             flags=re.IGNORECASE,
@@ -586,20 +518,26 @@ class UserQueryParser:
         loc_clean = loc_clean.strip(" ,.-")
         return loc_clean if loc_clean else None
 
-    def _resolve_location(self, loc_str: Optional[str]) -> Optional[str]:
+    def _resolve_location_with_status(self, loc_str: Optional[str]) -> Tuple[Optional[str], bool]:
         if not loc_str:
-            return None
+            return None, True
 
-        norm = remove_accents(loc_str.lower())
-        for alias_key, canonical in BINH_THANH_ALIASES.items():
-            if alias_key in norm:
-                return canonical
+        canonical_alias = match_location_alias(loc_str)
+        if canonical_alias:
+            return canonical_alias, True
 
         resolved_street = self.street_resolver.resolve(loc_str)
         if resolved_street:
-            return resolved_street
+            return resolved_street.canonical_name, True
 
-        return loc_str.strip()
+        if is_known_hcmc_area(loc_str):
+            return loc_str.strip(), True
+
+        return loc_str.strip(), False
+
+    def _resolve_location(self, loc_str: Optional[str]) -> Optional[str]:
+        resolved, _ = self._resolve_location_with_status(loc_str)
+        return resolved
 
 
 def parse_user_query(

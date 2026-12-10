@@ -1,0 +1,39 @@
+% Decision 4 worked example. The nine windows group samples for display.
+% The router evaluates the continuous queue curve at each junction arrival.
+\begin{frame}[t]{Decision 4 --- The congestion factor across nine time windows}
+  \pdfbookmark[3]{Decision 4 - Congestion across nine time windows}{bao-d4-congestion}
+  \raggedright\fontsize{8.3pt}{10pt}\selectfont
+  For a 15-second base wait, Decision~4 gives $T_{\rm signal}=15\,\mathrm{s}/C_{\rm traffic}(t)$.
+  The router calls this factor $C_{\rm queue}$.\par\vspace{5pt}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.49\textwidth}
+      \colhead{Signal wait at nine local times}
+      {\fontsize{7.9pt}{9.5pt}\selectfont
+      \setlength{\tabcolsep}{3.8pt}\renewcommand{\arraystretch}{1.10}
+      \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+        \textbf{Window} & \textbf{Sample} & $\boldsymbol{C_{\rm queue}}$ & \textbf{Wait (s)}\\
+        \midrule
+        00:00--06:00 & 05:00 & 0.99 & 15.1\\
+        06:00--07:30 & 07:00 & 0.64 & 23.6\\
+        07:30--08:30 & 08:00 & \textbf{0.40} & \textbf{37.5}\\
+        08:30--10:00 & 09:00 & 0.64 & 23.6\\
+        10:00--15:00 & 12:00 & 1.00 & 15.0\\
+        15:00--17:00 & 16:00 & 0.87 & 17.2\\
+        17:00--18:30 & 17:45 & \textbf{0.40} & \textbf{37.5}\\
+        18:30--20:00 & 19:00 & 0.73 & 20.7\\
+        20:00--24:00 & 21:00 & 1.00 & 15.0
+      \end{tabular*}\par}
+    \end{column}
+    \begin{column}{.475\textwidth}
+      \colhead{Morning and evening peaks}
+      {\centering\includegraphics[width=\linewidth,height=66pt,keepaspectratio]{images/decision15_traffic_speed.png}\par}
+      \vspace{3pt}
+      The pilot gives the signal-queue factor the same daily profile as the road-speed factor shown above.\par\vspace{5pt}
+      \textbf{Limitation.} This fixed profile models the main roads. The pilot has no live congestion readings for side streets.\par
+    \end{column}
+  \end{columns}
+  \par\vfill\hrule\vspace{2.6pt}
+  {\fontsize{6.55pt}{7.8pt}\selectfont\color{textMuted}
+  Times are local to Ho Chi Minh City (UTC+7). Each row samples the curve once.
+  Waits use the unrounded factor. \href{https://github.com/Dvhlong55/CS252-Group6/blob/ae8b4fb69c4100e22e1f64fe08bc7debe53de899/src/smartroute/routing/routing_config.yaml\#L14-L18}{\underline{Pilot traffic and queue settings}}.\par}
+\end{frame}

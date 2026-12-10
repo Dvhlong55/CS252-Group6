@@ -12,181 +12,219 @@
   rounded corners=2pt,align=center,inner xsep=4pt,inner ysep=4pt,
   font=\bfseries\fontsize{8.1pt}{9.5pt}\selectfont,text=primaryDark}}
 
-\begin{frame}[t]{Decision 10: One road depth, two vehicle limits (1/2)}
-  \pdfbookmark[3]{Decision 10 - Road depth and vehicle limits}{bao-d11-road-and-vehicle}
-  \raggedright\fontsize{8.7pt}{10.7pt}\selectfont
-  \textbf{Question:} How can the same depth give two vehicles different routes?\par
-  \vspace{5pt}
+\begin{frame}[t]{Decision 10: Road State and Vehicle Limits (1/2)}
+  \pdfbookmark[3]{Decision 10 - Road state and vehicle limits}{bao-d11-road-and-vehicle}
+  \raggedright\fontsize{8.15pt}{10.1pt}\selectfont
+  \textbf{Question}\quad Can one flood report serve riders in different vehicles?\par
+  \vspace{7pt}
+  \textbf{1. Observation}\quad In the Trần Xuân Soạn example, the road has 25\,cm of water and no active closure.\par
+  \vspace{3pt}
   \noindent\input{images/decision11_shared_depth}\par
   \vspace{5pt}
-  \textbf{1. Observation:} With no closure in force, 25\,cm exceeds the scooter's limit and leaves the SUV eligible at a reduced speed.\par
-  \vspace{3pt}
-  \textbf{2. Pattern:} \textit{Grouping \& Classification.} Whether a road can be used depends on the vehicle as well as the~water.\par
-  \vspace{5pt}
-  \textbf{3. Options Compared:}\par\vspace{1pt}
-  {\fontsize{8.3pt}{10.1pt}\selectfont
-  \begin{tabularx}{\linewidth}{@{}c L{4.18cm} Y@{}}
-    \clearanceNo & \textbf{One road-wide label} & Every vehicle gets the same answer.\\[2pt]
-    \clearanceYes & \textbf{Per-vehicle limit \mbox{(Chosen)}} & Carry the vehicle limit into the binary filter in Decision~12.
-  \end{tabularx}\par}
-  % Source: src/smartroute/crowd_consensus/dataset.py
-  \clearanceNotes{\textbf{Terms:} Depth and limit are in cm. SUV = sport utility vehicle. The 25\,cm depth is an illustrative input.\enspace\mbox{\textit{Vehicle catalogue}}}
+  \textbf{2. Pattern}\quad \textit{Grouping \& Classification.} Both vehicles encounter the same water. Their limits place them on opposite sides of the filter.\par
+  \vspace{6pt}
+  \textbf{3. Options compared}\par\vspace{2pt}
+  \begin{tabularx}{\linewidth}{@{}c L{3.9cm} Y@{}}
+    \clearanceNo  & \textbf{One label for the road} & Marking the road open or closed gives both vehicles the same answer.\\[3pt]
+    \clearanceYes & \textbf{Shared depth, vehicle limit} & Store the depth once. Each trip supplies its own limit.
+  \end{tabularx}
+  \clearanceNotes{\textbf{Terms}\quad Depths and limits are in cm. Keep means eligible for routing. The model slows the Fortuner at this depth.}
 \end{frame}
 
-\begin{frame}[t]{Decision 10: Inputs to the edge filter (2/2)}
-  \raggedright\fontsize{8.7pt}{10.7pt}\selectfont
-  \textbf{4. Abstraction:} Keep the closure flag and water depth with the road. Keep the vehicle limit with the trip.\par
-  \vspace{5pt}
-  {\centering
-  \begin{tikzpicture}[x=\linewidth,y=1pt,>=Stealth,outer sep=0pt]
-    \path[use as bounding box] (0,0) rectangle (.99,45);
-    \node[clearanceflow,minimum width=.40\linewidth] (road) at (.221,34) {Road state at the crossing time};
-    \node[clearanceflow,minimum width=.40\linewidth] (vehicle) at (.221,10) {Vehicle selected for this trip};
-    \coordinate (topjoin) at (.51,34);
-    \coordinate (lowjoin) at (.51,10);
-    \coordinate (meet) at (.51,22);
-    \node[clearanceflow,minimum width=.36\linewidth] (compare) at (.775,22) {Send both to the edge filter};
-    \draw[primaryDark,line width=.85pt] (road.east) -- (topjoin) -- (meet);
-    \draw[primaryDark,line width=.85pt] (vehicle.east) -- (lowjoin) -- (meet);
-    \fill[primaryDark] (meet) circle[radius=1.25pt];
-    \draw[->,primaryDark,line width=.85pt] (meet) -- (compare.west);
-  \end{tikzpicture}\par}
-  \vspace{4pt}
-  \textbf{5. Algorithm:}\par\vspace{2pt}
+\begin{frame}[t]{Decision 10: Road State and Vehicle Limits (2/2)}
+  \raggedright\fontsize{8.15pt}{10.1pt}\selectfont
+  \textbf{4. Abstraction}\quad The road state can change during a trip. The selected vehicle keeps its depth limit.\par
+  \vspace{8pt}
+  \centering
+  \begin{tikzpicture}[>=Stealth,
+      record/.style={draw=primaryDark,thick,rounded corners=3pt,fill=cardBg,align=center,
+      text width=3.48cm,minimum height=.87cm,font=\fontsize{7.9pt}{9.2pt}\selectfont}]
+    \node[record] (road) {\textbf{Road at arrival}\\Depth and closure flag};
+    \node[record,right=.58cm of road] (filter) {\textbf{Evaluate this road}\\One keep-or-block decision};
+    \node[record,right=.58cm of filter] (trip) {\textbf{Vehicle on the trip}\\Selected depth limit};
+    \draw[->,thick,primaryDark] (road) -- (filter);
+    \draw[->,thick,primaryDark] (trip) -- (filter);
+  \end{tikzpicture}\par
+  \raggedright\vspace{8pt}
+  \textbf{5. Algorithm}\par\vspace{3pt}
   \begin{columns}[T,onlytextwidth]
     \begin{column}{.475\textwidth}
-      \colhead{Road state from the overlay}
-      \fontsize{8.35pt}{10.2pt}\selectfont
-      Decision~8 supplies the active \texttt{CLOSED} flag and $H_{\rm water}(e,t)$. A verified flood report can update the depth while the road remains open to some vehicles.\par
+      \colhead{STEP 1 \enspace READ THE ROAD RECORD}
+      For segment $e$ at crossing time $t$, read \texttt{CLOSED} and $H_{\rm water}(e,t)$ from the overlay. A confirmed flood report can update the depth.\par
     \end{column}
     \begin{column}{.475\textwidth}
-      \colhead{Vehicle limit from the trip}
-      \fontsize{8.35pt}{10.2pt}\selectfont
-      $H_{\rm safe}$ comes from the selected vehicle profile. It stays with that vehicle as the router checks each road on the trip.\par
-    \end{column}
-  \end{columns}
-  \vspace{6pt}
-  \textbf{6. Reasoning:} \textit{Deductive.} One road record serves every trip. Decision~11 supplies the vehicle limit and Decision~12 makes the single keep-or-block decision.\par
-  % Source: src/flood_predictor/water_depth.py
-  \clearanceNotes{\textbf{Variables:} $e$ = road segment. $t$ = time of crossing. $H_{\rm water}$ and $H_{\rm safe}$ are in metres in the code.\enspace\mbox{\textit{Road-depth model}}}
-\end{frame}
-
-\begin{frame}[t]{Decision 11: Four default water-depth limits (1/2)}
-  \pdfbookmark[3]{Decision 11 - Four vehicle defaults}{bao-d12-vehicle-defaults}
-  \raggedright\fontsize{8.7pt}{10.7pt}\selectfont
-  \textbf{Question:} What limit can the router use when it knows only the vehicle class?\par
-  \vspace{6pt}
-  \begin{columns}[T,onlytextwidth]
-    \begin{column}{.52\textwidth}
-      \colhead{Default limit by vehicle class}
-      \noindent\input{images/decision12_tier_limits}\par
-    \end{column}
-    \begin{column}{.435\textwidth}
-      \colhead{How the four values are used}
-      \fontsize{8.4pt}{10.2pt}\selectfont
-      \textbf{1. Observation:} Asking a rider to measure the vehicle's air intake makes a route request harder to complete.\par\vspace{4pt}
-      \textbf{2. Pattern:} \textit{Feature Extraction, Grouping \& Classification.} The project uses vehicle class to set a starting water-depth limit.\par
-    \end{column}
-  \end{columns}
-  \vspace{6pt}
-  \textbf{3. Options Compared:}\par\vspace{2pt}
-  {\fontsize{8.4pt}{10.1pt}\selectfont
-  \begin{tabularx}{\linewidth}{@{}c L{3.45cm} Y@{}}
-    \clearanceNo & \textbf{Ask for a depth} & The rider has to estimate or measure a value.\\[2pt]
-    \clearanceYes & \textbf{Class default (Chosen)} & Selecting a class immediately gives the router a limit.
-  \end{tabularx}\par}
-  \vspace{4pt}
-  {\fontsize{8.1pt}{9.8pt}\selectfont
-  \textbf{Wheel reference.} A Vision 80/90-16 front tyre has a nominal diameter of 55.0\,cm.
-  Half its wheel radius is one quarter of that diameter, about \textbf{13.8\,cm} above the road.\par}
-  % Nominal outer diameter = 16 in x 2.54 cm/in + 2 x (8.0 cm x 0.90).
-  % R/2 = D/4 = 13.76 cm. The model's class defaults are stored independently.
-  \clearanceNotes{The bars show \href{https://github.com/Dvhlong55/CS252-Group6/blob/ae8b4fb69c4100e22e1f64fe08bc7debe53de899/src/smartroute/routing/routing_config.yaml\#L1-L6}{\underline{SmartRoute's assumed class limits}}.
-  The \href{https://github.com/Dvhlong55/CS252-Group6/blob/ae8b4fb69c4100e22e1f64fe08bc7debe53de899/docs/task/Week11/claimfinal_task.md\#L18}{\underline{half-radius illustration}} uses
-  \href{https://www.honda.com.vn/xe-may/san-pham/vision}{\underline{Honda Vietnam's tyre size}} and
-  \href{https://www.michelinman.com/motorcycle/tips-and-advice/motorcycle-tire-basics/how-to-read-the-motorcycle-tire-size}{\underline{Michelin's sizing guide}}.}
-\end{frame}
-
-\begin{frame}[t]{Decision 11: Looking up a specific vehicle (2/2)}
-  \raggedright\fontsize{8.7pt}{10.7pt}\selectfont
-  \textbf{4. Abstraction:} A vehicle selection gives the router one water-depth limit for this trip.\par
-  \vspace{2pt}
-  {\centering\begin{tikzpicture}[x=\linewidth,y=1pt,>=Stealth,outer sep=0pt]
-\path[use as bounding box] (0,0) rectangle (.995,22);
-\node[clearanceflow,text width=.272\linewidth,minimum height=17pt] (n0) at (0.153,11) {Choose the vehicle};
-\node[clearanceflow,text width=.272\linewidth,minimum height=17pt] (n1) at (0.499,11) {Look up its limit};
-\node[clearanceflow,text width=.272\linewidth,minimum height=17pt] (n2) at (0.845,11) {Use the class if needed};
-\draw[->,primaryDark,line width=.85pt] (n0.east) -- (n1.west);
-\draw[->,primaryDark,line width=.85pt] (n1.east) -- (n2.west);
-\end{tikzpicture}\par}
-  \vspace{3pt}
-  \begin{columns}[T,onlytextwidth]
-    \begin{column}{.47\textwidth}
-      \colhead{SmartRoute vehicle picker}
-      % Real project screenshot. Crop to the first three complete catalogue rows.
-      % The original is 763 x 875 pixels at 168 dpi; viewport uses PDF points.
-      \includegraphics[viewport=11 149 293 253,clip,width=\linewidth]{images/chonxe.png}\par
-      \vspace{3pt}
-      {\fontsize{7.7pt}{9.5pt}\selectfont\color{textMuted}The blue badge shows the model's limit. These three Honda entries each show 30\,cm.\par}
-    \end{column}
-    \begin{column}{.485\textwidth}
-      \colhead{5. Algorithm}
-      \fontsize{8.65pt}{10.8pt}\selectfont
-      \textbf{Step 1:} Look up the selected model. The catalogue lists a Toyota Corolla Cross at \textbf{35\,cm} and a Toyota Fortuner at \textbf{50\,cm}. Both are SUVs.\par\vspace{6pt}
-      \textbf{Step 2:} If there is no model match, use the selected class default. Choosing only the SUV class gives \textbf{50\,cm}.\par
+      \colhead{STEP 2 \enspace READ THE TRIP RECORD}
+      Take $H_{\rm safe}$ from the chosen vehicle. Decision~12 combines this value with the road record at each crossing.\par
     \end{column}
   \end{columns}
   \vspace{7pt}
-  \textbf{6. Reasoning:} \textit{Inductive.} Several models share a class value. \textit{Deductive.} Looking up the model first preserves known differences within that class.\par
-  % Source: src/smartroute/crowd_consensus/clearance.py
-  \clearanceNotes{\textbf{Terms:} $H_{\rm safe}$ = selected routing limit. Examples use standard selection. An explicit custom limit can also be supplied.\enspace\mbox{\textit{Lookup rules}}}
+  \textbf{6. Reasoning}\quad \textit{Deductive.} Updating a single road record lets every vehicle use the latest reported depth.\par
+  \clearanceNotes{\textbf{Variables}\quad \texttt{CLOSED} is a Boolean closure flag. $H_{\rm water}$ and $H_{\rm safe}$ are stored in metres.}
 \end{frame}
 
-\begin{frame}[t]{Decision 12: One binary filter for each road (1/2)}
-  \pdfbookmark[3]{Decision 12 - One binary filter for each road}{bao-d13-flood-gate}
-  \raggedright\fontsize{8.7pt}{10.7pt}\selectfont
-  \textbf{Question:} When should the router exclude a road before comparing travel times?\par
-  \vspace{5pt}
-  \noindent\input{images/decision13_vehicle_limits}\par
-  \vspace{5pt}
-  \textbf{1. Observation:} Without a closure report, 30\,cm blocks the manual motorbike at its limit. The SUV stays eligible. A confirmed closure blocks both.\par
-  \vspace{3pt}
-  \textbf{2. Pattern:} \textit{Grouping \& Classification.} The filter combines the reported closure and the vehicle's depth limit into one result, \textbf{Keep} or \textbf{Block}.\par
+\begin{frame}[t]{Decision 11: Selecting a Vehicle Depth Limit (1/2)}
+  \pdfbookmark[3]{Decision 11 - Selecting a vehicle depth limit}{bao-d12-vehicle-defaults}
+  \raggedright\fontsize{8.1pt}{10pt}\selectfont
+  \textbf{Question}\quad What limit can the router use when the rider knows only the vehicle class?\par
   \vspace{4pt}
-  \textbf{3. Options Compared:}\par\vspace{1pt}
-  {\fontsize{8.3pt}{10pt}\selectfont
-  \begin{tabularx}{\linewidth}{@{}c L{3.45cm} Y@{}}
-    \clearanceNo & \textbf{Add a time penalty} & A 4-minute shortcut plus a 10-minute penalty still beats an 18-minute detour.\\[2pt]
-    \clearanceYes & \textbf{Binary filter (Chosen)} & A blocked shortcut drops out of the search, however long the detour.
-  \end{tabularx}\par}
-  \clearanceNotes{The Bình Quới example above assumes an open road. An active \texttt{CLOSED} flag represents a confirmed road closure. Times are illustrative.}
+  \textbf{1. Observation}\quad A class can be selected without measuring the height of the vehicle's air intake.\par
+  \vspace{5pt}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.475\textwidth}
+      \colhead{FOUR CLASS DEFAULTS}
+      \input{images/decision12_tier_limits}
+    \end{column}
+    \begin{column}{.475\textwidth}
+      \colhead{HALF A WHEEL RADIUS}
+      \centering
+      % Vision 80/90-16: D = 16 in x 2.54 cm/in + 2 x (8 cm x 0.90) = 55.04 cm.
+      % Radius 25 drawing units; the water mark is 12.5 units above the road.
+      \begin{tikzpicture}[x=1pt,y=1pt,>=Stealth,inner sep=1pt,
+          every node/.style={text=primaryDark,font=\fontsize{7.8pt}{9pt}\selectfont}]
+        \path[use as bounding box] (0,-2) rectangle (164,56);
+        \fill[cardBg] (36,27) circle[radius=25pt];
+        \begin{scope}
+          \clip (36,27) circle[radius=25pt];
+          \fill[pathWet!21!bgLight] (10,2) rectangle (62,14.5);
+          \draw[pathWet,line width=1pt] (10,14.5) -- (62,14.5);
+        \end{scope}
+        \draw[primaryDark,line width=1.1pt] (36,27) circle[radius=25pt];
+        \draw[primaryDark!50,line width=.55pt] (36,27) circle[radius=18.5pt];
+        \fill[primaryDark] (36,27) circle[radius=1.65pt];
+        \draw[primaryDark!60,line width=.5pt] (35,27) -- (73,27);
+        \node[anchor=west] at (75,27) {Axle};
+        \draw[dividerLine,line width=.6pt] (3,2) -- (79,2);
+        \draw[pathWet,line width=.65pt] (58,14.5) -- (78,14.5);
+        \draw[<->,>=stealth,pathWet!78!primaryDark,line width=.65pt] (71,2) -- (71,14.5);
+        \node[anchor=west,text=pathWet!78!primaryDark] at (77,8.5) {$R/2=D/4\approx\mathbf{13.8\,cm}$};
+        \node[anchor=west] at (75,46) {$D\approx 55.0\,\mathrm{cm}$};
+        \draw[dividerLine,line width=.6pt] (49,48.5) -- (70,46);
+      \end{tikzpicture}\par
+      {\fontsize{7.3pt}{9pt}\selectfont Vision 80/90-16 front tyre (nominal diameter $D$).\par}
+    \end{column}
+  \end{columns}
+  \vspace{4pt}
+  \textbf{2. Pattern}\quad \textit{Grouping \& Classification.} Vehicle class supplies the trip's default depth limit, $H_{\rm safe}$.\par
+  \vspace{4pt}
+  \textbf{3. Options compared}\par\vspace{1pt}
+  \begin{tabularx}{\linewidth}{@{}c L{3.65cm} Y@{}}
+    \clearanceNo  & \textbf{Ask for a measurement} & The rider has to estimate a water depth.\\[2pt]
+    \clearanceYes & \textbf{Use a class default} & The vehicle choice supplies a configured limit immediately.
+  \end{tabularx}
+  \clearanceNotes{\textbf{Sources}\quad
+    \href{https://github.com/Dvhlong55/CS252-Group6/blob/ae8b4fb69c4100e22e1f64fe08bc7debe53de899/src/smartroute/routing/routing_config.yaml\#L1-L6}{\underline{SmartRoute class assumptions}}.
+    The \href{https://github.com/Dvhlong55/CS252-Group6/blob/ae8b4fb69c4100e22e1f64fe08bc7debe53de899/docs/task/Week11/claimfinal_task.md\#L18}{\underline{wheel reference}} uses the
+    \href{https://www.honda.com.vn/xe-may/san-pham/vision}{\underline{Honda Vision specification}} and
+    \href{https://www.michelinman.com/motorcycle/tips-and-advice/motorcycle-tire-basics/how-to-read-the-motorcycle-tire-size}{\underline{Michelin tyre sizing}}.}
 \end{frame}
 
-\begin{frame}[t]{Decision 12: Applying the binary filter (2/2)}
-  \raggedright\fontsize{8.7pt}{10.7pt}\selectfont
-  \textbf{4. Abstraction:} For this trip, $H_{\rm limit}=\min(H_{\rm safe},\,0.50\,{\rm m})$. Use the road state at the expected crossing time.\par\vspace{3pt}
-  \textbf{5. Algorithm:}\par\vspace{2pt}
-  \textbf{Step 1:} For a valid depth, evaluate the two inputs together.\par
-  \vspace{2pt}
-  {\centering\fontsize{10.5pt}{12.5pt}\selectfont
-   $\mathrm{Block}(e,t)=\texttt{CLOSED}(e,t)\ \lor\ \big[H_{\rm water}(e,t)\geq H_{\rm limit}\big]$\par}
+\begin{frame}[t]{Decision 11: Selecting a Vehicle Depth Limit (2/2)}
+  \raggedright\fontsize{8.15pt}{10.1pt}\selectfont
+  \textbf{4. Abstraction}\quad A trip stores one $H_{\rm safe}$. Under standard selection, the router looks up the limit as follows.\par
   \vspace{3pt}
-  \textbf{Step 2:} A blocked road costs $+\infty$ and is skipped. A kept road proceeds to the speed calculation in Decision~13.\par\vspace{4pt}
-  \colhead{Same road, two vehicle limits}
-  {\fontsize{8.5pt}{10.2pt}\selectfont
-  \setlength{\tabcolsep}{4.5pt}\renewcommand{\arraystretch}{1.12}
-  \begin{tabularx}{\linewidth}{@{}l c Y Y@{}}
-     \textbf{Closure active?} & \textbf{Depth} & \textbf{Manual (30\,cm)} & \textbf{SUV (50\,cm)}\\
-     \midrule
-     Yes & 0\,cm  & Block & Block\\
-     No  & 12\,cm & Keep  & Keep\\
-     No  & 30\,cm & Block & Keep\\
-     No  & 50\,cm & Block & Block
-  \end{tabularx}\par}
-  \vspace{4pt}
-  \textbf{6. Reasoning:} \textit{Deductive.} Equality blocks the road for that vehicle. A closure blocks it for every vehicle.\par
-  \clearanceNotes{$e$ = road segment, $t$ = crossing time. The router also rejects negative or non-finite depths.
-  \href{https://github.com/Dvhlong55/CS252-Group6/blob/ae8b4fb69c4100e22e1f64fe08bc7debe53de899/src/smartroute/routing/verify.py\#L34-L42}{\underline{SmartRoute edge verification}}.}
+  \[
+    H_{\rm safe}=
+    \begin{cases}
+      H_{\rm model} & \text{when the vehicle matches a catalogue entry},\\[1pt]
+      H_{\rm class} & \text{when only the class is available}.
+    \end{cases}
+  \]
+  \vspace{3pt}
+  \textbf{5. Algorithm}\par\vspace{3pt}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.475\textwidth}
+      \colhead{STEP 1 \enspace LOOK UP THE MODEL}
+      % Two separate, unmodified catalogue row captures from smartroute_demo.html.
+      \includegraphics[width=\linewidth]{images/vehicle_picker_corolla_cross.png}\par\vspace{2pt}
+      \includegraphics[width=\linewidth]{images/vehicle_picker_fortuner.png}\par
+      \vspace{2pt}
+      {\fontsize{7.3pt}{9pt}\selectfont Two searches in the SmartRoute vehicle picker.\par}
+    \end{column}
+    \begin{column}{.475\textwidth}
+      \colhead{STEP 2 \enspace FALL BACK TO THE CLASS}
+      If the model is missing, read the limit in the chosen class row.\par
+      \vspace{5pt}
+      \(\text{SUV class only}\quad\longrightarrow\quad\mathbf{50\,cm}\)\par
+      \vspace{4pt}
+      The router stores this value as $0.50\,\mathrm{m}$ for the trip.\par
+    \end{column}
+  \end{columns}
+  \vspace{7pt}
+  \textbf{6. Reasoning}\quad \textit{Deductive.} Looking up the model first preserves the 15\,cm difference between two SUVs in the catalogue.\par
+  \clearanceNotes{\textbf{Terms}\quad SUV = sport utility vehicle. A user-supplied custom limit takes precedence over standard selection.
+    \href{https://github.com/Dvhlong55/CS252-Group6/blob/ae8b4fb69c4100e22e1f64fe08bc7debe53de899/src/smartroute/crowd_consensus/clearance.py\#L141-L186}{\underline{Vehicle lookup}}.}
+\end{frame}
+
+\begin{frame}[t]{Decision 12: A Binary Filter for Road Closures and Flooding (1/2)}
+  \pdfbookmark[3]{Decision 12 - Binary road filter}{bao-d13-flood-gate}
+  \raggedright\fontsize{8.15pt}{10.1pt}\selectfont
+  \textbf{Question}\quad Can adding a time penalty keep a blocked shortcut out of the route?\par
+  \vspace{7pt}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.475\textwidth}
+      \colhead{TWO ROUTES FROM A TO B}
+      \centering
+      \begin{tikzpicture}[x=\linewidth,y=1pt,inner sep=0pt,
+          every node/.style={text=primaryDark,font=\fontsize{7.8pt}{9.3pt}\selectfont}]
+        \path[use as bounding box] (0,0) rectangle (.995,70);
+        \coordinate (A) at (.10,48); \coordinate (B) at (.90,48);
+        \draw[primaryDark,line width=1.35pt,rounded corners=2pt] (A) -- (.33,16) -- (.67,16) -- (B);
+        \draw[hazardRed!82!primaryDark,densely dashed,line width=1.25pt] (A) -- (B);
+        \node[above,font=\bfseries\fontsize{8pt}{9.3pt}\selectfont] at (.50,56) {Flooded shortcut \enspace 4 min};
+        \node[fill=bgLight,inner xsep=2pt,text=hazardRed!82!primaryDark,font=\bfseries\large] at (.50,48) {$\times$};
+        \foreach \p in {A,B}{
+          \node[circle,draw=primaryDark,fill=bgLight,line width=.95pt,minimum size=13pt,
+              font=\bfseries\fontsize{7.6pt}{9pt}\selectfont] at (\p) {\p};
+        }
+        \node[below,font=\bfseries\fontsize{8pt}{9.3pt}\selectfont] at (.50,11) {Dry detour \enspace 18 min};
+      \end{tikzpicture}\par
+    \end{column}
+    \begin{column}{.475\textwidth}
+      \colhead{1. OBSERVATION}
+      In the Bình Quới example, 30\,cm reaches the manual motorbike's limit. Adding 10 minutes still leaves the shortcut faster.\par
+      \vspace{7pt}
+      \(\underbrace{4+10}_{\text{shortcut}}=\mathbf{14\,min}
+        \quad<\quad\underbrace{18\,\mathrm{min}}_{\text{detour}}\)\par
+    \end{column}
+  \end{columns}
+  \vspace{6pt}
+  \textbf{2. Pattern}\quad \textit{Grouping \& Classification.} Mark each road \textbf{Keep} or \textbf{Block} for the selected vehicle before comparing times.\par
+  \vspace{5pt}
+  \textbf{3. Options compared}\par\vspace{1pt}
+  \begin{tabularx}{\linewidth}{@{}c L{3.5cm} Y@{}}
+    \clearanceNo  & \textbf{Finite penalty} & The flooded shortcut can still win.\\[2pt]
+    \clearanceYes & \textbf{Binary filter} & A confirmed closure or a depth at or above the vehicle limit excludes the road.
+  \end{tabularx}
+  \clearanceNotes{\textbf{Example}\quad Route times are illustrative. The shortcut reaches the bike's depth limit even without an active closure.}
+\end{frame}
+
+\begin{frame}[t]{Decision 12: A Binary Filter for Road Closures and Flooding (2/2)}
+  \raggedright\fontsize{8.15pt}{10.1pt}\selectfont
+  \textbf{4. Abstraction}\quad For a valid depth at crossing time, use the capped vehicle limit $L=\min(H_{\rm safe},0.50\,\mathrm{m})$.\par
+  \vspace{3pt}
+  \[
+    \mathrm{Block}(e,t)\quad\Longleftrightarrow\quad
+    \underbrace{\texttt{CLOSED}(e,t)}_{\text{active closure}}
+    \quad\lor\quad
+    \underbrace{H_{\rm water}(e,t)\ge L}_{\text{vehicle limit reached}}
+  \]
+  \vspace{6pt}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.425\textwidth}
+      \colhead{5. ALGORITHM}
+      \textbf{Step 1}\quad Read the closure flag and compare the valid depth with $L$.\par
+      \vspace{6pt}
+      \textbf{Step 2}\quad Assign $+\infty$ to a blocked road and skip it. For a kept road, calculate travel time in Decision~13.\par
+    \end{column}
+    \begin{column}{.535\textwidth}
+      \colhead{MANUAL MOTORBIKE (30\,cm) AND SUV (50\,cm)}
+      \input{images/decision13_vehicle_limits}
+    \end{column}
+  \end{columns}
+  \vspace{7pt}
+  \textbf{6. Reasoning}\quad \textit{Deductive.} At 30\,cm only the motorbike reaches its limit. An active closure blocks both vehicles at any depth.\par
+  \clearanceNotes{\textbf{Variables}\quad $e$ = road segment, $t$ = crossing time. Negative or non-finite depths also block the edge.
+    \href{https://github.com/Dvhlong55/CS252-Group6/blob/ae8b4fb69c4100e22e1f64fe08bc7debe53de899/src/smartroute/routing/verify.py\#L34-L42}{\underline{Edge verification}}.}
 \end{frame}
 
 % Decision 13 (1/3).

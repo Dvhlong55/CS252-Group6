@@ -1,75 +1,16 @@
-% Model data: the Bình Quới worked example in sections/05b_mod5_hydrology_tien_dung.tex
-% and the vehicle clearances in src/smartroute/routing/routing_config.yaml.
-% Both bars use the same linear scale (0 to 60 cm). The blue line marks the 30 cm water depth.
-% Vehicle pictograms: Tabler Icons, motorbike and car-suv, https://tabler.io/icons.
-% MIT License
-%
-% Copyright (c) 2020-2026 Paweł Kuna
-%
-% Permission is hereby granted, free of charge, to any person obtaining a copy
-% of this software and associated documentation files (the "Software"), to deal
-% in the Software without restriction, including without limitation the rights
-% to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-% copies of the Software, and to permit persons to whom the Software is
-% furnished to do so, subject to the following conditions:
-%
-% The above copyright notice and this permission notice shall be included in all
-% copies or substantial portions of the Software.
-%
-% THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-% IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-% FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-% AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-% LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-% OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-% SOFTWARE.
-\usetikzlibrary{svg.path}
-\begin{tikzpicture}[
-  x=\linewidth,y=1pt,inner sep=0pt,outer sep=0pt,text=primaryDark,
-  font=\fontsize{7.6pt}{9pt}\selectfont,
-  heading/.style={anchor=base west,font=\bfseries\fontsize{7.1pt}{8.5pt}\selectfont,text=textMuted},
-  vehicle/.style={draw=primaryDark,line width=1.25pt,line cap=round,line join=round},
-  pics/motorbike/.style={code={
-    \draw[vehicle] (5pt,16pt) circle[radius=3pt];
-    \draw[vehicle] (19pt,16pt) circle[radius=3pt];
-    \draw[vehicle] svg {M7.5 14h5l4 -4h-10.5m1.5 4l4 -4};
-    \draw[vehicle] svg {M13 6h2l1.5 3l2 4};
-  }},
-  pics/suv/.style={code={
-    \draw[vehicle] (7pt,17pt) circle[radius=2pt];
-    \draw[vehicle] (18pt,17pt) circle[radius=2pt];
-    \draw[vehicle] svg {M 5 9 L 7 5 L 14.438 5 C 15.356 5 16.155 5.625 16.378 6.515 L 17 9 L 20 9 C 21.105 9 22 9.895 22 11 L 22 14};
-    \draw[vehicle] svg {M10 9v-4};
-    \draw[vehicle] svg {M2 7v4};
-    \draw[vehicle] svg {M 22.001 14.001 C 21.058 12.74 19.575 11.999 18 12 C 16.426 11.999 14.943 12.74 14 14 L 11 14 C 10.056 12.739 8.573 11.998 6.998 11.998 C 5.423 11.999 3.94 12.742 2.997 14.003};
-    \draw[vehicle] svg {M5 12v-3h13};
-  }}
-]
-  \path[use as bounding box] (0,0) rectangle (.995,53);
-  \def\trackStart{.417}
-  \def\trackLength{.292}
-  \pgfmathsetmacro{\waterPosition}{\trackStart+\trackLength*30/60}
-  \node[anchor=base west,font=\bfseries\fontsize{8pt}{9pt}\selectfont] at (0,44) {Bình Quới example};
-  \node[heading] at (.291,44) {Vehicle limit};
-  \node[heading,anchor=base,text=pathWet!76!primaryDark] at (\waterPosition,44) {Water at 30\,cm};
-  \node[heading] at (.754,44) {Route status};
-  \draw[dividerLine,line width=.45pt] (0,39.5) -- (.995,39.5);
-
-  % The depth marker crosses both rows. Each dark bar ends at its vehicle's limit.
-  \draw[pathWet!84!primaryDark,line width=.85pt] (\waterPosition,39.5) -- (\waterPosition,4.8);
-  \foreach \rowY/\vehiclePic/\vehicleLabel/\depthLimit/\gateMark/\gateResult in {
-    26/motorbike/{Manual motorbike}/30/{\textcolor{hazardRed}{$\times$}}/{Blocked},
-    8/suv/{SUV}/50/{\textcolor{pathDry}{$\checkmark$}}/{Eligible for routing}} {
-    \begin{scope}[yshift=\rowY pt]
-      \pic[xscale=.78,yscale=-.78] at (.002,11.7) {\vehiclePic};
-      \node[anchor=base west,font=\bfseries\fontsize{7.7pt}{9pt}\selectfont] at (.062,0) {\vehicleLabel};
-      \node[anchor=base west] at (.291,0) {\depthLimit\,cm};
-      \pgfmathsetmacro{\limitPosition}{\trackStart+\trackLength*\depthLimit/60}
-      \draw[dividerLine,line width=1pt,line cap=round] (\trackStart,2.8) -- ({\trackStart+\trackLength},2.8);
-      \draw[primaryDark!78,line width=2pt,line cap=round] (\trackStart,2.8) -- (\limitPosition,2.8);
-      \fill[primaryDark] (\limitPosition,2.8) circle[radius=1.9pt];
-      \node[anchor=base] at (.763,0) {\gateMark};
-      \node[anchor=base west,font=\bfseries\fontsize{7.6pt}{9pt}\selectfont] at (.786,0) {\gateResult};
-    \end{scope}
-  }
-\end{tikzpicture}
+% Outcomes for the two class defaults in the Bình Quới example.
+% The words convey the same status as the marks when projected in grayscale.
+\begingroup
+\newcommand{\edgeBlock}{\textcolor{hazardRed!80!primaryDark}{$\boldsymbol{\times}$}\,Block}
+\newcommand{\edgeKeep}{\textcolor{pathDry!68!primaryDark}{$\boldsymbol{\checkmark}$}\,Keep}
+\fontsize{8.05pt}{9.8pt}\selectfont
+\setlength{\tabcolsep}{2pt}\renewcommand{\arraystretch}{1.23}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+  \textbf{Closed?} & \textbf{Depth} & \textbf{Manual} & \textbf{SUV}\\
+  \midrule
+  Yes & 0\,cm            & \edgeBlock & \edgeBlock\\
+  No  & 12\,cm           & \edgeKeep  & \edgeKeep\\
+  No  & \textbf{30\,cm}  & \edgeBlock & \edgeKeep\\
+  No  & 50\,cm           & \edgeBlock & \edgeBlock
+\end{tabular*}\par
+\endgroup

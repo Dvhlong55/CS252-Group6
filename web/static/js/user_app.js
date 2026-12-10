@@ -444,11 +444,21 @@
       if (!routeResp.ok || data.status === 'INVALID_INPUT' || data.status === 'NO_SAFE_ROUTE') {
         renderProvenance(data.weather_forecast, data.status, data.reason_codes);
         routeList = [];
-        mapCtrl.routeLayer.clearLayers();
         document.getElementById('routeBreakdownCard').style.display = 'none';
-        document.getElementById('etaValue').textContent = data.status === 'NO_SAFE_ROUTE' ? 'Không có đường an toàn' : 'Lỗi đầu vào';
-        document.getElementById('etaValue').style.color = '#dc2626';
-        document.getElementById('etaSub').textContent = data.explanation || data.detail || 'Vui lòng chọn điểm trong Bình Thạnh hoặc giờ hiện tại..+6h.';
+        const mm = data.multimodal;
+        if (data.status === 'NO_SAFE_ROUTE' && mm && mm.mode === 'multimodal' && Array.isArray(mm.legs) && mm.legs.length >= 2) {
+          mapCtrl.renderMultimodal(mm);
+          const totalMin = Math.max(1, Math.round((mm.total_time_s || 0) / 60));
+          const transferMin = Math.round((mm.hub?.transfer_s || 600) / 60);
+          document.getElementById('etaValue').textContent = `~${totalMin} phút (2 chặng)`;
+          document.getElementById('etaValue').style.color = '#7c3aed';
+          document.getElementById('etaSub').textContent = `Đổi xe qua ${mm.hub?.name || 'điểm trung chuyển'} (chuyển ${transferMin}p)`;
+        } else {
+          mapCtrl.routeLayer.clearLayers();
+          document.getElementById('etaValue').textContent = data.status === 'NO_SAFE_ROUTE' ? 'Không có đường an toàn' : 'Lỗi đầu vào';
+          document.getElementById('etaValue').style.color = '#dc2626';
+          document.getElementById('etaSub').textContent = data.explanation || data.detail || 'Vui lòng chọn điểm trong Bình Thạnh hoặc giờ hiện tại..+6h.';
+        }
         const navBtn = document.getElementById('btnStartGpsNav');
         if (navBtn) navBtn.disabled = true;
         if (mapResp && mapResp.ok) {

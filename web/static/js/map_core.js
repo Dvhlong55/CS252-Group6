@@ -254,25 +254,62 @@ window.SmartRouteMap = (function () {
       }
 
       if (bounds.length >= 2) {
-        const size = map.getSize();
-        const panel = document.getElementById('sidebarPanel');
-        const bottom = document.querySelector('.bottom-bar');
-        const panelRect = panel ? panel.getBoundingClientRect() : null;
-        const bottomH = bottom ? bottom.getBoundingClientRect().height + 24 : 96;
-        const isDesktop = size.x >= 720;
-        const padLeft =
-          isDesktop && panelRect && !panel.classList.contains('collapsed')
-            ? Math.min(Math.round(panelRect.right + 24), Math.round(size.x * 0.48))
-            : 28;
-        const padTop = isDesktop ? 56 : Math.min(Math.round((panelRect?.bottom || 180) + 16), Math.round(size.y * 0.45));
-        const padBottom = Math.min(Math.round(bottomH), Math.round(size.y * 0.35));
-        map.fitBounds(L.latLngBounds(bounds), {
-          paddingTopLeft: [padLeft, Math.max(24, padTop)],
-          paddingBottomRight: [28, Math.max(28, padBottom)],
-          maxZoom: 17,
-          animate: false,
-        });
+        fitRouteBounds(bounds);
       }
+    }
+
+    function fitRouteBounds(bounds) {
+      if (!bounds || bounds.length < 2) return;
+      const size = map.getSize();
+      const panel = document.getElementById('sidebarPanel');
+      const bottom = document.querySelector('.bottom-bar');
+      const panelRect = panel ? panel.getBoundingClientRect() : null;
+      const bottomH = bottom ? bottom.getBoundingClientRect().height + 24 : 96;
+      const isDesktop = size.x >= 720;
+      const padLeft =
+        isDesktop && panelRect && !panel.classList.contains('collapsed')
+          ? Math.min(Math.round(panelRect.right + 24), Math.round(size.x * 0.48))
+          : 28;
+      const padTop = isDesktop ? 56 : Math.min(Math.round((panelRect?.bottom || 180) + 16), Math.round(size.y * 0.45));
+      const padBottom = Math.min(Math.round(bottomH), Math.round(size.y * 0.35));
+      map.fitBounds(L.latLngBounds(bounds), {
+        paddingTopLeft: [padLeft, Math.max(24, padTop)],
+        paddingBottomRight: [28, Math.max(28, padBottom)],
+        maxZoom: 17,
+        animate: false,
+      });
+    }
+
+    function renderMultimodal(mm) {
+      routeLayer.clearLayers();
+      if (!mm || mm.mode !== 'multimodal' || !Array.isArray(mm.legs) || mm.legs.length < 2) return;
+      const bounds = [];
+      const [leg1, leg2] = mm.legs;
+      if (Array.isArray(leg1?.coords) && leg1.coords.length >= 2) {
+        leg1.coords.forEach((p) => bounds.push(p));
+        L.polyline(leg1.coords, { color: '#2563eb', weight: 5.5, opacity: 0.92 }).addTo(routeLayer);
+      }
+      if (Array.isArray(leg2?.coords) && leg2.coords.length >= 2) {
+        leg2.coords.forEach((p) => bounds.push(p));
+        L.polyline(leg2.coords, { color: '#059669', weight: 5.5, opacity: 0.92, dashArray: '8, 6' }).addTo(routeLayer);
+      }
+      const mkPin = (txt, bg) =>
+        L.divIcon({
+          className: 'ab-pin',
+          iconSize: [24, 24],
+          iconAnchor: [12, 12],
+          html: `<div style="width:24px;height:24px;border-radius:50%;background:${bg};color:#fff;border:2.5px solid #fff;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.3)">${txt}</div>`,
+        });
+      if (leg1?.coords?.length) L.marker(leg1.coords[0], { icon: mkPin('A', '#059669') }).addTo(routeLayer);
+      const hubPt = leg2?.coords?.[0] || leg1?.coords?.[leg1.coords.length - 1];
+      if (hubPt) {
+        const hubMarker = L.marker(hubPt, { icon: mkPin('H', '#7c3aed'), zIndexOffset: 700 }).addTo(routeLayer);
+        const hubName = escapeHtml(mm.hub?.name || 'Điểm trung chuyển');
+        const transferMin = Math.round((mm.hub?.transfer_s || 600) / 60);
+        hubMarker.bindPopup(`<strong>🚌 ${hubName}</strong><br/>Chuyển sang phương tiện gầm cao (~${transferMin} phút)`).openPopup();
+      }
+      if (leg2?.coords?.length) L.marker(leg2.coords[leg2.coords.length - 1], { icon: mkPin('B', '#dc2626') }).addTo(routeLayer);
+      fitRouteBounds(bounds);
     }
 
     function renderBreakdownCard(containerEl, routeData) {
@@ -349,6 +386,7 @@ window.SmartRouteMap = (function () {
       renderVerifiedHazards,
       renderOriginOnly,
       renderRoutes,
+      renderMultimodal,
       renderBreakdownCard,
     };
   }

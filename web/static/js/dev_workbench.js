@@ -253,12 +253,22 @@
 
     if (data.status === 'NO_SAFE_ROUTE' || !data.coords || data.coords.length < 2) {
       routeList = [];
-      mapCtrl.routeLayer.clearLayers();
       document.getElementById('routeBreakdownCard').style.display = 'none';
       renderAlgoInspector(null);
-      document.getElementById('etaValue').textContent = 'NO_SAFE_ROUTE';
-      document.getElementById('etaValue').style.color = '#dc2626';
-      document.getElementById('etaSub').textContent = data.explanation || 'Mọi tuyến đều vượt ngưỡng chịu ngập H_safe.';
+      const mm = data.multimodal;
+      if (data.status === 'NO_SAFE_ROUTE' && mm && mm.mode === 'multimodal' && Array.isArray(mm.legs) && mm.legs.length >= 2) {
+        mapCtrl.renderMultimodal(mm);
+        const totalMin = Math.max(1, Math.round((mm.total_time_s || 0) / 60));
+        const transferMin = Math.round((mm.hub?.transfer_s || 600) / 60);
+        document.getElementById('etaValue').textContent = `~${totalMin} phút (2 chặng)`;
+        document.getElementById('etaValue').style.color = '#7c3aed';
+        document.getElementById('etaSub').textContent = `Đổi tuyến qua ${mm.hub?.name || 'hub trung chuyển'} (chuyển ${transferMin}p)`;
+      } else {
+        mapCtrl.routeLayer.clearLayers();
+        document.getElementById('etaValue').textContent = 'NO_SAFE_ROUTE';
+        document.getElementById('etaValue').style.color = '#dc2626';
+        document.getElementById('etaSub').textContent = data.explanation || 'Mọi tuyến đều vượt ngưỡng chịu ngập H_safe.';
+      }
       document.getElementById('btnSimDrive').disabled = true;
       document.getElementById('btnInjectRain').disabled = true;
       return;

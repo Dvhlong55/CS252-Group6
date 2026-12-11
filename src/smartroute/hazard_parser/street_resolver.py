@@ -145,6 +145,14 @@ class BinhThanhStreetResolver:
             "elevation_z_m": 1.35,
             "edges": [(9101, 9102, 0)],
         },
+        "Đường D5": {"aliases": ["duong d5", "d5", "d5 binh thanh"], "lat": 10.8045, "lon": 106.7168, "ward": "Phường 25", "district": "Bình Thạnh", "elevation_z_m": 1.38, "edges": [(9301, 9302, 0)]},
+        "Nguyễn Xí": {"aliases": ["nguyen xi", "nx"], "lat": 10.8152, "lon": 106.7068, "ward": "Phường 26", "district": "Bình Thạnh", "elevation_z_m": 1.28, "edges": [(9401, 9402, 0)]},
+        "Ngô Tất Tố": {"aliases": ["ngo tat to", "ntt"], "lat": 10.7932, "lon": 106.7142, "ward": "Phường 19", "district": "Bình Thạnh", "elevation_z_m": 1.25, "edges": [(9501, 9502, 0)]},
+        "Phan Đăng Lưu": {"aliases": ["phan dang luu", "pdl"], "lat": 10.8035, "lon": 106.6925, "ward": "Phường 7", "district": "Bình Thạnh", "elevation_z_m": 1.55, "edges": [(9601, 9602, 0)]},
+        "Chu Văn An": {"aliases": ["chu van an", "cva"], "lat": 10.8118, "lon": 106.7052, "ward": "Phường 12", "district": "Bình Thạnh", "elevation_z_m": 1.34, "edges": [(9701, 9702, 0)]},
+        "Quốc lộ 13": {"aliases": ["quoc lo 13", "ql13", "ql 13"], "lat": 10.8126, "lon": 106.7126, "ward": "Phường 26", "district": "Bình Thạnh", "elevation_z_m": 1.24, "edges": [(9801, 9802, 0)]},
+        "Cầu Bình Triệu": {"aliases": ["cau binh trieu", "binh trieu"], "lat": 10.8183, "lon": 106.7134, "ward": "Phường 26", "district": "Bình Thạnh", "elevation_z_m": 1.40, "edges": [(9901, 9902, 0)]},
+        "Trần Xuân Soạn": {"aliases": ["tran xuan soan", "txs"], "lat": 10.7518, "lon": 106.7055, "ward": "Tân Thuận Tây", "district": "Quận 7"},
         # City-wide HCMC flood-prone corridors (extensible via register_corridors)
         "Huỳnh Tấn Phát": {
             "aliases": ["huynh tan phat", "htp"],

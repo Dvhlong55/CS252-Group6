@@ -120,12 +120,14 @@ class LLMExtractionResult(BaseModel):
     @field_validator("depth_m", mode="before")
     @classmethod
     def parse_depth(cls, v: Any) -> float:
-        """Sanitize water depth input to non-negative float in metres."""
+        """Sanitize water depth input to bounded non-negative float in metres [0.0, 2.0]."""
         if v is None:
             return 0.0
         try:
             val = float(v)
-            return max(0.0, val)
+            if val != val:  # NaN guard
+                return 0.0
+            return min(2.0, max(0.0, val))
         except (ValueError, TypeError):
             return 0.0
 

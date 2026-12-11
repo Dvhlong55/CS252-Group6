@@ -118,8 +118,14 @@ def clean_rss_text(raw: str) -> str:
     return re.sub(r"\s+", " ", no_tags).strip()
 
 
+from .offline_synonyms import classify_hazard_noise
+
+
 def matches_hazard_keywords(text: str) -> bool:
-    clean_text = remove_accents(clean_rss_text(text)).lower()
+    cleaned_raw = clean_rss_text(text)
+    if classify_hazard_noise(cleaned_raw) is not None:
+        return False
+    clean_text = remove_accents(cleaned_raw).lower()
 
     if any(re.search(rf"\b{re.escape(neg)}\b", clean_text) for neg in NEGATION_KEYWORDS):
         return False

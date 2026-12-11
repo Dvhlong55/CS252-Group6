@@ -184,18 +184,18 @@
 	\item \textbf{Plan Solution (Decision Plan):}
 	\begin{itemize}
 		\item \textit{Phương án 1 (Cố định 1 trọng số chung):} Chỉ tối ưu thời gian thuần túy $\implies$ ép cả người xót xe phải đi vào vùng ngập nông.
-		\item \textit{Phương án 2 (Sensitivity Sweep \& 3 Operational Modes --- Chọn):} Thực hiện khảo sát độ nhạy Monte Carlo ($N = 1{,}000$) tìm ngưỡng chuyển pha $\alpha^* \approx 0.55$, từ đó quy chuẩn hóa thành 3 chế độ cấu hình ($\alpha < \alpha^*$, $\alpha \approx \alpha^*$, $\alpha > \alpha^*$) kèm bóc tách chi phí và dải màu trực quan Xanh $\to$ Vàng $\to$ Đỏ.
+		\item \textit{Phương án 2 (Sensitivity Sweep \& 3 Operational Modes --- Chọn):} Thực hiện khảo sát độ nhạy tìm ngưỡng chuyển pha (với bảng tra $\Phi_{\text{water}}$ 20\% ở $15\text{ cm}$, Fortuner đạt $\alpha^* \approx 0.485$, Vision chỉ chuyển sát $\alpha \approx 0.98$), từ đó quy chuẩn hóa thành 3 chế độ cấu hình (\textit{Safe} $0.30$, \textit{Balanced} $0.60$, \textit{Urgent} $0.85$) kèm bóc tách chi phí và dải màu trực quan Xanh $\to$ Vàng $\to$ Đỏ.
 	\end{itemize}
-	\item \textbf{Abstraction:} Trừu tượng hóa tâm lý khẩu vị rủi ro phức tạp của người lái xe thành một tham số vô hướng liên tục $\alpha \in [0, 1]$ (\textit{Time-Priority Factor}), đại diện cho tỷ lệ ưu tiên thời gian di chuyển so với rủi ro cơ học khi đi qua vùng ngập nông.
+	\item \textbf{Abstraction:} Trừu tượng hóa tâm lý khẩu vị rủi ro phức tạp của người lái xe thành một tham số vô hướng liên tục $\alpha \in [0.20, 1.0]$ (\textit{Time-Priority Factor}), đại diện cho tỷ lệ ưu tiên thời gian di chuyển so với rủi ro cơ học khi đi qua vùng ngập nông.
 	\item \textbf{Algorithm:} Mở rộng hàm trọng số cạnh $W_{\text{eff}}(e, t)$ trong miền khả thi ($H_{\text{water}} < H_{\text{safe}}$) theo tổ hợp lồi của tham số $\alpha$:
 	\[
 	W_{\text{eff}}(e, t) = \alpha \cdot T_{\text{travel}}(e, t) + (1 - \alpha) \cdot \text{RiskPenalty}(e, t) \quad (\text{với } H_{\text{water}}(e, t) < H_{\text{safe}})
 	\]
-	Chạy mô phỏng Sensitivity Sweep với $N = 1{,}000$ mẫu $\alpha \sim \text{Uniform}(0, 1)$ để trích xuất ngưỡng bẻ nhánh $\alpha^* \approx 0.55$, từ đó ánh xạ giao diện thành 3 chế độ chọn nhanh: \textit{Safe} ($\alpha < \alpha^*$), \textit{Balanced} ($\alpha \approx \alpha^*$) và \textit{Urgent} ($\alpha > \alpha^*$).
+	Ánh xạ giao diện thành 3 nút chọn sẵn: \textit{Safe} ($\alpha = 0.30$), \textit{Balanced} ($\alpha = 0.60$) và \textit{Urgent} ($\alpha = 0.85$). Trong ví dụ ngập $15\text{ cm}$ ($1.2\text{ km}$, đèn đỏ $30\text{ s}$, đường vòng khô $342\text{ s}$), Vision tốn $332.4\text{ s}$ nên luôn đi đường khô ở cả 3 nút, còn Fortuner tốn $195.6\text{ s}$ và chuyển sang đường nông khi $\alpha > \alpha^* \approx 0.485$.
 	\item \textbf{Reasoning:}
 	\begin{itemize}
-		\item \textit{Inductive Reasoning:} Từ hành vi thực tế của người đi đường mùa mưa (người vội chấp nhận lội nước nông, người thư thả ưu tiên bảo vệ xe), khái quát hóa phổ tâm lý người dùng về tham số $\alpha \in [0, 1]$ và phân nhóm thành 3 chế độ vận hành trực quan.
-		\item \textit{Deductive Reasoning (Sensitivity Analysis):} Qua kiểm thử $N = 1{,}000$ mẫu trên kịch bản nút thắt ngập nông, suy diễn định lượng được rằng khi $\alpha$ vượt qua ngưỡng chuyển pha $\alpha^* \approx 0.55$, nghiệm tối ưu $P^*$ của $A^*$ dịch chuyển tất định từ nhánh đường vòng khô ráo sang nhánh đường ngắn lội nước nông (trong khi vẫn giữ nguyên rào chắn cắt cứng $W_{\text{eff}}(e, t) = +\infty$ nếu $H_{\text{water}} \ge H_{\text{safe}}$), chứng minh tham số $\alpha$ điều khiển linh hoạt lộ trình theo đúng nhu cầu người dùng mà không phá vỡ bất biến an toàn.
+		\item \textit{Inductive Reasoning:} Từ hành vi thực tế của người đi đường mùa mưa (người vội chấp nhận lội nước nông, người thư thả ưu tiên bảo vệ xe), khái quát hóa phổ tâm lý người dùng về tham số $\alpha \in [0.20, 1.0]$ và phân nhóm thành 3 chế độ vận hành trực quan.
+		\item \textit{Deductive Reasoning (Sensitivity Analysis):} Qua kiểm thử $N = 1{,}000$ mẫu, suy diễn định lượng được rằng khi $\alpha$ vượt qua ngưỡng chuyển pha $\alpha^* \approx 0.485$ (ví dụ tại $\alpha = 0.60$, Fortuner đạt $172.4 < 205.2$), nghiệm tối ưu $P^*$ của $A^*$ dịch chuyển tất định từ nhánh đường vòng khô ráo sang nhánh đường ngắn lội nước nông (trong khi vẫn giữ nguyên rào chắn cắt cứng $W_{\text{eff}}(e, t) = +\infty$ nếu $H_{\text{water}} \ge H_{\text{safe}}$).
 	\end{itemize}
 \end{enumerate}
 
@@ -228,32 +228,28 @@
 	\end{itemize}
 \end{enumerate}
 
-\subsection{QĐ 6a: Hàm Cản Trở Di Chuyển Từng Khúc $\Phi_{\text{water}}$}
+\subsection{QĐ 6a: Bảng Tra Tĩnh 5 Nấc (20\% $H_{\text{safe}}$) Cho Hệ Số Cản $\Phi_{\text{water}}$}
 \begin{enumerate}[leftmargin=*, label=\textbf{\arabic*.}]
-	\item \textbf{Observation:} Khi mặt đường chỉ đọng nước nông thì xe vẫn chạy bình thường, nhưng khi nước dâng tới một mức nhất định thì tốc độ dòng xe giảm rõ rệt, chưa nói tới việc bị ngập sâu hay thủy kích.
+	\item \textbf{Observation:} Khi mặt đường chỉ đọng nước nông ($1\text{--}4\text{ cm}$) thì xe vẫn chạy bình thường, nhưng khi nước dâng cao hơn thì tốc độ dòng xe giảm phi tuyến rõ rệt; ngoài ra dữ liệu cảm biến/DEM thực tế có độ phân giải theo từng bước $3\text{--}5\text{ cm}$ chứ không chính xác tới $0.1\text{ cm}$.
 	\item \textbf{Pattern:}
 	\begin{itemize}
-		\item \textit{Feature Extraction (Ngưỡng vũng nước nhỏ):} Nước đọng mỏng dưới $5\text{ cm}$ không tạo cản trở đáng kể và không làm thay đổi tốc độ của người điều khiển phương tiện.
-		\item \textit{Trend \& Sequence Analysis (Giảm tốc theo độ sát giới hạn xe):} Khi đi qua vùng ngập còn lội được, tốc độ của người lái không quyết định bởi vũng nước sâu bao nhiêu, mà bởi chiếc xe đang cách giới hạn chịu nước bao xa. Càng sát ngưỡng nguy hiểm, tài xế càng rà phanh bò chậm; vì vậy, ở cùng một điểm ngập, xe gầm thấp phải nhích từng chút một để tránh sóng tạt và giữ thăng bằng, còn xe gầm cao vẫn giữ đều ga ổn định.
+		\item \textit{Feature Extraction (Ngưỡng vũng nước nhỏ):} Nước đọng mỏng $\le 4\text{ cm}$ ($0\text{--}20\%$ của xe tay ga) không tạo cản trở đáng kể và không làm thay đổi tốc độ của người điều khiển phương tiện.
+		\item \textit{Trend \& Sequence Analysis (Giảm tốc phi tuyến theo độ sát giới hạn xe):} Khi đi qua vùng ngập còn lội được, tốc độ của người lái quyết định bởi chiếc xe đang cách giới hạn chịu nước $H_{\text{safe}}$ bao xa. Càng sát ngưỡng nguy hiểm, tài xế càng rà phanh bò chậm; ở cùng độ ngập $12\text{ cm}$, xe tay ga ($20\text{ cm}$) đã ở vùng $60\text{--}80\%$ nên bị cản nặng ($\Phi = 2.10$), trong khi SUV ($50\text{ cm}$) mới ở $24\%$ nên chỉ giảm nhẹ ($\Phi = 1.15$).
 	\end{itemize}
 	\item \textbf{Plan Solution (Decision Plan):}
 	\begin{itemize}
-		\item \textit{Phương án 1 (Hệ số giảm tốc cố định):} Áp dụng một mức giảm tốc không đổi cho mọi điểm ngập $\implies$ phạt oan các vũng nước nhỏ $< 5\text{ cm}$ và cào bằng phản ứng của xe gầm thấp với xe gầm cao.
-		\item \textit{Phương án 2 (Piecewise Impedance Function --- Chọn):} Xây dựng hàm cản từng khúc chuẩn hóa theo khoảng sáng dự trữ $(H_{\text{safe}} - 0.05)$ của từng phân khúc phương tiện.
+		\item \textit{Phương án 1 (Hàm liên tục trơn):} Phạt oan các vũng nước $< 4\text{ cm}$, tạo cảm giác chính xác giả ($0.1\text{ cm}$) và phải tính lại phép chia số thực trên hàng nghìn cạnh.
+		\item \textit{Phương án 2 (Static 5-Step Lookup Table --- Chọn):} Chia khoảng chịu ngập thành 5 nấc $20\%$ ($4\text{ cm}$/nấc với xe tay ga $20\text{ cm}$; $10\text{ cm}$/nấc với SUV $50\text{ cm}$) để tra bảng tĩnh tức thì.
 	\end{itemize}
-	\item \textbf{Abstraction:} Từ hai quy luật trên, trừu tượng hóa tác động cản trở của nước thành một hệ số suy giảm vận tốc vô hướng $\Phi_{\text{water}}(e, t) \ge 1.0$, tác động trực tiếp lên vận tốc cơ sở $V_{\text{base}}(e)$ của cạnh.
-	\item \textbf{Algorithm:} Tính hệ số cản từng khúc và cập nhật vận tốc khi lội nước $V_{\text{real}}(e, t)$ trên cạnh:
+	\item \textbf{Abstraction:} Từ hai quy luật trên, trừu tượng hóa tác động cản trở của nước thành bảng tra tĩnh 5 nấc phi tuyến $\Phi_{\text{water}}(H_{\text{water}}, H_{\text{safe}}) \in \{1.00, 1.15, 1.40, 2.10, 3.50, +\infty\}$.
+	\item \textbf{Algorithm:} Lượng tử hóa mực nước theo bước $20\%$ của $H_{\text{safe}}$ ($0\text{--}4\text{ cm} \to 1.00$; $4\text{--}8\text{ cm} \to 1.15$; $8\text{--}12\text{ cm} \to 1.40$; $12\text{--}16\text{ cm} \to 2.10$; $16\text{--}20\text{ cm} \to 3.50$; $\ge H_{\text{safe}} \to +\infty$ với xe tay ga $20\text{ cm}$) và cập nhật vận tốc thực tế:
 	\[
-	\Phi_{\text{water}}(e, t) = \begin{cases}
-		1.0, & H_{\text{water}} < 0.05\text{ m} \\
-		1 + 2.0 \cdot \dfrac{H_{\text{water}} - 0.05}{H_{\text{safe}} - 0.05}, & 0.05\text{ m} \le H_{\text{water}} < H_{\text{safe}} \\
-		+\infty, & H_{\text{water}} \ge H_{\text{safe}}
-	\end{cases}
-	\quad \Longrightarrow \quad V_{\text{real}}(e, t) = \frac{V_{\text{base}}(e)}{\Phi_{\text{water}}(e, t)}
+	V_{\text{real}}(e, t) = \frac{V_{\text{base}}(e)}{\Phi_{\text{water}}(H_{\text{water}}, H_{\text{safe}})}
 	\]
 	\item \textbf{Reasoning:}
 	\begin{itemize}
-		\item \textit{Inductive Reasoning:} Từ thực tế quan sát nhiều tình huống ngập khác nhau trên đô thị (đường chỉ đọng vũng mưa nhỏ, đường ngập ngang trục bánh xe máy nhưng ô tô vẫn đi tốt, và đường ngập sâu gây chết máy), khái quát hóa rằng không thể dùng một hàm suy giảm đồng nhất mà phải phân tách thành mô hình 3 vùng phản ứng theo tỷ lệ giữa mực nước và giới hạn chịu đựng của từng loại phương tiện.
+		\item \textit{Inductive Reasoning:} Người đi xe máy không giảm ga ở vũng nước $2\text{ cm}$ nhưng giảm rất mạnh khi nước chạm sàn để chân và cổ pô, phù hợp với vùng miễn nhiễm $0\text{--}4\text{ cm}$ và đường bậc thang phi tuyến.
+		\item \textit{Deductive Reasoning:} Bảng tra 5 nấc khớp với độ phân giải đo đạc thực tế ($3\text{--}5\text{ cm}$) và thay thế phép tính lặp lại trong $A^*$ bằng thao tác tra bảng tức thì.
 	\end{itemize}
 \end{enumerate}
 
@@ -364,17 +360,17 @@
 	\item \textbf{Plan Solution (Decision Plan):}
 	\begin{itemize}
 		\item \textit{Phương án 1 (Optimistic Fallback / Fail-Open):} Khi mất kết nối trạm triều hoặc radar mưa thì mặc định gán $H_{\text{water}} = 0$ để thuật toán chạy tiếp $\implies$ tạo ảo giác đường khô ráo và có thể dẫn xe máy lao thẳng vào bẫy ngập sâu.
-		\item \textit{Phương án 2 (Fail-Closed Safety Policy --- Chọn):} Áp đặt nguyên tắc bất biến: \textbf{thiếu dữ liệu không bao giờ mặc định là đường khô} (\textit{missing inputs never mean dry}), bảo lưu trạng thái cảnh báo gần nhất và gắn cờ giảm cấp độ tin cậy.
+		\item \textit{Phương án 2 (Fail-Closed + Safety Buffer $1.1\times$ --- Chọn):} Áp đặt nguyên tắc bất biến: \textbf{thiếu dữ liệu không bao giờ mặc định là đường khô}, bảo lưu mực nước gần nhất nhân thêm \textbf{Safety Buffer ($1.1\times$)} khi cảm biến mất kết nối giữa bão và gắn cờ cảnh báo.
 	\end{itemize}
-	\item \textbf{Abstraction:} Trừu tượng hóa trạng thái toàn vẹn dữ liệu của mỗi truy vấn định tuyến thành cờ chất lượng \texttt{status} $\in \{\texttt{OK}, \texttt{DEGRADED\_DATA}, \texttt{NO\_SAFE\_ROUTE}\}$ đi kèm danh sách mã lý do \texttt{reason\_codes} giải thích nguồn dữ liệu đang bị gián đoạn.
-	\item \textbf{Algorithm:} Kiểm tra tính đầy đủ của các nguồn dữ liệu đầu vào trước khi tính trọng số cạnh: nếu thiếu dữ liệu trạm triều hoặc radar mưa, hệ thống không gán $H_{\text{water}}(e, t) = 0$ mà giữ nguyên lớp phủ ngập gần nhất trong bộ nhớ (overlay / lịch sử), chuyển trạng thái phản hồi sang \texttt{DEGRADED\_DATA} và đính kèm mã \texttt{reason\_codes} tương ứng để cảnh báo người dùng.
+	\item \textbf{Abstraction:} Trừu tượng hóa trạng thái toàn vẹn dữ liệu của mỗi truy vấn định tuyến thành cờ chất lượng \texttt{status} $\in \{\texttt{OK}, \texttt{DEGRADED\_DATA}, \texttt{NO\_SAFE\_ROUTE}\}$ đi kèm hệ số dự phòng $k_{\text{buf}} = 1.1$ và danh sách mã lý do \texttt{reason\_codes}.
+	\item \textbf{Algorithm:} Kiểm tra tính đầy đủ của các nguồn dữ liệu đầu vào trước khi tính trọng số cạnh: nếu thiếu dữ liệu trạm triều hoặc radar mưa, hệ thống giữ nguyên lớp phủ ngập gần nhất $H_{\text{last}}$ (tạm dừng tắt dần theo thời gian), áp dụng $H_{\text{held}} = 1.1 \cdot H_{\text{last}}$, chuyển trạng thái phản hồi sang \texttt{DEGRADED\_DATA} và đính kèm mã \texttt{reason\_codes} để cảnh báo người dùng.
 	\item \textbf{Reasoning:}
 	\begin{itemize}
 		\item \textit{Deontic Reasoning (Safety-First / Fail-Closed):} Trong bài toán dẫn đường an toàn, chi phí rủi ro của hai loại sai lầm là bất đối xứng nghiêm trọng: cảnh báo thận trọng khi thiếu dữ liệu chỉ khiến người dùng chủ động quan sát hoặc đi chậm hơn, trong khi mặc định "đường khô" (\textit{fail-open}) giữa lúc mất tín hiệu trạm đo có thể đẩy phương tiện vào vùng ngập sâu gây chết máy thủy kích. Do đó, nguyên tắc \textit{fail-closed} là bắt buộc để bảo toàn cam kết an toàn của hệ thống.
 	\end{itemize}
 \end{enumerate}
 
-\subsection{QĐ 10: Nhận Diện Sớm Bẫy Địa Hình Ngầm Qua Thẻ OSM}
+\subsection{QĐ 10: Nhận Diện Sớm Bẫy Địa Hình Ngầm Qua Thẻ OSM (Phạm Vi Mở Rộng)}
 \begin{enumerate}[leftmargin=*, label=\textbf{\arabic*.}]
 	\item \textbf{Observation:} Các hầm chui, đường chui dưới dạ cầu hoặc đoạn đường qua cống hộp là những điểm trũng cục bộ mà nước mưa dồn về cực nhanh và sâu ngay khi mới đổ mưa lớn, thường gây ngập trước khi người dân kịp gửi báo cáo hay trạm đo kịp cập nhật.
 	\item \textbf{Pattern:}
@@ -436,33 +432,33 @@
 	\end{itemize}
 \end{enumerate}
 
-\subsection{QĐ 12: Lọc Tin Cộng Đồng Bằng Cụm Không Gian--Thời Gian \& Noisy-OR}
+\subsection{QĐ 12: Lọc Tin Cộng Đồng Bằng Cụm Không Gian--Thời Gian \& Điểm Tín Dụng Người Dùng}
 \begin{enumerate}[leftmargin=*, label=\textbf{\arabic*.}]
-	\item \textbf{Observation:} Tin báo sự cố từ người dùng trên mạng xã hội thường chứa nhiễu, sai lệch tọa độ GPS, ảnh cũ đăng lại hoặc tin giả phá hoại; ngược lại, thông tin từ các kênh chính thống (CSGT, VOV Giao thông, báo chí điện tử) có độ tin cậy rất cao nhưng độ trễ cập nhật chậm hơn thực địa.
+	\item \textbf{Observation:} Tin báo sự cố từ người dùng trên mạng xã hội thường chứa nhiễu, sai lệch tọa độ GPS hoặc tin giả từ các tài khoản mới tạo để spam; ngược lại, thông tin từ các kênh chính thống (CSGT, VOV Giao thông, báo chí điện tử) có độ tin cậy rất cao nhưng cập nhật chậm hơn thực địa.
 	\item \textbf{Pattern:}
 	\begin{itemize}
-		\item \textit{Grouping \& Classification (P7 --- Crowdsource Consensus):} Các sự cố ngập úng hoặc rào chắn có thật ngoài đời luôn kích hoạt một cụm tin báo hội tụ theo không gian và thời gian (nhiều người đi đường độc lập cùng gửi báo cáo tại cùng một vị trí trong vài phút), tách biệt hẳn với tin giả đơn lẻ rời rạc.
-		\item \textit{Feature Extraction (Phân tầng độ tin cậy theo nguồn phát):} Dữ liệu đầu vào phân tách rõ thành hai nhóm đặc trưng: luồng tin đã qua kiểm duyệt biên tập/chức năng (độ tin cậy gần như tuyệt đối) và luồng tin tự phát từ cộng đồng (tốc độ nhanh nhưng xác suất nhiễu cao).
+		\item \textit{Grouping \& Classification (P7 --- Crowdsource Consensus):} Các sự cố ngập úng thật ngoài đời luôn kích hoạt một cụm tin báo hội tụ theo không gian và thời gian, tách biệt hẳn với tin rác đơn lẻ hoặc cụm từ tài khoản mới tạo.
+		\item \textit{Feature Extraction (Độ tin cậy động theo lịch sử):} Độ uy tín của người báo không cố định mà biến thiên như điểm tín dụng ngân hàng: nguồn chính thống gần như tuyệt đối, còn người dùng tích lũy uy tín chậm khi báo đúng nhưng mất điểm nhanh khi báo sai.
 	\end{itemize}
 	\item \textbf{Plan Solution (Decision Plan):}
 	\begin{itemize}
-		\item \textit{Phương án 1 (Tin cậy tuyệt đối mọi báo cáo đơn lẻ):} Cập nhật ngay đồ thị khi nhận bất kỳ tin báo nào $\implies$ dễ bị tin giả hoặc lỗi GPS khóa oan các trục đường huyết mạch.
-		\item \textit{Phương án 2 (Dual-Track Validation: Official Bypass + Spatio-Temporal Noisy-OR --- Chọn):} Phân tách 2 luồng xác thực: tin chính thống được đi thẳng vào lớp phủ (\textit{Official Bypass}), còn tin cộng đồng phải vượt qua bộ lọc đồng thuận không gian--thời gian và ngưỡng xác suất tổng hợp.
+		\item \textit{Phương án 1 (Gán cứng xác suất tĩnh $0.60$ cho mọi người dùng):} Chỉ cần 2 tài khoản ảo tạo mới cùng lúc ($1 - 0.4^2 = 84\% \ge 80\%$) là đủ khóa oan một trục đường (lỗ hổng Sybil).
+		\item \textit{Phương án 2 (Dual-Track Validation: Official Bypass + Credit-Score Trust --- Chọn):} Tin chính thống đi thẳng ($0.99$), còn tin cộng đồng được gán trọng số $p_i$ từ điểm tín dụng $S_u \in [0, 1000]$ trước khi kiểm tra ngưỡng đồng thuận $\ge 80\%$ trong bán kính $50\text{ m}$ và $5\text{ phút}$.
 	\end{itemize}
-	\item \textbf{Abstraction:} Chuẩn hóa mọi tin báo thô thành bản ghi \texttt{HazardReport} gồm: tọa độ địa lý $(\text{lat}, \text{lon})$, thời điểm ghi nhận $t_{\text{report}}$, loại sự cố, độ sâu ước tính và xác suất tin cậy cơ sở $p_i \in (0, 1)$ theo nguồn phát (trong đó nguồn chính thống được gán $p_{\text{official}} = 0.99$, còn nguồn cộng đồng mang trọng số $p_i$ thấp hơn).
+	\item \textbf{Abstraction:} Chuẩn hóa mọi tin báo thô thành bản ghi \texttt{HazardReport} kèm điểm tín dụng người gửi $S_u \in [0, 1000]$ (\textit{khởi tạo} $S_0 = 350 \Rightarrow p_i \approx 0.30$; \textit{VIP} $S_u > 750 \Rightarrow p_i \approx 0.75$; \textit{khóa} $S_u < 200 \Rightarrow p_i = 0$).
 	\item \textbf{Algorithm:}
 	\begin{itemize}
-		\item \textit{Luồng chính thống (Official Bypass):} Nếu báo cáo đến từ nguồn cơ quan chức năng hoặc báo chí chính thống ($p_i = 0.99$), bỏ qua bước gom cụm và ánh xạ trực tiếp lên cạnh đường tương ứng trong $\Delta_{\text{overlay}}$.
-		\item \textit{Luồng cộng đồng (Consensus Clustering \& Noisy-OR):} Gom nhóm các báo cáo cộng đồng cùng loại sự cố thỏa mãn khoảng cách Haversine $d \le 50\text{ m}$ và cửa sổ thời gian $\Delta t \le 300\text{ s}$; yêu cầu kích thước cụm $K \ge 2$ và tính xác suất hợp nhất theo mô hình \textbf{Noisy-OR}:
+		\item \textit{Luồng chính thống (Official Bypass):} Nguồn cơ quan chức năng hoặc báo chí chính thống ($p_i = 0.99$) đi thẳng vào $\Delta_{\text{overlay}}$.
+		\item \textit{Luồng cộng đồng (Credit-Weighted Clustering):} Gom nhóm báo cáo từ các tài khoản khác nhau trong $d \le 50\text{ m}$ và $\Delta t \le 300\text{ s}$, quy đổi $S_u \to p_i$ và tính xác suất hợp nhất:
 		\[
 		P_{\text{event}} = 1 - \prod_{i=1}^{K} (1 - p_i)
 		\]
-		Chỉ khi $P_{\text{event}}$ vượt ngưỡng xác thực $\tau_{\text{conf}}$, sự cố mới được ghi nhận vào $\Delta_{\text{overlay}}$ kèm thời gian hết hạn ($\text{TTL}$).
+		Chỉ xác nhận khi $P_{\text{event}} \ge 80\%$. Sau khi kiểm chứng kết quả, thưởng nhẹ nếu báo đúng và phạt gấp $3\times$ nếu báo sai hoặc hết hạn không có xác nhận.
 	\end{itemize}
 	\item \textbf{Reasoning:}
 	\begin{itemize}
-		\item \textit{Inductive Reasoning:} Từ đặc tính hội tụ tự nhiên của đám đông khi chứng kiến sự cố giao thông thực tế, quy nạp thành quy tắc lọc cụm $(K \ge 2,\; d \le 50\text{ m},\; \Delta t \le 300\text{ s})$ để loại bỏ nhiễu đơn lẻ và tin cũ hết hạn.
-		\item \textit{Probabilistic Reasoning:} Xem mỗi báo cáo độc lập trong cụm là một bằng chứng ngẫu nhiên có xác suất đúng $p_i$ (xác suất sai là $1 - p_i$), công thức Noisy-OR tính xác suất ít nhất một báo cáo phản ánh đúng sự thật: ví dụ hai tin cộng đồng độc lập có $p_1 = p_2 = 0.6$ sẽ nâng độ tin cậy tổng hợp lên $P_{\text{event}} = 1 - (0.4)^2 = 0.84$ (giảm xác suất báo động giả xuống còn $0.16$), trong khi một tin giả đơn lẻ không đủ điều kiện $K \ge 2$ bị chặn hoàn toàn trước khi chạm tới tầng định tuyến an toàn[cite: 1, 3].
+		\item \textit{Inductive Reasoning:} Cụm không gian--thời gian ($50\text{ m}, 300\text{ s}$) kết hợp chấm điểm lịch sử giúp phân biệt sự cố thật với nhiễu hoặc tài khoản ảo mới lập.
+		\item \textit{Probabilistic \& Deductive Reasoning:} Hai tài khoản mới ($S_0 = 350 \Rightarrow p_i \approx 0.30$) chỉ đạt $1 - 0.70^2 = 51\% < 80\%$ (chặn đứng tấn công Sybil 2 nick ảo), trong khi 2 người dùng uy tín ($p_i \approx 0.75$) đạt $93.8\% \ge 80\%$ để kích hoạt cảnh báo nhanh.
 	\end{itemize}
 \end{enumerate}
 
@@ -482,14 +478,14 @@
 	\item \textbf{Abstraction:} Trừu tượng hóa trạng thái tiếp cận sự cố của phương tiện tại thời điểm $t$ thành bộ tham số đầu vào gồm khoảng cách dọc tuyến $d_{\text{rem}}$ (\texttt{distance\_m}), thời gian tiếp cận ước tính $\tau_{\text{arr}}$ (\texttt{time\_to\_hazard\_s}), độ sâu ngập $H_{\text{water}}$ và ngưỡng chịu nước của xe $H_{\text{safe}}$; chuẩn hóa kết quả đầu ra thành cấu trúc \texttt{AlertPayload} chứa cấp độ ưu tiên (\texttt{level}), tập kênh kích hoạt (\texttt{channels}) và thông điệp hướng dẫn hành động.
 	\item \textbf{Algorithm:} Đánh giá mức độ rủi ro và ánh xạ sang các kênh thông báo đa phương thức khi phương tiện tiến vào vùng bán kính giám sát ($d_{\text{rem}} < 100\text{ m}$ hoặc $\tau_{\text{arr}}$ chạm ngưỡng phản xạ):
 	\begin{itemize}
-		\item \textit{Mức 1 --- \texttt{INFO} ($H_{\text{water}} < 0.05\text{ m}$ hoặc điểm lưu ý nhẹ):} Kích hoạt kênh thị giác nhẹ (\texttt{POPUP}) trên giao diện bản đồ để cung cấp thông tin tham khảo mà không gây xao nhãng.
-		\item \textit{Mức 2 --- \texttt{WARNING} ($0.05\text{ m} \le H_{\text{water}} \le H_{\text{safe}}$):} Kích hoạt đồng thời hiển thị nổi bật (\texttt{POPUP}) và cảnh báo giọng nói tiếng Việt (\texttt{SOUND} qua \texttt{window.speechSynthesis}) nhắc người lái giảm tốc độ lội nước an toàn.
-		\item \textit{Mức 3 --- \texttt{CRITICAL} ($H_{\text{water}} > H_{\text{safe}}$ hoặc cạnh mang cờ \texttt{CLOSED}):} Kích hoạt toàn bộ kênh ở cường độ cao nhất gồm \texttt{POPUP} khẩn cấp, cảnh báo âm thanh liên tục (\texttt{SOUND}) và phản hồi xúc giác (\texttt{VIBRATION} qua \texttt{navigator.vibrate} trên Android, tự động chuyển sang \texttt{Visual Flash + Web Audio Beep} trên iOS Safari) để yêu cầu rẽ nhánh hoặc quay đầu ngay lập tức.
+		\item \textit{Mức 1 --- \texttt{INFO} ($H_{\text{water}} < 0.04\text{ m}$ hoặc điểm lưu ý nhẹ):} Kích hoạt kênh thị giác nhẹ (\texttt{POPUP}) trên giao diện bản đồ để cung cấp thông tin tham khảo mà không gây xao nhãng.
+		\item \textit{Mức 2 --- \texttt{WARNING} ($0.04\text{ m} \le H_{\text{water}} < H_{\text{safe}}$):} Kích hoạt đồng thời hiển thị nổi bật (\texttt{POPUP}) và cảnh báo giọng nói tiếng Việt (\texttt{SOUND} qua \texttt{window.speechSynthesis}) nhắc người lái giảm tốc độ lội nước an toàn.
+		\item \textit{Mức 3 --- \texttt{CRITICAL} ($H_{\text{water}} \ge H_{\text{safe}}$ hoặc cạnh mang cờ \texttt{CLOSED}):} Kích hoạt toàn bộ kênh ở cường độ cao nhất gồm \texttt{POPUP} khẩn cấp, cảnh báo âm thanh liên tục (\texttt{SOUND}) và phản hồi xúc giác (\texttt{VIBRATION} qua \texttt{navigator.vibrate} trên Android, tự động chuyển sang \texttt{Visual Flash + Web Audio Beep} trên iOS Safari) để yêu cầu rẽ nhánh hoặc quay đầu ngay lập tức.
 	\end{itemize}
 	\item \textbf{Reasoning:}
 	\begin{itemize}
-		\item \textit{Deontic Reasoning (Safety-Critical Escalation):} Khi điểm ngập phía trước vượt ngưỡng $H_{\text{safe}}$ hoặc tuyến đường bị phong tỏa, việc tiếp tục di chuyển sẽ dẫn tới hư hỏng động cơ hoặc mắc kẹt; do đó hệ thống bắt buộc phải leo thang sang mức \texttt{CRITICAL} và huy động tối đa các kênh giác quan nhằm đảm bảo người lái nhận diện được lệnh tránh khẩn cấp mà không cần rời mắt khỏi mặt đường.
-		\item \textit{Spatial \& Temporal Reasoning:} Việc kết hợp đồng thời khoảng cách không gian (\texttt{distance\_m}) và thời gian tiếp cận (\texttt{time\_to\_hazard\_s}) giúp hệ thống tự điều chỉnh thời điểm phát cảnh báo theo vận tốc thực tế của xe (xe chạy nhanh được cảnh báo từ xa hơn để kịp phanh và rẽ tại nút giao thoát hiểm cuối cùng, tránh tình trạng chống nhiễu cảnh báo giả khi đang kẹt xe đứng yên từ xa), đồng thời cơ chế dự phòng nhấp nháy màn hình kèm tiếng bíp đảm bảo tính nhất quán đa nền tảng trước giới hạn phần cứng của Safari iOS[cite: 5, 6].
+		\item \textit{Deontic Reasoning (Safety-Critical Escalation):} Khi điểm ngập phía trước đạt hoặc vượt ngưỡng $H_{\text{safe}}$ hoặc tuyến đường bị phong tỏa, việc tiếp tục di chuyển sẽ dẫn tới hư hỏng động cơ hoặc mắc kẹt; do đó hệ thống bắt buộc phải leo thang sang mức \texttt{CRITICAL} và huy động tối đa các kênh giác quan nhằm đảm bảo người lái nhận diện được lệnh tránh khẩn cấp mà không cần rời mắt khỏi mặt đường.
+		\item \textit{Spatial \& Temporal Reasoning:} Việc kết hợp đồng thời khoảng cách không gian (\texttt{distance\_m}) và thời gian tiếp cận (\texttt{time\_to\_hazard\_s}) giúp hệ thống tự điều chỉnh thời điểm phát cảnh báo theo vận tốc thực tế của xe (xe chạy nhanh được cảnh báo từ xa hơn để kịp phanh và rẽ tại nút giao thoát hiểm cuối cùng, tránh tình trạng chống nhiễu cảnh báo giả khi đang kẹt xe đứng yên từ xa), đồng thời cơ chế dự phòng nhấp nháy màn hình kèm tiếng bíp đảm bảo tính nhất quán đa nền tảng trước giới hạn phần cứng của Safari iOS.
 	\end{itemize}
 \end{enumerate}
 

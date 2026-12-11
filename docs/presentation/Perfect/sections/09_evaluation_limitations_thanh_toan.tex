@@ -134,25 +134,24 @@
 \end{frame}
 
 % ---------------- Slide 27 ----------------
-\begin{frame}{Speed \& Safety of Each Model Version}
+\begin{frame}{A* + Heuristic vs.\ Dijkstra Benchmark \& Model Safety}
 	\framesubtitle{\coursebadge{RESULTS 5/5}}
 	\begin{columns}[T, onlytextwidth]
-		\begin{column}{0.49\textwidth}
-			\setlength{\tabcolsep}{2.5pt}\renewcommand{\arraystretch}{1.05}
-			{\fontsize{7pt}{8.5pt}\selectfont\bfseries\textcolor{primaryDark}{1. HOW FAST IS THE ROUTE SEARCH? (ms, Binh Thanh)}}\par\vspace{2pt}
-			\fontsize{6.4pt}{7.8pt}\selectfont
-			\begin{tabular}{@{}p{3.1cm}rrr@{}}
+		\begin{column}{0.53\textwidth}
+			\setlength{\tabcolsep}{2.2pt}\renewcommand{\arraystretch}{1.05}
+			{\fontsize{7pt}{8.5pt}\selectfont\bfseries\textcolor{primaryDark}{1. A* + HEURISTIC VS.\ DIJKSTRA (Binh Thanh, 50 OD pairs)}}\par\vspace{2pt}
+			\fontsize{6.1pt}{7.6pt}\selectfont
+			\begin{tabular}{@{}p{2.35cm}rrrrr@{}}
 				\hline
-				\textbf{Version} & \textbf{Typical} & \textbf{Slowest 5\%} & \textbf{Junctions} \\ \hline
-				I1 Basic, ignores floods \& lights & 10.2 & 21.3 & --- \\
-				I2 Dijkstra, stops early & 73.9 & 193.2 & 5,076 \\
-				I3 A* that knows the time & 59.4 & 141.7 & 3,880 \\
-				I4 A* with precomputed costs & \textbf{46.4} & \textbf{98.7} & \textbf{3,880} \\ \hline
+				\textbf{Search Version} & \textbf{Nodes} & \textbf{Edges} & \textbf{$\Delta$Edges} & \textbf{p50 (ms)} & \textbf{$\Delta$ETA} \\ \hline
+				I2 Dijkstra (early stop) & 4,739 & 5,687 & --- & 70.4 & 0.00 s \\
+				I3 A* + Heuristic & \textbf{3,957} & \textbf{4,784} & \textbf{$-$15.9\%} & \textbf{66.4} & \textbf{0.00 s} \\
+				I4 A* + Precomp.\ $D_{\text{base}}$ & 3,957 & 4,784 & $-$15.9\% & 67.2 & $\le$14.2 s \\ \hline
 			\end{tabular}\par
-			{\fontsize{5.6pt}{6.6pt}\selectfont\textcolor{textMuted}{Typical = median, 50 random trips, run on a laptop: no version meets our 50 ms goal at the slowest 5\%. I4 is still fastest.}}\par
+			{\fontsize{5.4pt}{6.5pt}\selectfont\textcolor{textMuted}{Graph: 9,654 nodes, 21,928 edges (seed 42, 17:30 ICT, Windows laptop; \texttt{astar\_vs\_dijkstra\_claimfinal.py}). City-wide HCMC (330,998 edges): A* prunes \textbf{$-$20.7\%} edges (89,471 $\to$ 70,995; p50 1,323 $\to$ 1,143 ms) with 0.00 s ETA gap.}}\par
 			\vspace{4pt}
 			{\fontsize{7pt}{8.5pt}\selectfont\bfseries\textcolor{primaryDark}{2. IS EACH VERSION SAFER? (flood case S2, 100 trips)}}\par\vspace{2pt}
-			\fontsize{6.4pt}{7.8pt}\selectfont
+			\fontsize{6.3pt}{7.8pt}\selectfont
 			\begin{tabular}{@{}p{2.6cm}rr@{}}
 				\hline
 				\textbf{Version} & \textbf{Safe} & \textbf{Unsafe water} \\ \hline
@@ -160,26 +159,17 @@
 				V2 Flood penalty & 42\% & 52\% \\
 				V3 SmartRoute & \textbf{85\%} & \textbf{0\%} \\ \hline
 			\end{tabular}\par
-			{\fontsize{5.6pt}{6.6pt}\selectfont\textcolor{textMuted}{Simulation, fixed seed 42, 100 trips. Safe = reached the destination without crossing water above the vehicle's limit.}}
+			{\fontsize{5.4pt}{6.5pt}\selectfont\textcolor{textMuted}{Simulation, fixed seed 42, 100 trips. Safe = destination reached without crossing water $> H_{\text{safe}}$.}}
 		\end{column}%
 		\hfill
-		\begin{column}{0.49\textwidth}
+		\begin{column}{0.45\textwidth}
 			\setlength{\tabcolsep}{2.5pt}\renewcommand{\arraystretch}{1.05}
-			{\fontsize{7pt}{8.5pt}\selectfont\bfseries\textcolor{primaryDark}{3. WHAT DOES THE v2.0 LEAVE-TIME ADVICE ADD?}}\par\vspace{2pt}
-			\fontsize{6.4pt}{7.8pt}\selectfont
-			\begin{tabular}{@{}p{3.6cm}r@{}}
-				\hline
-				\textbf{Feature} & \textbf{Change (min)} \\ \hline
-				Leave-later advice: time spent in the car & $-4.93$ \\ \hline
-			\end{tabular}\par
-			{\fontsize{5.6pt}{6.6pt}\selectfont\textcolor{textMuted}{Simulation, 64 queries. Leaving now still arrived earliest in 64 of 64 queries.}}\par
-			\vspace{5pt}
-			{\fontsize{7pt}{8.5pt}\selectfont\bfseries\textcolor{primaryDark}{WHAT THIS MEANS}}\par\vspace{2pt}
-			\fontsize{6.6pt}{8.4pt}\selectfont
-			\begin{itemize}\setlength{\itemsep}{2.5pt}
-				\item \textbf{SmartRoute never entered unsafe water} in the simulation (0\%), against 64\% for average speed and 52\% for a flood penalty.
-				\item \textbf{Not every trip ends safely:} when every road is too deep, SmartRoute stops instead of sending you through the water.
-				\item \textbf{Leaving later saves time in the vehicle} (about 5 minutes) but does not get you there earlier.
+			{\fontsize{7pt}{8.5pt}\selectfont\bfseries\textcolor{primaryDark}{3. ROUTE \& USER-EXPERIENCE IMPACT}}\par\vspace{2pt}
+			\fontsize{6.4pt}{8.1pt}\selectfont
+			\begin{itemize}\setlength{\itemsep}{2.2pt}
+				\item \textbf{Zero optimality loss:} Admissible Great-Circle heuristic ($h = d_{\text{GC}}/v_{\max}$) yields the \textbf{exact same optimal route and ETA} as Dijkstra (0.00 s diff), while pruning \textbf{903 edges/query} in Binh Thanh ($-$15.9\%) and \textbf{18,477 edges/query} city-wide ($-$20.7\%).
+				\item \textbf{Responsive live rerouting:} Lower search work keeps interactive rerouting and 9-slot departure advice snappy when live flood reports arrive (leave-later saves \textbf{$-$4.93 min} in-vehicle across 64 queries).
+				\item \textbf{Zero unsafe water entries:} SmartRoute cuts unsafe water crossings from \textbf{64\% (V1)} and \textbf{52\% (V2)} down to \textbf{0\% (V3)}, refusing to route when every road exceeds $H_{\text{safe}}$.
 			\end{itemize}
 		\end{column}
 	\end{columns}

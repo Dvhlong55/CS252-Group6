@@ -381,7 +381,7 @@
 	\textbf{5. Algorithm:}
 	\begin{itemize}
 		\setlength{\itemsep}{4pt}
-		\item \textbf{Step 1:} Keep the static base map and base signal waits fixed in memory; whenever verified reports (\textbf{D5}) or tide and rain updates (\textbf{D6 and D7}) arrive, write only affected roads into the dynamic \textbf{Travel Time} table ($\Delta_{\text{overlay}}$) in $< 1\text{ ms}$, and auto-remove when water clears ($< 0.01\text{ m}$) or expiry timer (\texttt{TTL}) ends.
+		\item \textbf{Step 1:} Keep the static base map and base signal waits fixed in memory; whenever verified reports (\textbf{D5}) or tide and rain updates (\textbf{D6 and D7}) arrive, write only affected roads into the dynamic \textbf{Travel Time} table ($\Delta_{\text{overlay}}$) in $< 1\text{ ms}$, and auto-remove when water clears ($< 0.05\text{ m}$) or expiry timer (\texttt{TTL}) ends.
 		\item \textbf{Step 2:} During route search, look up each road ID in one direct step: if absent, use static base cost; if present, read its dynamic \textbf{Travel Time} (\textbf{s}) and compare water depth $H_{\text{peak}}$ against the rider's vehicle limit $H_{\text{safe}}$ (\textbf{from D10--D12}).
 	\end{itemize}
 	\vspace{6pt}

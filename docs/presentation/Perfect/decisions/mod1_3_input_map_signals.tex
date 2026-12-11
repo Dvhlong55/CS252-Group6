@@ -244,7 +244,7 @@
 	\fontsize{7.8pt}{9.7pt}\selectfont
 	\textbf{Question}\quad How should we estimate red-light waiting time at intersections when live signal timers are unavailable and police direct rush-hour traffic manually?\par
 	\vspace{6pt}
-	\textbf{1. Observation}\quad Real-time signal phase APIs (SPaT) are not publicly available across HCMC intersections. During peak hours, traffic police frequently override automated countdown timers manually, whereas off-peak junctions keep stable Red/Green cycles by road class.\par
+	\textbf{1. Observation}\quad Real-time traffic-light phase APIs are not publicly available across HCMC intersections. During peak hours, traffic police frequently override automated countdown timers manually, whereas off-peak junctions keep stable Red/Green cycles by road class.\par
 	\vspace{6pt}
 	\textbf{2. Pattern}
 	\begin{itemize}
@@ -257,14 +257,14 @@
 	\vspace{3pt}
 	\fontsize{7.5pt}{9.3pt}\selectfont
 	\begin{tabularx}{\linewidth}{@{}c L{4.3cm} Y@{}}
-		\textcolor{hazardRed}{$\times$} & \textbf{Approach 1: Real-Time SPaT Sync} &
-		Requires second-by-second signal controller feeds---too fragile for HCMC because public SPaT APIs do not exist and manual police control breaks live timers. \\[5pt]
+		\textcolor{hazardRed}{$\times$} & \textbf{Approach 1: Live Timer Sync} &
+		Requires second-by-second signal controller feeds---too fragile for HCMC because public signal-timer APIs do not exist and manual police control breaks live timers. \\[5pt]
 		\textcolor{pathDry}{$\checkmark$} & \textbf{Approach 2: Webster Expected Delay} &
 		Estimate expected red-light wait from cycle durations $(R_v, G_v)$ under uniform arrival, then scale by the time-of-day traffic factor $C_{\text{traffic}}(t)$.
 	\end{tabularx}
 	\vfill
 	\hrule\vspace{2pt}
-	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Terms:} \textbf{SPaT}: live Signal Phase and Timing API; \textbf{$(R_v, G_v)$}: red \& green light durations at junction $v$ (s); \textbf{$C_{\text{traffic}}(t)$}: rush-hour traffic factor $\in [0.4, 1.0]$.}}
+	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Terms:} \textbf{$(R_v, G_v)$}: red \& green light durations at junction $v$ (s); \textbf{$C_{\text{traffic}}(t)$}: rush-hour traffic factor $\in [0.4, 1.0]$.}}
 \end{frame}
 
 % DECISION 4 (2/3): Abstraction — Inputs, Pipeline & Output

@@ -312,9 +312,9 @@
 	\textbf{5. Algorithm:}
 	\begin{itemize}
 		\setlength{\itemsep}{2pt}
-		\item \textbf{Step 1:} Evaluate hazards ahead when $d_{\text{rem}} \le d_{\text{alert}}(v)$, using AASHTO wet-pavement stopping distance plus voice playback time:
+		\item \textbf{Step 1:} Evaluate hazards ahead when inside the activation zone---within $100\text{ m}$ in slow traffic OR within $30\text{ s}$ of arrival at current speed:
 		\[
-			d_{\text{alert}}(v) = v(t_{\text{voice}} + t_r) + \frac{v^2}{2 a_{\text{wet}}} \qquad \bigl(t_{\text{voice}} = 4.0\text{ s},\; t_r = 2.5\text{ s},\; a_{\text{wet}} = 3.4\text{ m/s}^2\bigr)
+			d_{\text{rem}} \le 100\text{ m} \quad \text{or} \quad \tau_{\text{arr}} = \frac{d_{\text{rem}}}{v} \le 30\text{ s}
 		\]
 		\item \textbf{Step 2:} Classify risk into 3 tiers from water depth vs.\ vehicle limit:
 		\begin{itemize}
@@ -331,9 +331,9 @@
 	\begin{itemize}
 		\setlength{\itemsep}{1.5pt}
 		\item \textbf{Deontic Reasoning:} Exceeding $H_{\text{safe}}$ risks engine failure, requiring maximum multi-sensory escalation without taking eyes off the road.
-		\item \textbf{Spatiotemporal Reasoning:} Scaling $d_{\text{alert}}(v)$ with speed $v$ warns earlier on fast roads ($\approx 119\text{ m}$ at $50\text{ km/h}$), tightens in peak traffic ($\approx 23\text{ m}$ at $12\text{ km/h}$), and suppresses alerts when stopped ($v = 0$), while Visual Flash + Beep ensures iOS Safari compatibility.
+		\item \textbf{Spatiotemporal Reasoning:} Combining a $100\text{ m}$ floor with a $30\text{ s}$ arrival window warns earlier on fast roads ($\approx 417\text{ m}$ at $50\text{ km/h}$) while keeping a $100\text{ m}$ lookahead in slow traffic, and Visual Flash + Beep ensures iOS Safari compatibility.
 	\end{itemize}
 	\vfill
 	\hrule\vspace{2pt}
-	{\fontsize{5.7pt}{6.9pt}\selectfont\textcolor{gray}{\textbf{Terms:} \textbf{$v$}: approach speed (m/s); \textbf{$t_{\text{voice}}$}: voice playback time ($4.0\text{ s}$); \textbf{$t_r$}: AASHTO reaction time ($2.5\text{ s}$); \textbf{$a_{\text{wet}}$}: wet-pavement braking deceleration ($3.4\text{ m/s}^2$); \textbf{AASHTO}: highway design standard.}}
+	{\fontsize{5.7pt}{6.9pt}\selectfont\textcolor{gray}{\textbf{Terms:} \textbf{$v$}: approach speed (m/s); \textbf{$d_{\text{rem}}$}: remaining route distance to hazard (m); \textbf{$\tau_{\text{arr}}$}: estimated arrival time $d_{\text{rem}}/v$ (s).}}
 \end{frame}

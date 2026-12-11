@@ -53,22 +53,27 @@ def traffic_speed_factor(epoch_s: float) -> float:
     return gaussian_traffic_factor(hour, CONFIG["traffic"])
 
 
+_WATER_DRAG_STEP_M = 0.04
+_WATER_DRAG_DEADZONE_M = 0.04
+# Static 4 cm non-linear lookup table (D13): damp, ankle, lower-wheel, floorboard, exhaust, crawl
+_WATER_DRAG_LUT: tuple[float, ...] = (1.00, 1.15, 1.40, 2.10, 3.50, 6.00)
+
+
 def water_drag_factor(depth_m: float, h_safe_m: float) -> float:
-    """Dimensionless resistance. Depth at or above clearance (QĐ2: H >= H_safe) is impassable."""
+    """O(1) static 4 cm lookup table (D13). Depth >= min(H_safe, limit) is impassable."""
     if (
         not math.isfinite(depth_m)
         or depth_m < 0
         or depth_m >= min(h_safe_m, _FLOOD_LIMIT)
     ):
         return math.inf
-    if depth_m <= _FLOOD_THRESHOLD:
-        return 1.0
-    return (
-        1
-        + _FLOOD_MULTIPLIER
-        * (depth_m - _FLOOD_THRESHOLD)
-        / (h_safe_m - _FLOOD_THRESHOLD)
-    )
+    if depth_m <= _WATER_DRAG_DEADZONE_M:
+        return _WATER_DRAG_LUT[0]
+    quantized_m = math.floor((depth_m + 1e-9) / _WATER_DRAG_STEP_M) * _WATER_DRAG_STEP_M
+    span_m = max(_WATER_DRAG_STEP_M, h_safe_m - _WATER_DRAG_DEADZONE_M)
+    ratio = max(0.0, (quantized_m - _WATER_DRAG_DEADZONE_M) / span_m)
+    idx = 1 + min(len(_WATER_DRAG_LUT) - 2, int(ratio * (len(_WATER_DRAG_LUT) - 1) + 1e-9))
+    return _WATER_DRAG_LUT[idx]
 
 
 def flood_cost(base_s: float, depth_m: float, h_safe_m: float) -> float:

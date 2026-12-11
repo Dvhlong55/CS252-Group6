@@ -46,7 +46,7 @@ def load_boundary(
 ) -> tuple[Any, Any, dict[str, Any]]:
     """Read committed polygon, acquisition mask and provenance; never downloads."""
     spec = get_area(area) if isinstance(area, str) else area
-    record = json.loads(Path(path or spec.boundary_path).read_text())
+    record = json.loads(Path(path or spec.boundary_path).read_text(encoding="utf-8"))
     features = {f["properties"]["role"]: f for f in record["features"]}
     polygon = shape(features["district"]["geometry"])
     buffered = shape(features["acquisition"]["geometry"])

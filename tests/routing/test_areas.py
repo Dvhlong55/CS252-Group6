@@ -205,7 +205,9 @@ def test_city_graph_cover_and_connectivity(city_graph):
     assert all(
         buffered.covers(Point(d["x"], d["y"])) for _, d in city_graph.nodes(data=True)
     )
-    meta = json.loads(HCMC.motorbike_graph.with_name("hcmc.meta.json").read_text())
+    meta = json.loads(
+        HCMC.motorbike_graph.with_name("hcmc.meta.json").read_text(encoding="utf-8")
+    )
     assert meta["area_id"] == "hcmc" and meta["track"] == "G-B"
 
 

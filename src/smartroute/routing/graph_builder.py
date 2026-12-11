@@ -184,7 +184,9 @@ def save_graph(graph: nx.MultiDiGraph, path: Path, metadata: dict[str, Any]) -> 
         "attribution": "© OpenStreetMap contributors, ODbL 1.0",
         "schema_version": 1,
     }
-    _meta_path(path).write_text(json.dumps(meta, indent=2, ensure_ascii=False) + "\n")
+    _meta_path(path).write_text(
+        json.dumps(meta, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
 
 
 def _read_graphml_stream(path: Path) -> nx.MultiDiGraph:
@@ -244,7 +246,7 @@ def _read_graphml_stream(path: Path) -> nx.MultiDiGraph:
 def load_graph(path: Path | str = DEFAULT_CACHE) -> nx.MultiDiGraph:
     """Load and validate committed cache entirely offline (metres/m/s/seconds)."""
     path = Path(path)
-    meta = json.loads(_meta_path(path).read_text())
+    meta = json.loads(_meta_path(path).read_text(encoding="utf-8"))
     raw_bytes = path.read_bytes()
     if hashlib.sha256(raw_bytes).hexdigest() != meta["sha256"]:
         if (

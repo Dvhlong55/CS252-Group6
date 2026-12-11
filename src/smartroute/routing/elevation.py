@@ -64,7 +64,7 @@ def enrich_elevation(
     Missing values are absent from GraphML and explicit null in RoadInput JSON.
     """
     dem_path = Path(dem_path)
-    provenance = json.loads(dem_path.with_suffix(".meta.json").read_text())
+    provenance = json.loads(dem_path.with_suffix(".meta.json").read_text(encoding="utf-8"))
     if sha256(dem_path) != provenance["sha256"]:
         raise ValueError("DEM checksum mismatch")
     if (
@@ -285,7 +285,7 @@ def build_elevation_exports(
     if target.resolve() == source.resolve():
         raise ValueError("Write enriched outputs separately from the base graph")
     graph = enrich_elevation(load_graph(source), dem_path)
-    original = json.loads(source.with_name(stem + ".meta.json").read_text())
+    original = json.loads(source.with_name(stem + ".meta.json").read_text(encoding="utf-8"))
     save_graph(
         graph,
         target,
@@ -375,7 +375,7 @@ def main() -> None:
         if spec.area_id == "binh_thanh"
         else f"{spec.area_id}.summary.json"
     )
-    (args.output_dir / summary_name).write_text(report)
+    (args.output_dir / summary_name).write_text(report, encoding="utf-8")
     print(report)
 
 

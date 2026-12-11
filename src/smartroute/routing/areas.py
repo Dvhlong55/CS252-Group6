@@ -131,7 +131,7 @@ def _cgroup_memory_limit(root: Path, membership: Path) -> int | None:
     """Smallest finite Linux v1/v2 memory limit on the process's cgroup ancestry."""
     paths = {(root, "memory.max"), (root / "memory", "memory.limit_in_bytes")}
     try:
-        groups = membership.read_text().splitlines()
+        groups = membership.read_text(encoding="utf-8").splitlines()
     except OSError:
         groups = []
     for line in groups:
@@ -152,7 +152,7 @@ def _cgroup_memory_limit(root: Path, membership: Path) -> int | None:
     limits = []
     for directory, filename in paths:
         try:
-            limit = int((directory / filename).read_text().strip())
+            limit = int((directory / filename).read_text(encoding="utf-8").strip())
         except (OSError, ValueError):
             continue
         if 0 < limit < 2**60:  # cgroup v1 commonly represents unlimited with LONG_MAX.

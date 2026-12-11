@@ -228,97 +228,100 @@
 \end{frame}
 
 % Decision 13 (1/3).
-\begin{frame}[t]{Decision 13: How water slows a vehicle (1/3)}
-\raggedright\fontsize{8.4pt}{10.2pt}\selectfont
+\begin{frame}[t]{Decision 13: Quantizing water slowdown with a static 4~cm lookup table (1/3)}
+\raggedright\fontsize{8.2pt}{10.0pt}\selectfont
 \pdfbookmark[3]{Decision 13 - How water slows a vehicle}{bao-reviewed-d14}
-\textbf{Question:} At 12~cm of water, why does the same road take longer for a scooter than for an SUV?\par\vspace{3pt}
-{\centering\setlength{\fboxsep}{5pt}\colorbox{cardBg}{\parbox{.94\linewidth}{\centering\color{primaryDark}\bfseries\fontsize{9.7pt}{11.5pt}\selectfont Road depth 12~cm     ·     Honda Vision limit 20~cm     ·     Toyota Fortuner limit 50~cm\par}}\par}\vspace{5pt}
-\textbf{1. Observation:} Both vehicles can use the road in this example. The water is much closer to the Vision's~limit.\par\vspace{3pt}
-\textbf{2. Pattern:} \textit{Grouping \& Classification.} A thin film, standing water and water at the limit lead to three different routing decisions.\par\vspace{3pt}
+\textbf{Question:} Why use a step-by-step lookup table (3--5~cm steps) instead of a smooth curve to slow vehicles in water?\par\vspace{3pt}
+{\centering\setlength{\fboxsep}{5pt}\colorbox{cardBg}{\parbox{.94\linewidth}{\centering\color{primaryDark}\bfseries\fontsize{9.3pt}{11.0pt}\selectfont 0--4~cm: no slowdown \quad\textperiodcentered\quad 4--24~cm: non-linear 4~cm steps \quad\textperiodcentered\quad $\ge$ limit: road closed\par}}\par}\vspace{5pt}
+\textbf{1. Observation:} A smooth formula still penalizes 2~cm puddles that barely slow a scooter, and pretends flood data is accurate to 0.1~cm when real sensors and elevation maps jump in 3--5~cm steps.\par\vspace{3pt}
+\textbf{2. Pattern:} \textit{Grouping \& Classification.} Water depth falls into four practical driving zones: damp road, light splash, deep crawl, and blocked.\par\vspace{3pt}
 \textbf{3. Options Compared:}\par\vspace{1pt}
-{\fontsize{8.1pt}{9.6pt}\selectfont\begin{tabularx}{\linewidth}{@{}c L{4.20cm} Y@{}}
-\clearanceNo & \textbf{One fixed delay} & A 5~mm film and a 12~cm puddle add the same delay to both~vehicles. \\[2pt]
-\clearanceYes & \textbf{Three depth ranges \mbox{(Chosen)}} & Keep dry speed in a thin film. Slow the vehicle in deeper water. Close the road at its limit.
+{\fontsize{8.0pt}{9.5pt}\selectfont\begin{tabularx}{\linewidth}{@{}c L{4.35cm} Y@{}}
+\clearanceNo & \textbf{Smooth continuous curve} & Penalizes harmless 2~cm puddles, adds false precision, and recomputes math on every road edge. \\[2pt]
+\clearanceYes & \textbf{Static 4~cm lookup table \mbox{(Chosen)}} & Ignores $\le 4$~cm damp roads, steps up non-linearly every 4~cm, and closes the road at $H_{\rm safe}$.
 \end{tabularx}\par}
-% Source: https://github.com/Dvhlong55/CS252-Group6/blob/093a672e6f84640f271a7a9a59274d862e674c73/src/smartroute/routing/routing_config.yaml
-\clearanceNotes{\textbf{Terms:} Slowdown starts at 1~cm in the design and 5~cm in code. SUV = sport utility vehicle.\enspace\mbox{\textit{Routing settings}}}
+\clearanceNotes{\textbf{Terms:} $H_{\rm safe}$ = vehicle water-depth limit. Step size 4~cm matches real 3--5~cm measurement resolution (uncalibrated design assumption).}
 \end{frame}
 
 % Decision 13 (2/3).
-\begin{frame}[t]{Decision 13: Reading the slowdown chart (2/3)}
-\raggedright\fontsize{8.4pt}{10.2pt}\selectfont
-\textbf{4. Abstraction:} The water factor $\Phi$ is wet driving time divided by dry driving time on the same road.\par\vspace{3pt}
+\begin{frame}[t]{Decision 13: Quantizing water slowdown with a static 4~cm lookup table (2/3)}
+\raggedright\fontsize{8.2pt}{10.0pt}\selectfont
+\textbf{4. Abstraction:} Map each 4~cm water-depth step to one precomputed slowdown factor $\Phi_{\rm water}$ in a static table for instant lookup.\par\vspace{3pt}
 {\centering\begin{tikzpicture}[x=\linewidth,y=1pt,>=Stealth,outer sep=0pt]
 \path[use as bounding box] (0,0) rectangle (.995,22);
-\node[clearanceflow,text width=.272\linewidth,minimum height=17pt] (n0) at (0.153,11) {Read the road depth};
-\node[clearanceflow,text width=.272\linewidth,minimum height=17pt] (n1) at (0.499,11) {Look up the vehicle limit};
-\node[clearanceflow,text width=.272\linewidth,minimum height=17pt] (n2) at (0.845,11) {Set the speed or close the road};
+\node[clearanceflow,text width=.272\linewidth,minimum height=17pt] (n0) at (0.153,11) {Read road depth};
+\node[clearanceflow,text width=.272\linewidth,minimum height=17pt] (n1) at (0.499,11) {Match 4~cm step};
+\node[clearanceflow,text width=.272\linewidth,minimum height=17pt] (n2) at (0.845,11) {Read factor or close};
 \draw[->,primaryDark,line width=.85pt] (n0.east) -- (n1.west);
 \draw[->,primaryDark,line width=.85pt] (n1.east) -- (n2.west);
 \end{tikzpicture}\par}
-\vspace{5pt}
-\begin{columns}[T,onlytextwidth]\begin{column}{.475\textwidth}
-\colhead{Why subtract the starting depth?}
-The original start was 1~cm = 0.01~m. For the Vision, the full range is $H_{\rm safe}-0.01\,\mathrm{m}=0.20-0.01=0.19\,\mathrm{m}$ (19~cm).\par\vspace{3pt}
-The code starts slowing at 5~cm. At 12~cm the Vision has used (12 $-$ 5)/(20 $-$ 5) = 7/15 of that~range.\par\vspace{3pt}
-\end{column}\begin{column}{.49\textwidth}
-\colhead{Road depth and driving time}
-{\centering\includegraphics[width=\linewidth,height=67pt,keepaspectratio]{images/decision14_water_drag.png}\par}
-\vspace{2pt}{\fontsize{7.1pt}{8.6pt}\selectfont\color{textMuted}Filled dots show 12~cm. At 2$\times$, a 60-second dry drive takes 120~seconds. Open circles mark closed roads.\par}
+\vspace{4pt}
+\begin{columns}[T,onlytextwidth]\begin{column}{.455\textwidth}
+\colhead{Four physical driving zones}
+{\fontsize{7.4pt}{9.0pt}\selectfont
+\begin{itemize}\setlength{\itemsep}{2pt}
+\item \textbf{0--4~cm (Damp):} $\Phi_{\rm water}=1.00$; normal dry speed.
+\item \textbf{4--12~cm (Light drag):} gentle step-up ($1.15 \to 1.40$); riders ease off throttle.
+\item \textbf{12~cm to limit (Deep):} steep jump ($2.10 \to 6.00$); water nears floorboard/exhaust.
+\item \textbf{At/above limit:} road closed ($+\infty$).
+\end{itemize}\par}
+\end{column}\begin{column}{.515\textwidth}
+\colhead{Static 4~cm lookup table (Scooter 24~cm)}
+{\fontsize{7.1pt}{8.4pt}\selectfont
+\renewcommand{\arraystretch}{1.08}
+\begin{tabularx}{\linewidth}{@{}l l c c@{}}
+\toprule
+\textbf{Depth (cm)} & \textbf{Riding state} & \textbf{$\Phi_{\rm water}$} & \textbf{Speed} \\
+\midrule
+0--4 & Damp / no drag & 1.00 & 100\% \\
+4--8 & Ankle-deep & 1.15 & 87\% \\
+8--12 & Lower-wheel drag & 1.40 & 71\% \\
+12--16 & Floorboard splash & 2.10 & 48\% \\
+16--20 & Near exhaust & 3.50 & 29\% \\
+20--24 & Near stall (crawl) & 6.00 & 17\% \\
+$\ge 24$ & Blocked ($H \ge H_{\rm safe}$) & $+\infty$ & 0\% \\
+\bottomrule
+\end{tabularx}\par}
 \end{column}\end{columns}
-% Source: https://github.com/Dvhlong55/CS252-Group6/blob/093a672e6f84640f271a7a9a59274d862e674c73/src/smartroute/routing/costs.py#L55-L77
-\clearanceNotes{\textbf{Variables:} H = road depth. $H_{\rm safe}$ = vehicle limit. $h_0$ = depth where slowing starts. $\Phi$ = time multiplier.\enspace\mbox{\textit{Flood-cost code}}}
+\clearanceNotes{\textbf{Variables:} $H$ = water depth (cm). $H_{\rm safe}$ = vehicle limit. $\Phi_{\rm water}$ = travel-time multiplier. Cars (e.g., SUV 50~cm) scale across their wider range.}
 \end{frame}
 
 % Decision 13 (3/3).
-\begin{frame}[t]{Decision 13: The three water-depth rules (3/3)}
-\raggedright\fontsize{8.4pt}{10.2pt}\selectfont
+\begin{frame}[t]{Decision 13: Quantizing water slowdown with a static 4~cm lookup table (3/3)}
+\raggedright\fontsize{8.3pt}{10.1pt}\selectfont
 \textbf{5. Algorithm:}\par\vspace{2pt}
-\textbf{Step 1:} Read the water depth H and the vehicle limit $H_{\rm safe}$. At or above the limit, exclude the road.\par\vspace{3pt}
-\textbf{Step 2:} Below the limit, use the rule below. Divide dry speed by $\Phi$, or multiply dry driving time by $\Phi$.\par\vspace{3pt}
-{\centering\fontsize{9.4pt}{11.4pt}\selectfont \(\displaystyle \Phi=\begin{cases}1 & 0\leq H\leq h_0,\\[1pt]1+2\,(H-h_0)/(H_{\rm safe}-h_0) & h_0<H<H_{\rm safe},\\[1pt]+\infty & H\geq H_{\rm safe}.\end{cases}\)\par}\vspace{4pt}
-\textbf{6. Reasoning:}\par\vspace{1pt}
-\textit{Inductive.} Shallow water and water near a vehicle's limit call for different speeds. The graph shows the project's model.\par\vspace{3pt}
-\textit{Deductive.} Just below the limit the fraction approaches 1, so $\Phi$ approaches 1 + 2 = 3. At the limit the road is closed.\par\vspace{3pt}
-% Source: https://github.com/Dvhlong55/CS252-Group6/blob/093a672e6f84640f271a7a9a59274d862e674c73/src/smartroute/routing/routing_config.yaml
-\clearanceNotes{\textbf{Variables:} H = water depth. $H_{\rm safe}$ = vehicle limit. $h_0$ = slowdown start. The slope of 2 is a model assumption.\enspace\mbox{\textit{Routing settings}}}
+\textbf{Step 1:} Compare road water depth $H$ against the vehicle limit $H_{\rm safe}$; if $H \ge H_{\rm safe}$, close the road immediately.\par\vspace{3pt}
+\textbf{Step 2:} Otherwise, pick the matching 4~cm row in the static lookup table to read $\Phi_{\rm water}$ in $O(1)$ time, then set wet travel time:\par\vspace{2pt}
+{\centering\fontsize{9.4pt}{11.4pt}\selectfont \(T_{\rm wet} = T_{\rm dry} \times \Phi_{\rm water}(H, H_{\rm safe}),\qquad V_{\rm wet} = V_{\rm dry} / \Phi_{\rm water}(H, H_{\rm safe})\)\par}\vspace{5pt}
+\textbf{6. Reasoning:}\par\vspace{2pt}
+\textit{Inductive.} Riders do not slow down on 2~cm damp asphalt, but slow sharply once water reaches the floorboard and exhaust; a flat 0--4~cm zone plus steep steps matches real riding behavior.\par\vspace{3pt}
+\textit{Deductive.} Grouping depth into 4~cm steps matches real sensor resolution and replaces repeated math inside route search with a single array lookup.\par
+\clearanceNotes{\textbf{Variables:} $T_{\rm dry}, T_{\rm wet}$ = dry and flooded travel time (s). $V_{\rm dry}, V_{\rm wet}$ = dry and flooded speed. Lookup values are uncalibrated design assumptions.}
 \end{frame}
 
-% Numerical illustration using src/smartroute/routing/costs.py::water_drag_factor and flood_cost.
-% Both vehicles are assigned the same illustrative dry speed and road length.
-\begin{frame}[t]{Worked Example: Water drag at 12~cm (Decision 13)}
+% Numerical illustration using Decision 13 static 4 cm lookup table.
+\begin{frame}[t]{Worked Example: Static lookup at 12~cm (Decision 13)}
   \pdfbookmark[3]{Worked example - Water drag at 12~cm}{bao-water-drag-calculation}
-  {\fontsize{8.3pt}{10.3pt}\selectfont
-    In this example, both vehicles cross the same \textbf{600\,m} road. At a dry speed of \textbf{36\,km/h} (10\,m/s),
-    each takes \textbf{60\,s}. The router starts applying drag at \(h_0=5\,\mathrm{cm}\).\par}
+  {\fontsize{8.2pt}{10.0pt}\selectfont
+    Both vehicles cross the same \textbf{600\,m} road at \textbf{12\,cm} water depth. Normal dry speed is \textbf{36\,km/h} (10\,m/s), so dry travel time is \textbf{60\,s}.\par}
   \vspace{5pt}
-  \colhead{How far is the water into the vehicle's slowdown range?}
-  {\centering\fontsize{9.2pt}{11pt}\selectfont
-    \(\displaystyle r=\frac{H-h_0}{H_{\rm safe}-h_0}\qquad
-      \Phi=1+2r\qquad V_{\rm wet}=V_{\rm dry}/\Phi\qquad T_{\rm wet}=T_{\rm dry}\,\Phi\)\par}
-  \vspace{3pt}
-  {\fontsize{7.6pt}{9.4pt}\selectfont
-    The water is \(12-5=7\) cm above the onset. The full slowdown range is \(20-5=15\) cm for the scooter
-    and \(50-5=45\) cm for the SUV.\par}
-  \vspace{5pt}
+  \colhead{Comparing a scooter and an SUV in the same 12~cm flood}
   {\fontsize{7.7pt}{9.5pt}\selectfont
     \renewcommand{\arraystretch}{1.16}
-    \begin{tabularx}{\linewidth}{@{}Y c c r r@{}}
+    \begin{tabularx}{\linewidth}{@{}Y l c r r@{}}
       \toprule
-      \textbf{Vehicle (limit)} & \textbf{Fraction \(r\)} & \textbf{Time factor \(\Phi\)} & \textbf{Wet speed} & \textbf{Wet time}\\
+      \textbf{Vehicle (limit)} & \textbf{Matched driving zone} & \textbf{Table $\Phi_{\rm water}$} & \textbf{Wet speed} & \textbf{Wet time}\\
       \midrule
-      Vision scooter (20\,cm) & \(7/15\) & \(1+2(7/15)\approx 1.93\) & 18.6\,km/h & \textbf{116\,s}\\
-      SUV (50\,cm) & \(7/45\) & \(1+2(7/45)\approx 1.31\) & 27.5\,km/h & \textbf{79\,s}\\
+      Scooter (24\,cm) & Deep floorboard zone (12--16\,cm) & 2.10 & 17.1\,km/h & \textbf{126\,s}\\
+      SUV (50\,cm) & Light splash zone (scaled $\approx 24\%$) & 1.15 & 31.3\,km/h & \textbf{69\,s}\\
       \bottomrule
     \end{tabularx}\par}
-  \vspace{5pt}
+  \vspace{6pt}
   {\fontsize{7.9pt}{9.7pt}\selectfont
-    The scooter spends \textbf{56 extra seconds} on this segment. The SUV spends about \textbf{19 extra seconds}.
-    The road closes to each vehicle when the water reaches its limit.\par}
+    The scooter spends \textbf{66 extra seconds} crawling through deep water, while the SUV spends only \textbf{9 extra seconds}.
+    No exponential math is needed during route search: each edge reads its multiplier directly from the table.\par}
   \vfill\hrule\vspace{2pt}
-  {\fontsize{6.1pt}{7.5pt}\selectfont\color{textMuted}\textbf{Variables:} \(H\) = road depth.
-    \(h_0\) = slowdown onset. \(H_{\rm safe}\) = vehicle limit. All depths here use cm.
-    \(r\) = fraction of the range used. \(\Phi\) = rolling-time multiplier. Router simulation with fixed traffic.\par}
+  {\fontsize{6.1pt}{7.5pt}\selectfont\color{textMuted}\textbf{Variables:} $H$ = road depth (cm). $H_{\rm safe}$ = vehicle limit. $\Phi_{\rm water}$ = static lookup multiplier. Illustrative simulation with fixed traffic.}
 \end{frame}
 
 

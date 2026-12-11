@@ -3,28 +3,28 @@
 % ============================================================================
 \begin{frame}[t]{Decision 5: Using external information (news, user reports) to update the Time Cost (1/3)}
 	\vspace{1pt}
-	{\fontsize{7.4pt}{9.1pt}\selectfont\textbf{Question:} \textit{Should we update road Time Cost from a single user report, or wait for nearby riders to confirm it?}\par}
+	{\fontsize{7.4pt}{9.1pt}\selectfont\textbf{Question:} \textit{Should every rider report carry the same fixed weight, or earn dynamic trust like a bank credit score?}\par}
 	\vspace{2.5pt}
 
 	\centering
 	{\fontsize{7.6pt}{9.2pt}\selectfont
-	$\underbrace{1\text{ lone rider }(60\%)}_{\text{\textcolor{hazardRed}{\scriptsize held waiting ($< 80\%$)}}}
+	$\underbrace{2\text{ new riders }(\approx 30\%\text{ each})}_{\text{\textcolor{hazardRed}{\scriptsize $51\% < 80\%$ (spam blocked)}}}
 	\qquad
-	\underbrace{2\text{ nearby riders }(60\%\text{ each})}_{\text{\textcolor{pathDry}{\scriptsize $84\% \ge 80\%$ (updates Time Cost)}}}
+	\underbrace{2\text{ trusted riders }(\approx 75\%\text{ each})}_{\text{\textcolor{pathDry}{\scriptsize $94\% \ge 80\%$ (updates Time Cost)}}}
 	\qquad
 	\underbrace{\text{Official news }(99\%)}_{\text{\textcolor{primaryDark}{\scriptsize fast lane update}}}$}\par
 	\vspace{3.5pt}
 
 	\raggedright
 	\fontsize{7.0pt}{8.6pt}\selectfont
-	\textbf{1. Observation:} Crowd hazard reports often contain noisy pins, wrong phone GPS locations, reposted old photos, or fake taps; conversely, official channels (traffic police, VOV radio, mainstream news) have high reliability ($99\%$) but publish slower than riders in the rain.\par
+	\textbf{1. Observation:} Giving every rider a fixed weight (e.g., $60\%$) lets just $2$ fake new accounts reach $84\% \ge 80\%$ and falsely block a street; meanwhile, official channels ($99\%$) are reliable but slower than riders in the rain.\par
 	\vspace{2pt}
 	\textbf{2. Pattern:}
 	\begin{itemize}
 		\setlength{\itemsep}{1.5pt}
-		\item \textit{Grouping \& Classification:} Real floods trigger multiple independent riders reporting the same spot within minutes, unlike isolated fake taps or GPS mistakes.
-		\item \textit{Feature Extraction:} Incoming reports fall into two clear tiers: vetted official news feeds (near-certain) and fast but noisy crowd reports.
-		\item \textit{Direct Template Matching:} An $80\%$ ($4$ out of $5$) cutoff is chosen as an uncalibrated design bar so $1$ lone tap ($60\%$) stays blocked while $2$ agreeing riders ($84\%$) pass.
+		\item \textit{Grouping \& Classification:} Reports fall into vetted official feeds (near-certain) and crowd riders whose reliability depends on past accuracy.
+		\item \textit{Feature Extraction:} Score each rider like a bank credit limit: trust rises slowly on confirmed reports, drops $3\times$ faster on false alarms, and fades when idle.
+		\item \textit{Direct Template Matching:} Keep an $80\%$ cutoff: new riders need $4\text{--}5$ agreeing reports, while high-trust riders need only $2$.
 	\end{itemize}
 	\vspace{2pt}
 
@@ -32,35 +32,35 @@
 	\vspace{1.5pt}
 	\fontsize{7.0pt}{8.6pt}\selectfont
 	\begin{tabularx}{\linewidth}{@{}c L{4.5cm} Y@{}}
-		\textcolor{hazardRed}{\textbf{$\times$}} & \textbf{Trust Every Single Report} &
-		Updates road Time Cost on $1$ report $\implies$ fake taps or GPS drift falsely block main streets. \\[2pt]
-		\textcolor{pathDry}{\textbf{$\checkmark$}} & \textbf{D5.1 Filter, then D5.2 Add to Time Cost (Chosen)} &
-		Official news enters directly; crowd reports pass D5.1 (within $50\text{ m}$ and $300\text{ s}$, $K \ge 2$, $\ge 80\%$), then D5.2 adds delay to Time Cost.
+		\textcolor{hazardRed}{\textbf{$\times$}} & \textbf{Fixed Weight for Every Rider} &
+		Assumes $60\%$ for all users $\implies$ $2$ newly created accounts easily fake a flood block. \\[2pt]
+		\textcolor{pathDry}{\textbf{$\checkmark$}} & \textbf{D5.1 Credit-Score Filter + D5.2 Time Cost (Chosen)} &
+		Official news enters directly; crowd riders are weighted by credit score (within $50\text{ m}$, $300\text{ s}$, $\ge 80\%$), then D5.2 adds delay.
 	\end{tabularx}
 
 	\vfill
 	\hrule\vspace{2pt}
-	{\fontsize{5.8pt}{7.0pt}\selectfont\textcolor{gray}{\textbf{Terms:} \textbf{VOV}: Voice of Vietnam traffic radio; \textbf{GPS}: phone coordinates; \textbf{Time Cost}: road travel time in seconds (s); \textbf{80\% bar}: uncalibrated design assumption.}}
+	{\fontsize{5.8pt}{7.0pt}\selectfont\textcolor{gray}{\textbf{Terms:} \textbf{Credit Score}: dynamic user trust ($0\text{--}1000$); \textbf{Time Cost}: road travel time in seconds (s); \textbf{80\% bar}: uncalibrated design assumption.}}
 \end{frame}
 
 % ============================================================================
-% DECISION 5 (2/3): Abstraction — D5.1 Filtering & D5.2 Time Cost Update
+% DECISION 5 (2/3): Abstraction — D5.1 Credit-Score Filter & D5.2 Time Cost Update
 % ============================================================================
 \begin{frame}[t]{Decision 5: Using external information (news, user reports) to update the Time Cost (2/3)}
 	\vspace{1.5pt}
 	\fontsize{7.3pt}{8.9pt}\selectfont
-	\textbf{4. Abstraction:} Turn every external message into one standard report card (\texttt{HazardReport}) with GPS location, report time $t_{\text{report}}$ (s), incident type, water depth (m), and trust $p_i$ ($0.99$ official, $0.60$ crowd example):\par
+	\textbf{4. Abstraction:} Turn every message into a standard report card with GPS spot, report time $t_{\text{report}}$ (s), water depth (m), and a rider trust weight $p_i$ mapped from their credit score $S_u$:\par
 	\vspace{3pt}
 
 	\centering
-	{\fontsize{6.8pt}{8.0pt}\selectfont\textbf{\textcolor{primaryDark}{Diagram: How incoming reports pass D5.1 and update road Time Cost in D5.2}}\par}
+	{\fontsize{6.8pt}{8.0pt}\selectfont\textbf{\textcolor{primaryDark}{Diagram: How incoming reports are scored in D5.1 and update road Time Cost in D5.2}}\par}
 	\vspace{2pt}
 	\begin{tikzpicture}[
 		>=Stealth,
 		box/.style={draw=primaryDark, thick, rounded corners=3pt, fill=cardBg, align=center, font=\fontsize{6.8pt}{8.1pt}\selectfont, minimum height=0.70cm, inner sep=3.5pt}
 	]
 		\node[box, text width=2.55cm] (in) {\textbf{Incoming Reports}\\rider app or news};
-		\node[box, text width=2.75cm, right=0.45cm of in] (src) {\textbf{Source Check}\\official or rider};
+		\node[box, text width=2.75cm, right=0.45cm of in] (src) {\textbf{Rider Credit Score}\\check past accuracy};
 		\node[box, text width=2.85cm, right=0.45cm of src] (flt) {\textbf{D5.1 Crowd Filter}\\same spot \& time};
 		\node[box, text width=2.45cm, right=0.45cm of flt] (upd) {\textbf{D5.2 Update Cost}\\add to road Time Cost};
 		\draw[->, thick, primaryDark] (in) -- (src);
@@ -72,14 +72,14 @@
 	\raggedright
 	\begin{columns}[T, onlytextwidth]
 		\begin{column}{0.475\textwidth}
-			\colhead{D5.1: CROWD FILTER RULES}
+			\colhead{D5.1: CREDIT-SCORE CROWD FILTER}
 			\fontsize{7.0pt}{8.7pt}\selectfont
 			\begin{itemize}
 				\setlength{\itemsep}{2.5pt}
-				\item \textbf{Spatial radius ($d \le 50\text{ m}$):} size of one flooded junction or dip in HCMC.
-				\item \textbf{Time window ($\Delta t \le 300\text{ s}$):} $5\text{ min}$, fresh before water drains or surges.
-				\item \textbf{Distinct riders ($K \ge 2$):} ignores duplicate IDs so $1$ spammer cannot self-confirm.
-				\item \textbf{Differing depths:} conservatively takes the \textbf{highest} reported depth for safety.
+				\item \textbf{New rider (low limit):} starts at $S_0 = 350$ ($p_i \approx 30\%$); needs $4\text{--}5$ agreeing riders to pass $80\%$.
+				\item \textbf{Trusted rider:} builds up to $S_u > 750$ ($p_i \approx 75\%$); only $2$ trusted riders are needed.
+				\item \textbf{Asymmetric update:} small gain on confirmed reports; $3\times$ penalty on false alarms (below $200$ = zero weight).
+				\item \textbf{Spot \& time match:} $d \le 50\text{ m}$, $\Delta t \le 300\text{ s}$, distinct IDs; keeps highest reported depth.
 			\end{itemize}
 		\end{column}%
 		\begin{column}{0.02\textwidth}\centering\textcolor{dividerLine}{\rule{0.6pt}{0.34\textheight}}\end{column}%
@@ -97,7 +97,7 @@
 
 	\vfill
 	\hrule\vspace{2pt}
-	{\fontsize{5.8pt}{7.0pt}\selectfont\textcolor{gray}{\textbf{Variables:} \textbf{$t_{\text{report}}$}: timestamp (s); \textbf{$p_i$}: report trust ($0.99$ official, $0.60$ crowd example); \textbf{$K$}: distinct riders; \textbf{$H_{\text{safe}}$}: vehicle limit (m); \textbf{TTL}: expiry timer (s).}}
+	{\fontsize{5.8pt}{7.0pt}\selectfont\textcolor{gray}{\textbf{Variables:} \textbf{$S_u$}: user credit score ($0\text{--}1000$); \textbf{$p_i$}: mapped trust ($0.05\text{--}0.95$, official $0.99$); \textbf{$H_{\text{safe}}$}: vehicle limit (m); \textbf{TTL}: expiry timer (s).}}
 \end{frame}
 
 % ============================================================================
@@ -109,27 +109,26 @@
 	\textbf{5. Algorithm:}
 	\begin{itemize}
 		\setlength{\itemsep}{2pt}
-		\item \textbf{Step 1 (D5.1 --- Confirm External Reports):} Allow official news ($p_i = 0.99$) directly. Group crowd reports from distinct riders within $d \le 50\text{ m}$ and $\Delta t \le 300\text{ s}$; when $K \ge 2$, take the highest depth and compute combined certainty (independent-evidence probability rule, \textit{Noisy-OR}):
+		\item \textbf{Step 1 (D5.1 --- Credit-Weighted Confirmation):} Allow official news ($p_i = 0.99$) directly. For crowd reports, convert each rider's credit score $S_u$ to weight $p_i$, group distinct riders within $d \le 50\text{ m}$ and $\Delta t \le 300\text{ s}$, and compute combined certainty:
 		\[
 			P_{\text{event}} = 1 - \prod_{i=1}^{K} (1 - p_i)
 		\]
-		{\fontsize{6.55pt}{7.9pt}\selectfont\textit{Plain meaning:} $100\%$ minus the chance all $K$ riders are wrong ($P_{\text{event}}$: combined certainty in $\%$; $K$: distinct rider count; $p_i$: rider $i$'s trust in $\%$). Confirm only if $P_{\text{event}} \ge \tau_{\text{conf}} = 80\%$. \textit{Example:} $1$ lone rider ($60\% < 80\%$) is held back; $2$ riders at $60\%$ reach $1 - (0.40)^2 = \mathbf{84\%} \ge 80\%$ (confirmed).\par}
-		\item \textbf{Step 2 (D5.2 --- Simple Addition to Time Cost):} Add verified incident delay $\Delta T_{\text{incident}}$ (\textbf{s}) onto base time $T_{\text{base}}$:
+		{\fontsize{6.55pt}{7.9pt}\selectfont\textit{Plain meaning:} $100\%$ minus the chance all $K$ riders are wrong; confirm only if $P_{\text{event}} \ge 80\%$. \textit{Example:} $2$ new accounts ($30\%$ each) reach only $51\%$ (blocked), while $2$ trusted riders ($75\%$ each) reach $\mathbf{93.8\%} \ge 80\%$ (confirmed).\par}
+		\item \textbf{Step 2 (D5.2 --- Update Cost \& Score):} Add verified delay onto base time ($\text{Time Cost} = T_{\text{base}} + \Delta T_{\text{incident}}$). Afterward, update each rider's score: small reward when confirmed, $3\times$ penalty when false or expired:
 		\[
-			\text{Time Cost}(e, t) = T_{\text{base}}(e, t) + \Delta T_{\text{incident}}(e, t)
+			S_u \leftarrow \text{clip}\big(S_u + \Delta_{\text{reward}}\mathbb{I}(\text{true}) - 3\Delta_{\text{reward}}\mathbb{I}(\text{false}),\; 0,\; 1000\big)
 		\]
-		{\fontsize{6.55pt}{7.9pt}\selectfont\textit{Plain meaning:} add confirmed flood or incident delay onto normal road travel time ($e$: road segment; $t$: arrival time in s; $T_{\text{base}}$: normal base time in s; $\Delta T_{\text{incident}}$: extra delay in s). \textit{Example:} a $60\text{ s}$ base road gaining $56\text{ s}$ flood delay becomes $\mathbf{116\text{ s}}$.\par}
 	\end{itemize}
-	\vspace{2pt}
+	\vspace{1.5pt}
 	\textbf{6. Reasoning:}
 	\begin{itemize}
 		\setlength{\itemsep}{1.5pt}
-		\item \textbf{Abductive \& Probabilistic:} A tight cluster ($K \ge 2$, $d \le 50\text{ m}$, $\Delta t \le 300\text{ s}$) indicates a real incident rather than GPS drift or spam; $\tau_{\text{conf}} = 80\%$ blocks $1$ lone tap ($60\%$) while confirming $2$ independent riders ($84\%$).
-		\item \textbf{Deductive:} Simple addition in D5.2 isolates external incident delays on top of base travel time without touching the static city map.
+		\item \textbf{Abductive \& Probabilistic:} Tight clustering ($50\text{ m}, 300\text{ s}$) plus credit weighting stops $2$-account spam while keeping fast confirmation for proven riders.
+		\item \textbf{Deductive:} Asymmetric scoring (slow build, fast drop) discourages abuse, and simple addition isolates incident delay on top of the static map.
 	\end{itemize}
 	\vfill
 	\hrule\vspace{2pt}
-	{\fontsize{5.6pt}{6.8pt}\selectfont\textcolor{gray}{\textbf{Variables:} \textbf{$P_{\text{event}}$}: combined certainty ($\%$); \textbf{$\tau_{\text{conf}}$}: $80\%$ cutoff; \textbf{Noisy-OR}: independent-evidence rule; \textbf{$T_{\text{base}}, \Delta T_{\text{incident}}$}: base \& extra delay (s).}}
+	{\fontsize{5.6pt}{6.8pt}\selectfont\textcolor{gray}{\textbf{Variables:} \textbf{$P_{\text{event}}$}: combined certainty ($\%$); \textbf{$S_u$}: user score ($0\text{--}1000$); \textbf{$\Delta_{\text{reward}}$}: base score gain (uncalibrated assumption); \textbf{$T_{\text{base}}, \Delta T_{\text{incident}}$}: base \& extra delay (s).}}
 \end{frame}
 
 

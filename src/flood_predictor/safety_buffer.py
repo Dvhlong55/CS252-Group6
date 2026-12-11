@@ -137,14 +137,21 @@ def _parse_osm_edge_nodes(edge_id: str) -> tuple[int, int] | None:
         return None
 
 
-def _water_drag_multiplier(depth_m: float | None, h_safe_m: float, *, threshold_m: float = 0.05) -> float:
-    """Dimensionless V3 travel-time drag multiplier (>= 1.0) for standing water."""
+_WATER_DRAG_STEP_M = 0.04
+_WATER_DRAG_LUT: tuple[float, ...] = (1.00, 1.15, 1.40, 2.10, 3.50, 6.00)
+
+
+def _water_drag_multiplier(depth_m: float | None, h_safe_m: float, *, threshold_m: float = 0.04) -> float:
+    """O(1) static 4 cm lookup table multiplier (>= 1.0) for standing water (D13)."""
     if depth_m is None or not math.isfinite(depth_m) or depth_m <= threshold_m:
-        return 1.0
-    if h_safe_m <= threshold_m:
-        return 3.0
-    ratio = min(1.0, (depth_m - threshold_m) / (h_safe_m - threshold_m))
-    return 1.0 + 2.0 * ratio
+        return _WATER_DRAG_LUT[0]
+    if h_safe_m <= threshold_m or depth_m >= h_safe_m:
+        return _WATER_DRAG_LUT[-1]
+    quantized_m = math.floor((depth_m + 1e-9) / _WATER_DRAG_STEP_M) * _WATER_DRAG_STEP_M
+    span_m = max(_WATER_DRAG_STEP_M, h_safe_m - threshold_m)
+    ratio = max(0.0, (quantized_m - threshold_m) / span_m)
+    idx = 1 + min(len(_WATER_DRAG_LUT) - 2, int(ratio * (len(_WATER_DRAG_LUT) - 1) + 1e-9))
+    return _WATER_DRAG_LUT[idx]
 
 
 def _format_duration_vi(seconds: float) -> str:

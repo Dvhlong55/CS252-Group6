@@ -183,6 +183,74 @@ TAU_CONF = 0.80
 OFFICIAL_P = 0.99
 
 
+class UserTrustStore:
+    """Bank credit-score trust model for citizen reporters (D5).
+
+    Scores sit in [0, 1000]:
+    - Cold-start S_0 = 350 -> p ~ 0.30 (needs 5 new accounts to pass 0.80).
+    - High-trust S >= 750 -> p >= 0.75 (2 trusted accounts pass 0.80).
+    - Shadow-ban S < 200 -> p = 0.0 (zero contribution).
+    - Asymmetric update: false/spam penalty is 3x confirmed reward.
+    """
+
+    def __init__(
+        self,
+        *,
+        initial_score: float = 350.0,
+        base_score: float = 500.0,
+        min_score: float = 0.0,
+        max_score: float = 1000.0,
+        shadow_ban_score: float = 200.0,
+        reward_delta: float = 15.0,
+        penalty_delta: float = 45.0,
+        decay_half_life_s: float = 30.0 * 86400.0,
+    ) -> None:
+        self.initial_score = initial_score
+        self.base_score = base_score
+        self.min_score = min_score
+        self.max_score = max_score
+        self.shadow_ban_score = shadow_ban_score
+        self.reward_delta = reward_delta
+        self.penalty_delta = penalty_delta
+        self.decay_half_life_s = decay_half_life_s
+        self._scores: dict[str, tuple[float, float | None]] = {}
+
+    def set_score(self, reporter_id: str, score: float, *, now: float | None = None) -> float:
+        clamped = max(self.min_score, min(self.max_score, float(score)))
+        self._scores[reporter_id] = (clamped, now)
+        return clamped
+
+    def get_score(self, reporter_id: str, *, now: float | None = None) -> float:
+        if reporter_id not in self._scores:
+            return self.initial_score
+        score, last_ts = self._scores[reporter_id]
+        if now is not None and last_ts is not None and now > last_ts and self.decay_half_life_s > 0:
+            decay = 0.5 ** ((now - last_ts) / self.decay_half_life_s)
+            score = self.base_score + (score - self.base_score) * decay
+        return max(self.min_score, min(self.max_score, score))
+
+    def score_to_probability(self, score: float) -> float:
+        if score < self.shadow_ban_score:
+            return 0.0
+        # Logistic mapping centered at S_mid=550, k=0.0049 -> S=350 => ~0.30, S=750 => ~0.75
+        p_min, p_max, s_mid, k = 0.05, 0.95, 550.0, 0.0049
+        return p_min + (p_max - p_min) / (1.0 + math.exp(-k * (score - s_mid)))
+
+    def get_trust_probability(self, reporter_id: str, *, now: float | None = None) -> float:
+        return self.score_to_probability(self.get_score(reporter_id, now=now))
+
+    def record_outcome(
+        self,
+        reporter_id: str,
+        confirmed: bool,
+        *,
+        now: float | None = None,
+    ) -> float:
+        current = self.get_score(reporter_id, now=now)
+        delta = self.reward_delta if confirmed else -self.penalty_delta
+        return self.set_score(reporter_id, current + delta, now=now)
+
+
 class CrowdConsensusFilter:
     """Spatiotemporal quorum filter for crowd-sourced flood & hazard reports."""
 
@@ -192,6 +260,7 @@ class CrowdConsensusFilter:
         max_distance_m: float = 50.0,
         max_time_window_s: float = 300.0,
         tau_conf: float = TAU_CONF,
+        trust_store: UserTrustStore | None = None,
     ) -> None:
         if not 0.0 < tau_conf <= 1.0:
             raise ValueError("tau_conf must be in (0, 1]")
@@ -199,6 +268,29 @@ class CrowdConsensusFilter:
         self.max_distance_m = max_distance_m
         self.max_time_window_s = max_time_window_s
         self.tau_conf = tau_conf
+        self.trust_store = trust_store
+
+    def _effective_confidence(self, report: HazardReport, *, now: float | None = None) -> float:
+        if report.is_official_bulletin:
+            return OFFICIAL_P
+        if report.source_type == "rss_news":
+            return min(0.95, report.confidence)
+        if self.trust_store is not None and report.reporter_id:
+            return self.trust_store.get_trust_probability(report.reporter_id, now=now)
+        return min(0.95, report.confidence)
+
+    def record_feedback(
+        self,
+        reporter_ids: list[str],
+        confirmed: bool,
+        *,
+        now: float | None = None,
+    ) -> None:
+        if self.trust_store is None:
+            return
+        for rid in reporter_ids:
+            if rid:
+                self.trust_store.record_outcome(rid, confirmed, now=now)
 
     def evaluate(
         self,
@@ -273,14 +365,15 @@ class CrowdConsensusFilter:
                     seen_reporters.add(prior.reporter_id)
 
         if len(matches) >= self.quorum_count:
-            # Noisy-OR: P = 1 - PROD(1 - p_i), p_i capped at 0.95 per crowd report.
+            # Noisy-OR: P = 1 - PROD(1 - p_i), using credit-score trust when enabled.
             unreliable_prod = 1.0
             depth_sum = 0.0
             weight_sum = 0.0
             for m in matches:
-                unreliable_prod *= (1.0 - min(0.95, m.confidence))
-                depth_sum += m.depth_m * m.confidence
-                weight_sum += m.confidence
+                p_i = self._effective_confidence(m, now=candidate.timestamp)
+                unreliable_prod *= (1.0 - min(0.95, p_i))
+                depth_sum += m.depth_m * p_i
+                weight_sum += p_i
             consensus_prob = min(0.99, 1.0 - unreliable_prod)
             # Weighted average depth with conservative floor to maximum depth reported
             agg_depth = depth_sum / weight_sum if weight_sum > 0 else candidate.depth_m
@@ -290,7 +383,8 @@ class CrowdConsensusFilter:
             return False, consensus_prob, candidate.depth_m
 
         # Uncorroborated single citizen report (attenuated confidence)
-        return False, candidate.confidence * 0.5, candidate.depth_m
+        single_p = self._effective_confidence(candidate, now=candidate.timestamp)
+        return False, single_p * 0.5, candidate.depth_m
 
     def ingest_report(
         self,

@@ -751,6 +751,33 @@ def create_app(
     def m5_forecast_v1(request: Request):
         return res.compute_m5_forecast(dict(request.query_params))
 
+    @app.get("/api/v1/weather/forecast")
+    def weather_forecast_v1(
+        area: str = Query(default="binh_thanh"),
+        days: int = Query(default=7, ge=1, le=7),
+        step_hours: int = Query(default=3),
+        force_refresh: bool = Query(default=False),
+    ):
+        norm_area = (area or "binh_thanh").strip().lower().replace("-", "_")
+        if norm_area not in ("binh_thanh", ""):
+            return JSONResponse(
+                status_code=400,
+                content={"status": "INVALID_INPUT", "error": "Hiện tại dự báo thời tiết hỗ trợ khu vực binh_thanh."},
+            )
+        if step_hours not in (1, 3):
+            return JSONResponse(
+                status_code=400,
+                content={"status": "INVALID_INPUT", "error": "step_hours chỉ hỗ trợ 3 hoặc 1."},
+            )
+        try:
+            return res.get_binh_thanh_weather_forecast(
+                days=days,
+                step_hours=step_hours,
+                force_refresh=force_refresh,
+            )
+        except ValueError as exc:
+            return JSONResponse(status_code=400, content={"status": "INVALID_INPUT", "error": str(exc)})
+
     @app.post("/api/v1/parse-query")
     def parse_query_user(
         body: ParseQueryRequest,
@@ -1609,6 +1636,33 @@ def create_app(
         except ValueError as exc:
             return JSONResponse(status_code=400, content={"status": "INVALID_INPUT", "error": str(exc)})
         return compute_hydrology_snapshot(day, clock)
+
+    @app.get("/api/weather_forecast")
+    def integrated_weather_forecast(
+        area: str = Query(default="binh_thanh"),
+        days: int = Query(default=7, ge=1, le=7),
+        step_hours: int = Query(default=3),
+        force_refresh: bool = Query(default=False),
+    ):
+        norm_area = (area or "binh_thanh").strip().lower().replace("-", "_")
+        if norm_area not in ("binh_thanh", ""):
+            return JSONResponse(
+                status_code=400,
+                content={"status": "INVALID_INPUT", "error": "Hiện tại dự báo thời tiết hỗ trợ khu vực binh_thanh."},
+            )
+        if step_hours not in (1, 3):
+            return JSONResponse(
+                status_code=400,
+                content={"status": "INVALID_INPUT", "error": "step_hours chỉ hỗ trợ 3 hoặc 1."},
+            )
+        try:
+            return res.get_binh_thanh_weather_forecast(
+                days=days,
+                step_hours=step_hours,
+                force_refresh=force_refresh,
+            )
+        except ValueError as exc:
+            return JSONResponse(status_code=400, content={"status": "INVALID_INPUT", "error": str(exc)})
 
     @app.api_route("/api/translate", methods=["GET", "POST"])
     def integrated_translate(params: dict[str, Any] = Depends(_extract_request_params)):

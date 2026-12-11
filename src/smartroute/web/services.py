@@ -22,6 +22,12 @@ from flood_predictor.demo_hydrology import (
     compute_hydrology_snapshot,
     load_demo_drainage_model,
 )
+from flood_predictor import harmonic_tide as _harmonic_tide
+from flood_predictor.weather_forecast import (
+    DEFAULT_TIDE_MODEL_PATH as _DEFAULT_TIDE_MODEL_PATH,
+    DEFAULT_WEATHER_FORECAST_DIR as _DEFAULT_WEATHER_FORECAST_DIR,
+    fetch_or_cached_weather_forecast,
+)
 from input_understanding.geocoding import GeocodingError, PhotonGeocoder
 from smartroute.crowd_consensus.filter import HazardReport
 from smartroute.db import (
@@ -1030,6 +1036,11 @@ class RuntimeResources:
         self._live_fc: Any = None
         self._live_last_check: float = 0.0
         self._live_error: str | None = None
+        self._weather_7d_lock = threading.Lock()
+        self._weather_7d_cache: dict[tuple[int, int], tuple[float, dict[str, Any]]] = {}
+        self._weather_7d_mem_ttl_s: float = 300.0
+        self._phu_an_tide_model: Any = None
+        self._phu_an_tide_loaded: bool = False
         self._rss_cache: dict[bool, tuple[float, dict[str, Any]]] = {}
         self._rss_cache_ttl_s: float = 300.0
         self._rss_lock = threading.Lock()
@@ -1327,6 +1338,94 @@ class RuntimeResources:
                 self._live_error = str(exc)
             self._live_last_check = time.monotonic()
             return self._live_fc, self._live_error
+
+    def _get_phu_an_tide_model(self) -> Any:
+        if self._phu_an_tide_loaded:
+            return self._phu_an_tide_model
+        with self._weather_7d_lock:
+            if self._phu_an_tide_loaded:
+                return self._phu_an_tide_model
+            try:
+                if _DEFAULT_TIDE_MODEL_PATH.is_file():
+                    self._phu_an_tide_model = _harmonic_tide.load_model(_DEFAULT_TIDE_MODEL_PATH)
+            except Exception:
+                self._phu_an_tide_model = None
+            self._phu_an_tide_loaded = True
+            return self._phu_an_tide_model
+
+    def get_binh_thanh_weather_forecast(
+        self,
+        *,
+        days: int = 7,
+        step_hours: int = 3,
+        force_refresh: bool = False,
+        cache_dir: Any = None,
+        fetcher: Any = None,
+    ) -> dict[str, Any]:
+        """Return 7-day, 3-hour (or 1-hour) Binh Thanh weather forecast with TTL cache."""
+        if days < 1 or days > 7:
+            raise ValueError("Số ngày dự báo phải từ 1 đến 7.")
+        if step_hours not in (1, 3):
+            raise ValueError("Khoảng cách giờ (step_hours) chỉ hỗ trợ 3 hoặc 1.")
+
+        cache_key = (int(days), int(step_hours))
+        use_mem_cache = cache_dir is None and fetcher is None
+        now_mono = time.monotonic()
+        if use_mem_cache and not force_refresh:
+            cached_entry = self._weather_7d_cache.get(cache_key)
+            if cached_entry is not None:
+                cached_ts, cached_payload = cached_entry
+                if (now_mono - cached_ts) < self._weather_7d_mem_ttl_s:
+                    return cached_payload
+
+        tide_model = self._get_phu_an_tide_model()
+        with self._weather_7d_lock:
+            if use_mem_cache and not force_refresh:
+                cached_entry = self._weather_7d_cache.get(cache_key)
+                if cached_entry is not None:
+                    cached_ts, cached_payload = cached_entry
+                    if (time.monotonic() - cached_ts) < self._weather_7d_mem_ttl_s:
+                        return cached_payload
+
+            result = fetch_or_cached_weather_forecast(
+                days=days,
+                step_hours=step_hours,
+                cache_dir=cache_dir if cache_dir is not None else _DEFAULT_WEATHER_FORECAST_DIR,
+                cache_ttl_minutes=30.0,
+                force_refresh=force_refresh,
+                allow_live_network=self.settings.allow_live_network,
+                allow_stale_fallback=True,
+                timeout=6.0,
+                tide_model=tide_model,
+                fetcher=fetcher,
+            )
+            if use_mem_cache and result.get("status") == "OK":
+                self._weather_7d_cache[cache_key] = (time.monotonic(), result)
+
+        if result.get("status") == "OK" and result.get("freshness") == "LIVE":
+            try:
+                cur = result.get("current") or {}
+                now_ep = time.time()
+                self.weather_repo.save_snapshot(
+                    provider="open-meteo-7d",
+                    area_id="binh_thanh",
+                    fetched_at_epoch=now_ep,
+                    valid_at_epoch=now_ep,
+                    rainfall_1h_mm=cur.get("precipitation_mm"),
+                    tide_level_m=cur.get("tide_phu_an_m"),
+                    effective_drainage_mm_h=None,
+                    model_status="LIVE_7D_3H",
+                    is_stale=False,
+                    raw_payload={
+                        "days_count": result.get("days_count"),
+                        "step_hours": result.get("step_hours"),
+                        "temperature_c": cur.get("temperature_c"),
+                        "weather_code": cur.get("weather_code"),
+                    },
+                )
+            except Exception:
+                pass
+        return result
 
     def resolve_production_hydrology(
         self,

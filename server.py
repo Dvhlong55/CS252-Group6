@@ -1084,6 +1084,8 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
             self.handle_parse_hazard_api(url.query)
         elif url.path == "/api/hydrology":
             self.handle_hydrology_api(url.query)
+        elif url.path in ("/api/weather_forecast", "/api/v1/weather/forecast"):
+            self.handle_weather_forecast_api(url.query)
         elif url.path == "/api/translate":
             self.handle_translate_api(url.query)
         elif url.path == "/api/parse_query":
@@ -1615,6 +1617,37 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
         date_str = params.get("date", [now_date])[0] or now_date
         time_str = params.get("time", [now_clock])[0] or now_clock
         self.send_json_response(compute_hydrology_snapshot(date_str, time_str))
+
+    def handle_weather_forecast_api(self, query_string: str):
+        params = parse_qs(query_string)
+        try:
+            days = int(params.get("days", ["7"])[0] or "7")
+            step_hours = int(params.get("step_hours", ["3"])[0] or "3")
+            force_refresh = str(params.get("force_refresh", ["0"])[0]).strip().lower() in ("1", "true", "yes")
+            if days < 1 or days > 7 or step_hours not in (1, 3):
+                raise ValueError("days phải từ 1..7 và step_hours là 3 hoặc 1.")
+        except ValueError as exc:
+            self.send_json_response({"status": "INVALID_INPUT", "error": str(exc)}, status=400)
+            return
+        from flood_predictor import harmonic_tide as _ht
+        from flood_predictor.weather_forecast import (
+            DEFAULT_TIDE_MODEL_PATH as _tide_path,
+            fetch_or_cached_weather_forecast,
+        )
+
+        tide_model = None
+        try:
+            if _tide_path.is_file():
+                tide_model = _ht.load_model(_tide_path)
+        except Exception:
+            tide_model = None
+        payload = fetch_or_cached_weather_forecast(
+            days=days,
+            step_hours=step_hours,
+            force_refresh=force_refresh,
+            tide_model=tide_model,
+        )
+        self.send_json_response(payload)
 
     def handle_route_api(self, query_string: str):
         started = time.perf_counter()

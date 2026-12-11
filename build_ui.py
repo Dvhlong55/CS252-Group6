@@ -696,6 +696,336 @@ html = """<!DOCTYPE html>
       color: #1e293b;
     }
 
+    /* Compact Header Weather Pill & 7-Day 3h Forecast UI */
+    .weather-header-pill {
+      height: 34px;
+      padding: 0 9px;
+      border-radius: 10px;
+      background: #f0f9ff;
+      border: 1px solid #bae6fd;
+      color: #0369a1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .weather-header-pill:hover {
+      background: #e0f2fe;
+      border-color: #7dd3fc;
+      color: #0c4a6e;
+      transform: translateY(-1px);
+    }
+    .weather-header-pill svg {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+    }
+    #infoHubCard {
+      transition: max-width 0.22s ease;
+    }
+    #infoHubCard.weather-wide {
+      max-width: 540px !important;
+      width: min(540px, calc(100vw - 24px)) !important;
+    }
+    .wx-hero {
+      border-radius: 14px;
+      padding: 13px 14px;
+      color: #ffffff;
+      background: linear-gradient(135deg, #0284c7 0%, #2563eb 62%, #1d4ed8 100%);
+      box-shadow: 0 8px 20px -6px rgba(37, 99, 235, 0.42);
+      margin-bottom: 10px;
+    }
+    .wx-hero.wx-night {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 55%, #1e3a8a 100%);
+      box-shadow: 0 8px 20px -6px rgba(15, 23, 42, 0.45);
+    }
+    .wx-hero.wx-rain {
+      background: linear-gradient(135deg, #334155 0%, #1d4ed8 65%, #1e40af 100%);
+      box-shadow: 0 8px 20px -6px rgba(30, 64, 175, 0.42);
+    }
+    .wx-hero-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.72rem;
+      opacity: 0.94;
+      margin-bottom: 6px;
+    }
+    .wx-fresh-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.18);
+      font-size: 0.67rem;
+      font-weight: 600;
+    }
+    .wx-hero-main {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .wx-hero-temp {
+      font-size: 2rem;
+      font-weight: 800;
+      line-height: 1.05;
+      letter-spacing: -0.03em;
+    }
+    .wx-hero-desc {
+      font-size: 0.82rem;
+      font-weight: 600;
+      margin-top: 2px;
+    }
+    .wx-hero-sub {
+      font-size: 0.71rem;
+      opacity: 0.88;
+      margin-top: 2px;
+    }
+    .wx-hero-stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 9px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(255, 255, 255, 0.2);
+      font-size: 0.71rem;
+    }
+    .wx-hero-stat {
+      background: rgba(255, 255, 255, 0.15);
+      border-radius: 8px;
+      padding: 3px 8px;
+      font-weight: 600;
+    }
+    .wx-day-strip {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      margin-bottom: 10px;
+      scrollbar-width: thin;
+    }
+    .wx-day-card {
+      flex: 1 0 66px;
+      border: 1px solid #e2e8f0;
+      background: #f8fafc;
+      border-radius: 11px;
+      padding: 7px 5px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      text-align: center;
+      transition: all 0.18s ease;
+      position: relative;
+    }
+    .wx-day-card:hover {
+      background: #f1f5f9;
+      border-color: #cbd5e1;
+    }
+    .wx-day-card.active {
+      background: #eff6ff;
+      border-color: #007aff;
+      box-shadow: 0 3px 10px rgba(0, 122, 255, 0.16);
+    }
+    .wx-day-wd {
+      font-size: 0.71rem;
+      font-weight: 700;
+      color: #0f172a;
+      line-height: 1.15;
+    }
+    .wx-day-dt {
+      font-size: 0.65rem;
+      color: #64748b;
+    }
+    .wx-day-temps {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #0f172a;
+    }
+    .wx-day-temps span {
+      color: #64748b;
+      font-weight: 500;
+    }
+    .wx-day-rain {
+      font-size: 0.64rem;
+      font-weight: 700;
+      color: #0284c7;
+      min-height: 13px;
+    }
+    .wx-risk-dot {
+      position: absolute;
+      top: 5px;
+      right: 5px;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+    }
+    .wx-risk-dot.high { background: #ef4444; }
+    .wx-risk-dot.moderate { background: #f59e0b; }
+    .wx-chart-card {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 9px 10px 6px;
+      margin-bottom: 10px;
+    }
+    .wx-chart-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 5px;
+    }
+    .wx-chart-title {
+      font-size: 0.77rem;
+      font-weight: 700;
+      color: #0f172a;
+    }
+    .wx-chart-sub {
+      font-size: 0.69rem;
+      color: #64748b;
+      font-weight: 500;
+    }
+    .wx-risk-badge {
+      font-size: 0.65rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .wx-risk-badge.low { background: #dcfce7; color: #15803d; }
+    .wx-risk-badge.moderate { background: #fef3c7; color: #b45309; }
+    .wx-risk-badge.high { background: #fee2e2; color: #b91c1c; }
+    .wx-slot-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .wx-slot-card {
+      display: grid;
+      grid-template-columns: 74px 28px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 11px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .wx-slot-card:hover {
+      border-color: #93c5fd;
+      background: #f8fafc;
+    }
+    .wx-slot-card.current {
+      border-color: #007aff;
+      background: #eff6ff;
+    }
+    .wx-slot-time {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .wx-slot-time strong {
+      font-size: 0.8rem;
+      color: #0f172a;
+      line-height: 1.1;
+    }
+    .wx-slot-time small {
+      font-size: 0.66rem;
+      color: #64748b;
+    }
+    .wx-now-tag {
+      display: inline-block;
+      font-size: 0.6rem;
+      font-weight: 700;
+      color: #007aff;
+      background: #dbeafe;
+      padding: 1px 5px;
+      border-radius: 4px;
+      width: fit-content;
+    }
+    .wx-slot-mid {
+      min-width: 0;
+    }
+    .wx-slot-label {
+      font-size: 0.77rem;
+      font-weight: 700;
+      color: #1e293b;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .wx-slot-meta {
+      font-size: 0.67rem;
+      color: #64748b;
+      margin-top: 2px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .wx-slot-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 2px;
+      text-align: right;
+    }
+    .wx-slot-temp {
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: #0f172a;
+    }
+    .wx-slot-rain {
+      font-size: 0.69rem;
+      font-weight: 700;
+      color: #64748b;
+    }
+    .wx-slot-rain.wet {
+      color: #0284c7;
+    }
+    .wx-slot-tide {
+      font-size: 0.67rem;
+      font-weight: 700;
+      color: #475569;
+    }
+    .wx-slot-tide.warn { color: #b45309; }
+    .wx-slot-tide.danger { color: #dc2626; }
+    .wx-stale-banner {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      color: #92400e;
+      border-radius: 9px;
+      padding: 7px 10px;
+      font-size: 0.72rem;
+      margin-bottom: 8px;
+    }
+    @media (max-width: 520px) {
+      .info-hub-tab-btn {
+        font-size: 0.69rem;
+        gap: 3px;
+        padding: 6px 2px;
+      }
+      .wx-slot-card {
+        grid-template-columns: 64px 24px minmax(0, 1fr) auto;
+        gap: 6px;
+        padding: 7px 8px;
+      }
+      .wx-hero-temp {
+        font-size: 1.7rem;
+      }
+    }
+
     /* Apple Maps Navigation Puck (Circle with directional arrow) */
     .apple-nav-puck-wrapper {
       background: transparent !important;
@@ -1274,6 +1604,12 @@ html = """<!DOCTYPE html>
       </button>
       <div class="collapsed-summary" id="collapsedSummary" onclick="toggleTopPanel()" title="Chạm để mở rộng hoặc thu gọn" style="cursor:pointer;">Bản đồ ngập</div>
       <div class="header-actions">
+        <button type="button" class="weather-header-pill" onclick="openWeatherForecastModal()" id="weatherHeaderBtn" title="Dự báo thời tiết Bình Thạnh 7 ngày" aria-label="Dự báo thời tiết Bình Thạnh 7 ngày">
+          <span id="weatherHeaderIcon" style="display:inline-flex; align-items:center;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+          </span>
+          <span id="weatherHeaderTemp">--°</span>
+        </button>
         <button type="button" class="user-avatar-btn" onclick="toggleM5FloodMapLayer()" id="m5FloodMapToggleBtn" title="Bật/tắt lớp ngập" aria-label="Bật/tắt lớp ngập" style="background:#eff6ff; border-color:#007aff; color:#007aff;">
           <svg class="ios-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>
         </button>
@@ -1714,9 +2050,9 @@ html = """<!DOCTYPE html>
     </div>
   </div>
 
-  <!-- Unified Information Hub Modal (3 Horizontal Tabs: Giờ vàng, Điểm ngập, Tin tức) -->
+  <!-- Unified Information Hub Modal (4 Horizontal Tabs: Giờ vàng, Điểm ngập, Tin tức, Thời tiết) -->
   <div id="infoHubModal" class="modal-backdrop" onclick="if(event.target===this) closeInfoHubModal()">
-    <div class="modal-card" style="max-width: 440px; max-height: 88vh; display: flex; flex-direction: column; overflow: hidden; padding: 16px;">
+    <div id="infoHubCard" class="modal-card" style="max-width: 440px; max-height: 90vh; display: flex; flex-direction: column; overflow: hidden; padding: 16px;">
       <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
         <div class="modal-title" style="font-size:0.96rem; display:flex; align-items:center; gap:7px;">
           <svg style="width:18px; height:18px; color:#007aff;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4" width="13.5" height="16" rx="2.5"/><path d="M17 8.5h2a1.5 1.5 0 0 1 1.5 1.5v7.5A2.5 2.5 0 0 1 18 20H7"/><line x1="7" y1="8.5" x2="13.5" y2="8.5"/><line x1="7" y1="12" x2="13.5" y2="12"/><line x1="7" y1="15.5" x2="11" y2="15.5"/></svg>
@@ -1727,7 +2063,7 @@ html = """<!DOCTYPE html>
         </button>
       </div>
 
-      <!-- 3 Horizontal Segmented Tabs -->
+      <!-- 4 Horizontal Segmented Tabs -->
       <div class="info-hub-tabs">
         <button type="button" class="info-hub-tab-btn active" id="tabBtnAdvisor" onclick="switchInfoHubTab('advisor')">
           <svg style="width:14px; height:14px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><polyline points="12 7 12 12 15.5 14"/></svg>
@@ -1740,6 +2076,10 @@ html = """<!DOCTYPE html>
         <button type="button" class="info-hub-tab-btn" id="tabBtnRss" onclick="switchInfoHubTab('rss')">
           <svg style="width:14px; height:14px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4" width="13.5" height="16" rx="2.5"/><path d="M17 8.5h2a1.5 1.5 0 0 1 1.5 1.5v7.5A2.5 2.5 0 0 1 18 20H7"/><line x1="7" y1="9" x2="13" y2="9"/><line x1="7" y1="13" x2="13" y2="13"/></svg>
           <span>Tin tức</span>
+        </button>
+        <button type="button" class="info-hub-tab-btn" id="tabBtnWeather" onclick="switchInfoHubTab('weather')">
+          <svg style="width:14px; height:14px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a5 5 0 1 1 .9-9.9A6 6 0 0 1 21 11.5a4.5 4.5 0 0 1-3.5 7.5Z"/></svg>
+          <span>Thời tiết</span>
         </button>
       </div>
 
@@ -1779,6 +2119,20 @@ html = """<!DOCTYPE html>
           <button type="button" onclick="injectAllRssToOverlay()" id="btnInjectRssMap" style="flex:1; background:#ff9500; color:#fff; border:none; border-radius:10px; padding:9px; font-size:0.82rem; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:6px;">
             <svg style="width:15px; height:15px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
             <span>Cập nhật bản đồ</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Tab 4: Binh Thanh 7-Day 3h Weather Forecast -->
+      <div id="infoTabWeather" style="flex:1; display:none; flex-direction:column; overflow:hidden; min-height:0;">
+        <div id="weatherTabBody" style="flex:1; overflow-y:auto; padding-right:2px;">
+          <div style="font-size:0.8rem; color:#64748b; padding:18px 10px; text-align:center;">Đang tải dự báo thời tiết Bình Thạnh 7 ngày...</div>
+        </div>
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:10px; padding-top:8px; border-top:1px solid #f1f5f9;">
+          <span id="weatherSourceNote" style="font-size:0.7rem; color:#64748b;">Open-Meteo · Trạm Phú An</span>
+          <button type="button" onclick="loadBinhThanhWeatherForecast(true)" id="btnRefreshWeather" style="background:#007aff; color:#fff; border:none; border-radius:9px; padding:7px 12px; font-size:0.78rem; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:5px;">
+            <svg style="width:14px; height:14px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+            <span>Làm mới</span>
           </button>
         </div>
       </div>
@@ -5161,15 +5515,19 @@ html = """<!DOCTYPE html>
     }
 
     function switchInfoHubTab(tabName) {
+      const card = document.getElementById('infoHubCard');
       const tabAdvisor = document.getElementById('infoTabAdvisor');
       const tabFlood = document.getElementById('infoTabFlood');
       const tabRss = document.getElementById('infoTabRss');
+      const tabWeather = document.getElementById('infoTabWeather');
       const btnAdvisor = document.getElementById('tabBtnAdvisor');
       const btnFlood = document.getElementById('tabBtnFlood');
       const btnRss = document.getElementById('tabBtnRss');
+      const btnWeather = document.getElementById('tabBtnWeather');
 
-      [tabAdvisor, tabFlood, tabRss].forEach(t => { if (t) t.style.display = 'none'; });
-      [btnAdvisor, btnFlood, btnRss].forEach(b => { if (b) b.classList.remove('active'); });
+      [tabAdvisor, tabFlood, tabRss, tabWeather].forEach(t => { if (t) t.style.display = 'none'; });
+      [btnAdvisor, btnFlood, btnRss, btnWeather].forEach(b => { if (b) b.classList.remove('active'); });
+      if (card) card.classList.toggle('weather-wide', tabName === 'weather');
 
       if (tabName === 'advisor') {
         if (tabAdvisor) tabAdvisor.style.display = 'flex';
@@ -5183,7 +5541,408 @@ html = """<!DOCTYPE html>
         if (tabRss) tabRss.style.display = 'flex';
         if (btnRss) btnRss.classList.add('active');
         loadRssNews();
+      } else if (tabName === 'weather') {
+        if (tabWeather) tabWeather.style.display = 'flex';
+        if (btnWeather) btnWeather.classList.add('active');
+        loadBinhThanhWeatherForecast(false, false);
       }
+    }
+
+    function openWeatherForecastModal() {
+      openInfoHubModal('weather');
+    }
+
+    const WEATHER_CACHE_KEY = 'sr_bt_weather_7d_v1';
+    const WEATHER_CACHE_TTL_MS = 10 * 60 * 1000;
+    let weatherForecastData = null;
+    let selectedWeatherDayIdx = 0;
+    let weatherFetchPromise = null;
+
+    function getWeatherSvgIcon(iconKey, size = 22, onDark = false) {
+      const sunCol = onDark ? '#fde047' : '#f59e0b';
+      const moonCol = onDark ? '#e0f2fe' : '#6366f1';
+      const cloudCol = onDark ? '#f8fafc' : '#64748b';
+      const cloudDark = onDark ? '#cbd5e1' : '#475569';
+      const rainCol = onDark ? '#7dd3fc' : '#0284c7';
+      const boltCol = '#facc15';
+      const s = `width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"`;
+      switch (iconKey) {
+        case 'clear_day':
+          return `<svg ${s}><circle cx="12" cy="12" r="4.5" fill="${sunCol}" stroke="${sunCol}" stroke-width="1.5"/><path d="M12 2.5v2M12 19.5v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2.5 12h2M19.5 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="${sunCol}" stroke-width="2"/></svg>`;
+        case 'clear_night':
+          return `<svg ${s}><path d="M20.2 14.5A8.2 8.2 0 1 1 9.5 3.8a6.4 6.4 0 0 0 10.7 10.7Z" fill="${moonCol}" stroke="${moonCol}" stroke-width="1.6"/></svg>`;
+        case 'mainly_clear_day':
+        case 'partly_cloudy_day':
+          return `<svg ${s}><circle cx="9" cy="8.5" r="3.4" fill="${sunCol}"/><path d="M9 2.5v1.5M4.5 4.5l1 1M3 9h1.5" stroke="${sunCol}" stroke-width="1.7"/><path d="M17.8 18.5H8.5a4 4 0 1 1 .8-7.9 4.8 4.8 0 0 1 9.1 1.6 3.2 3.2 0 0 1-.6 6.3Z" fill="${cloudCol}" stroke="${cloudCol}" stroke-width="1.2"/></svg>`;
+        case 'mainly_clear_night':
+        case 'partly_cloudy_night':
+          return `<svg ${s}><path d="M11.6 9.8A4.2 4.2 0 0 1 8.4 4a4.6 4.6 0 1 0 4.8 6.5" fill="${moonCol}"/><path d="M18 18.5H8.8a3.8 3.8 0 1 1 .8-7.5 4.7 4.7 0 0 1 8.8 1.5 3.1 3.1 0 0 1-.4 6Z" fill="${cloudCol}" stroke="${cloudCol}" stroke-width="1.2"/></svg>`;
+        case 'overcast':
+          return `<svg ${s}><path d="M17.5 18.5H7.2a4.4 4.4 0 1 1 .9-8.7 5.6 5.6 0 0 1 10.7 1.8 3.5 3.5 0 0 1-1.3 6.9Z" fill="${cloudDark}" stroke="${cloudDark}" stroke-width="1.2"/></svg>`;
+        case 'fog':
+          return `<svg ${s}><path d="M17 13H7a3.5 3.5 0 1 1 .7-6.9A4.5 4.5 0 0 1 16.5 7.5a2.8 2.8 0 0 1 .5 5.5Z" fill="${cloudCol}"/><path d="M4 16.5h16M6 20h12" stroke="${cloudDark}" stroke-width="2"/></svg>`;
+        case 'drizzle':
+        case 'rain_light':
+          return `<svg ${s}><path d="M17.5 14H7.5a3.8 3.8 0 1 1 .8-7.5 5 5 0 0 1 9.6 1.5 3.1 3.1 0 0 1-.4 6Z" fill="${cloudCol}"/><path d="M9 17l-1 3M13 17l-1 3M17 17l-1 3" stroke="${rainCol}" stroke-width="2"/></svg>`;
+        case 'rain_mod':
+        case 'rain_heavy':
+          return `<svg ${s}><path d="M17.5 13.5H7.2a3.9 3.9 0 1 1 .8-7.7 5 5 0 0 1 9.8 1.6 3.1 3.1 0 0 1-.3 6.1Z" fill="${cloudDark}"/><path d="M8 16.5l-1.3 4M12 16.5l-1.3 4M16 16.5l-1.3 4M19 16.5l-1.1 3.3" stroke="${rainCol}" stroke-width="2.1"/></svg>`;
+        case 'thunderstorm':
+          return `<svg ${s}><path d="M17.5 13.5H7.2a3.9 3.9 0 1 1 .8-7.7 5 5 0 0 1 9.8 1.6 3.1 3.1 0 0 1-.3 6.1Z" fill="${cloudDark}"/><polygon points="12.6 13.5 9.2 18.6 12.1 18.6 11.1 22.5 15.8 16.8 12.7 16.8" fill="${boltCol}"/><path d="M7.5 16.8l-1 3M17.5 16.8l-1 3" stroke="${rainCol}" stroke-width="1.9"/></svg>`;
+        default:
+          return `<svg ${s}><path d="M17.5 18.5H8a4.2 4.2 0 1 1 .8-8.3 5.2 5.2 0 0 1 10 1.7 3.3 3.3 0 0 1-1.3 6.6Z" fill="${cloudCol}"/></svg>`;
+      }
+    }
+
+    function updateWeatherHeaderPill(data) {
+      const tempEl = document.getElementById('weatherHeaderTemp');
+      const iconEl = document.getElementById('weatherHeaderIcon');
+      if (!data || data.status !== 'OK' || !data.current) {
+        if (tempEl) tempEl.textContent = '--°';
+        return;
+      }
+      const cur = data.current;
+      if (tempEl) {
+        tempEl.textContent = Number.isFinite(cur.temperature_c) ? `${Math.round(cur.temperature_c)}°` : '--°';
+      }
+      if (iconEl && cur.icon) {
+        iconEl.innerHTML = getWeatherSvgIcon(cur.icon, 16, false);
+      }
+    }
+
+    function readSessionWeatherCache() {
+      try {
+        const raw = sessionStorage.getItem(WEATHER_CACHE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || !parsed.data || parsed.data.status !== 'OK') return null;
+        if (Date.now() - Number(parsed.savedAt || 0) > WEATHER_CACHE_TTL_MS) return null;
+        return parsed.data;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function writeSessionWeatherCache(data) {
+      try {
+        sessionStorage.setItem(WEATHER_CACHE_KEY, JSON.stringify({ savedAt: Date.now(), data }));
+      } catch (_) {}
+    }
+
+    async function loadBinhThanhWeatherForecast(forceRefresh = false, silentPrefetch = false) {
+      const bodyEl = document.getElementById('weatherTabBody');
+      const isEn = currentLang === 'en';
+      if (!forceRefresh) {
+        if (weatherForecastData && weatherForecastData.status === 'OK') {
+          updateWeatherHeaderPill(weatherForecastData);
+          if (!silentPrefetch) renderWeatherForecastTab();
+          return weatherForecastData;
+        }
+        const cached = readSessionWeatherCache();
+        if (cached) {
+          weatherForecastData = cached;
+          updateWeatherHeaderPill(cached);
+          if (!silentPrefetch) renderWeatherForecastTab();
+          return cached;
+        }
+      }
+
+      if (!silentPrefetch && bodyEl) {
+        bodyEl.innerHTML = `<div style="font-size:0.8rem; color:#64748b; padding:22px 10px; text-align:center;">${isEn ? 'Loading 7-day Binh Thanh forecast...' : 'Đang tải dự báo thời tiết Bình Thạnh 7 ngày...'}</div>`;
+      }
+
+      if (weatherFetchPromise && !forceRefresh) {
+        return weatherFetchPromise;
+      }
+
+      const qs = `days=7&step_hours=3${forceRefresh ? '&force_refresh=true' : ''}`;
+      weatherFetchPromise = (async () => {
+        try {
+          const resp = await fetch(`/api/weather_forecast?${qs}`);
+          const data = await resp.json();
+          if (data && data.status === 'OK') {
+            weatherForecastData = data;
+            if (selectedWeatherDayIdx >= (data.days || []).length) {
+              selectedWeatherDayIdx = 0;
+            }
+            writeSessionWeatherCache(data);
+            updateWeatherHeaderPill(data);
+          } else if (!weatherForecastData) {
+            weatherForecastData = data || { status: 'UNAVAILABLE' };
+          }
+        } catch (err) {
+          if (!weatherForecastData) {
+            weatherForecastData = { status: 'UNAVAILABLE', error: String(err && err.message || err) };
+          }
+        } finally {
+          weatherFetchPromise = null;
+        }
+        const tabEl = document.getElementById('infoTabWeather');
+        if (!silentPrefetch || (tabEl && tabEl.style.display !== 'none')) {
+          renderWeatherForecastTab();
+        }
+        return weatherForecastData;
+      })();
+
+      return weatherFetchPromise;
+    }
+
+    function selectWeatherDay(dayIdx) {
+      selectedWeatherDayIdx = Math.max(0, Number(dayIdx) || 0);
+      renderWeatherForecastTab();
+    }
+
+    function applyWeatherSlotToDeparture(dateStr, timeStart) {
+      if (!dateStr || !timeStart) return;
+      const dateInput = document.getElementById('departureDateInput');
+      const timeInput = document.getElementById('departureTimeInput');
+      if (dateInput) dateInput.value = dateStr;
+      if (timeInput) timeInput.value = timeStart;
+      closeInfoHubModal();
+      onManualDateTimeChange();
+      const toast = document.getElementById('fabHoldToast');
+      if (toast) {
+        const isEn = currentLang === 'en';
+        toast.textContent = isEn
+          ? `Departure set to ${dateStr} ${timeStart}`
+          : `Đã chọn giờ xem ngập: ${timeStart} · ${dateStr}`;
+        toast.classList.add('show');
+        clearTimeout(toast._wxTimer);
+        toast._wxTimer = setTimeout(() => toast.classList.remove('show'), 2600);
+      }
+    }
+
+    function renderWeatherMiniChartSvg(slots) {
+      if (!Array.isArray(slots) || !slots.length) return '';
+      const W = 460;
+      const H = 114;
+      const padL = 22;
+      const padR = 22;
+      const padT = 22;
+      const padB = 24;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+      const n = slots.length;
+      const stepX = n > 1 ? plotW / (n - 1) : 0;
+
+      const temps = slots.map(s => Number.isFinite(s.temperature_c) ? s.temperature_c : null);
+      const validTemps = temps.filter(v => v !== null);
+      const tMin = validTemps.length ? Math.min(...validTemps) - 1.5 : 22;
+      const tMax = validTemps.length ? Math.max(...validTemps) + 1.5 : 36;
+      const tSpan = Math.max(2, tMax - tMin);
+
+      const rains = slots.map(s => Number.isFinite(s.precipitation_mm) ? Math.max(0, s.precipitation_mm) : 0);
+      const rMax = Math.max(5, ...rains);
+
+      const xAt = (i) => padL + (n > 1 ? i * stepX : plotW / 2);
+      const yTemp = (v) => padT + plotH - ((v - tMin) / tSpan) * (plotH - 6);
+
+      let barsSvg = '';
+      let pts = [];
+      let dotsSvg = '';
+      let labelsSvg = '';
+
+      slots.forEach((sl, i) => {
+        const x = xAt(i);
+        const rain = rains[i];
+        if (rain > 0) {
+          const barH = Math.max(4, (rain / rMax) * (plotH * 0.58));
+          const barY = padT + plotH - barH;
+          barsSvg += `<rect x="${(x - 10).toFixed(1)}" y="${barY.toFixed(1)}" width="20" height="${barH.toFixed(1)}" rx="3.5" fill="rgba(2,132,199,0.22)" stroke="rgba(2,132,199,0.5)" stroke-width="0.8"/>`;
+          barsSvg += `<text x="${x.toFixed(1)}" y="${(barY - 3).toFixed(1)}" text-anchor="middle" font-size="8.5" font-weight="700" fill="#0369a1">${rain.toFixed(1)}</text>`;
+        }
+        const tv = temps[i];
+        if (tv !== null) {
+          const y = yTemp(tv);
+          pts.push(`${x.toFixed(1)},${y.toFixed(1)}`);
+          dotsSvg += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${sl.is_current_slot ? 4.2 : 3.1}" fill="${sl.is_current_slot ? '#007aff' : '#f97316'}" stroke="#ffffff" stroke-width="1.5"/>`;
+          dotsSvg += `<text x="${x.toFixed(1)}" y="${(y - 7).toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0f172a">${Math.round(tv)}°</text>`;
+        }
+        const shortH = String(sl.time_start || '').slice(0, 2) + 'h';
+        labelsSvg += `<text x="${x.toFixed(1)}" y="${H - 6}" text-anchor="middle" font-size="9.5" font-weight="${sl.is_current_slot ? '800' : '600'}" fill="${sl.is_current_slot ? '#007aff' : '#64748b'}">${shortH}</text>`;
+      });
+
+      const lineSvg = pts.length > 1
+        ? `<polyline points="${pts.join(' ')}" fill="none" stroke="#f97316" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`
+        : '';
+
+      return `<svg viewBox="0 0 ${W} ${H}" style="width:100%; height:auto; display:block; overflow:visible;">
+        <line x1="${padL - 8}" y1="${padT + plotH}" x2="${W - padR + 8}" y2="${padT + plotH}" stroke="#e2e8f0" stroke-width="1"/>
+        ${barsSvg}
+        ${lineSvg}
+        ${dotsSvg}
+        ${labelsSvg}
+      </svg>`;
+    }
+
+    function renderWeatherForecastTab() {
+      const bodyEl = document.getElementById('weatherTabBody');
+      if (!bodyEl) return;
+      const isEn = currentLang === 'en';
+      const data = weatherForecastData;
+
+      if (!data || data.status !== 'OK' || !Array.isArray(data.days) || !data.days.length) {
+        const errText = isEn
+          ? 'Unable to load Binh Thanh 7-day weather forecast right now.'
+          : 'Hiện chưa thể tải dự báo thời tiết Bình Thạnh 7 ngày.';
+        bodyEl.innerHTML = `<div style="text-align:center; padding:22px 12px; color:#64748b; font-size:0.82rem;">
+          <div style="margin-bottom:10px;">${escapeHtmlText(errText)}</div>
+          <button type="button" onclick="loadBinhThanhWeatherForecast(true)" style="background:#007aff; color:#fff; border:none; border-radius:9px; padding:8px 14px; font-size:0.78rem; font-weight:700; cursor:pointer;">${isEn ? 'Retry' : 'Thử lại'}</button>
+        </div>`;
+        return;
+      }
+
+      const cur = data.current || data.days[0].slots[0] || {};
+      const freshMap = {
+        LIVE: isEn ? 'Live' : 'Trực tiếp',
+        CACHED: isEn ? 'Updated' : 'Đã cập nhật',
+        STALE: isEn ? 'Cached (Offline)' : 'Dữ liệu cũ',
+      };
+      const freshText = freshMap[data.freshness] || data.freshness || '';
+      const fetchedTime = typeof data.fetched_at_vn === 'string' && data.fetched_at_vn.length >= 16
+        ? data.fetched_at_vn.slice(11, 16)
+        : '';
+      const areaName = isEn
+        ? (data.area && data.area.name_en) || 'Binh Thanh District, HCMC'
+        : (data.area && data.area.name_vi) || 'Quận Bình Thạnh, TP.HCM';
+
+      const heroClass = (cur.icon && (cur.icon.includes('rain') || cur.icon === 'thunderstorm' || cur.icon === 'drizzle'))
+        ? 'wx-hero wx-rain'
+        : (cur.is_day === false ? 'wx-hero wx-night' : 'wx-hero');
+
+      const curTemp = Number.isFinite(cur.temperature_c) ? `${Math.round(cur.temperature_c)}°C` : '--°C';
+      const curApp = Number.isFinite(cur.apparent_temperature_c) ? `${Math.round(cur.apparent_temperature_c)}°C` : '--';
+      const curDesc = isEn ? (cur.label_en || '--') : (cur.label_vi || '--');
+      const curHum = Number.isFinite(cur.humidity_pct) ? `${cur.humidity_pct}%` : '--';
+      const curWind = Number.isFinite(cur.wind_speed_kmh) ? `${cur.wind_speed_kmh.toFixed(1)} km/h` : '--';
+      const curRain = Number.isFinite(cur.precipitation_mm) ? `${cur.precipitation_mm.toFixed(1)} mm` : '0.0 mm';
+      const curTide = Number.isFinite(cur.tide_phu_an_m) ? `${cur.tide_phu_an_m.toFixed(2)} m` : null;
+
+      let staleBannerHtml = '';
+      if (data.stale) {
+        staleBannerHtml = `<div class="wx-stale-banner">${
+          isEn
+            ? 'Network temporarily unavailable — showing the most recent cached forecast.'
+            : 'Tạm thời không kết nối được máy chủ thời tiết — đang hiển thị bản dự báo lưu gần nhất.'
+        }</div>`;
+      }
+
+      const heroHtml = `<div class="${heroClass}">
+        <div class="wx-hero-top">
+          <span style="font-weight:700;">${escapeHtmlText(areaName)}</span>
+          <span class="wx-fresh-pill">${escapeHtmlText(freshText)}${fetchedTime ? ` · ${escapeHtmlText(fetchedTime)}` : ''}</span>
+        </div>
+        <div class="wx-hero-main">
+          <div>
+            <div class="wx-hero-temp">${escapeHtmlText(curTemp)}</div>
+            <div class="wx-hero-desc">${escapeHtmlText(curDesc)}</div>
+            <div class="wx-hero-sub">${isEn ? 'Feels like' : 'Cảm giác như'} ${escapeHtmlText(curApp)}</div>
+          </div>
+          <div style="flex-shrink:0;">${getWeatherSvgIcon(cur.icon, 46, true)}</div>
+        </div>
+        <div class="wx-hero-stats">
+          <span class="wx-hero-stat">${isEn ? 'Humidity' : 'Độ ẩm'} ${escapeHtmlText(curHum)}</span>
+          <span class="wx-hero-stat">${isEn ? 'Wind' : 'Gió'} ${escapeHtmlText(curWind)}</span>
+          <span class="wx-hero-stat">${isEn ? 'Rain' : 'Mưa'} ${escapeHtmlText(curRain)}</span>
+          ${curTide ? `<span class="wx-hero-stat">${isEn ? 'Phu An Tide' : 'Triều Phú An'} ${escapeHtmlText(curTide)}</span>` : ''}
+        </div>
+      </div>`;
+
+      if (selectedWeatherDayIdx < 0 || selectedWeatherDayIdx >= data.days.length) {
+        selectedWeatherDayIdx = 0;
+      }
+
+      const daysStripHtml = `<div class="wx-day-strip">${data.days.map((d, idx) => {
+        const isActive = idx === selectedWeatherDayIdx;
+        const wdLabel = d.is_today
+          ? (isEn ? 'Today' : 'Hôm nay')
+          : (isEn ? d.weekday_en : d.weekday_short_vi);
+        const hi = Number.isFinite(d.temp_max_c) ? `${Math.round(d.temp_max_c)}°` : '--';
+        const lo = Number.isFinite(d.temp_min_c) ? `${Math.round(d.temp_min_c)}°` : '--';
+        const prob = Number.isFinite(d.precipitation_probability_max_pct) && d.precipitation_probability_max_pct > 0
+          ? `${d.precipitation_probability_max_pct}%`
+          : '';
+        const riskDot = d.flood_risk === 'HIGH'
+          ? '<span class="wx-risk-dot high"></span>'
+          : (d.flood_risk === 'MODERATE' ? '<span class="wx-risk-dot moderate"></span>' : '');
+        return `<button type="button" class="wx-day-card ${isActive ? 'active' : ''}" onclick="selectWeatherDay(${idx})">
+          ${riskDot}
+          <span class="wx-day-wd">${escapeHtmlText(wdLabel)}</span>
+          <span class="wx-day-dt">${escapeHtmlText(d.date_label || '')}</span>
+          <span style="display:inline-flex; margin:2px 0;">${getWeatherSvgIcon(d.icon, 22, false)}</span>
+          <span class="wx-day-temps">${hi} <span>${lo}</span></span>
+          <span class="wx-day-rain">${prob ? `💧 ${prob}` : '&nbsp;'}</span>
+        </button>`;
+      }).join('')}</div>`;
+
+      const selDay = data.days[selectedWeatherDayIdx];
+      const riskLabelMap = {
+        HIGH: isEn ? 'High flood risk' : 'Nguy cơ ngập cao',
+        MODERATE: isEn ? 'Watch flood risk' : 'Cảnh báo ngập',
+        LOW: isEn ? 'Low flood risk' : 'Nguy cơ thấp',
+      };
+      const riskCls = String(selDay.flood_risk || 'LOW').toLowerCase();
+      const selTitle = selDay.is_today
+        ? (isEn ? `Today, ${selDay.date_label}` : `Hôm nay, ${selDay.date_label}`)
+        : `${isEn ? selDay.weekday_en : selDay.weekday_vi}, ${selDay.date_label}`;
+      const dayRainSum = Number.isFinite(selDay.precipitation_sum_mm) ? `${selDay.precipitation_sum_mm.toFixed(1)} mm` : '0.0 mm';
+      const dayTideMax = Number.isFinite(selDay.max_tide_m) ? ` · ${isEn ? 'Peak tide' : 'Triều đỉnh'} ${selDay.max_tide_m.toFixed(2)} m` : '';
+
+      const chartHtml = `<div class="wx-chart-card">
+        <div class="wx-chart-head">
+          <div>
+            <div class="wx-chart-title">${escapeHtmlText(selTitle)} · ${isEn ? '3h Forecast' : 'Dự báo mỗi 3 giờ'}</div>
+            <div class="wx-chart-sub">${isEn ? 'Total rain' : 'Tổng mưa'}: ${escapeHtmlText(dayRainSum)}${escapeHtmlText(dayTideMax)}</div>
+          </div>
+          <span class="wx-risk-badge ${riskCls}">${escapeHtmlText(riskLabelMap[selDay.flood_risk] || riskLabelMap.LOW)}</span>
+        </div>
+        ${renderWeatherMiniChartSvg(selDay.slots || [])}
+      </div>`;
+
+      const slotsHtml = `<div class="wx-slot-list">${(selDay.slots || []).map(sl => {
+        const desc = isEn ? (sl.label_en || '--') : (sl.label_vi || '--');
+        const tempStr = Number.isFinite(sl.temperature_c) ? `${Math.round(sl.temperature_c)}°C` : '--';
+        const rainMm = Number.isFinite(sl.precipitation_mm) ? sl.precipitation_mm : 0;
+        const probPct = Number.isFinite(sl.precipitation_probability_pct) ? sl.precipitation_probability_pct : 0;
+        const isWet = rainMm >= 0.2 || probPct >= 40;
+        const rainStr = `${rainMm.toFixed(1)} mm · ${probPct}%`;
+        const humStr = Number.isFinite(sl.humidity_pct) ? `${isEn ? 'Hum' : 'Ẩm'} ${sl.humidity_pct}%` : '';
+        const windStr = Number.isFinite(sl.wind_speed_kmh) ? `${isEn ? 'Wind' : 'Gió'} ${Math.round(sl.wind_speed_kmh)} km/h` : '';
+        const uvStr = (Number.isFinite(sl.uv_index) && sl.uv_index >= 1) ? `UV ${sl.uv_index.toFixed(0)}` : '';
+        const metaParts = [humStr, windStr, uvStr].filter(Boolean).join(' · ');
+        const tideVal = Number.isFinite(sl.tide_phu_an_m) ? sl.tide_phu_an_m : null;
+        const tideCls = tideVal === null ? '' : (tideVal >= 1.60 ? 'danger' : (tideVal >= 1.32 ? 'warn' : ''));
+        const tideHtml = tideVal !== null
+          ? `<div class="wx-slot-tide ${tideCls}">${isEn ? 'Tide' : 'Triều'} ${tideVal.toFixed(2)} m</div>`
+          : '';
+        const slotRiskBadge = sl.flood_risk === 'HIGH'
+          ? `<span class="wx-risk-badge high" style="margin-top:2px;">${isEn ? 'High risk' : 'Ngập cao'}</span>`
+          : (sl.flood_risk === 'MODERATE'
+            ? `<span class="wx-risk-badge moderate" style="margin-top:2px;">${isEn ? 'Watch' : 'Cảnh báo'}</span>`
+            : '');
+        const clickTitle = isEn ? 'Tap to apply this time on the map' : 'Chạm để áp dụng khung giờ này lên bản đồ';
+
+        return `<div class="wx-slot-card ${sl.is_current_slot ? 'current' : ''}" onclick="applyWeatherSlotToDeparture('${escapeHtmlText(selDay.date)}','${escapeHtmlText(sl.time_start)}')" title="${escapeHtmlText(clickTitle)}">
+          <div class="wx-slot-time">
+            <strong>${escapeHtmlText(sl.time_start)}</strong>
+            <small>– ${escapeHtmlText(sl.time_end)}</small>
+            ${sl.is_current_slot ? `<span class="wx-now-tag">${isEn ? 'Now' : 'Hiện tại'}</span>` : ''}
+          </div>
+          <div style="display:flex; align-items:center; justify-content:center;">${getWeatherSvgIcon(sl.icon, 24, false)}</div>
+          <div class="wx-slot-mid">
+            <div class="wx-slot-label">${escapeHtmlText(desc)}</div>
+            <div class="wx-slot-meta">${escapeHtmlText(metaParts)}</div>
+          </div>
+          <div class="wx-slot-right">
+            <div class="wx-slot-temp">${escapeHtmlText(tempStr)}</div>
+            <div class="wx-slot-rain ${isWet ? 'wet' : ''}">💧 ${escapeHtmlText(rainStr)}</div>
+            ${tideHtml}
+            ${slotRiskBadge}
+          </div>
+        </div>`;
+      }).join('')}</div>`;
+
+      bodyEl.innerHTML = staleBannerHtml + heroHtml + daysStripHtml + chartHtml + slotsHtml;
     }
 
     let cachedAdvisorData = null;
@@ -6367,9 +7126,18 @@ html = """<!DOCTYPE html>
       const tabAdvSpan = document.querySelector('#tabBtnAdvisor span');
       const tabFldSpan = document.querySelector('#tabBtnFlood span');
       const tabRssSpan = document.querySelector('#tabBtnRss span');
+      const tabWxSpan = document.querySelector('#tabBtnWeather span');
       if (tabAdvSpan) tabAdvSpan.textContent = isEn ? 'Best Time' : 'Giờ vàng';
       if (tabFldSpan) tabFldSpan.textContent = isEn ? 'Flood Spots' : 'Điểm ngập';
       if (tabRssSpan) tabRssSpan.textContent = isEn ? 'News' : 'Tin tức';
+      if (tabWxSpan) tabWxSpan.textContent = isEn ? 'Weather' : 'Thời tiết';
+      setTitle('weatherHeaderBtn', isEn ? 'Binh Thanh 7-Day Weather Forecast' : 'Dự báo thời tiết Bình Thạnh 7 ngày');
+      const wxRefreshSpan = document.querySelector('#btnRefreshWeather span');
+      if (wxRefreshSpan) wxRefreshSpan.textContent = isEn ? 'Refresh' : 'Làm mới';
+      setText('weatherSourceNote', isEn ? 'Open-Meteo · Phu An Station' : 'Open-Meteo · Trạm Phú An');
+      if (typeof renderWeatherForecastTab === 'function' && weatherForecastData) {
+        renderWeatherForecastTab();
+      }
       const applyGoldSpan = document.querySelector('#btnApplyGoldenTime span');
       if (applyGoldSpan) applyGoldSpan.textContent = isEn ? 'Use Best Time' : 'Áp dụng giờ vàng';
       setPh('floodStreetSearch', isEn ? 'Search street...' : 'Tìm tên đường...');
@@ -6452,6 +7220,11 @@ html = """<!DOCTYPE html>
       loadAuthSession();
       clearRouteDisplayForFloodOnly(null);
       initGpsAndFloodCache();
+      setTimeout(() => {
+        if (typeof loadBinhThanhWeatherForecast === 'function') {
+          loadBinhThanhWeatherForecast(false, true);
+        }
+      }, 250);
     });
   </script>
 </body>

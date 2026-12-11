@@ -12,8 +12,8 @@
       % Same repeating Gaussian profile as routing.config.gaussian_queue_factor.
       \begin{tikzpicture}
         \begin{axis}[
-          width=\linewidth,height=92pt,
-          xmin=0,xmax=24,ymin=12,ymax=41,
+          width=\linewidth,height=84pt,
+          xmin=0,xmax=24,ymin=12,ymax=45,
           xtick={0,8,12,17.75,24},xticklabels={00:00,08:00,12:00,17:45,24:00},
           ytick={15,25,37.5},yticklabels={15,25,37.5},
           axis lines=left,axis line style={dividerLine},tick style={dividerLine},
@@ -29,15 +29,16 @@
             coordinates {(8,37.5) (17.75,37.5)};
         \end{axis}
       \end{tikzpicture}\par
-      \vspace{2pt}
-      \(T_{\rm signal}=D_{\rm base}/C_{\rm queue}(t)\)\par
-      {\fontsize{7.3pt}{9pt}\selectfont At either peak, \(15\,\mathrm{s}/0.40=\mathbf{37.5\,s}\).\par}
+      \vspace{3pt}
+      {\fontsize{7.4pt}{9.0pt}\selectfont
+      \(T_{\rm signal}=D_{\rm base}/C_{\rm traffic}(t)\)\quad,\quad\(V_{\rm real}=V_{\rm base}\cdot C_{\rm traffic}(t)\)\par}
+      {\fontsize{6.9pt}{8.4pt}\selectfont At either peak on a dry road, \(15\,\mathrm{s}/0.40=\mathbf{37.5\,s}\) wait, and dry speed scales down to \(40\%\) ($\approx 12\text{ km/h}$).\par}
     \end{column}
     \begin{column}{.48\textwidth}
       \colhead{NINE SAMPLES IN LOCAL TIME}
       {\fontsize{7.8pt}{9.3pt}\selectfont
       \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
-        \textbf{Window} & \textbf{Arrival} & $\boldsymbol{C_{\rm queue}}$ & \textbf{Wait (s)}\\
+        \textbf{Window} & \textbf{Arrival} & $\boldsymbol{C_{\rm traffic}}$ & \textbf{Wait (s)}\\
         \midrule
         00:00--06:00 & 05:00 & 0.99 & 15.1\\
         06:00--07:30 & 07:00 & 0.64 & 23.6\\
@@ -55,6 +56,5 @@
   \textbf{Limitation}\quad The fixed daily profile represents the main roads. Side streets have no live congestion feed.\par
   \vfill\hrule\vspace{2pt}
   {\fontsize{6.3pt}{7.6pt}\selectfont\color{textMuted}
-  \textbf{Variables}\quad $C_{\rm queue}$ is D4's $C_{\rm traffic}$. One sample per window (UTC+7). Waits use unrounded factors.
-  \href{https://github.com/Dvhlong55/CS252-Group6/blob/ae8b4fb69c4100e22e1f64fe08bc7debe53de899/src/smartroute/routing/routing_config.yaml\#L14-L18}{\underline{Pilot settings}}.\par}
+  \textbf{Variables}\quad $C_{\rm traffic} \in [0.4, 1.0]$: rush-hour factor across 2 peaks (08:00, 17:45 local time); $V_{\rm base}, V_{\rm real}$: dry base and actual speed.}
 \end{frame}

@@ -17,7 +17,7 @@
 			\begin{itemize}\setlength{\itemsep}{2.5pt}
 				\item We read Google Maps (car mode, ``leave now'') for \textbf{60 trips} between 17:21 and 17:33 on 30 Nov 2026.
 				\item SmartRoute got the same start, end and minute. We assumed \textbf{no water} on the road, and we did not check the real traffic or weather.
-				\item \textbf{Gap} = |our time $-$ Google's time| $\div$ Google's time, averaged over all trips.
+				\item \textbf{Gap}: $\text{Gap} = |\text{ours} - \text{Google}| / \text{Google}$, averaged over all trips.
 				\item Google shows whole minutes, and we have only one evening. So this shows \textbf{how closely we match Google}, not our true error.
 			\end{itemize}
 		\end{column}%
@@ -47,14 +47,14 @@
 			{\fontsize{7.5pt}{9pt}\selectfont\bfseries\textcolor{primaryDark}{A DRY-ROAD TRIP}}\par\vspace{2pt}
 			\centering\includegraphics[width=\linewidth]{images/gm_shot1.jpg}\par\vspace{2pt}
 			\raggedright\fontsize{6.4pt}{8pt}\selectfont
-			Trip SC1\_OD1, 30/11 at 17:30, Hang Xanh to the Landmark 81 area. Google Maps: \textbf{7 min, 1.7 km} via Dien Bien Phu. SmartRoute: \textbf{9.4 min}, a gap of 34\%.
+			Example 1, 30/11 at 17:30, Hang Xanh to the Landmark 81 area. Google Maps: \textbf{7 min, 1.7 km} via Dien Bien Phu. SmartRoute: \textbf{9.4 min}, a gap of 34\%.
 		\end{column}%
 		\hfill
 		\begin{column}{0.49\textwidth}
 			{\fontsize{7.5pt}{9pt}\selectfont\bfseries\textcolor{primaryDark}{A FLOODED-ROAD TRIP}}\par\vspace{2pt}
 			\centering\includegraphics[width=\linewidth]{images/gm_shot2.jpg}\par\vspace{2pt}
 			\raggedright\fontsize{6.4pt}{8pt}\selectfont
-			Trip SC2\_OD1, 30/11 at 17:31, Hang Xanh to D5 and Nguyen Gia Tri. Google Maps still shows \textbf{7 min, 1.6 km} straight through. In our simulation, 32 cm of water puts 4 segments of that route above the sedan limit (25 cm), so SmartRoute says \textbf{no safe route}.
+			Example 2, 30/11 at 17:31, Hang Xanh to D5 and Nguyen Gia Tri. Google Maps still shows \textbf{7 min, 1.6 km} straight through. In our simulation, 32 cm of water puts 4 segments of that route above the sedan limit (25 cm), so SmartRoute says \textbf{no safe route}.
 		\end{column}
 	\end{columns}
 \end{frame}
@@ -78,7 +78,7 @@
 				A6 Thanh Da to Binh Quoi & 3.2 & 11 & 16.9 & 53.6\% & 10 & 16.9 & 68.9\% \\
 				A7 Hong Bang square to Pho Duc Chinh & 0.2 & 4 & 3.5 & 12.1\% & 2 & 1.5 & 23.9\% \\ \hline
 			\end{tabular}\par
-			{\fontsize{5.6pt}{6.8pt}\selectfont\textcolor{textMuted}{Average gap over these 14 trips: 26.7\%. Gap = |ours $-$ Google| $\div$ Google. Same assumptions as slide 23. Road names are read from our OpenStreetMap graph near each start and end point.}}
+			{\fontsize{5.6pt}{6.8pt}\selectfont\textcolor{textMuted}{Average gap over these 14 trips: 26.7\%. $\text{Gap} = |\text{ours} - \text{Google}| / \text{Google}$. Same assumptions as the 60-trip table. Road names are read from our OpenStreetMap graph near each start and end point.}}
 		\end{column}%
 		\hfill
 		\begin{column}{0.42\textwidth}
@@ -126,7 +126,7 @@
 			\begin{itemize}\setlength{\itemsep}{2.5pt}
 				\item \textbf{Shallow water (12 to 15 cm, 5 cases):} below the 25 cm limit, so the route stayed the same.
 				\item \textbf{Deep water (30 to 32 cm, 5 cases):} in all 4 cases where the original route crossed it, SmartRoute refused to send the car through (4 of 4). The fifth route never touched the flood.
-				\item \textbf{But no detour was found} in those 4 cases, so the app says ``no safe route'' instead of offering another road.
+				\item \textbf{But no detour was found} in those 4 cases (Bình Quới--Thanh Đa has only one exit road, or the destination lies inside the flooded zone), so the app safely reports ``no safe route''.
 				\item These are simulated depths, not real flooding. We do not have enough real rainy-day data to measure this against Google.
 			\end{itemize}
 		\end{column}
@@ -143,12 +143,12 @@
 			\fontsize{6.1pt}{7.6pt}\selectfont
 			\begin{tabular}{@{}p{2.35cm}rrrrr@{}}
 				\hline
-				\textbf{Search Version} & \textbf{Nodes} & \textbf{Edges} & \textbf{$\Delta$Edges} & \textbf{p50 (ms)} & \textbf{$\Delta$ETA} \\ \hline
-				I2 Dijkstra (early stop) & 4,739 & 5,687 & --- & 70.4 & 0.00 s \\
-				I3 A* + Heuristic & \textbf{3,957} & \textbf{4,784} & \textbf{$-$15.9\%} & \textbf{66.4} & \textbf{0.00 s} \\
-				I4 A* + Precomp.\ $D_{\text{base}}$ & 3,957 & 4,784 & $-$15.9\% & 67.2 & $\le$14.2 s \\ \hline
+				\textbf{Search Version} & \textbf{Nodes} & \textbf{Edges} & \textbf{$\Delta$Edges} & \textbf{Typical (ms)} & \textbf{$\Delta$ETA} \\ \hline
+				R2 Dijkstra (early stop) & 4,739 & 5,687 & --- & 70.4 & 0.00 s \\
+				R3 A* + Heuristic & \textbf{3,957} & \textbf{4,784} & \textbf{$-$15.9\%} & \textbf{66.4} & \textbf{0.00 s} \\
+				R4 A* + Precomp.\ $D_{\text{base}}$ & 3,957 & 4,784 & $-$15.9\% & 67.2 & $\le$14.2 s \\ \hline
 			\end{tabular}\par
-			{\fontsize{5.4pt}{6.5pt}\selectfont\textcolor{textMuted}{Graph: 9,654 nodes, 21,928 edges (seed 42, 17:30 ICT, Windows laptop; \texttt{astar\_vs\_dijkstra\_claimfinal.py}). City-wide HCMC (330,998 edges): A* prunes \textbf{$-$20.7\%} edges (89,471 $\to$ 70,995; p50 1,323 $\to$ 1,143 ms) with 0.00 s ETA gap.}}\par
+			{\fontsize{5.4pt}{6.5pt}\selectfont\textcolor{textMuted}{Graph: 9,654 nodes, 21,928 edges (50 origin--destination pairs, fixed test set, 17:30 local time, Windows laptop; R4 vs.\ R3 is laptop timing noise and wait-table rounding). City-wide HCMC (330,998 edges): A* prunes \textbf{$-$20.7\%} edges (89,471 $\to$ 70,995; typical 1,323 $\to$ 1,143 ms) with 0.00 s ETA gap.}}\par
 			\vspace{4pt}
 			{\fontsize{7pt}{8.5pt}\selectfont\bfseries\textcolor{primaryDark}{2. IS EACH VERSION SAFER? (flood case S2, 100 trips)}}\par\vspace{2pt}
 			\fontsize{6.3pt}{7.8pt}\selectfont
@@ -159,7 +159,7 @@
 				V2 Flood penalty & 42\% & 52\% \\
 				V3 SmartRoute & \textbf{85\%} & \textbf{0\%} \\ \hline
 			\end{tabular}\par
-			{\fontsize{5.4pt}{6.5pt}\selectfont\textcolor{textMuted}{Simulation, fixed seed 42, 100 trips. Safe = destination reached without crossing water $> H_{\text{safe}}$.}}
+			{\fontsize{5.4pt}{6.5pt}\selectfont\textcolor{textMuted}{Simulation, fixed test set, 100 trips. Safe = destination reached without crossing water $> H_{\text{safe}}$.}}
 		\end{column}%
 		\hfill
 		\begin{column}{0.45\textwidth}
@@ -167,9 +167,9 @@
 			{\fontsize{7pt}{8.5pt}\selectfont\bfseries\textcolor{primaryDark}{3. ROUTE \& USER-EXPERIENCE IMPACT}}\par\vspace{2pt}
 			\fontsize{6.4pt}{8.1pt}\selectfont
 			\begin{itemize}\setlength{\itemsep}{2.2pt}
-				\item \textbf{Zero optimality loss:} Admissible Great-Circle heuristic ($h = d_{\text{GC}}/v_{\max}$) yields the \textbf{exact same optimal route and ETA} as Dijkstra (0.00 s diff), while pruning \textbf{903 edges/query} in Binh Thanh ($-$15.9\%) and \textbf{18,477 edges/query} city-wide ($-$20.7\%).
+				\item \textbf{Zero optimality loss:} Admissible straight-line heuristic (straight-line distance $\div$ max road speed) yields the \textbf{exact same optimal route and ETA} as Dijkstra (0.00 s diff), while pruning \textbf{903 edges/query} in Binh Thanh ($-$15.9\%) and \textbf{18,477 edges/query} city-wide ($-$20.7\%).
 				\item \textbf{Responsive live rerouting:} Lower search work keeps interactive rerouting and 9-slot departure advice snappy when live flood reports arrive (leave-later saves \textbf{$-$4.93 min} in-vehicle across 64 queries).
-				\item \textbf{Zero unsafe water entries:} SmartRoute cuts unsafe water crossings from \textbf{64\% (V1)} and \textbf{52\% (V2)} down to \textbf{0\% (V3)}, refusing to route when every road exceeds $H_{\text{safe}}$.
+				\item \textbf{Zero unsafe water entries:} SmartRoute cuts unsafe water crossings from \textbf{64\% (V1)} and \textbf{52\% (V2)} down to \textbf{0\% (V3)}, reporting ``no safe route'' on the remaining 15\% when every exit is too deep.
 			\end{itemize}
 		\end{column}
 	\end{columns}
@@ -177,7 +177,7 @@
 
 
 % ---------------- Slide 28 (charts) ----------------
-\begin{frame}{Charts: Model Versions V1--V3 and Search Versions I1--I4}
+\begin{frame}{Charts: Model Versions V1--V3 and Routing Versions R1--R4}
 	\framesubtitle{\coursebadge{CHARTS}}
 	\begin{columns}[T, onlytextwidth]
 		\begin{column}{0.49\textwidth}
@@ -189,54 +189,32 @@
 					\legend{Safe, Unsafe water}
 				\end{axis}
 			\end{tikzpicture}\par
-			{\fontsize{6pt}{7.2pt}\selectfont\textcolor{textMuted}{Flood case S2, 100 simulated trips, seed 42. Bigger green and smaller red is better.}}
+			{\fontsize{6pt}{7.2pt}\selectfont\textcolor{textMuted}{Flood case S2, 100 simulated trips, fixed test set. Bigger green and smaller red is better.}}
 		\end{column}%
 		\hfill
 		\begin{column}{0.49\textwidth}
 			\centering
 			\begin{tikzpicture}
-				\begin{axis}[ybar, width=\linewidth, height=4.6cm, bar width=9pt, ymin=0, ymax=210, symbolic x coords={I1,I2,I3,I4}, xtick=data, tick label style={font=\scriptsize}, ylabel={ms}, ylabel style={font=\tiny}, nodes near coords, nodes near coords style={font=\tiny}, legend style={font=\tiny, at={(0.5,1.02)}, anchor=south, legend columns=2, draw=none}, area legend, enlarge x limits=0.2, axis lines*=left, ymajorgrids, grid style={dividerLine}]
-					\addplot[fill=pathWet, draw=none] coordinates {(I1,10.2) (I2,73.9) (I3,59.4) (I4,46.4)};
-					\addplot[fill=primaryDark!60, draw=none] coordinates {(I1,21.3) (I2,193.2) (I3,141.7) (I4,98.7)};
+				\begin{axis}[ybar, width=\linewidth, height=4.6cm, bar width=9pt, ymin=0, ymax=210, symbolic x coords={R1,R2,R3,R4}, xtick=data, tick label style={font=\scriptsize}, ylabel={ms}, ylabel style={font=\tiny}, nodes near coords, nodes near coords style={font=\tiny}, legend style={font=\tiny, at={(0.5,1.02)}, anchor=south, legend columns=2, draw=none}, area legend, enlarge x limits=0.2, axis lines*=left, ymajorgrids, grid style={dividerLine}]
+					\addplot[fill=pathWet, draw=none] coordinates {(R1,10.2) (R2,70.4) (R3,66.4) (R4,67.2)};
+					\addplot[fill=primaryDark!60, draw=none] coordinates {(R1,21.3) (R2,118.0) (R3,137.8) (R4,137.7)};
 					\legend{Typical, Slowest 5\%}
 				\end{axis}
 			\end{tikzpicture}\par
-			{\fontsize{6pt}{7.2pt}\selectfont\textcolor{textMuted}{50 random Binh Thanh trips, run on a laptop. Lower is faster. I1 ignores floods and lights, so it is not a fair match.}}
+			{\fontsize{5.8pt}{7.0pt}\selectfont\textcolor{textMuted}{50 random Binh Thanh trips (laptop). \textbf{V1/V2/V3}: avg speed / penalty / SmartRoute. \textbf{R1/R2/R3/R4}: dry baseline / Dijkstra / A* / A*+precomputed wait.}}
 		\end{column}
 	\end{columns}
 \end{frame}
 
 % ---------------- Slide 28 ----------------
-\begin{frame}{Model Limitations \& Team Contributions}
+\begin{frame}{Model Limitations \& Future Work}
 	\framesubtitle{\coursebadge{LIMITS}}
-	\begin{columns}[T, onlytextwidth]
-		\begin{column}{0.49\textwidth}
-			{\fontsize{7.5pt}{9pt}\selectfont\bfseries\textcolor{hazardRed}{WHAT WE HAVE NOT SOLVED, AND WHAT WE WOULD DO NEXT}}\par\vspace{3pt}
-			\fontsize{6.3pt}{7.8pt}\selectfont
-			\begin{itemize}\setlength{\itemsep}{2pt}
-				\item \textbf{We missed our accuracy goal.} We differ from Google Maps by 21.60\% on average; the goal was 8\%. \textit{Next: measure on several days and compare with real trip times.}
-				\item \textbf{Results come from simulation on one district.} Nothing is tested city-wide yet. \textit{Next: repeat on other districts.}
-				\item \textbf{Some settings are educated guesses:} how deep a flood each vehicle can handle, how much water slows traffic, traffic-light timings. \textit{Next: measure on real roads and test how much the results change.}
-				\item \textbf{Traffic speed changes in steps.} Near the edge of rush hour, someone leaving later could appear to arrive earlier. \textit{Next: change speeds smoothly.}
-				
-			\end{itemize}
-		\end{column}%
-		\hfill
-		\begin{column}{0.49\textwidth}
-			{\fontsize{7.5pt}{9pt}\selectfont\bfseries\textcolor{primaryDark}{WHO DID WHAT (7 MEMBERS)}}\par\vspace{3pt}
-			\fontsize{6.0pt}{7.2pt}\selectfont\setlength{\tabcolsep}{2pt}
-			\begin{tabular}{@{}p{1.15cm}p{1.75cm}p{3.7cm}@{}}
-				\hline
-				\textbf{ID} & \textbf{Member} & \textbf{What they did} \\ \hline
-				25125024 & Do Viet Hoang Long & Team leader: defined the problem, built the interface, put everything together, submitted \\
-				25125051 & Nguyen Thai Bao & Route search, multi-transport map, leave-time advice, put the web app online \\
-				25125041 & Pham Tien Dung & Tide and flood-depth prediction, travel-cost formula, future work, demo video \\
-				25125070 & Le Quang Nguyen Phuc & AI request reader, news feed, live flood layer; main presenter and live demo \\
-				25125010 & Pham Trung Duy & Input/output design, checking crowd flood reports, data format \\
-				25125091 & Tran Duc Toan & Red-light waiting time, 3-level driver alerts, last-chance escape alert \\
-				25125090 & Dang Thanh Toan & Problem breakdown, data, benchmarks, Google Maps comparison, survey \\ \hline
-			\end{tabular}\par
-			{\fontsize{5.6pt}{6.8pt}\selectfont\textcolor{textMuted}{Based on the Week 10 assignment; real work may overlap between members.}}
-		\end{column}
-	\end{columns}
+	{\fontsize{8.0pt}{9.8pt}\selectfont\bfseries\textcolor{hazardRed}{WHAT WE HAVE NOT SOLVED, AND WHAT WE WOULD DO NEXT}}\par\vspace{6pt}
+	\fontsize{7.8pt}{10.0pt}\selectfont
+	\begin{itemize}\setlength{\itemsep}{6pt}
+		\item \textbf{We missed our accuracy goal.} We differ from Google Maps by \textbf{21.60\%} on average (median 14.18\%); our goal was 8\%. \textit{Next: measure across multiple days and compare against real recorded trip times.}
+		\item \textbf{Results come from simulation on one district.} Full flood-avoidance tests were run on Binh Thanh only, not city-wide. \textit{Next: repeat the flood and routing benchmarks across other HCMC districts.}
+		\item \textbf{Some settings are educated guesses:} how deep a flood each vehicle class can handle, how much water slows traffic, and static red/green signal timings. \textit{Next: calibrate on real road sensors and test sensitivity.}
+		\item \textbf{Traffic speed changes in steps.} Near the edge of rush hour, leaving slightly later could appear to arrive earlier. \textit{Next: smooth the time-of-day speed transitions.}
+	\end{itemize}
 \end{frame}

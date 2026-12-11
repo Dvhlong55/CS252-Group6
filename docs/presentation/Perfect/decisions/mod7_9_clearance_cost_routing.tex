@@ -12,7 +12,7 @@
   rounded corners=2pt,align=center,inner xsep=4pt,inner ysep=4pt,
   font=\bfseries\fontsize{8.1pt}{9.5pt}\selectfont,text=primaryDark}}
 
-\begin{frame}[t]{Decision 10: Road State and Vehicle Limits (1/2)}
+\begin{frame}[t]{Decision 10: Store Road Flood Depth Separately from Vehicle Safety Limits (1/2)}
   \pdfbookmark[3]{Decision 10 - Road state and vehicle limits}{bao-d11-road-and-vehicle}
   \raggedright\fontsize{8.15pt}{10.1pt}\selectfont
   \textbf{Question}\quad Can one flood report serve riders in different vehicles?\par
@@ -31,7 +31,7 @@
   \clearanceNotes{\textbf{Terms}\quad Depths and limits are in cm. Keep means eligible for routing. The model slows the Fortuner at this depth.}
 \end{frame}
 
-\begin{frame}[t]{Decision 10: Road State and Vehicle Limits (2/2)}
+\begin{frame}[t]{Decision 10: Store Road Flood Depth Separately from Vehicle Safety Limits (2/2)}
   \raggedright\fontsize{8.15pt}{10.1pt}\selectfont
   \textbf{4. Abstraction}\quad The road state can change during a trip. The selected vehicle keeps its depth limit.\par
   \vspace{8pt}
@@ -58,11 +58,11 @@
     \end{column}
   \end{columns}
   \vspace{7pt}
-  \textbf{6. Reasoning}\quad \textit{Deductive.} Updating a single road record lets every vehicle use the latest reported depth.\par
-  \clearanceNotes{\textbf{Variables}\quad \texttt{CLOSED} is a Boolean closure flag. $H_{\rm water}$ and $H_{\rm safe}$ are stored in metres.}
+  \textbf{6. Reasoning}\quad \textit{Inductive.} At 25\,cm, one vehicle passes while another stalls, proving passability depends on both road and vehicle. \textit{Deductive.} Updating a single road record lets every vehicle use the latest reported depth.\par
+  \clearanceNotes{\textbf{Variables}\quad \texttt{CLOSED} is a Yes/No closure flag. $H_{\rm water}$ and $H_{\rm safe}$ are stored in metres.}
 \end{frame}
 
-\begin{frame}[t]{Decision 11: Selecting a Vehicle Depth Limit (1/2)}
+\begin{frame}[t]{Decision 11: Look Up Model Flood Limit First, Falling Back to 4 Class Defaults (1/2)}
   \pdfbookmark[3]{Decision 11 - Selecting a vehicle depth limit}{bao-d12-vehicle-defaults}
   \raggedright\fontsize{8.1pt}{10pt}\selectfont
   \textbf{Question}\quad What limit can the router use when the rider knows only the vehicle class?\par
@@ -75,36 +75,35 @@
       \input{images/decision12_tier_limits}
     \end{column}
     \begin{column}{.475\textwidth}
-      \colhead{HALF A WHEEL RADIUS}
+      \colhead{WHEEL-AXLE RULE ($D/2$)}
       \centering
-      % Vision 80/90-16: D = 16 in x 2.54 cm/in + 2 x (8 cm x 0.90) = 55.04 cm.
-      % Radius 25 drawing units; the water mark is 12.5 units above the road.
-      \begin{tikzpicture}[x=1pt,y=1pt,>=Stealth,inner sep=1pt,
-          every node/.style={text=primaryDark,font=\fontsize{7.8pt}{9pt}\selectfont}]
-        \path[use as bounding box] (0,-2) rectangle (164,56);
-        \fill[cardBg] (36,27) circle[radius=25pt];
+      % Vision 80/90-16: D = 16 in x 2.54 cm/in + 2 x (8 cm x 0.90) = 55.04 cm -> R = D/2 ~ 27.5 cm.
+      \begin{tikzpicture}[x=0.82pt,y=0.82pt,>=Stealth,inner sep=1pt,
+          every node/.style={text=primaryDark,font=\fontsize{6.8pt}{8.0pt}\selectfont}]
+        \path[use as bounding box] (0,-2) rectangle (188,58);
+        \fill[cardBg] (28,27) circle[radius=22pt];
         \begin{scope}
-          \clip (36,27) circle[radius=25pt];
-          \fill[pathWet!21!bgLight] (10,2) rectangle (62,14.5);
-          \draw[pathWet,line width=1pt] (10,14.5) -- (62,14.5);
+          \clip (28,27) circle[radius=22pt];
+          \fill[pathWet!21!bgLight] (6,5) rectangle (50,21);
+          \draw[pathWet,line width=1pt] (6,21) -- (50,21);
         \end{scope}
-        \draw[primaryDark,line width=1.1pt] (36,27) circle[radius=25pt];
-        \draw[primaryDark!50,line width=.55pt] (36,27) circle[radius=18.5pt];
-        \fill[primaryDark] (36,27) circle[radius=1.65pt];
-        \draw[primaryDark!60,line width=.5pt] (35,27) -- (73,27);
-        \node[anchor=west] at (75,27) {Axle};
-        \draw[dividerLine,line width=.6pt] (3,2) -- (79,2);
-        \draw[pathWet,line width=.65pt] (58,14.5) -- (78,14.5);
-        \draw[<->,>=stealth,pathWet!78!primaryDark,line width=.65pt] (71,2) -- (71,14.5);
-        \node[anchor=west,text=pathWet!78!primaryDark] at (77,8.5) {$R/2=D/4\approx\mathbf{13.8\,cm}$};
-        \node[anchor=west] at (75,46) {$D\approx 55.0\,\mathrm{cm}$};
-        \draw[dividerLine,line width=.6pt] (49,48.5) -- (70,46);
+        \draw[primaryDark,line width=1.1pt] (28,27) circle[radius=22pt];
+        \draw[primaryDark!50,line width=.55pt] (28,27) circle[radius=16pt];
+        \fill[primaryDark] (28,27) circle[radius=1.65pt];
+        \draw[primaryDark!60,line width=.5pt] (27,27) -- (62,27);
+        \node[anchor=west] at (64,27) {Axle};
+        \draw[dividerLine,line width=.6pt] (3,5) -- (68,5);
+        \draw[pathWet,line width=.65pt] (46,21) -- (67,21);
+        \draw[<->,>=stealth,pathWet!78!primaryDark,line width=.65pt] (59,5) -- (59,27);
+        \node[anchor=west,text=pathWet!78!primaryDark] at (64,13.5) {$R=D/2\approx\mathbf{27.5\,cm}$};
+        \node[anchor=west] at (64,46) {$D\approx 55.0\,\mathrm{cm}$};
+        \draw[dividerLine,line width=.6pt] (40,47.5) -- (60,46);
       \end{tikzpicture}\par
-      {\fontsize{7.3pt}{9pt}\selectfont Vision 80/90-16 front tyre (nominal diameter $D$).\par}
+      {\fontsize{7.0pt}{8.6pt}\selectfont Vision axle sits at $27.5$\,cm; Scooter class sets a conservative $20$\,cm limit below the axle.\par}
     \end{column}
   \end{columns}
-  \vspace{4pt}
-  \textbf{2. Pattern}\quad \textit{Grouping \& Classification.} Vehicle class supplies the trip's default depth limit, $H_{\rm safe}$.\par
+  \vspace{3pt}
+  \textbf{2. Pattern}\quad \textit{Feature Extraction:} Exhausts, air intakes, and wiring sit near wheel-axle height ($\approx D/2$). \textit{Grouping \& Classification:} Commercial wheel sizes cluster into 4 classes (20/25/30/50\,cm).\par
   \vspace{4pt}
   \textbf{3. Options compared}\par\vspace{1pt}
   \begin{tabularx}{\linewidth}{@{}c L{3.65cm} Y@{}}
@@ -118,7 +117,7 @@
     \href{https://www.michelinman.com/motorcycle/tips-and-advice/motorcycle-tire-basics/how-to-read-the-motorcycle-tire-size}{\underline{Michelin tyre sizing}}.}
 \end{frame}
 
-\begin{frame}[t]{Decision 11: Selecting a Vehicle Depth Limit (2/2)}
+\begin{frame}[t]{Decision 11: Look Up Model Flood Limit First, Falling Back to 4 Class Defaults (2/2)}
   \raggedright\fontsize{8.15pt}{10.1pt}\selectfont
   \textbf{4. Abstraction}\quad A trip stores one $H_{\rm safe}$. Under standard selection, the router looks up the limit as follows.\par
   \vspace{3pt}
@@ -150,12 +149,11 @@
     \end{column}
   \end{columns}
   \vspace{7pt}
-  \textbf{6. Reasoning}\quad \textit{Deductive.} Looking up the model first preserves the 15\,cm difference between two SUVs in the catalogue.\par
-  \clearanceNotes{\textbf{Terms}\quad SUV = sport utility vehicle. A user-supplied custom limit takes precedence over standard selection.
-    \href{https://github.com/Dvhlong55/CS252-Group6/blob/ae8b4fb69c4100e22e1f64fe08bc7debe53de899/src/smartroute/crowd_consensus/clearance.py\#L141-L186}{\underline{Vehicle lookup}}.}
+  \textbf{6. Reasoning}\quad \textit{Inductive.} Wheel diameters across urban fleets cluster around 4 clearance tiers. \textit{Deductive.} Looking up the model first preserves the 15\,cm difference between two SUVs in the catalogue.\par
+  \clearanceNotes{\textbf{Terms}\quad SUV = sport utility vehicle. A user-supplied custom limit takes precedence over standard selection.}
 \end{frame}
 
-\begin{frame}[t]{Decision 12: A Binary Filter for Road Closures and Flooding (1/2)}
+\begin{frame}[t]{Decision 12: Hard-Block Closed Roads and Floods Above the Vehicle Limit (1/2)}
   \pdfbookmark[3]{Decision 12 - Binary road filter}{bao-d13-flood-gate}
   \raggedright\fontsize{8.15pt}{10.1pt}\selectfont
   \textbf{Question}\quad Can adding a time penalty keep a blocked shortcut out of the route?\par
@@ -188,7 +186,7 @@
     \end{column}
   \end{columns}
   \vspace{6pt}
-  \textbf{2. Pattern}\quad \textit{Grouping \& Classification.} Mark each road \textbf{Keep} or \textbf{Block} for the selected vehicle before comparing times.\par
+  \textbf{2. Pattern}\quad \textit{Feature Extraction:} Once water reaches a vehicle's mechanical tolerance, real riders refuse to cross regardless of how long the detour is---a hard physical threshold.\par
   \vspace{5pt}
   \textbf{3. Options compared}\par\vspace{1pt}
   \begin{tabularx}{\linewidth}{@{}c L{3.5cm} Y@{}}
@@ -198,14 +196,14 @@
   \clearanceNotes{\textbf{Example}\quad Route times are illustrative. The shortcut reaches the bike's depth limit even without an active closure.}
 \end{frame}
 
-\begin{frame}[t]{Decision 12: A Binary Filter for Road Closures and Flooding (2/2)}
+\begin{frame}[t]{Decision 12: Hard-Block Closed Roads and Floods Above the Vehicle Limit (2/2)}
   \raggedright\fontsize{8.15pt}{10.1pt}\selectfont
-  \textbf{4. Abstraction}\quad For a valid depth at crossing time, use the capped vehicle limit $L=\min(H_{\rm safe},0.50\,\mathrm{m})$.\par
+  \textbf{4. Abstraction}\quad For a valid depth at crossing time, use the capped vehicle limit $L=\min(H_{\rm safe},0.50\,\mathrm{m})$ (capped at 50\,cm max for safety).\par
   \vspace{3pt}
   \[
-    \mathrm{Block}(e,t)\quad\Longleftrightarrow\quad
+    \mathrm{Block}(e,t)\quad\text{if}\quad
     \underbrace{\texttt{CLOSED}(e,t)}_{\text{active closure}}
-    \quad\lor\quad
+    \quad\text{or}\quad
     \underbrace{H_{\rm water}(e,t)\ge L}_{\text{vehicle limit reached}}
   \]
   \vspace{6pt}
@@ -222,35 +220,34 @@
     \end{column}
   \end{columns}
   \vspace{7pt}
-  \textbf{6. Reasoning}\quad \textit{Deductive.} At 30\,cm only the motorbike reaches its limit. An active closure blocks both vehicles at any depth.\par
-  \clearanceNotes{\textbf{Variables}\quad $e$ = road segment, $t$ = crossing time. Negative or non-finite depths also block the edge.
-    \href{https://github.com/Dvhlong55/CS252-Group6/blob/ae8b4fb69c4100e22e1f64fe08bc7debe53de899/src/smartroute/routing/verify.py\#L34-L42}{\underline{Edge verification}}.}
+  \textbf{6. Reasoning}\quad \textit{Deontic.} Roads above $H_{\rm safe}$ must be strictly forbidden to prevent engine stall, flood damage, and stranding. \textit{Deductive.} Any finite penalty can still be beaten by a long detour, so only $+\infty$ guarantees $0\%$ breach.\par
+  \clearanceNotes{\textbf{Variables}\quad $e$ = road segment, $t$ = crossing time. Invalid or missing depths also block the road.}
 \end{frame}
 
 % Decision 13 (1/3).
-\begin{frame}[t]{Decision 13: Quantizing water slowdown with a static 4~cm lookup table (1/3)}
+\begin{frame}[t]{Decision 13: Estimate Water Slowdown Using a 5-Step Lookup Table (4~cm/Step for Scooters) (1/3)}
 \raggedright\fontsize{8.2pt}{10.0pt}\selectfont
 \pdfbookmark[3]{Decision 13 - How water slows a vehicle}{bao-reviewed-d14}
-\textbf{Question:} Why use a step-by-step lookup table (3--5~cm steps) instead of a smooth curve to slow vehicles in water?\par\vspace{3pt}
-{\centering\setlength{\fboxsep}{5pt}\colorbox{cardBg}{\parbox{.94\linewidth}{\centering\color{primaryDark}\bfseries\fontsize{9.3pt}{11.0pt}\selectfont 0--4~cm: no slowdown \quad\textperiodcentered\quad 4--24~cm: non-linear 4~cm steps \quad\textperiodcentered\quad $\ge$ limit: road closed\par}}\par}\vspace{5pt}
+\textbf{Question:} Why use a 5-step (20\%) lookup table (4~cm steps for scooters) instead of a smooth curve to slow vehicles in water?\par\vspace{3pt}
+{\centering\setlength{\fboxsep}{5pt}\colorbox{cardBg}{\parbox{.94\linewidth}{\centering\color{primaryDark}\bfseries\fontsize{9.3pt}{11.0pt}\selectfont 0--4~cm: no slowdown \quad\textperiodcentered\quad 4--20~cm: non-linear 4~cm steps \quad\textperiodcentered\quad $\ge$ limit: road closed\par}}\par}\vspace{5pt}
 \textbf{1. Observation:} A smooth formula still penalizes 2~cm puddles that barely slow a scooter, and pretends flood data is accurate to 0.1~cm when real sensors and elevation maps jump in 3--5~cm steps.\par\vspace{3pt}
-\textbf{2. Pattern:} \textit{Grouping \& Classification.} Water depth falls into four practical driving zones: damp road, light splash, deep crawl, and blocked.\par\vspace{3pt}
+\textbf{2. Pattern:} \textit{Grouping \& Classification.} Water depth falls into four practical driving zones, and at the same depth a low-clearance vehicle near $H_{\rm safe}$ slows far more sharply than a high-clearance vehicle.\par\vspace{3pt}
 \textbf{3. Options Compared:}\par\vspace{1pt}
 {\fontsize{8.0pt}{9.5pt}\selectfont\begin{tabularx}{\linewidth}{@{}c L{4.35cm} Y@{}}
 \clearanceNo & \textbf{Smooth continuous curve} & Penalizes harmless 2~cm puddles, adds false precision, and recomputes math on every road edge. \\[2pt]
-\clearanceYes & \textbf{Static 4~cm lookup table \mbox{(Chosen)}} & Ignores $\le 4$~cm damp roads, steps up non-linearly every 4~cm, and closes the road at $H_{\rm safe}$.
+\clearanceYes & \textbf{5-step (20\%) lookup table \mbox{(Chosen)}} & Ignores $\le 20\%$ damp roads ($4$~cm for scooters), steps up non-linearly every 20\%, and closes at $H_{\rm safe}$.
 \end{tabularx}\par}
 \clearanceNotes{\textbf{Terms:} $H_{\rm safe}$ = vehicle water-depth limit. Step size 4~cm matches real 3--5~cm measurement resolution (uncalibrated design assumption).}
 \end{frame}
 
 % Decision 13 (2/3).
-\begin{frame}[t]{Decision 13: Quantizing water slowdown with a static 4~cm lookup table (2/3)}
+\begin{frame}[t]{Decision 13: Estimate Water Slowdown Using a 5-Step Lookup Table (4~cm/Step for Scooters) (2/3)}
 \raggedright\fontsize{8.2pt}{10.0pt}\selectfont
-\textbf{4. Abstraction:} Map each 4~cm water-depth step to one precomputed slowdown factor $\Phi_{\rm water}$ in a static table for instant lookup.\par\vspace{3pt}
+\textbf{4. Abstraction:} Map each 20\% water-depth step (4~cm for scooters) to one precomputed slowdown factor $\Phi_{\rm water}$ in a static table for instant lookup.\par\vspace{3pt}
 {\centering\begin{tikzpicture}[x=\linewidth,y=1pt,>=Stealth,outer sep=0pt]
 \path[use as bounding box] (0,0) rectangle (.995,22);
 \node[clearanceflow,text width=.272\linewidth,minimum height=17pt] (n0) at (0.153,11) {Read road depth};
-\node[clearanceflow,text width=.272\linewidth,minimum height=17pt] (n1) at (0.499,11) {Match 4~cm step};
+\node[clearanceflow,text width=.272\linewidth,minimum height=17pt] (n1) at (0.499,11) {Match 20\% step};
 \node[clearanceflow,text width=.272\linewidth,minimum height=17pt] (n2) at (0.845,11) {Read factor or close};
 \draw[->,primaryDark,line width=.85pt] (n0.east) -- (n1.west);
 \draw[->,primaryDark,line width=.85pt] (n1.east) -- (n2.west);
@@ -262,41 +259,41 @@
 \begin{itemize}\setlength{\itemsep}{2pt}
 \item \textbf{0--4~cm (Damp):} $\Phi_{\rm water}=1.00$; normal dry speed.
 \item \textbf{4--12~cm (Light drag):} gentle step-up ($1.15 \to 1.40$); riders ease off throttle.
-\item \textbf{12~cm to limit (Deep):} steep jump ($2.10 \to 6.00$); water nears floorboard/exhaust.
+\item \textbf{12\,cm to limit (Deep):} steep jump ($2.10 \to 3.50$); water nears floorboard/exhaust.
 \item \textbf{At/above limit:} road closed ($+\infty$).
 \end{itemize}\par}
 \end{column}\begin{column}{.515\textwidth}
-\colhead{Static 4~cm lookup table (Scooter 24~cm)}
-{\fontsize{7.1pt}{8.4pt}\selectfont
+\colhead{Static 4~cm lookup table (Scooter 20~cm)}
+{\fontsize{6.8pt}{8.1pt}\selectfont
 \renewcommand{\arraystretch}{1.08}
-\begin{tabularx}{\linewidth}{@{}l l c c@{}}
+\begin{tabularx}{\linewidth}{@{}l l l c c@{}}
 \toprule
-\textbf{Depth (cm)} & \textbf{Riding state} & \textbf{$\Phi_{\rm water}$} & \textbf{Speed} \\
+\textbf{Depth} & \textbf{\% limit} & \textbf{Riding state} & \textbf{$\Phi_{\rm water}$} & \textbf{Speed} \\
 \midrule
-0--4 & Damp / no drag & 1.00 & 100\% \\
-4--8 & Ankle-deep & 1.15 & 87\% \\
-8--12 & Lower-wheel drag & 1.40 & 71\% \\
-12--16 & Floorboard splash & 2.10 & 48\% \\
-16--20 & Near exhaust & 3.50 & 29\% \\
-20--24 & Near stall (crawl) & 6.00 & 17\% \\
-$\ge 24$ & Blocked ($H \ge H_{\rm safe}$) & $+\infty$ & 0\% \\
+0--4~cm & 0--20\% & Damp / no drag & 1.00 & 100\% \\
+4--8~cm & 20--40\% & Ankle-deep & 1.15 & 87\% \\
+8--12~cm & 40--60\% & Lower-wheel drag & 1.40 & 71\% \\
+12--16~cm & 60--80\% & Floorboard splash & 2.10 & 48\% \\
+16--20~cm & 80--100\% & Near exhaust / stall & 3.50 & 29\% \\
+$\ge 20$~cm & $\ge 100\%$ & Blocked ($H \ge H_{\rm safe}$) & $+\infty$ & 0\% \\
 \bottomrule
 \end{tabularx}\par}
+\vspace{2pt}{\fontsize{6.4pt}{7.6pt}\selectfont\color{textMuted}Each step = 20\% of $H_{\rm safe}$ (4~cm/step for 20~cm scooter; 10~cm/step for 50~cm SUV).\par}
 \end{column}\end{columns}
 \clearanceNotes{\textbf{Variables:} $H$ = water depth (cm). $H_{\rm safe}$ = vehicle limit. $\Phi_{\rm water}$ = travel-time multiplier. Cars (e.g., SUV 50~cm) scale across their wider range.}
 \end{frame}
 
 % Decision 13 (3/3).
-\begin{frame}[t]{Decision 13: Quantizing water slowdown with a static 4~cm lookup table (3/3)}
+\begin{frame}[t]{Decision 13: Estimate Water Slowdown Using a 5-Step Lookup Table (4~cm/Step for Scooters) (3/3)}
 \raggedright\fontsize{8.3pt}{10.1pt}\selectfont
 \textbf{5. Algorithm:}\par\vspace{2pt}
 \textbf{Step 1:} Compare road water depth $H$ against the vehicle limit $H_{\rm safe}$; if $H \ge H_{\rm safe}$, close the road immediately.\par\vspace{3pt}
-\textbf{Step 2:} Otherwise, pick the matching 4~cm row in the static lookup table to read $\Phi_{\rm water}$ in $O(1)$ time, then set wet travel time:\par\vspace{2pt}
-{\centering\fontsize{9.4pt}{11.4pt}\selectfont \(T_{\rm wet} = T_{\rm dry} \times \Phi_{\rm water}(H, H_{\rm safe}),\qquad V_{\rm wet} = V_{\rm dry} / \Phi_{\rm water}(H, H_{\rm safe})\)\par}\vspace{5pt}
+\textbf{Step 2:} Otherwise, pick the matching 20\% row (4~cm for scooters) in the static lookup table to read $\Phi_{\rm water}$ via instant table lookup, then combine rush-hour traffic $C_{\rm traffic}(t)$ and water drag:\par\vspace{2pt}
+{\centering\fontsize{9.4pt}{11.4pt}\selectfont \(V_{\rm real} = \frac{V_{\rm base} \cdot C_{\rm traffic}(t)}{\Phi_{\rm water}(H, H_{\rm safe})},\qquad T_{\rm wet} = \frac{L}{V_{\rm real}}\)\par}\vspace{5pt}
 \textbf{6. Reasoning:}\par\vspace{2pt}
 \textit{Inductive.} Riders do not slow down on 2~cm damp asphalt, but slow sharply once water reaches the floorboard and exhaust; a flat 0--4~cm zone plus steep steps matches real riding behavior.\par\vspace{3pt}
-\textit{Deductive.} Grouping depth into 4~cm steps matches real sensor resolution and replaces repeated math inside route search with a single array lookup.\par
-\clearanceNotes{\textbf{Variables:} $T_{\rm dry}, T_{\rm wet}$ = dry and flooded travel time (s). $V_{\rm dry}, V_{\rm wet}$ = dry and flooded speed. Lookup values are uncalibrated design assumptions.}
+\textit{Deductive.} Grouping depth into 20\% steps (4~cm for scooters) matches real sensor resolution and replaces repeated math inside route search with an instant table lookup.\par
+\clearanceNotes{\textbf{Variables:} $V_{\rm base}, V_{\rm real}$ = dry and flooded speed; $C_{\rm traffic}(t)$ = rush-hour speed factor ($0.4\text{--}1.0$); $L$ = road length (m); $T_{\rm wet}$ = flooded travel time (s). Lookup values are design assumptions.}
 \end{frame}
 
 % Numerical illustration using Decision 13 static 4 cm lookup table.
@@ -312,8 +309,8 @@ $\ge 24$ & Blocked ($H \ge H_{\rm safe}$) & $+\infty$ & 0\% \\
       \toprule
       \textbf{Vehicle (limit)} & \textbf{Matched driving zone} & \textbf{Table $\Phi_{\rm water}$} & \textbf{Wet speed} & \textbf{Wet time}\\
       \midrule
-      Scooter (24\,cm) & Deep floorboard zone (12--16\,cm) & 2.10 & 17.1\,km/h & \textbf{126\,s}\\
-      SUV (50\,cm) & Light splash zone (scaled $\approx 24\%$) & 1.15 & 31.3\,km/h & \textbf{69\,s}\\
+      Scooter (20\,cm) & Deep floorboard zone (12--16\,cm) & 2.10 & 17.1\,km/h & \textbf{126\,s}\\
+      SUV (50\,cm) & Light splash zone (12/50 = 24\% of SUV limit) & 1.15 & 31.3\,km/h & \textbf{69\,s}\\
       \bottomrule
     \end{tabularx}\par}
   \vspace{6pt}
@@ -328,25 +325,25 @@ $\ge 24$ & Blocked ($H \ge H_{\rm safe}$) & $+\infty$ & 0\% \\
 
 
 % Decision 14 (1/3).
-\begin{frame}[t]{Decision 14: Choosing between a dry detour and a faster ride (1/3)}
+\begin{frame}[t]{Decision 14: Let Riders Balance Speed vs.\ Safety via Three Preset Modes (1/3)}
 \raggedright\fontsize{8.4pt}{10.2pt}\selectfont
 \pdfbookmark[3]{Decision 14 - Choosing between a dry detour and a faster ride}{bao-reviewed-d16}
 \textbf{Question:} If both roads can be used, how much should the app favour a shorter trip over a drier one?\par\vspace{3pt}
 {\centering\includegraphics[viewport=52 950 680 1014,clip,width=.62\linewidth,height=19pt,keepaspectratio]{images/route_mode_balanced.png}\par}
 {\centering\fontsize{8.1pt}{9.8pt}\selectfont Safe $\alpha$ = 0.30     ·     Balanced $\alpha$ = 0.60     ·     Urgent $\alpha$ = 0.85\par}\vspace{5pt}
 \textbf{1. Observation:} Some riders prefer to avoid water. Others will use a shallow crossing if it saves enough~time.\par\vspace{3pt}
-\textbf{2. Pattern:} \textit{Grouping \& Classification.} Three settings give riders three ways to rank the same usable roads.\par\vspace{3pt}
+\textbf{2. Pattern:} \textit{Grouping \& Classification.} In practice, commuters fall into three clear behavioral groups: strictly avoiding water, balancing time and dryness, or accepting shallow water when in a hurry.\par\vspace{3pt}
 \textbf{3. Options Compared:}\par\vspace{1pt}
 {\fontsize{8.1pt}{9.6pt}\selectfont\begin{tabularx}{\linewidth}{@{}c L{4.26cm} Y@{}}
 \clearanceNo & \textbf{One weight for everyone} & A rider who wants a dry route cannot express that preference. \\[2pt]
 \clearanceYes & \textbf{Three menu settings \mbox{(Chosen)}} & Urgent gives travel time more weight than Safe.
 \end{tabularx}\par}
 % Source: https://github.com/Dvhlong55/CS252-Group6/blob/093a672e6f84640f271a7a9a59274d862e674c73/src/smartroute/web/services.py#L132-L150
-\clearanceNotes{\textbf{Variables:} $\alpha$ is the share of the score assigned to time. The rest, 1 $-$ $\alpha$, is assigned to the water penalty. The three values are design choices.\enspace\mbox{\textit{App mode settings}}}
+\clearanceNotes{\textbf{Variables:} $\alpha$ is the share of the score assigned to time. The rest, 1 $-$ $\alpha$, is assigned to the water penalty. The three values are design choices.}
 \end{frame}
 
 % Decision 14 (2/3).
-\begin{frame}[t]{Decision 14: When the preferred route changes (2/3)}
+\begin{frame}[t]{Decision 14: Let Riders Balance Speed vs.\ Safety via Three Preset Modes (2/3)}
 \raggedright\fontsize{8.4pt}{10.2pt}\selectfont
 \textbf{4. Abstraction:} For each usable route, the app combines predicted travel time with a separate penalty for riding through water.\par\vspace{3pt}
 {\centering\begin{tikzpicture}[x=\linewidth,y=1pt,>=Stealth,outer sep=0pt]
@@ -359,31 +356,53 @@ $\ge 24$ & Blocked ($H \ge H_{\rm safe}$) & $+\infty$ & 0\% \\
 \end{tikzpicture}\par}
 \vspace{5pt}
 \begin{columns}[T,onlytextwidth]\begin{column}{.475\textwidth}
-\colhead{Week 7 test: two routes}
-At 15~cm the Vision spends 336~s driving and 30~s at signals, for 366~s. The dry detour wins at \mbox{\(252+90=342\)~s}.\par\vspace{3pt}
-The Fortuner spends 208~s driving and 30~s waiting, for 238~s. The scores tie at \mbox{\(\alpha\approx0.552\)}.\par\vspace{3pt}
+\colhead{Two-route comparison}
+At 15~cm (75\% of limit, $\Phi_{\rm water}=2.10$) the Vision spends $144 \times 2.10 = 302.4$\,s driving (144\,s dry driving) and 30\,s at signals, for \textbf{332.4\,s}; dry detour wins at \mbox{\(252+90=342\)~s} (252\,s driving + 90\,s signals) across all 3 preset buttons.\par\vspace{3pt}
+The Fortuner (30\% of limit, $\Phi_{\rm water}=1.15$) spends $144 \times 1.15 = 165.6$\,s driving and 30\,s waiting, for \textbf{195.6\,s}. Scores tie at \mbox{\(\alpha^*\approx 0.485\)}.\par\vspace{3pt}
 \end{column}\begin{column}{.49\textwidth}
 \colhead{Which route wins?}
-{\centering\includegraphics[width=\linewidth,height=69pt,keepaspectratio]{images/decision16_calibration.png}\par}
-\vspace{2pt}{\fontsize{7.1pt}{8.6pt}\selectfont\color{textMuted}The Vision stays on the dry detour. The Fortuner switches where the colours meet.\par}
+{\centering\begin{tikzpicture}
+\begin{axis}[
+  width=\linewidth, height=82pt,
+  xmin=0.2, xmax=1.0, ymin=100, ymax=410,
+  xtick={0.30,0.485,0.60,0.85,0.98},
+  xticklabels={0.30,0.485,0.60,0.85,0.98},
+  ytick={150,250,350},
+  xlabel={\fontsize{6pt}{7pt}\selectfont Urgency weight $\alpha$},
+  ylabel={\fontsize{6pt}{7pt}\selectfont Score $W$},
+  tick label style={font=\fontsize{5.4pt}{6.4pt}\selectfont, text=textMuted},
+  axis lines*=left, ymajorgrids, grid style={dividerLine!60},
+  legend style={font=\fontsize{5.2pt}{6.2pt}\selectfont, at={(0.5,1.02)}, anchor=south, legend columns=3, draw=none},
+  clip=false
+]
+  \addplot[primaryDark, very thick, domain=0.2:1.0] {342*x};
+  \addplot[pathDry, very thick, domain=0.2:1.0] {195.6*x + 137.7*(1-x)};
+  \addplot[hazardRed, dashed, thick, domain=0.2:1.0] {332.4*x + 396*(1-x)};
+  \addplot[only marks, mark=*, mark size=1.8pt, primaryDark] coordinates {(0.485,165.9) (0.976,333.8)};
+  \node[above=1pt, font=\fontsize{5.2pt}{6pt}\selectfont, text=pathDry] at (axis cs:0.485,166) {\textbf{0.485}};
+  \node[right=1pt, font=\fontsize{5.2pt}{6pt}\selectfont, text=hazardRed] at (axis cs:0.976,320) {\textbf{0.98}};
+  \legend{Dry detour, Fortuner 15\,cm, Vision 15\,cm}
+\end{axis}
+\end{tikzpicture}\par}
+\vspace{1pt}{\fontsize{6.9pt}{8.3pt}\selectfont\color{textMuted}Vision stays on the dry detour across all presets ($\le 0.85$); Fortuner switches to shallow at $\alpha^* \approx \mathbf{0.485}$.\par}
 \end{column}\end{columns}
 % Source: https://github.com/Dvhlong55/CS252-Group6/blob/093a672e6f84640f271a7a9a59274d862e674c73/presentation/Week7/simulation.py
-\clearanceNotes{\textbf{Terms:} s = seconds. $\alpha$ is the time weight. The wet route covers 1.2~km at a dry speed of 30~km/h. The dry detour covers 2.8~km at 40~km/h.\enspace\mbox{\textit{Week 7 simulation}}}
+\clearanceNotes{\textbf{Terms:} s = seconds. $\alpha$ is the time weight. The wet route covers 1.2~km at a dry speed of 30~km/h. The dry detour covers 2.8~km at 40~km/h.}
 \end{frame}
 
 % Decision 14 (3/3).
-\begin{frame}[t]{Decision 14: Calculating the route score (3/3)}
+\begin{frame}[t]{Decision 14: Let Riders Balance Speed vs.\ Safety via Three Preset Modes (3/3)}
 \raggedright\fontsize{8.4pt}{10.2pt}\selectfont
 \textbf{5. Algorithm:}\par\vspace{2pt}
 \textbf{Step 1:} Exclude roads at the vehicle limit. For each remaining route add its travel time T and water penalty R with the selected weights.\par\vspace{3pt}
 {\centering\fontsize{9.4pt}{11.4pt}\selectfont \(\displaystyle W=\alpha T+(1-\alpha)R\)\par}\vspace{4pt}
-\textbf{Step 2:} Compare scores. For the Fortuner, the dry route scores \(342\alpha\) and the shallow route scores \mbox{\(238\alpha+128(1-\alpha)\)}. They tie at \mbox{\(\alpha=128/232\approx0.552\)}.\par\vspace{3pt}
-Where 128 comes from: 144~s of dry driving $\times$ 4 $\times$ (15 $-$ 5)/(50 $-$ 5) = 128 risk points. The 4 is a model setting.\par\vspace{3pt}
+\textbf{Step 2:} Compare scores. For the Fortuner, the dry route scores \(342\alpha\) and the shallow route scores \mbox{\(195.6\alpha+137.7(1-\alpha)\)}. They tie at \mbox{\(\alpha^*=137.7/284.1\approx0.485\)}.\par\vspace{3pt}
+Where 137.7 comes from: 144~s of dry driving $\times$ 4 (flood-risk weight) $\times$ (15 $-$ 4)/(50 $-$ 4) = 137.7 risk points (4~cm = D13 drag onset).\par\vspace{3pt}
 \textbf{6. Reasoning:}\par\vspace{1pt}
-\textit{Inductive.} The project tried 1,000 randomly sampled weights: 500 for each vehicle. The Vision chose dry in 500/500 trials.\par\vspace{3pt}
-\textit{Deductive.} At $\alpha$ = 0.60 the Fortuner scores 205.2 for dry and 194 for shallow. The lower score selects the shallow route.\par\vspace{3pt}
+\textit{Inductive.} The project tested 1,000 random weights (500 per vehicle): Vision stayed on the dry route across all preset modes ($\alpha \le 0.85$), only switching near $\alpha \approx 0.98$.\par\vspace{3pt}
+\textit{Deductive.} At $\alpha = 0.60$, the Fortuner scores $342 \times 0.60 = 205.2$ for dry and $195.6(0.60) + 137.7(0.40) = \mathbf{172.4}$ for shallow, so the shallow route wins.\par\vspace{3pt}
 % Source: https://github.com/Dvhlong55/CS252-Group6/blob/093a672e6f84640f271a7a9a59274d862e674c73/src/smartroute/routing/costs.py#L295-L355
-\clearanceNotes{\textbf{Variables:} T = time (s), R = water penalty in equivalent seconds, W = route score at departure.\enspace\mbox{\textit{Route score}}}
+\clearanceNotes{\textbf{Variables:} T = time (s), R = water penalty in equivalent seconds, W = route score at departure.}
 \end{frame}
 
 % SmartRoute UI replay. All three original screenshots use the same map extent.
@@ -416,8 +435,65 @@ Where 128 comes from: 144~s of dry driving $\times$ 4 $\times$ (15 $-$ 5)/(50 $-
     \end{column}
   \end{columns}
   \vspace{4pt}
-  {\fontsize{8pt}{9.6pt}\selectfont Balanced and Urgent choose the same shallow crossing. It saves 2~min~10~s on this simulated trip.\par}
-  \clearanceNotes{\textbf{Terms:} $\alpha$ weights travel time. Blue marks the chosen route. SmartRoute simulation, 3~Dec~2026. \sectionSixMapCredit{}}
+  {\fontsize{8pt}{9.6pt}\selectfont Balanced and Urgent choose the same shallow crossing (saving 2~min~10~s). Blue marks the recommended safe route in Safe mode.\par}
+  \clearanceNotes{\textbf{Terms:} $\alpha$ weights travel time. Blue marks the chosen route. SmartRoute simulation, 3~Dec~2026.}
+\end{frame}
+
+% Decision 14A (QĐ 1A): Time-Dependent A* vs. Dijkstra / RL (1/2)
+\begin{frame}[t]{Decision 14A: Use Goal-Directed Search (Time-Dependent $A^*$) to Find Safe Routes (1/2)}
+\raggedright\fontsize{8.2pt}{10.0pt}\selectfont
+\textbf{Question:} Which routing engine finds the safest, fastest path when edge costs change by arrival time?\par\vspace{3pt}
+\textbf{1. Observation:} Road travel times and flood depths shift minute by minute during rush hour. Plain Dijkstra explores thousands of edges in every direction, while Reinforcement Learning (RL) needs heavy retraining whenever a street floods.\par\vspace{3pt}
+\textbf{2. Pattern:} \textit{Feature Extraction:} Fixed junction coordinates give a straight-line travel-time lower bound $h(v)$ (straight-line distance $\div$ max speed) toward the destination. \textit{Trend \& Sequence Analysis:} Rush-hour traffic repeats daily while preserving arrival order.\par\vspace{3pt}
+\textbf{3. Options Compared:}\par\vspace{1pt}
+{\fontsize{7.9pt}{9.4pt}\selectfont\begin{tabularx}{\linewidth}{@{}c L{4.15cm} Y@{}}
+\clearanceNo & \textbf{Dijkstra (Uninformed)} & Guarantees optimality, but expands ~4,739 nodes (on Binh Thanh pilot) in all directions without steering toward the goal. \\[2pt]
+\clearanceNo & \textbf{Reinforcement Learning (RL)} & Slow to retrain on live crowd closures and cannot strictly prove $0\%$ flood-limit breach. \\[2pt]
+\clearanceYes & \textbf{Time-Dependent $A^*$ \mbox{(Chosen)}} & Steers toward the destination with $h(v)$, evaluates each edge at arrival time $t_v$, and matches Dijkstra's ETA ($0.00\text{ s}$ gap).
+\end{tabularx}\par}
+\clearanceNotes{\textbf{Variables:} $h(v)$ = straight-line travel-time lower bound from junction $v$ to destination (s); $t_v$ = arrival timestamp at junction $v$ (s).}
+\end{frame}
+
+% Decision 14A (QĐ 1A): Time-Dependent A* (2/2)
+\begin{frame}[t]{Decision 14A: Use Goal-Directed Search (Time-Dependent $A^*$) to Find Safe Routes (2/2)}
+\raggedright\fontsize{8.2pt}{10.0pt}\selectfont
+\textbf{4. Abstraction:} Represent the city as a time-dependent road network where crossing each street at arrival time updates the trip clock.\par\vspace{4pt}
+\textbf{5. Algorithm:}\par\vspace{2pt}
+\textbf{Step 1:} Always check junctions closest to the destination first using total priority = cost spent so far $+$ straight-line time left.\par\vspace{3pt}
+\textbf{Step 2:} For each outgoing road, read water depth at arrival time; skip blocked roads and update faster paths until reaching the destination.\par\vspace{4pt}
+\textbf{6. Reasoning:}\par\vspace{2pt}
+\textit{Inductive.} City grids and repeatable peak-hour waves make goal-directed search far faster than expanding in every direction.
+\textit{Spatial \& Temporal.} Evaluating each road at arrival time captures changing floods along the trip.
+\textit{Deductive.} Because the straight-line estimate never over-estimates true remaining time, $A^*$ guarantees the exact same optimal route as Dijkstra while skipping $15.9\%\text{--}20.7\%$ of road checks.\par
+\clearanceNotes{\textbf{Terms:} $A^*$ = goal-directed shortest-path search; Dijkstra = uninformed shortest-path baseline.}
+\end{frame}
+
+% Decision 14B (QĐ 3): Proactive Flood Feed & Multi-Route Alternatives (1/2)
+\begin{frame}[t]{Decision 14B: Warn Habitual Riders \& Offer Up to 2 Distinct Alternatives (1/2)}
+\raggedright\fontsize{8.2pt}{10.0pt}\selectfont
+\textbf{Question:} How do we protect commuters who already know the way and skip route search, while giving seekers useful backups?\par\vspace{3pt}
+\textbf{1. Observation:} Habitual riders follow the same daily commute without pressing ``Find Route'', while route seekers get overwhelmed if shown 10 nearly identical detours.\par\vspace{3pt}
+\textbf{2. Pattern:} \textit{Trend \& Sequence Analysis.} Daily commuters repeat fixed corridors and only switch paths when they see a direct live flood alert on the map or a clear time-vs.-risk alternative.\par\vspace{3pt}
+\textbf{3. Options Compared:}\par\vspace{1pt}
+{\fontsize{7.9pt}{9.4pt}\selectfont\begin{tabularx}{\linewidth}{@{}c L{4.25cm} Y@{}}
+\clearanceNo & \textbf{Single route on search only} & Leaves habitual commuters blind to new floods and hides shallow-vs.-dry trade-offs. \\[2pt]
+\clearanceNo & \textbf{Show 10 raw shortest paths} & Clutters the screen with minor alley variations sharing $>90\%$ of the same flooded road. \\[2pt]
+\clearanceYes & \textbf{Live Map Feed + $\le 2$ Distinct Routes \mbox{(Chosen)}} & Always displays live flood pins for habitual riders, plus up to $2$ distinct backup corridors ($\text{Overlap} < 70\%$, $\text{ETA} \le 1.5\times$).
+\end{tabularx}\par}
+\clearanceNotes{\textbf{Terms:} Overlap = shared road length divided by shorter route length; $1.5\times$ ETA cap and $70\%$ overlap are design thresholds.}
+\end{frame}
+
+% Decision 14B (QĐ 3): Proactive Flood Feed & Multi-Route Alternatives (2/2)
+\begin{frame}[t]{Decision 14B: Warn Habitual Riders \& Offer Up to 2 Distinct Alternatives (2/2)}
+\raggedright\fontsize{8.2pt}{10.0pt}\selectfont
+\textbf{4. Abstraction:} Expose two coordinated outputs: a live road-status overlay for passive map viewers, and a short list of one primary route plus up to 2 distinct backup routes for active seekers.\par\vspace{4pt}
+\textbf{5. Algorithm:}\par\vspace{2pt}
+\textbf{Step 1 (Passive Map Layer):} Push verified crowd/news flood pins directly onto the live map and incident feed for habitual commuters.\par\vspace{2pt}
+\textbf{Step 2 (Active Backup Routes):} Compute the primary route; penalize its roads to find candidates with $< 70\%$ shared roads and $\le 1.5\times$ primary ETA, then recompute exact travel time and pass every segment through the final safety check.\par\vspace{4pt}
+\textbf{6. Reasoning:}\par\vspace{2pt}
+\textit{Inductive.} Pairing passive map alerts with $\le 2$ genuinely different corridors fits both habitual commuters and active planners.
+\textit{Deductive.} Re-scoring exact travel time and enforcing the strict flood block ensures no backup route hides a flooded crossing.\par
+\clearanceNotes{\textbf{Terms:} Final safety check = verifies every road segment is below the vehicle's safe water limit.}
 \end{frame}
 
 

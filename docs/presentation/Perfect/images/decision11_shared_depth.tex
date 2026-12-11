@@ -2,7 +2,7 @@
 % x = 0.04 + 0.0174 * depth_cm; the filled section ends at 25 cm.
 \begin{tikzpicture}[x=\linewidth,y=1pt,inner sep=0pt,outer sep=0pt,
     every node/.style={font=\fontsize{8pt}{9.5pt}\selectfont,text=primaryDark}]
-  \path[use as bounding box] (0,0) rectangle (.995,56);
+  \path[use as bounding box] (0,0) rectangle (.995,62);
   \draw[dividerLine,line width=3.6pt,line cap=round] (.04,31) -- (.91,31);
   \draw[pathWet,line width=3.6pt,line cap=round] (.04,31) -- (.475,31);
   \fill[pathWet] (.475,31) circle[radius=3.1pt];

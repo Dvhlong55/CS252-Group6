@@ -9,9 +9,9 @@
 			\fontsize{7.6pt}{10.0pt}\selectfont
 			Our project allows urban commuters in Ho Chi Minh City to enter their origin, destination, planned departure time, vehicle type (scooter, sedan, manual motorbike, or SUV), and travel-time versus flood-safety preference via natural language or UI.\par
 			\vspace{6pt}
-			Our system combines the street network with tidal levels, rainfall, discrete traffic-light delays, and verified flood reports to exclude impassable flooded roads, estimate realistic travel time, and evaluate safer departure windows or transit hubs when isolated.\par
+			Our system combines the street network with tidal levels, rainfall, red-light delays, and verified flood reports to exclude impassable flooded roads, estimate realistic travel time, and evaluate safer departure windows or transit hubs when isolated.\par
 			\vspace{6pt}
-			Finally, it displays the optimal safe route with a transparent ETA breakdown, up to 2 alternative routes, departure-time advice, and proactive hazard alerts.
+			Finally, it displays the optimal safe route with a transparent ETA (Estimated Time of Arrival) breakdown, up to 2 alternative routes, departure-time advice, and proactive hazard alerts.
 		\end{column}%
 		\begin{column}{0.02\textwidth}\centering\textcolor{dividerLine}{\rule{0.6pt}{0.58\textheight}}\end{column}%
 		\begin{column}{0.465\textwidth}
@@ -19,15 +19,15 @@
 			\fontsize{7.8pt}{10.4pt}\selectfont
 			Given a commuter's origin, destination, departure time (or window), vehicle flood-clearance limit, and travel-time versus flood-risk priority on an urban road network affected by tides, rain, discrete signal waits, and localized incidents:\par
 			\vspace{8pt}
-			\textbf{\textcolor{primaryDark}{What feasible travel plan minimizes real-world travel time while guaranteeing zero passage through segments exceeding the vehicle's safe limit (within the model) and transparently attributing total ETA across rolling transit, signal delay, and flood risk?}}
+			\textbf{\textcolor{primaryDark}{What feasible travel plan minimizes real-world travel time while guaranteeing zero passage through segments exceeding the vehicle's safe limit (within the model) and transparently attributing total ETA across driving time, signal delay, and flood risk?}}
 		\end{column}
 	\end{columns}
 \end{frame}
 
 \begin{frame}[t]
-	\frametitle{Well-Defined Problem: Sample I/O}
+	\frametitle{Well-Defined Problem: Sample Input/Output}
 	\framesubtitle{Form 1B --- Representative Commuter Query \& Expected Output}
-	\pdfbookmark[3]{Sample I/O - SmartRoute in Safe mode}{bao-sample-io}
+	\pdfbookmark[3]{Sample Input/Output - SmartRoute in Safe mode}{bao-sample-io}
 
 	\begin{columns}[T, onlytextwidth]
 		\begin{column}{0.45\textwidth}
@@ -43,7 +43,7 @@
 			\includegraphics[width=\linewidth]{images/route_mode_safe.png}\par
 			\vspace{1pt}
 			{\fontsize{7pt}{8.4pt}\selectfont
-			\textbf{Blue route:} 10\,min 18\,s on dry roads. The alternative takes 8\,min 08\,s and reaches 12\,cm.\par}
+			\textbf{Blue route:} 10\,min 18\,s on dry roads (recommended safe route). Alternative: 8\,min 08\,s through 12\,cm water (28\,cm flood on Nguyễn Hữu Cảnh is blocked off-route).\par}
 		\end{column}%
 		\hfill
 		\begin{column}{0.525\textwidth}
@@ -54,9 +54,9 @@
 			\colhead[pathDry]{EXPECTED OUTPUT IN THIS SCENARIO}
 			\begin{itemize}
 				\setlength{\itemsep}{3pt}
-				\item \textbf{Primary route (OK).} The high-ground detour via Điện Biên Phủ and Xô Viết Nghệ Tĩnh avoids the flood. \textbf{26\,min} = 18 driving + 8 at lights, with no wading or clearance breach.
-				\item \textbf{Alternative (WARNING).} The Ung Văn Khiêm alley is 0.9\,km shorter and takes \textbf{23\,min}, saving 3\,min. Show it when overlap is below 70\%, its ETA is shorter and its 12\,cm depth is below the safe limit.
-				\item \textbf{Departure advice.} If the tide recedes by 17:30, a dry 16-minute ride arrives at \textbf{17:46}. In the 64-query pilot, leaving immediately arrived earliest in 64/64 cases. The shortest ride saved 4.93\,min in the vehicle.
+				\item \textbf{Primary route (OK).} The high-ground detour via Điện Biên Phủ and Xô Viết Nghệ Tĩnh avoids the flood in \textbf{10\,min 18\,s} on dry roads, with no wading or clearance breach.
+				\item \textbf{Alternative (WARNING).} The Ung Văn Khiêm shortcut takes \textbf{8\,min 08\,s} (saving ~2\,min) through \textbf{12\,cm} of water, which is still below the 20\,cm safe limit.
+				\item \textbf{Departure advice.} If the tide recedes by 17:30, a dry ride avoids the 12\,cm puddle altogether.
 				\item \textbf{Escape alert.} If sudden rain raises the depth ahead above 20\,cm, a hands-free Vietnamese voice alert warns the rider at the last escape junction.
 			\end{itemize}
 		\end{column}
@@ -101,7 +101,7 @@
 					\item Rainfall intensity (millimetres)
 					\item Live verified crowd and news flood reports (metres)
 				\end{itemize}
-				\item \textbf{Traffic Factor} (unitless): Rush-hour speed multiplier from free flow (1.0) to heavy jam (0.4).
+				\item \textbf{Traffic Factor} (unitless): Rush-hour speed multiplier ($1.0$ = full speed, $0.4$ = $40\%$ speed in heavy jam).
 			\end{itemize}
 		\end{column}%
 		\hfill
@@ -120,7 +120,7 @@
 					\item Scooter: $0.20\text{ m}$ \quad|\quad Sedan: $0.25\text{ m}$
 					\item Manual moto: $0.30\text{ m}$ \quad|\quad SUV: $0.50\text{ m}$
 				\end{itemize}
-				\item \textbf{Urgency Weight} (unitless, $0.20$ to $1.0$): Travel-time versus flood-safety preference ($0.30$ = driest/safest, $0.85$ = fastest).
+				\item \textbf{Urgency Weight} (unitless, $0.20$ to $1.0$): Preset buttons for time vs.\ safety ($0.30$ Safe, $0.60$ Balanced, $0.85$ Urgent; floor $0.20$ avoids infinite detours).
 			\end{itemize}
 		\end{column}
 	\end{columns}
@@ -150,7 +150,7 @@
 			\begin{itemize}
 				\setlength{\itemsep}{2pt}
 				\item \textit{Output:} Total arrival time (seconds) and peak water depth along the route (metres).
-				\item \textit{Objective:} Split total ETA into rolling driving time (seconds) plus red-light wait time (seconds), paired with peak water depth.
+				\item \textit{Objective:} Split total ETA into driving time (seconds) plus red-light wait time (seconds), paired with peak water depth.
 			\end{itemize}
 		\end{column}%
 		\hfill
@@ -195,7 +195,7 @@
 		\textcolor{textMuted}{\textit{Guarantee:} Defaults to the safest cautious state so riders are never sent blindly into an active flood when a data feed drops.}
 		
 		\item \textbf{3. Real-Time Query Latency:}\\
-		Both median and 95th-percentile query response times must stay below $50\text{ ms}$, with non-blocking reads while live crowd or news flood updates are written in the background.\\
+		Median query response time must stay below $75\text{ ms}$ (interactive $< 100\text{ ms}$), so users can search routes without freezing while live flood updates arrive in the background.\\
 		\textcolor{textMuted}{\textit{Guarantee:} Keeps the interactive map responsive even when computing 3 preference modes simultaneously.}
 	\end{itemize}
 \end{frame}

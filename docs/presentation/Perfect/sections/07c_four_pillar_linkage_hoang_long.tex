@@ -1,0 +1,59 @@
+% OWNER: Đỗ Viết Hoàng Long (25125024) — 4-Pillar Computational Thinking Linkage (1/2)
+\begin{frame}[t, fragile]
+	\frametitle{4-Pillar Computational Thinking Linkage (1/2)}
+	\framesubtitle{Connecting Pattern Recognition, Decomposition, Abstraction \& Algorithm (Modules 1--6)}
+
+	\fontsize{7.4pt}{9.2pt}\selectfont
+	\setlength{\tabcolsep}{4.5pt}
+	\renewcommand{\arraystretch}{1.25}
+	\begin{tabularx}{\textwidth}{@{}L{2.6cm} L{2.7cm} L{2.65cm} L{2.7cm} Y@{}}
+		\toprule
+		\textbf{Problem Area} & \textbf{1. Pattern (Real-World)} & \textbf{2. Decomposition} & \textbf{3. Abstraction} & \textbf{4. Algorithm} \\
+		\midrule
+		\textbf{Text \& Signal Delay}\\(D1--D4) &
+		Vietnamese riders name landmarks; red-light wait depends on rush-hour cycles. &
+		Module 1 (Text Reader) + Module 3 (Signal Wait). &
+		Structured trip request + fixed red/green light times scaled by rush-hour traffic. &
+		AI / rules + safety checks; add red-light wait to driving time. \\
+		\addlinespace[6pt]
+		\textbf{Floods \& Trust}\\(D5--D9) &
+		Real floods repeat across nearby riders; tides cycle daily; low basins flood first. &
+		Module 4 (Crowd) + Module 5 (Tide+Rain) + Module 6 (Overlay). &
+		Rider trust score; ground height + canal-basin flag; small live flood table. &
+		Credit-weighted confirmation; tide forecast + rain; instant flood-table lookup. \\
+		\bottomrule
+	\end{tabularx}
+\end{frame}
+
+% OWNER: Đỗ Viết Hoàng Long (25125024) — 4-Pillar Computational Thinking Linkage (2/2)
+\begin{frame}[t, fragile]
+	\frametitle{4-Pillar Computational Thinking Linkage (2/2)}
+	\framesubtitle{Modules 7--12 \& End-to-End 4-Pillar Trace}
+
+	\fontsize{7.4pt}{9.2pt}\selectfont
+	\setlength{\tabcolsep}{4.5pt}
+	\renewcommand{\arraystretch}{1.25}
+	\begin{tabularx}{\textwidth}{@{}L{2.6cm} L{2.7cm} L{2.65cm} L{2.7cm} Y@{}}
+		\toprule
+		\textbf{Problem Area} & \textbf{1. Pattern (Real-World)} & \textbf{2. Decomposition} & \textbf{3. Abstraction} & \textbf{4. Algorithm} \\
+		\midrule
+		\textbf{Clearance \& Routing}\\(D10--D14B) &
+		Water above exhaust stalls engines; shallow puddles slow scooters in steps. &
+		Module 7 (Cost \& Modes) + Module 8 (Route Search) + Module 9 (ETA Breakdown). &
+		Vehicle safe water limit; 5-step slowdown table; arrival-time road network. &
+		Strict flood block; 5-step lookup; goal-directed search (up to 2 distinct backups). \\
+		\addlinespace[6pt]
+		\textbf{Resilience \& Alerts}\\(D15--D17) &
+		Tides recede over 1--2 hours; rising water can trap riders past the last turn. &
+		Module 11 (9 Slots \& Dry Hubs) + Module 12 (Escape Alert) + Module 10 (Testing). &
+		9 departure slots; 2-leg transit hub plan; safety margin before flood dip. &
+		Scan 9 slots; test dry hubs when all roads are blocked; escalate 3-tier alerts. \\
+		\bottomrule
+	\end{tabularx}\par
+	\vspace{10pt}
+	\begin{cardbox}[width=\textwidth]
+		\fontsize{7.2pt}{9.1pt}\selectfont
+		\textbf{\textcolor{primaryDark}{End-to-End 4-Pillar Trace (17:00 Hàng Xanh $\to$ Cầu Sài Gòn, Scooter 20\,cm):}}\\
+		Vietnamese request $\to$ structured trip form $\implies$ canal-basin + live flood table mark Nguyễn Hữu Cảnh 28\,cm $\implies$ strict flood block removes 28\,cm road ($\ge$ 20\,cm limit) $\implies$ route search returns \textbf{10\,min 18\,s} dry detour $+$ \textbf{8\,min 08\,s} shallow alternative.
+	\end{cardbox}
+\end{frame}

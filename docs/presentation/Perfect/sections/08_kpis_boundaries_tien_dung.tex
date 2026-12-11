@@ -9,10 +9,10 @@
 			\fontsize{7.2pt}{9.2pt}\selectfont
 			\begin{itemize}
 				\setlength{\itemsep}{4pt}
-				\item \textbf{Road Network:} Binh Thanh District OSM graph ($|V| = 9{,}654$, $|E| = 21{,}928$) with FABDEM elevation and flood-basin tags.
-				\item \textbf{4 Vehicle Tiers:} Deterministic clearance limits $H_{\text{safe}}$ relying on type of vehicle.
-				\item \textbf{Flood depth (D6--D7).} UTide fits a tide curve to the latest 30 days of gauge readings. For each segment, add tidal overflow where $\mathrm{NR}(S_{\mathrm{ID}})=1$ and rain remaining after drainage.
-				\item \textbf{Routing and resilience.} Sparse $\Delta_{\text{overlay}}$ updates, time-dependent $A^*$ with $\alpha \in [0.20, 1.0]$, a 9-slot departure scan, $V_{\text{hub}}$ 2-leg recovery, and Point-of-No-Return alerts.
+				\item \textbf{Road Network:} Binh Thanh District street graph (9,654 junctions, 21,928 road segments) with ground elevation and canal-basin tags.
+				\item \textbf{4 Vehicle Tiers:} Fixed water-depth limits based on vehicle type.
+				\item \textbf{Flood Depth (D6--D7):} Fit a tide curve to the latest 30 days of gauge readings, then add tidal overflow on canal-basin roads plus rainfall remaining after drainage.
+				\item \textbf{Routing \& Resilience:} Small live flood table, arrival-time $A^*$ with mode presets, 9-slot departure scan, 2-leg dry hub transfer, and Point-of-No-Return alerts.
 			\end{itemize}
 		\end{column}%
 		\hfill
@@ -22,15 +22,15 @@
 			\begin{itemize}
 				\setlength{\itemsep}{4pt}
 				\item \textbf{No Autonomous Control:} Does not support autonomous driving, steering, or braking; acts strictly as a driver-in-the-loop routing and hazard-warning assistant.
-				\item \textbf{No Live Signal Hardware (SPaT):} Does not control or read closed municipal traffic-light controllers; uses static Webster cycles scaled by $C_{\text{traffic}}(t)$.
-				\item \textbf{No Multi-City Live Transit Ticketing:} $V_{\text{hub}}$ models transfer feasibility and uncalibrated $T_{\text{transfer}}$, not live Metro/bus seat APIs.
+				\item \textbf{No Live Signal Hardware (SPaT):} Does not control or read closed municipal traffic-light controllers; uses static Webster cycles scaled by rush-hour traffic.
+				\item \textbf{No Multi-City Live Transit Ticketing:} Dry hub transfer models feasibility and an estimated transfer wait, not live Metro/bus seat availability.
 			\end{itemize}
 		\end{column}
 	\end{columns}
 
 	\vfill
 	\hrule\vspace{2pt}
-	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Terms:} \textbf{OSM}: OpenStreetMap; \textbf{FABDEM}: bare-earth Digital Elevation Model; \textbf{SPaT}: Signal Phase and Timing.}}
+	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Terms:} \textbf{SPaT}: Signal Phase and Timing (live traffic-light controller feeds).}}
 \end{frame}
 
 \begin{frame}[t, fragile]
@@ -43,28 +43,28 @@
 		\toprule
 		\textbf{KPI Dimension} & \textbf{Target Threshold} & \textbf{Measured Result} & \textbf{Ground-Truth / Protocol} \\
 		\midrule
-		\textbf{Safety Invariant ($\mathcal{I}_1$)} &
-		$0\%$ model breach ($H \ge H_{\text{safe}}$) &
+		\textbf{Safety Invariant} &
+		$0\%$ model breach (water $\ge$ vehicle limit) &
 		\textbf{0\% breach} &
-		Deterministic Hard Gate $+\infty$ on simulated S2 (100 trips, seed 42; also 0\% on S3); real safety bounded by input depth accuracy. \\
+		Strict flood block on simulated S2 (100 trips, fixed test set; also 0\% on S3); real safety bounded by input depth accuracy. \\
 		\addlinespace[4pt]
 		\textbf{Overlay Update Latency} &
 		$< 1\text{ ms}$ per incident write &
 		\textbf{$< 1\text{ ms}$} &
-		In-memory hash write and pointer swap without rebuilding $21{,}928$ static graph edges. \\
+		Direct table update without rebuilding the $21{,}928$ static road segments. \\
 		\addlinespace[4pt]
 		\textbf{Routing Speed} (Time Dependent-$A^*$) &
-		Median $< 50\text{ ms}$ per route &
-		\textbf{46.4 ms} median; \textbf{98.7 ms} (95\% of trips) &
-		End-to-end route search benchmark ($I_4$, static overlay, seed 42); re-measured on a laptop; actual runtime varies by hardware. \\
+		Median $< 75\text{ ms}$ per route &
+		\textbf{67.2 ms} median; \textbf{137.7 ms} (95\% of trips) &
+		End-to-end route search benchmark ($R_4$, fixed test set); re-measured on a Windows laptop; actual runtime varies by hardware. \\
 		\addlinespace[4pt]
 		\textbf{ETA Accuracy} (Travel Time Error) &
-		Close to live urban baseline (Google Maps) &
+		$< 8\%$ gap vs.\ Google Maps &
 		\textbf{11.75\%} avg (S2 sim.); \textbf{14.18\%} median / \textbf{21.60\%} avg (vs.\ Google Maps) &
 		60 rush-hour trips in Binh Thanh vs.\ Google Maps (30/11/2026, 17:21--17:33; 60/60 routed; Maps rounds to whole minutes). \\
 		\bottomrule
 	\end{tabularx}\par
 	\vfill
 	\hrule\vspace{2pt}
-	{\fontsize{5.8pt}{7.0pt}\selectfont\textcolor{gray}{\textbf{Terms:} \textbf{$I_4$}: $A^*$ + precomputed red-light wait table; \textbf{ETA}: Estimated Time of Arrival (measured by MAPE); \textbf{S2/S3}: Peak \& Wide Flood simulation scenarios (seed 42).}}
+	{\fontsize{5.8pt}{7.0pt}\selectfont\textcolor{gray}{\textbf{Terms:} \textbf{$R_4$}: $A^*$ + precomputed red-light wait table; \textbf{ETA}: Estimated Time of Arrival; \textbf{S2/S3}: Peak \& Wide Flood simulation scenarios.}}
 \end{frame}

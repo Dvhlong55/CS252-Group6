@@ -13,8 +13,8 @@
 				\begin{itemize}
 					\setlength{\itemsep}{2.5pt}
 					\item \textbf{Who \& When:} Where are you starting and going, at what departure time, and are you in a hurry or prioritizing vehicle safety?
-					\item \textbf{What Vehicle:} What vehicle class do you drive? $\implies$ How deep can it wade before stalling, and can it fit through narrow alleys?
-					\item \textbf{What Streets:} How long is each road segment, how fast does traffic move normally, is it low-lying or an underpass, and how long is each red light?
+					\item \textbf{What Vehicle:} What vehicle class do you drive? $\implies$ How deep can it wade before stalling?
+					\item \textbf{What Streets:} How long is each road segment, how fast does traffic move normally, is it in a low-lying canal basin, and how long is each red light?
 					\item \textbf{What Water:} How heavy is the rain/tide at that hour, and which verified reports confirm real floods (filtering out fake single-user spam)?
 				\end{itemize}
 			\end{cardbox}
@@ -46,14 +46,13 @@
 		\toprule
 		\textbf{Real-World Input} & \textbf{Notation} & \textbf{Plain Meaning} & \textbf{Data Type} & \textbf{Unit (Calc / UI)} \\
 		\midrule
-		Start \& End Location & $A, B \in V$ & Where the commuter starts and wants to arrive & \texttt{Tuple[Float, Float]} & WGS84 deg (UI: street) \\
+		Start \& End Location & Origin, Dest. & Where the commuter starts and wants to arrive & \texttt{Tuple[Float, Float]} & WGS84 deg (UI: street) \\
 		Departure Time & $t_0, \Delta T$ & Start clock time and optional search window & \texttt{Integer} & Calc: s / UI: \texttt{HH:MM} \\
 		Vehicle Flood Limit & $c_{\text{veh}} \mapsto H_{\text{safe}}$ & Chosen vehicle class $\to$ max safe water depth & \texttt{Enum\{4\}} $\to$ \texttt{Float} & Calc: m ($\{0.20..0.50\}$) / cm \\
-		Alley Access Flag & $\text{allow\_alley}$ & Whether the vehicle fits narrow motorbike alleys & \texttt{Boolean} & \texttt{True} / \texttt{False} \\
 		Urgency Weight & $\alpha \in [0.20, 1.0]$ & Safe detour vs.\ faster shallow-water crossing & \texttt{Float} & Dimensionless \\
 		Rain \& Tide Level & $R_{\text{rain}}, H_{\text{tide}}$ & Forecast rain intensity \& river stage at that hour & \texttt{Float}, \texttt{Float} & mm/h, m (Hon Dau) \\
-		Street Segment & $e, L_e, V_{\text{base}}, z, R_v, G_v$ & Road length, dry speed, ground height, signal wait & \texttt{Record(Float, ...)} & m, m/s, m, s \\
-		Verified Flood Note & $\Delta_{\text{overlay}}[e]$ & Confirmed street flood from news or $\ge 2$ riders & \texttt{Record(Str, Float)} & Depth: m (cm); Time: s \\
+		Street Segment & $e, L_e, V_{\text{base}}, z, R_v, G_v$ & Road length, dry speed, ground height, signal cycle & \texttt{Record} & m, m/s, m, s \\
+		Verified Flood Note & $\Delta_{\text{overlay}}[e]$ & Confirmed street flood from news or a verified rider cluster & \texttt{Record(Str, Float)} & Depth: m (cm); Time: s \\
 		\bottomrule
 	\end{tabularx}
 	\vfill
@@ -72,17 +71,17 @@
 		\toprule
 		\textbf{System Output} & \textbf{Notation} & \textbf{Plain Meaning} & \textbf{Data Type} & \textbf{Unit (Calc / UI)} \\
 		\midrule
-		Safety Status Flag & \texttt{status} & Confirms safe route, no exit, or missing data & \texttt{Enum\{4\}} & \texttt{OK / NO\_SAFE / DEGRADED} \\
+		Safety Status Flag & \texttt{status} & Confirms safe route, no exit, or missing data & \texttt{Enum\{3\}} & \texttt{OK / NO\_SAFE / DEGRADED} \\
 		Primary Safe Route & $P^*$ & Turn-by-turn street sequence avoiding deep floods & \texttt{List[EdgeID]} & Road IDs; WGS84 deg \\
-		Travel Time Breakdown & $T_{\text{transit}}, T_{\text{signal}}, \Phi_{\text{water}}$ & Total ETA $=$ rolling drive $+$ red-light wait $+$ drag & \texttt{Dict[Str, Float]} & Calc: s / UI: min \\
+		Travel Time Breakdown & $T_{\text{transit}}, T_{\text{signal}}$ & Total ETA $=$ driving time $+$ red-light wait & \texttt{Dict[Str, Float]} & Calc: s / UI: min \\
 		Distance \& Peak Depth & $\text{Dist}, H_{\max}$ & Total trip distance and deepest puddle on route & \texttt{Float}, \texttt{Float} & Calc: m / UI: km, cm \\
 		Alternative Routes & $P_1, P_2$ ($k \le 2$) & Up to 2 backup corridors comparing time vs.\ risk & \texttt{List[RouteResult]} & $\Delta$m, $\Delta$s, Risk tier \\
 		Departure Schedule & $(P^*, t_0^*)$ & Best departure slot across next $2\text{ h}$ ($15\text{-min}$ steps) & \texttt{List[Slot]} & \texttt{HH:MM}, s/min, floods \\
-		2-Leg Transfer Option & $v_{\text{hub}}^* \in V_{\text{hub}}$ & Park at dry hub \& switch transit if isolated & \texttt{TransferHub} / \texttt{None} & deg, transfer time (s) \\
-		Early Escape Alert & \texttt{AlertPayload} & Warning before last safe turn if water rises fast & \texttt{Record(Enum, Float)} & m, s, cm/min \\
+		2-Leg Transfer & $v_{\text{hub}}^* \in V_{\text{hub}}$ & Park at dry hub \& switch transit if isolated & \texttt{TransferHub} / \texttt{None} & deg, transfer time (s) \\
+		Early Escape Alert & Escape Alert & Warning before last safe turn if water rises fast & \texttt{Record} & m, s, cm/min \\
 		\bottomrule
 	\end{tabularx}
 	\vfill
 	\hrule\vspace{2pt}
-	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Data Types:} \textbf{\texttt{Enum\{4\}}}: 1 of 4 status choices; \textbf{\texttt{List[T]}}: ordered list of items \texttt{T}; \textbf{\texttt{Dict[K,V]}}: key--value lookup map; \textbf{\texttt{Record(...)}}: bundled fields; \textbf{\texttt{None}}: empty (no hub needed).}}
+	{\fontsize{5.9pt}{7.1pt}\selectfont\textcolor{gray}{\textbf{Data Types:} \textbf{\texttt{Enum\{3\}}}: 1 of 3 status choices; \textbf{\texttt{List[T]}}: ordered list of items \texttt{T}; \textbf{\texttt{Dict[K,V]}}: key--value lookup map; \textbf{\texttt{Record}}: bundled fields; \textbf{\texttt{None}}: empty (no hub needed).}}
 \end{frame}

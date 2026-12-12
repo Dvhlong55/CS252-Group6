@@ -5,7 +5,7 @@
 **Hạng mục nộp:** Lab 10 — Hạng mục 4b: AI Usage Declaration (Summary & Rationale)  
 **Tác giả bản tổng hợp (4b):** Lê Quang Nguyên Phúc (`25125070`)  
 **Điều phối viên Phụ lục Nhật ký đầy đủ (4a):** Phạm Tiến Dũng (`25125041`)  
-**Ngày phát hành:** 08/12/2026  
+**Ngày phát hành:** 08/12/2026 · **Cập nhật Phụ lục 4a:** 12/12/2026 (đã tích hợp 4/7 thành viên)  
 
 ---
 
@@ -106,13 +106,94 @@ Nhóm 06 cam kết tuân thủ tuyệt đối các quy định về liêm chính
     3. M5.3 (Live Flood Map 5 km — User App): `https://youtu.be/vVVi-fifUxQ`
 
 ### 5.4. Nguyễn Thái Bảo (`25125051`)
-- *(Chờ Phạm Tiến Dũng bổ sung full prompt/session log của Nguyễn Thái Bảo theo Hạng mục 4a.)*
+> **Nguồn file đầy đủ:** [`AI_Usage_Log_25125051_NguyenThaiBao.md`](./AI_Usage_Log_25125051_NguyenThaiBao.md) · **GitHub:** `ntbaoheyhey` · **Cập nhật:** 12/12/2026
+
+#### Công cụ AI sử dụng & Lý do
+| Công cụ AI | Phạm vi hỗ trợ | Lý do sử dụng | Kiểm chứng bởi sinh viên |
+| :--- | :--- | :--- | :--- |
+| **OpenAI Codex** | Viết và kiểm thử bộ định tuyến M2/M8, tích hợp dữ liệu cao độ, so sánh giờ khởi hành, chuẩn bị bản demo, sửa slide và soạn nhật ký | Một thay đổi về ngưỡng ngập hoặc giờ xuất phát có thể làm đổi cả tuyến đường; Codex giúp chạy lại cùng hành trình, lưu phản hồi API và đối chiếu kết quả trước đó | Lưu các ca kiểm thử, phản hồi HTTP, ảnh giao diện và số liệu đối chiếu $A^*$ với Dijkstra; kiểm tra 3 video Lab 10 đến từng khung hình |
+| **Claude (Anthropic)** | Giải thích $A^*$ trong báo cáo nhóm, hỗ trợ soạn yêu cầu cho Codex ở Lab 04; đồng tác giả Git ở các thay đổi về trọng số $\alpha$, tuyến trung chuyển và đồ thị mở rộng | Chia yêu cầu định tuyến thành từng bước có kết quả kiểm tra được và diễn đạt rõ đánh đổi giữa thời gian đi, độ ngập và khả năng qua đường của xe | Đối chiếu bằng ví dụ tính tay, bộ kiểm thử ngưỡng xe, các trường hợp có/mất đường đến trạm và dữ liệu đồ thị |
+
+#### Nhật ký chi tiết (8 Entries)
+- **Entry 1 (21/10/2026 · Tuần 4 — Kiến trúc đồ thị và định tuyến · Claude):**
+  - *Yêu cầu:* Giải thích cơ chế chọn đường của $A^*$ (chi phí đã đi + heuristic ước lượng) và tác động khi một đoạn đường tăng chi phí cho Mục 4.2.
+  - *Kiểm chứng:* Tự tính tay ví dụ báo cáo rồi đối chiếu bằng mã (chi phí tuyến tăng từ 4 lên 6 sau khi đổi trọng số).
+- **Entry 2 (01–06/11/2026 · Lab 04 — Dựng đồ thị Bình Thạnh, $A^*$ và dữ liệu cao độ FABDEM · Claude & OpenAI Codex):**
+  - *Yêu cầu:* Dựng đồ thị từ OpenStreetMap, tìm tuyến theo chi phí động, loại đoạn vượt ngưỡng ngập và xuất độ cao dọc đoạn đường cho M5.
+  - *Kiểm chứng:* Đối chiếu với NetworkX, kiểm tra tuyến chuẩn và lưu hồi quy; kiểm chứng ô raster FABDEM `N10E106` và định dạng đầu ra.
+- **Entry 3 (16–20/11/2026 · Lab 06 — Demo định tuyến khi đoạn đường bị ngập · OpenAI Codex):**
+  - *Yêu cầu:* Minh họa hành trình Hàng Xanh – Ung Văn Khiêm với Honda Vision khi vùng D5 bị ngập.
+  - *Kiểm chứng:* Lúc 10:00 (ngập `0 cm`) xe đi qua D5; lúc 17:30 (ngập mô phỏng `32 cm > 20 cm` của Vision), phản hồi HTTP và bản đồ đều thể hiện tuyến vòng.
+- **Entry 4 (27/11/2026 · Lab 07 — So sánh 9 giờ khởi hành · OpenAI Codex):**
+  - *Yêu cầu:* So sánh 9 mốc cách nhau 15 phút, dự báo độ ngập tại thời điểm xe đến từng đoạn (`GET /api/departures`) và phân biệt đi nhanh nhất vs. đến đích sớm nhất.
+  - *Kiểm chứng:* Chạy 11 kiểm thử; ở ca 18:30 đợi 2 giờ giảm `140 s` chạy xe nhưng đến đích muộn hơn; ca 15:59 kiểm tra riêng đoạn D5 khi nước tăng từ `0` lên `21 cm` lúc 16:00.
+- **Entry 5 (01–04/12/2026 · Tuần 10 & Lab 08 — 3 chế độ $\alpha$ và tuyến 2 chặng `V_hub` · Claude & OpenAI Codex):**
+  - *Yêu cầu:* Triển khai 3 chế độ An toàn / Bình thường / Gấp ($\alpha = 0.30 / 0.60 / 0.85$) và `plan_multimodal` đổi xe qua trạm khô khi xe cá nhân bị cô lập.
+  - *Kiểm chứng:* Kiểm tra giữ vững ngưỡng ngập cứng khi đổi $\alpha$; benchmark Tuần 9 trên 20 ca cho 14 tuyến trực tiếp và 6 tuyến 2 chặng qua Hàng Xanh (thời gian đổi xe `600 s`).
+- **Entry 6 (01/12/2026 · Tuần 10 — Mở rộng phạm vi đồ thị toàn TP.HCM · Claude):**
+  - *Yêu cầu:* Mở rộng bản đồ từ Bình Thạnh sang nội thành & Thủ Đức, cho phép máy chủ chọn đồ thị theo bộ nhớ.
+  - *Kiểm chứng:* Lưu mã kiểm tra đầu vào và số nút/cạnh sau rút gọn (đồ thị xe máy mở rộng: `146.954` nút, `330.998` cạnh có hướng).
+- **Entry 7 (03 & 10/12/2026 · Tuần 11 — Rà slide `ClaimFinal` · OpenAI Codex):**
+  - *Yêu cầu:* Minh họa 3 chế độ, 9 giờ khởi hành, trạm đổi xe bằng ảnh thật; sửa D10–D12 và dời slide ùn tắc theo khung giờ cạnh D4 (`fix/bao-claimfinal`).
+  - *Kiểm chứng:* Đối chiếu từng slide với ảnh chụp từ giao diện SmartRoute và kiểm tra bản PDF xuất ra.
+- **Entry 8 (10 & 12/12/2026 · Lab 10 — Tách video theo tính năng & lập AI Usage Log · OpenAI Codex & FFmpeg/ffprobe):**
+  - *Yêu cầu:* Tách bản quay 4K thành 3 video độc lập theo từng tính năng (**Ba chế độ di chuyển** 41s, **Giờ vàng khởi hành** 22s, **Trung chuyển qua Hàng Xanh** 34s) để tự thu thuyết minh tiếng Việt giọng thật và lập AI Usage Log đối chiếu Git.
+  - *Kiểm chứng:* Kiểm tra từng khung hình, phụ đề, giải mã cả 3 MP4 (`3840 × 2160 @ 30 fps`); phần thuyết minh do Nguyễn Thái Bảo tự thu bằng giọng Việt thật trước khi nộp.
 
 ### 5.5. Lê Quang Nguyên Phúc (`25125070`)
 - *(Chờ Phạm Tiến Dũng bổ sung full prompt/session log của Lê Quang Nguyên Phúc theo Hạng mục 4a.)*
 
 ### 5.6. Đặng Thanh Toàn (`25125090`)
-- *(Chờ Phạm Tiến Dũng bổ sung full prompt/session log của Đặng Thanh Toàn theo Hạng mục 4a.)*
+> **Nguồn file đầy đủ:** [`AI_Usage_Log_25125090_DangThanhToan.md`](./AI_Usage_Log_25125090_DangThanhToan.md) · **GitHub:** `Risa4224` · **Cập nhật:** 10/12/2026
+
+#### Công cụ AI sử dụng & Lý do
+| Công cụ AI | Phạm vi hỗ trợ | Lý do sử dụng | Kiểm chứng bởi sinh viên |
+| :--- | :--- | :--- | :--- |
+| **Claude (Claude Code / Desktop)** | Dựng khung kịch bản benchmark, kiểm chứng số liệu báo cáo/slide, soạn nháp tài liệu kỹ thuật Lab 04, Lab 06, Week 10 | Tăng tốc viết boilerplate script đánh giá và rà soát đồng bộ số liệu LaTeX trên nhiều file | Tự chạy lại script trên Windows, kiểm tra log thực tế, đối chiếu số liệu Google Maps và sửa lỗi phát sinh |
+| **Antigravity (Gemini)** | Triển khai feature Lab 08 (`hf_analyzer`), chạy thực nghiệm benchmark $A^*$ vs. Dijkstra (`astar_vs_dijkstra_claimfinal.py`), cập nhật Slide Section 9, tổng hợp bảng Git Commit Log Summary | Gỡ lỗi môi trường Windows (UTF-8/PowerShell, `PYTHONUTF8=1`), viết unit/integration test và định dạng bảng LaTeX/Markdown | Tự kiểm tra `pytest`/`ruff`, chạy thực tế giao diện web (`run_web.py`), tự quay video demo giọng thật trên YouTube |
+
+#### Nhật ký chi tiết (5 Entries)
+- **Entry 1 (06/11 – 20/11/2026 · Tuần 4–8 — Thiết kế Benchmark & Đánh giá ban đầu M10 · Claude / Antigravity Gemini):**
+  - *Yêu cầu:* Xây dựng bộ kịch bản kiểm thử Bình Thạnh (`S1–S3`, `V1–V3`, `I1–I4`), tách báo cáo tuần và chuẩn hóa cấu trúc nhánh `feat/benchmark-eval`, `feat/benchmark-eval-w8`.
+  - *Kiểm chứng:* Tự chạy bộ test benchmark trên máy cá nhân, xác nhận V3 đạt `0%` vi phạm vùng ngập vượt ngưỡng $H_{\text{safe}}$.
+- **Entry 2 (20/11/2026 · Lab 06 — Cảnh báo Hầm chui qua Overpass API `feat/underpass-warning` · Claude Code & Antigravity Gemini):**
+  - *Yêu cầu:* Thiết kế module `src/smartroute/underpass/` dùng Overpass API kèm fallback OSM ngoại tuyến, không ảnh hưởng thuật toán $A^*$.
+  - *Kiểm chứng:* Chạy live `python run_underpass.py refresh` (HTTP 200, 40 ways Bình Thạnh), `pytest` (`32 passed`), sửa tile map sang Esri World Street Map và tự quay video demo.
+- **Entry 3 (28/11 – 30/11/2026 · Lab 08 — Bộ phân tích Tin báo Ngập bằng Hugging Face API `feat/hf-hazard-analyzer` · Antigravity Gemini):**
+  - *Yêu cầu:* Tích hợp Hugging Face Inference API vào `/api/hf_analyze`, `/api/parse_hazard` và giao diện web để đánh giá độ khẩn cấp & lọc tin nhiễu.
+  - *Kiểm chứng:* Chạy `ruff check` (`0` lỗi), `pytest` (`9/9 passed` + `3/3 replay server passed`), kiểm tra kết nối live Hugging Face Hub và quay video demo.
+- **Entry 4 (01/12 – 04/12/2026 · Tuần 10 — Đối chiếu Thực địa 60 chuyến Google Maps & Slides 23–28 · Claude / Antigravity Gemini):**
+  - *Yêu cầu:* Tổng hợp dữ liệu 60 chuyến Google Maps (tối 30/11/2026 tại Bình Thạnh), tính MAPE (`21,60%`, median `14,18%`), vẽ biểu đồ `pgfplots` và hoàn thiện Section 5 / Section 9 Beamer.
+  - *Kiểm chứng:* Tự thu thập/kiểm tra số liệu đối chứng 60 chuyến thực tế, xác minh sai số và minh họa tuyến khô/ngập.
+- **Entry 5 (10/12/2026 · Tuần 11 `ClaimFinal` & Lab 10 — Benchmark $A^*$ + Heuristic vs. Dijkstra & Git Commit Summary · Antigravity Gemini):**
+  - *Yêu cầu:* Viết `benchmarks/routing/astar_vs_dijkstra_claimfinal.py` đo thực nghiệm trên đồ thị Bình Thạnh & TP.HCM, cập nhật Slide 27 Section 9 và tổng hợp Phần A Summary trong `Git_Commit_Log_Full.md`.
+  - *Kiểm chứng:* Xác nhận số liệu thực nghiệm thật (Bình Thạnh giảm `-15,9%` cạnh `5.687 → 4.784`, TP.HCM giảm `-20,7%` cạnh `89.471 → 70.995`, sai lệch ETA `0,00 s`); tự chạy `run_web.py` và quay video demo M7 & M10 giọng Việt thật trên YouTube: `https://youtu.be/U4HOBC0ZID0`.
 
 ### 5.7. Trần Đức Toàn (`25125091`)
-- *(Chờ Phạm Tiến Dũng bổ sung full prompt/session log của Trần Đức Toàn theo Hạng mục 4a.)*
+> **Nguồn file đầy đủ:** [`AI_Usage_Log_25125091_TranDucToan.md`](./AI_Usage_Log_25125091_TranDucToan.md) · **GitHub:** `Toan-Tran-lab` · **Cập nhật:** 12/12/2026
+
+#### Công cụ AI sử dụng & Lý do
+| Công cụ AI | Phạm vi hỗ trợ | Lý do sử dụng | Kiểm chứng bởi sinh viên |
+| :--- | :--- | :--- | :--- |
+| **Antigravity (Gemini)** | Nghiên cứu mô hình trễ đèn Webster (M3), triển khai cảnh báo tiếp cận & *Point of No Return* (M12), nối cơ chế Android/iOS Safari (`build_ui.py`, `gps_nav.js`), chuẩn hóa slide Beamer (`04b_`, `07b_`, `D2–D4`, `D20B`), soạn `TASK_ALLOCATION_GROUP06.md` và viết bộ test tự động | Tăng tốc viết boilerplate Python/JS, xử lý tương thích iOS Safari (audio unlock, visual flash, Web Audio beep), rà soát ký hiệu LaTeX và sinh test biên | Tự đọc hiểu diff, tự chạy `pytest` (`40/40 passed`) + Node VM giả lập iOS trên Windows, tự kiểm chứng từng khung hình UI |
+| **OpenAI Codex / ChatGPT** | Gợi ý cấu trúc 3 vòng lặp CT cho M3 Webster, rà soát Mục 4.1 (Tuần 4) và báo cáo Tuần 8 (`SECTION_1_COMPUTATIONAL_THINKING.md`) | Tổ chức cấu trúc báo cáo kỹ thuật, so sánh SPaT vs. Webster và gợi ý test biên khi độ bão hòa $x \to 1$ | Đối chiếu công thức gốc Webster (1958), tự tính tay ví dụ slide và đối chiếu giao ước tích hợp với M5, M7, M8 |
+
+#### Nhật ký chi tiết (6 Entries)
+- **Entry 1 (15/10 – 21/10/2026 · Tuần 1–4 — Nghiên cứu Mục 4.1 *Traffic Signal Delay* & Đặc tả M3/M12 · ChatGPT / Antigravity Gemini):**
+  - *Yêu cầu:* So sánh Track S-A (SPaT) vs. Track S-B (Webster) và chuẩn hóa công thức, ví dụ cho báo cáo & slide Tuần 4.
+  - *Kiểm chứng:* Đối chiếu công thức gốc Webster (1958), tự tính tay ví dụ chu kỳ đèn Bình Thạnh và chốt kiến trúc tách ETA cùng nhóm.
+- **Entry 2 (02/11 – 06/11/2026 · Tuần 5–6 — Cài đặt M3 Webster & M12 Cảnh báo 3 Cấp độ `feat/traffic-alert-system` · Antigravity Gemini / OpenAI Codex):**
+  - *Yêu cầu:* Cài đặt `src/smartroute/signals/webster.py`, `smartroute_integrations/signal.py`, `src/smartroute/alerts/proximity.py` (`INFO/WARNING/CRITICAL`) kèm tài liệu & unit test (`2390512`, `6c9102b`, `3e8d588`, `763bfa1`).
+  - *Kiểm chứng:* Chạy `pytest` (`test_webster_signal.py`, `test_traffic_alert.py`) cả ca thường và ca biên $x \to 1$, đồng bộ giao ước tích hợp với `feat/flood-predictor`.
+- **Entry 3 (17/11/2026 · Tuần 7–8 — Tra cứu Độ trễ Nút giao, Cảnh báo Giọng nói Web Speech & Báo cáo Tuần 8 · Antigravity Gemini):**
+  - *Yêu cầu:* Bổ sung tra cứu độ trễ nút giao theo khung giờ (`webster.py`), khởi tạo cảnh báo giọng nói tiếng Việt (`voice.py`) và hoàn thiện `SECTION_1_COMPUTATIONAL_THINKING.md` (`1898264`, `f8c7646`).
+  - *Kiểm chứng:* Chạy `test_webster_lookup.py`, kiểm tra phát giọng nói tiếng Việt trực tiếp trên trình duyệt và trình bày tại buổi demo phòng I61.
+- **Entry 4 (28/11 – 01/12/2026 · Tuần 9–10 — Động cơ *Point of No Return* (PoNR), Đa nền tảng Android/iOS Safari & Thực địa · Antigravity Gemini & OpenAI Codex):**
+  - *Yêu cầu:* Cài đặt `point_of_no_return.py`, nối API PoNR và fallback đa nền tảng iOS Safari (`unlockMobileAudioAndSpeech`, `iosVisualFlashOverlay`, `playBeepSound`, `findBrowserEscapeJunction`) vào `server.py`, `build_ui.py`, `gps_nav.js` kèm `WEEK9_PNR_TELEMETRY.md` (`b29f0f9`, `8fd10d9`, `5f6de1f`, `4e4b65a`).
+  - *Kiểm chứng:* Chạy toàn bộ test Python + Node VM (`test_point_of_no_return.py`, `test_ponr_server_ui.py`) PASS; tự đo đạc thực địa đối chứng Google Maps trên trục **Bán đảo Thanh Đa – Bình Quới** (không dùng AI sinh số liệu).
+- **Entry 5 (02/12 – 08/12/2026 · Tuần 10–11 `ClaimFinal` — Slide Beamer M3/M12 & D2–D4, D20B · Antigravity Gemini):**
+  - *Yêu cầu:* Hoàn thiện `04b_`, `07b_` (kèm ảnh `ponr_alert.jpg`, giải thích $\tau_{\text{buf}}$ `0 s / 300 s`) và sửa D2, D3, D4 theo `ClaimFinal` (`d880364`, merge `7ecaedd`).
+  - *Kiểm chứng:* Tự rà soát toàn bộ ví dụ tính tay, biến/đơn vị và đối chiếu `claimfinal_task.md`.
+- **Entry 6 (08/12 – 12/12/2026 · Tuần 11 Lab 10 — UI Tách ETA/PoNR, `TASK_ALLOCATION_GROUP06.md` & Video Demo M3/M12 · Antigravity Gemini):**
+  - *Yêu cầu:* Lập `TASK_ALLOCATION_GROUP06.md` (`a6186cf`), nâng cấp UI tách tỷ lệ Chạy xe/Chờ đèn & vẽ nhánh thoát hiểm PoNR (`203ff7c`, `8924c0d`), chuẩn bị kịch bản demo và AI Usage Log cá nhân.
+  - *Kiểm chứng:* Chạy `python build_ui.py --repo-only` (`0 corruption`) và **40/40 tests** của M3 & M12 PASS; tự quay & thuyết minh giọng Việt thật cho video demo M3 & M12 trên YouTube: `https://youtu.be/UITNs3wCPzg`.

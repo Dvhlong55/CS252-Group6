@@ -106,7 +106,7 @@ Hệ thống SmartRoute được phân rã thành **12 module** xuyên suốt 4 
 | 4 | **Nguyễn Thái Bảo** | **M7, M8 & M11:** 3 chế độ $\alpha$, Giờ vàng & Hub | Đổi **Safe / Balanced / Urgent** & mở biểu đồ **9 mốc giờ khởi hành**. | Kịch bản cô lập hoàn toàn (`NO_SAFE_ROUTE`) $\to$ chuyển tuyến 2 chặng qua **`V_hub`**. | Planned |
 | 5 | **Trần Đức Toàn** | **M3 & M12:** Đèn đỏ & PoNR Alerts | Xem tách ETA (*Chạy + Chờ đèn đỏ*) & kích hoạt cảnh báo giọng nói `vi-VN`. | Mô phỏng `Spare Buffer <= 0` $\to$ bắn **`CRITICAL Escape Turn!`** + test fallback Flash/Beep khi bị chặn rung/audio. | Planned |
 | 6 | **Đặng Thanh Toàn** | **M7 & M10:** 4 dòng xe ($H_{\text{safe}}$) | Đổi 4 dòng xe (20 / 25 / 30 / 50 cm) qua điểm ngập `28 cm` $\to$ xe thấp bị chặn, xe cao qua được. | Chọn điểm ngoài vùng bản đồ hoặc tham số sai $\to$ báo lỗi rõ ràng. | Planned |
-| 7 | **Đỗ Viết Hoàng Long** | **End-to-End GUI** | Chạy trọn luồng End-User (nhập yêu cầu $\to$ tuyến chính + $\le 2$ tuyến phụ $\to$ ETA & cảnh báo). | Điểm đi trùng điểm đến, không tìm thấy địa danh, hoặc mất kết nối server/API $\to$ thông báo thân thiện. | Planned |
+| 7 | **Đỗ Viết Hoàng Long** | **End-User GUI (`user.html`)** | Đăng ký/đăng nhập tài khoản; chọn & khởi tạo xe mới; ghim bản đồ lấy địa chỉ; thu gọn/mở rộng dashboard mobile; cập nhật lộ trình di chuyển trực tiếp. | Xử lý các ca ngoại lệ và lỗi nhập liệu trên giao diện người dùng cuối (2 video Exceptional Flow). | **Done** |
 
 #### 4.3. Phân công chuẩn bị 5 Hạng mục Hồ sơ & Đóng gói `Group06_ZipTool.zip` ($\le 20\text{ MB}$)
 | Hạng mục gói nộp | Người phụ trách | Nội dung cần bàn giao | Trạng thái |

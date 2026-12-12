@@ -5,7 +5,7 @@
 **Hạng mục nộp:** Lab 10 — Hạng mục 4b: AI Usage Declaration (Summary & Rationale)  
 **Tác giả bản tổng hợp (4b):** Lê Quang Nguyên Phúc (`25125070`)  
 **Điều phối viên Phụ lục Nhật ký đầy đủ (4a):** Phạm Tiến Dũng (`25125041`)  
-**Ngày phát hành:** 08/12/2026 · **Cập nhật Phụ lục 4a:** 12/12/2026 (đã tích hợp 4/7 thành viên)  
+**Ngày phát hành:** 08/12/2026 · **Cập nhật Phụ lục 4a:** 12/12/2026 (đã tích hợp đủ 7/7 thành viên)  
 
 ---
 
@@ -54,10 +54,10 @@ Nhóm 06 cam kết tuân thủ tuyệt đối các quy định về liêm chính
 | STT | Thành viên | Mã số sinh viên | GitHub Handle | Module đảm nhận chính | Công cụ AI chính sử dụng | Phương pháp kiểm chứng cá nhân | Tham chiếu Phụ lục Nhật ký (Mục V) |
 | :-: | :--- | :---: | :---: | :--- | :--- | :--- | :--- |
 | 1 | Đỗ Viết Hoàng Long | `25125024` | `Dvhlong55` | Team Lead, CT Design, Web UI (`user.html`), Integration, D14 Credit Score & D7A 5-step LUT | Claude, Gemini | Kiểm tra mã nguồn giao diện, chạy `pytest` cho D14/D7A, review PR và đối chiếu đồng bộ Slide–Report–Code. | Xem [Phần 5.1](#51-đỗ-viết-hoàng-long-25125024) |
-| 2 | Phạm Trung Duy | `25125010` | `myNameIsDy` | M4 & M6 (138+ vehicle catalog, Noisy-OR consensus filter 50m/300s $\ge 80\%$, Formal Spec) | Google Antigravity (Gemini) | Kiểm tra tính chính xác của bộ lọc xác suất Noisy-OR và 4 mức $H_{\text{safe}}$ qua bộ test đơn vị và kiểm chứng thực địa. | Xem [Phần 5.2](#52-phạm-trung-duy-25125010) |
+| 2 | Phạm Trung Duy | `25125010` | `myNameIsDy` | M4 & M6 (138+ vehicle catalog, Noisy-OR consensus filter 50m/300s $\ge 80\%$, Formal Spec) | Claude, Google Antigravity (Gemini) | Kiểm tra tính chính xác của bộ lọc xác suất Noisy-OR và 4 mức $H_{\text{safe}}$ qua bộ test đơn vị và kiểm chứng thực địa. | Xem [Phần 5.2](#52-phạm-trung-duy-25125010) |
 | 3 | Phạm Tiến Dũng | `25125041` | `dogsidtp` | M5 & M7 (UTide 30-day tide forecast, DEM Tide+Rain flood depth, $dH/dt$ & safety_buffer, KPIs) | Gemini, OpenAI Codex | Đối chiếu kết quả dự báo thủy triều với trạm quan trắc Phú An và dữ liệu lịch sử Bình Thạnh và chạy bộ test thủy văn. | Xem [Phần 5.3](#53-phạm-tiến-dũng-25125041) |
 | 4 | Nguyễn Thái Bảo | `25125051` | `ntbaoheyhey` | M2, M8 & M11 (OSMnx graph, FABDEM elevation, Time-Dependent A*, 9 departure slots, V_hub multimodal transfer, FastAPI) | OpenAI Codex, Claude | Kiểm tra tính tối ưu của đường đi A*, tái chạy bộ kiểm thử (pytest/ruff/mypy) và đối chiếu thời gian chạy trên đồ thị OSMnx Bình Thạnh. | Xem [Phần 5.4](#54-nguyễn-thái-bảo-25125051) |
-| 5 | Lê Quang Nguyên Phúc | `25125070` | `PureMisery` | M1 & M6 (Vietnamese LLM Query/Hazard Parser, offline Regex fallback & synonyms, Guardrails, RSS news ingestor, DeltaOverlay) | Google Antigravity (Gemini) | Chạy bộ kiểm thử tự động `pytest` (`tests/hazard_parser/`) gồm Happy Flow, nhiễu dự báo, tên đường giả, prompt injection và chế độ Regex offline. | Xem [Phần 5.5](#55-lê-quang-nguyên-phúc-25125070) |
+| 5 | Lê Quang Nguyên Phúc | `25125070` | `PureMisery` | M1 & M6 (Vietnamese LLM Query/Hazard Parser, offline Regex fallback & synonyms, Guardrails, RSS news ingestor, DeltaOverlay) | Antigravity (Gemini / Claude), Gemini API (Runtime) | Chạy bộ kiểm thử tự động `pytest` (`tests/hazard_parser/`) gồm Happy Flow, nhiễu dự báo, tên đường giả, prompt injection và chế độ Regex offline. | Xem [Phần 5.5](#55-lê-quang-nguyên-phúc-25125070) |
 | 6 | Đặng Thanh Toàn | `25125090` | `Risa4224` | M10 (Binh Thanh evaluation scenarios S1-S3/SC1-SC3, 60-trip Google Maps comparison, Limitations) | Claude, Gemini | Đối chiếu trực tiếp số liệu thực địa 60 chuyến đi với mốc thời gian Google Maps thực tế. | Xem [Phần 5.6](#56-đặng-thanh-toàn-25125090) |
 | 7 | Trần Đức Toàn | `25125091` | `Toan-Tran-lab` | M3 & M12 (Webster signal delay decomposition, 3-tier proximity alerts & Point of No Return escape turn, Android/iOS TTS/Flash fallback) | Gemini, OpenAI Codex | Kiểm tra độ trễ cảnh báo âm thanh/rung và tính chính xác của mô hình độ trễ tín hiệu Webster. | Xem [Phần 5.7](#57-trần-đức-toàn-25125091) |
 
@@ -65,15 +65,61 @@ Nhóm 06 cam kết tuân thủ tuyệt đối các quy định về liêm chính
 
 ## V. Phụ lục: Full AI Usage Logs của 7 thành viên (Phối hợp Hạng mục 4a — Phạm Tiến Dũng)
 
-*(Phần này được cấu trúc sẵn sàng để Điều phối viên Phạm Tiến Dũng (`25125041`) trực tiếp nhúng nhật ký phiên làm việc và câu lệnh (raw prompt/session logs) của từng thành viên mà không cần định dạng lại.)*
+*(Phần này đã được Điều phối viên Phạm Tiến Dũng (`25125041`) tổng hợp đầy đủ 7/7 thành viên kèm liên kết trực tiếp tới từng tệp nhật ký chi tiết cá nhân trong `docs/task/Week11/` theo Hạng mục 4a.)*
 
 ### 5.1. Đỗ Viết Hoàng Long (`25125024`)
 > **Nguồn file đầy đủ:** [`AI_Usage_Log_25125024_DoVietHoangLong.md`](./AI_Usage_Log_25125024_DoVietHoangLong.md) · **GitHub:** `Dvhlong55` · **Cập nhật:** 12/12/2026
 
-- Dùng **Claude / Google Gemini** từ giai đoạn bài tập về nhà (đặt bài toán, đề xuất quy trình Decomposition, bộ câu hỏi thảo luận/debate giữa các sub-group), dựng khung giao diện HTML5/JS PWA (`user.html`), rà soát LaTeX/Beamer (*Human Language* & đồng bộ slide–report), đến cài đặt kiểm thử cho **D14 Credit Score** (`filter.py`) và **D7A 5-step $\Phi_{\text{water}}$ LUT** (`costs.py`, `safety_buffer.py`) và chuyển đổi `document.docx` / `main.pptx`.
+#### Công cụ AI sử dụng & Lý do
+| Công cụ AI | Phạm vi hỗ trợ | Lý do sử dụng | Kiểm chứng bởi sinh viên |
+| :--- | :--- | :--- | :--- |
+| **Google Gemini / Antigravity** | Khảo sát bài tập về nhà giai đoạn đầu, lên khung quy trình phân rã (*Decomposition*), chuẩn bị bộ câu hỏi định hướng thảo luận/debate giữa các sub-group, soạn HTML5/JS cho giao diện người dùng (`user.html`), viết unit test cho D14/D7A, rà soát đồng bộ slide–report–code và chuyển đổi định dạng `.docx` / `.pptx` | Tăng tốc hệ thống hóa tài liệu, dựng nhanh giao diện End-User gọn sạch và kiểm tra chéo sai lệch số liệu giữa 94 slide Beamer, báo cáo 29 trang và mã nguồn Python | Trực tiếp kiểm tra từng file giao diện trên trình duyệt, chạy `pytest` cho toàn bộ logic D14 & D7A, kiểm tra cấu trúc XML của `document.docx` và đối chiếu từng trang PDF bằng mắt thường |
+| **Claude (Anthropic)** | Phản biện và tinh chỉnh cách diễn đạt *Human Language* cho các trang *Problem Definition*, *Abstraction* và *4-Pillar Linkage* trong quá trình làm bài tập tuần và hoàn thiện hồ sơ báo cáo | Loại bỏ văn phong nặng tính kỹ thuật/AI, bảo đảm slide và báo cáo trình bày mạch lạc theo đúng 4 trụ cột *Computational Thinking* và 6 chế độ suy luận | Tự đọc soát, chỉnh sửa toàn bộ câu chữ và trực tiếp điều phối các buổi thảo luận nhóm để thống nhất quyết định cuối cùng |
+
+#### Nhật ký chi tiết (4 Entries)
+- **Entry 1 (10/2026 · Tuần 1–4 — Bài tập về nhà, Đặt bài toán & Phân công thảo luận nhóm · Claude & Google Gemini):**
+  - *Yêu cầu:* Từ bài tập về nhà về *Well-Defined Problem* và 4 trụ cột CT, phân tích các điểm mù thực tế của Google Maps khi trời mưa/triều cường tại TP.HCM, đề xuất khung phân rã 5 góc nhìn (*Functional, Data-Driven, Temporal, Structural, Object-Oriented*) và lập bộ câu hỏi mở để các sub-group debate chọn phương án thiết kế.
+  - *Kiểm chứng:* Long tự xác định bài toán cốt lõi của SmartRoute tại Quận Bình Thạnh, đề xuất phần lớn các Design Decisions và trực tiếp điều phối các buổi debate để chốt kiến trúc 12 module trước khi giao triển khai.
+- **Entry 2 (11/2026 – đầu 12/2026 · Tuần 5–8 — Xây dựng Giao diện Web HTML5/JS PWA & Tích hợp End-to-End · Google Gemini):**
+  - *Yêu cầu:* Thiết kế giao diện web End-User gọn nhẹ (`smartroute_demo.html` / `user.html`) với bản đồ Leaflet, form nhập điểm đi/đến, chọn phương tiện, tách chi tiết ETA, biểu đồ giờ khởi hành, tin báo sự cố và luồng dẫn đường GPS; xử lý lỗi checksum LF của file GraphML trên Windows và fallback NLP parse độ ngập `30cm`.
+  - *Kiểm chứng:* Tự khởi tạo cấu trúc repo chuẩn môn học, kết hợp nhánh của các thành viên vào pipeline End-to-End, chạy thử trực tiếp trên trình duyệt tại `http://127.0.0.1:8000/` và kiểm tra tất cả luồng Happy Flow / Exceptional Flow.
+- **Entry 3 (01–08/12/2026 · Tuần 9–10 — Hoàn thiện Slide 4 Pillars & Báo cáo LaTeX `main.tex`, `document.tex` · Claude & Google Gemini):**
+  - *Yêu cầu:* Tạo mẫu slide Decision chuẩn 6 bước (`sample_decision.tex`, `skill_decision.md`), viết Mục 1 (*Problem Definition*), Mục 3 (*Decomposition*), trang *4-Pillar Linkage* và rà soát lỗi theo góp ý `RECORDING_32_LESSONS.md`.
+  - *Kiểm chứng:* Biên dịch `pdflatex` nhiều lượt, đọc soát toàn bộ 94 trang `main.pdf` và 29 trang `document.pdf`, tự chỉnh bảng phân công đóng góp Mục 5.4 khớp lịch sử Git thực tế.
+- **Entry 4 (08–12/12/2026 · Tuần 11 — Cài đặt Core D14 Credit Score, D7A 5-Step $\Phi_{\text{water}}$ LUT & Đóng gói `.docx`/`.pptx` · Google Gemini / Antigravity):**
+  - *Yêu cầu:* Triển khai `UserTrustStore` kiểu Credit Score (`filter.py`), bảng tra cứu tĩnh 5 bậc 20% cho $\Phi_{\text{water}}$ (`costs.py`, `safety_buffer.py`) kèm `tests/test_suite/test_claimfinal_d5_d13.py`; đồng bộ slide/report (`proximity.py`, `delta_overlay.py`); chuyển `document.tex` $\to$ `document.docx` và xuất `main.pdf` $\to$ `main.pptx`.
+  - *Kiểm chứng:* Chạy `pytest` đạt **24 passed** (`tests/crowd_consensus/` & `test_claimfinal_d5_d13.py`); kiểm tra trực tiếp `document.docx` (đủ 10 bảng, 917 công thức `<m:oMath>`, sạch ký tự `&=` thừa) và `main.pptx` (94 slide `2205×1241 px`) trong `docs/presentation/Perfect/submit/`.
 
 ### 5.2. Phạm Trung Duy (`25125010`)
-- *(Chờ Phạm Tiến Dũng bổ sung full prompt/session log của Phạm Trung Duy theo Hạng mục 4a.)*
+> **Nguồn file đầy đủ:** [`AI_USAGE_25125010_PHAM_TRUNG_DUY.md`](./AI_USAGE_25125010_PHAM_TRUNG_DUY.md) · **GitHub:** `myNameIsDy` · **Cập nhật:** 12/12/2026
+
+#### Công cụ AI sử dụng & Lý do
+| Công cụ AI | Phạm vi hỗ trợ | Lý do sử dụng | Kiểm chứng bởi sinh viên |
+| :--- | :--- | :--- | :--- |
+| **Claude (Anthropic)** | Giai đoạn Tuần 1–4: khảo sát nguồn dữ liệu ngập/triều/mưa công khai TP.HCM, tóm tắt bài báo DeepMind/Google Maps ETA và khái niệm heuristic $A^*$, rà soát đơn vị & thuật ngữ Mục 3 (*Initial CT Formulation*) | Tổng hợp nhanh nguồn dữ liệu và tài liệu nền tảng cho báo cáo & slide mốc Tuần 4 (`CS252_GROUP_06.pdf`) | Mở kiểm tra trực tiếp mọi nguồn dữ liệu trích dẫn và đối chiếu lại toàn bộ công thức trước khi nộp cùng Đặng Thanh Toàn |
+| **Google Antigravity (Gemini)** | Giai đoạn Tuần 5–11 (quản trị theo quy tắc `AGENTS.md` — *Lazy Senior Dev Mode* & `BOSS_COMMUNICATION_NOTES.md`): triển khai M4 (138 dòng xe $H_{\text{safe}}$) & M6 (`Noisy-OR` consensus 50 m / 300 s, `DeltaOverlay`, `TTL` & `DEGRADED_DATA`), chuẩn hóa Formal Spec (`SCHEMA_SPEC.md`, Slides 5–6, D5/D8/D9), rà lỗi ứng dụng, sửa UTF-8 `cp1258` trên Windows và xuất `Git_Commit_Log_Full.md` | Yêu cầu AI tạo diff nhỏ nhất, tái sử dụng helper sẵn có, diễn đạt slide bằng ngôn ngữ đời thường (bỏ jargon như `$O(1)$`, `Hash Table`) kèm ví dụ kiểm chứng số và tự động chạy test kiểm soát rủi ro | Tự phân vùng đầu việc, tự test luồng đồng thuận 2 thiết bị trên 2 trình duyệt độc lập (chụp ảnh thật), chạy kiểm thử (`20/20 unittest`, `42/42 pytest`, `node --check`), tự review/merge PR và tự quay 2 video demo giọng Việt thật |
+
+#### Nhật ký chi tiết (6 giai đoạn — Tuần 1 đến Tuần 11)
+- **Tuần 1–4 (10/2026 · Mốc W4 — Khảo sát nguồn dữ liệu & *Initial CT Formulation* · Claude):**
+  - *Yêu cầu:* Tìm nguồn dữ liệu bản đồ ngập, trạm đo triều và mưa công khai TP.HCM; tóm tắt bài báo ETA DeepMind / Google Maps, heuristic $A^*$ và rà soát tính nhất quán đơn vị/thuật ngữ Mục 3.
+  - *Kiểm chứng:* Đồng tác giả Mục 3 với Đặng Thanh Toàn; tự mở xác thực từng nguồn trích dẫn và kiểm tra công thức trước khi nộp `CS252_GROUP_06.pdf`.
+- **Tuần 5–6 (06/11/2026 · `feat/crowd-probability` — M4 138 dòng xe & Bộ lọc Đồng thuận P7 `Noisy-OR` · Google Antigravity / Gemini 2.5):**
+  - *Yêu cầu:* Tổng hợp độ cao gầm/cửa hút gió cho 138 mẫu xe phổ biến Việt Nam ánh xạ sang 4 ngưỡng an toàn (`0.20 m`, `0.25 m`, `0.30 m`, `0.50 m`) kèm tìm kiếm mờ; cài đặt bộ lọc không–thời gian (`Haversine <= 50 m`, `<= 300 s`, `K >= 2`, `Noisy-OR`, bypass tin chính thống `0.99`) và nối vào Leaflet UI (`a981d78` $\to$ `ae887ab`).
+  - *Kiểm chứng:* Hoàn thiện `src/smartroute/crowd_consensus/` (`clearance.py`, `dataset.py`, `filter.py`), `SPEC.md`, `REPORT.md` và vượt qua `14/14` test offline trong `tests/crowd_consensus/`.
+- **Tuần 7–8 (17–21/11/2026 · Tích hợp liên module & Demo phòng I61 · Google Antigravity / Gemini):**
+  - *Yêu cầu:* Mở giao diện `verify_crowd_consensus()` khớp `consensus_adapter.py` và hợp đồng định tuyến, nối hàng đợi xe chưa có trong danh mục (`unlisted_vehicles_queue.json`) vào modal web (`c14d499`, `312c555`) và soạn `SECTION_3_SYSTEM_DESIGN_AND_ARCHITECTURE.md`.
+  - *Kiểm chứng:* Tích hợp thành công `ConsensusBridge`, xác minh luồng báo xe mới và diễn tập Q&A demo phòng I61.
+- **Tuần 9 (30/11 – 01/12/2026 · `feat/week9-crowd-mobile` — Nâng cấp SmartRoute v2.0 & `SCHEMA_SPEC.md` · Google Antigravity / Gemini):**
+  - *Yêu cầu:* Nâng cấp cổng đồng thuận cho luồng RSS + cộng đồng (`TAU_CONF = 0.80`, chống trùng `source_id`/`reporter_id`), bỏ nhập thước đo gầm thủ công trên UI, bật PWA/GPS di động và tổng hợp bảng Input/Output chuẩn kiểu dữ liệu & đơn vị (`f7e55fe`, `ffaeefe`).
+  - *Kiểm chứng:* Chạy pass `test_rss_consensus.py` và phát hành `docs/crowd_probability/SCHEMA_SPEC.md`.
+- **Tuần 10 (02–04/12/2026 · Slide Final & Ngôn ngữ phổ thông · Google Antigravity / Gemini):**
+  - *Yêu cầu:* Hoàn thiện `02_formal_specification_trung_duy.tex` (Slides 5–6) và `05a_mod4_6_overlay_consensus_trung_duy.tex` (Slides 14–15) theo `RECORDING_32_LESSONS.md`, bổ sung sơ đồ `TikZ` và ảnh chụp 2 thiết bị thật (`b2d0b44`, `ada99eb`).
+  - *Kiểm chứng:* Tự kiểm thử báo ngập trên 2 trình duyệt/thiết bị độc lập, chụp 5 ảnh minh chứng thật và commit slide hoàn chỉnh.
+- **Tuần 11 (09–12/12/2026 · `fix/duy-claimfinal`, Vá lỗi hệ thống & Demo Lab 10 — *Prompt nguyên văn từ session log* · Google Antigravity / Gemini):**
+  - *Yêu cầu:* Hoàn thiện sửa **D5, D8, D9**, bổ sung hiển thị `DEGRADED_DATA` + ghi đè `TTL` trên Dev Workbench, xuất `Git_Commit_Log_Full.md` (463 commits) chia thành 8 commit nguyên tử (`9f5896f` $\to$ `eda9894`); kiểm toán vá 6 lỗi ứng dụng + thêm banner cảnh báo `WARNING`/`CRITICAL` chia thành 7 commit (`048d86d` $\to$ `b762ab7`); vá lỗi `UnicodeDecodeError` (`cp1258`) trong `routing/` (`e8bfaaf`); soạn 2 kịch bản demo M4 & M6 và tổng hợp nhật ký AI.
+  - *Kiểm chứng:* Chạy `20/20` `unittest`, `42/42` `pytest`, `node --check`, xác minh `default_graph()` tải `146.954` nút dưới `-X utf8=0`; tự quay & thuyết minh giọng Việt thật cho 2 video demo trên YouTube:
+    1. M4 (Báo ngập cộng đồng `Noisy-OR`): `https://youtu.be/bgB8QZYyGhE`
+    2. M6 (Bảng ngập động `Dynamic Overlay`, `TTL = 10 s` & `DEGRADED_DATA`): `https://youtu.be/0awifaZwBsU`
 
 ### 5.3. Phạm Tiến Dũng (`25125041`)
 > **Nguồn file đầy đủ:** [`AI_Usage_Log_25125041_PhamTienDung.md`](./AI_Usage_Log_25125041_PhamTienDung.md) · **GitHub:** `dogsidtp` · **Cập nhật:** 12/12/2026
@@ -143,7 +189,33 @@ Nhóm 06 cam kết tuân thủ tuyệt đối các quy định về liêm chính
   - *Kiểm chứng:* Kiểm tra từng khung hình, phụ đề, giải mã cả 3 MP4 (`3840 × 2160 @ 30 fps`); phần thuyết minh do Nguyễn Thái Bảo tự thu bằng giọng Việt thật trước khi nộp.
 
 ### 5.5. Lê Quang Nguyên Phúc (`25125070`)
-- *(Chờ Phạm Tiến Dũng bổ sung full prompt/session log của Lê Quang Nguyên Phúc theo Hạng mục 4a.)*
+> **Nguồn file đầy đủ:** [`AI_Usage_Log_25125070_LeQuangNguyenPhuc.md`](./AI_Usage_Log_25125070_LeQuangNguyenPhuc.md) · **GitHub:** `PureMisery` · **Cập nhật:** 12/12/2026
+
+#### Công cụ AI sử dụng & Lý do
+| Công cụ AI | Phạm vi hỗ trợ | Lý do sử dụng | Kiểm chứng bởi sinh viên |
+| :--- | :--- | :--- | :--- |
+| **Antigravity (Gemini / Claude)** | Thiết kế đặc tả, sinh mã LLM Parser, Geocoder 3 tầng, Guardrails, RSS Ingestor, tích hợp Firebase/Translate và soạn slide Beamer LaTeX | Hỗ trợ nhanh các module phức tạp, giảm thời gian nghiên cứu tài liệu và chuẩn hóa cấu trúc kiểm thử | Sinh viên tự review, refactor, kiểm thử toàn bộ mã AI trước khi tích hợp và không commit khóa API/thông tin nhạy cảm |
+| **Gemini API (Runtime trong hệ thống)** | Dịch vụ AI runtime giới hạn trong Module 1 của SmartRoute | Cung cấp khả năng phân tích ngôn ngữ tự nhiên tiếng Việt theo thời gian thực cho ứng dụng | Sinh viên tự cấu hình API key qua `.env`, kiểm tra phản hồi JSON và xác minh cơ chế fallback Regex offline khi lỗi runtime |
+
+#### Nhật ký chi tiết (6 Entries)
+- **Entry 1 (01/11 – 04/11/2026 · Tuần 4–5 — LLM Hazard Parser, `DeltaOverlay` & Spatial Matcher `feat/llm-hazard-parser` · Antigravity Gemini / Claude):**
+  - *Yêu cầu:* Hỗ trợ đặc tả Lab 4, viết mã trích xuất nguy cơ từ văn bản (`llm_extractor.py`), mô hình suy giảm động (`delta_overlay.py` với $H(t) = H_{\text{peak}} e^{-\lambda \Delta t}$), trình khớp cạnh OSM (`spatial_matcher.py`) và `PhysicsFloodLoader` (`9a7cdc7` $\to$ `5feecb3`).
+  - *Kiểm chứng:* Tự review, refactor, nối cầu đồng thuận với module của Phạm Trung Duy và kiểm tra tính nhất quán dữ liệu trên nhánh `feat/llm-hazard-parser`.
+- **Entry 2 (17/11 – 18/11/2026 · Tuần 8 — Chuẩn hóa `parse_hazard_input`, Regex Offline `< 0.2 s` & Báo cáo MVP · Antigravity Gemini / Claude):**
+  - *Yêu cầu:* Chuẩn hóa `parse_hazard_input()`, xây dựng cơ chế Dual-Mode fallback Regex offline `< 0.2 s` và hỗ trợ soạn báo cáo MVP Tuần 8 (M4/M6) cùng `DEMO_I61_CHEATSHEET.md` (`6c94f3d`, `296c757`).
+  - *Kiểm chứng:* Kiểm thử tốc độ offline trên Windows, xác minh quy đổi tiếng lóng (như *"ngập gần nửa bánh xe"* $\to$ `30 cm`) và độ chính xác trước khi nộp.
+- **Entry 3 (27/11/2026 · Tuần 9 — Firebase RTDB, Google Translate API, `query_parser.py` & `rss_ingestor.py` · Antigravity Gemini / Claude):**
+  - *Yêu cầu:* Tích hợp `firebase_store.py`, `translator.py`, `query_parser.py` và `rss_ingestor.py` để thu thập và dịch dữ liệu nguy cơ (`581d421`).
+  - *Kiểm chứng:* Tự cấu hình credentials bảo mật (không hardcode khóa API), kiểm thử kết nối RTDB, dịch ngôn ngữ và ingest RSS cục bộ.
+- **Entry 4 (30/11/2026 · Tuần 9–10 — Geocoder 3 tầng & Sửa lỗi Audit `demo_fix` · Antigravity Gemini / Claude):**
+  - *Yêu cầu:* Xây dựng Geocoder 3 tầng (VietMap v3, Wikidata alias fallback, OSM Photon), giao diện tìm kiếm + 10 địa điểm gần đây, đồng hồ VN, i18n EN/VI và sửa lỗi audit bảo mật `N-01`, `F-0002`–`F-0021` (`d15b33f`, `72e463a`, `7dd1a47`, `aaa159f`).
+  - *Kiểm chứng:* Tích hợp biến môi trường `.env` (`VIETMAP_API_KEY`, `FIREBASE_DB_URL`), kiểm tra luồng tìm kiếm và chạy lại audit xác nhận khắc phục lỗi trên `demo_fix`.
+- **Entry 5 (01/12 – 03/12/2026 · Tuần 10 — Tổng hợp CT M1/M4/M6 & Nâng cấp Slide thuyết trình · Antigravity Gemini / Claude):**
+  - *Yêu cầu:* Tổng hợp nội dung CT (M1/M4/M6), nâng cấp các slide quyết định `D7`, `D11`, `D12`, tách `D20A`/`D20B`, phân biệt Data-Driven vs. Temporal và soạn Slide 22 (`8783c9b` $\to$ `4ac6b9f`).
+  - *Kiểm chứng:* Tự biên soạn Beamer LaTeX, kiểm tra tính nhất quán nội dung và trình bày lại bằng giọng nói riêng.
+- **Entry 6 (10/12 – 12/12/2026 · Tuần 11 `fix/phuc-claimfinal` — Từ đồng nghĩa Offline, Guardrails, Slide D1, VietMap trong `parse-query` & AI Summary · Antigravity Gemini / Claude):**
+  - *Yêu cầu:* Xây dựng `offline_synonyms.py` (644 dòng), nâng cấp Guardrails chống prompt injection / tin mơ hồ / tên đường giả (`query_parser.py`, `llm_extractor.py`, `test_claimfinal_guardrails.py`), viết Slide `D1 (AI Boundary)`, soạn `AI_USAGE_SUMMARY_GROUP06.md` và nối `self.geocode_address()` vào `/api/v1/parse-query` (`4af0b17`, `da60ffc`).
+  - *Kiểm chứng:* Tự rà soát `offline_synonyms.py`, chạy `pytest tests/hazard_parser/test_claimfinal_guardrails.py` pass **36/36 (0.82 s)**, kiểm thử Happy Flow & Exceptional Flow trên FastAPI local và Railway (`https://smartroute-demo.up.railway.app`), đồng thời kiểm tra ánh xạ trường hiển thị VietMap trong `geocoder_search.js` và `user.html`.
 
 ### 5.6. Đặng Thanh Toàn (`25125090`)
 > **Nguồn file đầy đủ:** [`AI_Usage_Log_25125090_DangThanhToan.md`](./AI_Usage_Log_25125090_DangThanhToan.md) · **GitHub:** `Risa4224` · **Cập nhật:** 10/12/2026

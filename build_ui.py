@@ -3271,10 +3271,11 @@ html = """<!DOCTYPE html>
         .replace(/đ/g, 'd');
     }
 
-    function floodSeverityColor(depthCm) {
-      if (depthCm >= 40) return '#7f1d1d';
-      if (depthCm >= 20) return '#ef4444';
-      if (depthCm >= 10) return '#f97316';
+    function floodSeverityColor(depthCm, hSafeCm = 20) {
+      const limitCm = Number.isFinite(hSafeCm) && hSafeCm > 0 ? hSafeCm : 20;
+      if (depthCm >= Math.max(40, limitCm * 1.5)) return '#7f1d1d';
+      if (depthCm >= limitCm) return '#ef4444';
+      if (depthCm >= Math.max(5, limitCm * 0.5)) return '#f97316';
       if (depthCm >= 1) return '#eab308';
       return '#16a34a';
     }
@@ -3313,11 +3314,11 @@ html = """<!DOCTYPE html>
 
       function addSegment(seg) {
         if (!seg.coords || seg.coords.length < 2) return;
-        const color = floodSeverityColor(seg.depth_cm);
+        const color = floodSeverityColor(seg.depth_cm, hSafeCm);
         const poly = L.polyline(seg.coords, {
           renderer: m5FloodCanvasRenderer,
           color: color,
-          weight: seg.depth_cm >= 20 ? 5.5 : 4,
+          weight: seg.depth_cm >= hSafeCm ? 5.5 : 4,
           opacity: 0.85,
           lineCap: 'round',
           lineJoin: 'round'
@@ -3600,7 +3601,8 @@ html = """<!DOCTYPE html>
       if (m5FocusHighlightLayer && map.hasLayer(m5FocusHighlightLayer)) {
         map.removeLayer(m5FocusHighlightLayer);
       }
-      const color = floodSeverityColor(street.max_depth_cm);
+      const hSafeCm = currentM5FloodMap?.h_safe_cm ?? (activeVehicle ? Math.round(activeVehicle.h_safe_m * 100) : 20);
+      const color = floodSeverityColor(street.max_depth_cm, hSafeCm);
       m5FocusHighlightLayer = L.circleMarker([street.focus_lat, street.focus_lon], {
         radius: 14,
         color: color,
@@ -3662,7 +3664,7 @@ html = """<!DOCTYPE html>
           const isDry = st.max_depth_cm < 1.0;
           detail.style.cssText = isDry
             ? 'background:#ecfdf5;color:#15803d;font-weight:700;white-space:nowrap;flex-shrink:0;'
-            : `color:${floodSeverityColor(st.max_depth_cm)};font-weight:700;white-space:nowrap;flex-shrink:0;`;
+            : `color:${floodSeverityColor(st.max_depth_cm, hSafeCm)};font-weight:700;white-space:nowrap;flex-shrink:0;`;
           detail.textContent = isDry ? (isEn ? 'Dry' : 'Khô') : `${st.max_depth_cm} cm`;
 
           button.append(left, detail);
@@ -4588,7 +4590,7 @@ html = """<!DOCTYPE html>
         });
       }
       try {
-        const query = new URLSearchParams({orig, dest, veh: vehTier, tier: vehTier, custom_h: hSafeM, date: dateVal, time: timeVal, client_graph: '1', alternatives: '1', alpha: currentAlphaMode()});
+        const query = new URLSearchParams({orig, dest, veh: vehTier, tier: vehTier, custom_h: hSafeM, date: dateVal, time: timeVal, client_graph: '1', alternatives: '1', alpha: currentAlphaMode(), m5_overlay: '1'});
         if (orig === 'map') { query.set('orig_lat', pA.lat); query.set('orig_lon', pA.lon); }
         if (dest === 'map') { query.set('dest_lat', pB.lat); query.set('dest_lon', pB.lon); }
         if (surgeForThisRoute && surgeForThisRoute.intensity > 0) {

@@ -1663,7 +1663,7 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
         depart_at = t_now
         rain_surge_mm_h = 0.0
         surge_pre_min = 25.0
-        use_m5_overlay = params.get("m5_overlay") == ["1"]
+        use_m5_overlay = params.get("m5_overlay", ["1"]) != ["0"]
         try:
             orig_coord = endpoint(params, "orig", orig_key)
             dest_coord = endpoint(params, "dest", dest_key)
@@ -2834,7 +2834,7 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
                 "min_distance_m": int(round(acc["min_distance_m"])),
                 "min_elev_m": round(acc["min_elev_m"], 2) if acc["min_elev_m"] is not None else None,
                 "severity": _flood_severity_band(max_cm),
-                "passable": max_cm <= clearance_cm,
+                "passable": max_cm < clearance_cm,
                 "focus_lat": round(acc["focus_lat"], 5),
                 "focus_lon": round(acc["focus_lon"], 5),
             })
@@ -2865,7 +2865,7 @@ class SmartRouteHandler(SimpleHTTPRequestHandler):
                 "name": names[idx] or "Hẻm / đường nhánh",
                 "depth_cm": d_cm,
                 "severity": _flood_severity_band(d_cm),
-                "passable": d_cm <= clearance_cm,
+                "passable": d_cm < clearance_cm,
                 "elev_m": elev_val,
                 "distance_m": int(round(float(dist_m[idx]))),
                 "coords": coords_list[idx],

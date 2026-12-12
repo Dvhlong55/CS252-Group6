@@ -9,10 +9,11 @@ window.SmartRouteMap = (function () {
       .replace(/'/g, '&#39;');
   }
 
-  function floodColor(depthCm) {
-    if (depthCm >= 40) return '#7f1d1d';
-    if (depthCm >= 20) return '#ef4444';
-    if (depthCm >= 10) return '#f97316';
+  function floodColor(depthCm, hSafeCm = 20) {
+    const limitCm = Number.isFinite(hSafeCm) && hSafeCm > 0 ? hSafeCm : 20;
+    if (depthCm >= Math.max(40, limitCm * 1.5)) return '#7f1d1d';
+    if (depthCm >= limitCm) return '#ef4444';
+    if (depthCm >= Math.max(5, limitCm * 0.5)) return '#f97316';
     if (depthCm >= 1) return '#eab308';
     return '#16a34a';
   }
@@ -145,13 +146,14 @@ window.SmartRouteMap = (function () {
           renderer: canvasRenderer,
         }).addTo(floodLayer);
       }
+      const hSafeCm = data.h_safe_cm != null ? data.h_safe_cm : 20;
       data.segments.forEach((seg) => {
         if (!seg.coords || seg.coords.length < 2) return;
-        const c = floodColor(seg.depth_cm);
+        const c = floodColor(seg.depth_cm, hSafeCm);
         const poly = L.polyline(seg.coords, {
           renderer: canvasRenderer,
           color: c,
-          weight: seg.depth_cm >= 20 ? 5 : 3.5,
+          weight: seg.depth_cm >= hSafeCm ? 5 : 3.5,
           opacity: 0.85,
         }).addTo(floodLayer);
         poly.bindPopup(

@@ -1404,7 +1404,7 @@ def create_app(
             time_str=_param_str(p, "time", ""),
             rain_surge_mm_h=rain_surge,
             surge_pre_min=surge_pre,
-            use_m5_overlay=_param_str(p, "m5_overlay", "0") == "1",
+            use_m5_overlay=_param_str(p, "m5_overlay", "1") != "0",
             want_alt=_param_str(p, "alternatives", "0") == "1",
             client_graph=_param_str(p, "client_graph", "0") == "1",
             user_id=user["id"] if user else None,

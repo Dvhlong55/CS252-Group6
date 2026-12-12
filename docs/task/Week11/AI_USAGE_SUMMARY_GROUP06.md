@@ -73,20 +73,17 @@ Nhóm 06 cam kết tuân thủ tuyệt đối các quy định về liêm chính
 #### Công cụ AI sử dụng & Lý do
 | Công cụ AI | Phạm vi hỗ trợ | Lý do sử dụng | Kiểm chứng bởi sinh viên |
 | :--- | :--- | :--- | :--- |
-| **Google Gemini / Antigravity** | Phân tích bài toán từ giai đoạn khởi tạo đồ án, lên khung quy trình phân rã (*Decomposition*), chuẩn bị bộ câu hỏi định hướng thảo luận/debate giữa các sub-group, soạn HTML5/JS cho giao diện người dùng (`user.html`), viết unit test cho D14/D7A, rà soát đồng bộ slide–report–code và chuyển đổi định dạng `.docx` / `.pptx` | Tăng tốc hệ thống hóa tài liệu, dựng nhanh giao diện End-User gọn sạch và kiểm tra chéo sai lệch số liệu giữa 94 slide Beamer, báo cáo 29 trang và mã nguồn Python | Trực tiếp kiểm tra từng file giao diện trên trình duyệt, chạy `pytest` cho toàn bộ logic D14 & D7A, kiểm tra cấu trúc XML của `document.docx` và đối chiếu từng trang PDF bằng mắt thường |
+| **Google Gemini / Antigravity** | Soạn HTML5/JS cho giao diện người dùng (`user.html`), hỗ trợ viết unit test cho D14/D7A, rà soát đồng bộ slide–report–code và chuyển đổi định dạng `.docx` / `.pptx` | Giúp dựng nhanh giao diện End-User gọn sạch và kiểm tra chéo sai lệch số liệu giữa 94 slide Beamer, báo cáo 29 trang và mã nguồn Python | Trực tiếp kiểm tra từng file giao diện trên trình duyệt, chạy `pytest` cho toàn bộ logic D14 & D7A, kiểm tra cấu trúc XML của `document.docx` và đối chiếu từng trang PDF bằng mắt thường |
 
-#### Nhật ký chi tiết (4 Entries)
-- **Entry 1 (10/2026 · Tuần 1–4 — Khởi tạo đồ án, Đặt bài toán & Phân công thảo luận nhóm · Google Gemini):**
-  - *Yêu cầu:* Từ yêu cầu bài toán *Well-Defined Problem* và 4 trụ cột CT của đồ án, phân tích các điểm mù thực tế của Google Maps khi trời mưa/triều cường tại TP.HCM, đề xuất khung phân rã 5 góc nhìn (*Functional, Data-Driven, Temporal, Structural, Object-Oriented*) và lập bộ câu hỏi mở để các sub-group debate chọn phương án thiết kế.
-  - *Kiểm chứng:* Long tự xác định bài toán cốt lõi của SmartRoute tại Quận Bình Thạnh, đề xuất phần lớn các Design Decisions và trực tiếp điều phối các buổi debate để chốt kiến trúc 12 module trước khi giao triển khai.
-- **Entry 2 (11/2026 – đầu 12/2026 · Tuần 5–8 — Xây dựng Giao diện Web HTML5/JS PWA & Tích hợp End-to-End · Google Gemini):**
+#### Nhật ký chi tiết (3 Entries — phần phân tích bài toán, khung Decomposition, các Design Decisions và định hướng thảo luận nhóm do Long tự thực hiện)
+- **Entry 1 (11/2026 – đầu 12/2026 · Tuần 5–8 — Xây dựng Giao diện Web HTML5/JS PWA & Tích hợp End-to-End · Google Gemini):**
   - *Yêu cầu:* Thiết kế giao diện web End-User gọn nhẹ (`smartroute_demo.html` / `user.html`) với bản đồ Leaflet, form nhập điểm đi/đến, chọn phương tiện, tách chi tiết ETA, biểu đồ giờ khởi hành, tin báo sự cố và luồng dẫn đường GPS; xử lý lỗi checksum LF của file GraphML trên Windows và fallback NLP parse độ ngập `30cm`.
   - *Kiểm chứng:* Tự khởi tạo cấu trúc repo chuẩn môn học, kết hợp nhánh của các thành viên vào pipeline End-to-End, chạy thử trực tiếp trên trình duyệt tại `http://127.0.0.1:8000/` và kiểm tra tất cả luồng Happy Flow / Exceptional Flow.
-- **Entry 3 (01–08/12/2026 · Tuần 9–10 — Hoàn thiện Slide 4 Pillars & Báo cáo LaTeX `main.tex`, `document.tex` · Google Gemini):**
-  - *Yêu cầu:* Tạo mẫu slide Decision chuẩn 6 bước (`sample_decision.tex`, `skill_decision.md`), viết Mục 1 (*Problem Definition*), Mục 3 (*Decomposition*), trang *4-Pillar Linkage* và rà soát lỗi theo góp ý `RECORDING_32_LESSONS.md`.
+- **Entry 2 (01–08/12/2026 · Tuần 9–10 — Rà soát đồng bộ Slide & Báo cáo LaTeX `main.tex`, `document.tex` · Google Gemini):**
+  - *Yêu cầu:* Tạo mẫu slide Decision chuẩn 6 bước (`sample_decision.tex`, `skill_decision.md`), rà soát đồng bộ slide–report–code và sửa lỗi theo góp ý `RECORDING_32_LESSONS.md`.
   - *Kiểm chứng:* Biên dịch `pdflatex` nhiều lượt, đọc soát toàn bộ 94 trang `main.pdf` và 29 trang `document.pdf`, tự chỉnh bảng phân công đóng góp Mục 5.4 khớp lịch sử Git thực tế.
-- **Entry 4 (08–12/12/2026 · Tuần 11 — Cài đặt Core D14 Credit Score, D7A 5-Step $\Phi_{\text{water}}$ LUT & Đóng gói `.docx`/`.pptx` · Google Gemini / Antigravity):**
-  - *Yêu cầu:* Triển khai `UserTrustStore` kiểu Credit Score (`filter.py`), bảng tra cứu tĩnh 5 bậc 20% cho $\Phi_{\text{water}}$ (`costs.py`, `safety_buffer.py`) kèm `tests/test_suite/test_claimfinal_d5_d13.py`; đồng bộ slide/report (`proximity.py`, `delta_overlay.py`); chuyển `document.tex` $\to$ `document.docx` và xuất `main.pdf` $\to$ `main.pptx`.
+- **Entry 3 (08–12/12/2026 · Tuần 11 — Viết Unit Test cho D14/D7A & Đóng gói `.docx`/`.pptx` · Google Gemini / Antigravity):**
+  - *Yêu cầu:* Hỗ trợ viết bộ kiểm thử `tests/test_suite/test_claimfinal_d5_d13.py` cho `UserTrustStore` (D14) và bảng tra cứu tĩnh 5 bậc 20% $\Phi_{\text{water}}$ (D7A); đồng bộ slide/report (`proximity.py`, `delta_overlay.py`); chuyển `document.tex` $\to$ `document.docx` và xuất `main.pdf` $\to$ `main.pptx`.
   - *Kiểm chứng:* Chạy `pytest` đạt **24 passed** (`tests/crowd_consensus/` & `test_claimfinal_d5_d13.py`); kiểm tra trực tiếp `document.docx` (đủ 10 bảng, 917 công thức `<m:oMath>`, sạch ký tự `&=` thừa) và `main.pptx` (94 slide `2205×1241 px`) trong `docs/presentation/Perfect/submit/`.
 
 ### 5.2. Phạm Trung Duy (`25125010`)

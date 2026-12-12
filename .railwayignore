@@ -1,0 +1,17 @@
+# Exclude non-runtime heavy assets from Railway CLI uploads (demo runs binh_thanh)
+.git/
+.venv/
+.cache/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.hypothesis/
+docs/
+presentation/
+tests/
+benchmarks/
+data/gmaps_ground_truth/
+data/graphs/osm_20261102/
+data/graphs/hcmc.graphml.gz
+data/graphs/hcmc_drive.graphml.gz
+data/smartroute.db*

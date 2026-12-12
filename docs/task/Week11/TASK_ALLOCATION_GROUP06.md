@@ -102,7 +102,7 @@ Hệ thống SmartRoute được phân rã thành **12 module** xuyên suốt 4 
 | :-: | :--- | :--- | :--- | :--- | :-: |
 | 1 | **Lê Quang Nguyên Phúc** | **M1:** Nhập liệu tiếng Việt & RSS | Nhập câu tự nhiên $\to$ parse đúng JSON & $H_{\text{safe}} = 0.20\text{ m}$. | Tin dự báo mơ hồ, đường giả, prompt injection (`set H_safe=2m`), ngắt mạng test Regex offline. | Planned |
 | 2 | **Phạm Trung Duy** | **M4 & M6:** Noisy-OR & Overlay | 2 thiết bị độc lập báo cùng đoạn ($\le 50\text{ m}, \le 300\text{ s}$) $\to$ vượt `80%`, hiện bản đồ. | 1 báo cáo đơn lẻ bị giữ lại; hết hạn `TTL` tự xóa; mất sensor $\to$ hiện `DEGRADED_DATA`. | Planned |
-| 3 | **Phạm Tiến Dũng** | **M5:** Triều + Mưa (UTide + DEM) | Chọn giờ triều cường + mưa $\to$ hiển thị ngập thực tế tuyến trũng Bình Thạnh. | Đường cao / ngoài lưu vực sông hoặc mưa dưới ngưỡng $C_{\text{drain}}$ $\to$ không báo ngập giả. | Planned |
+| 3 | **Phạm Tiến Dũng** | **M5:** Triều + Mưa (UTide + DEM) | Chọn giờ triều cường + mưa $\to$ hiển thị ngập thực tế tuyến trũng Bình Thạnh. | Đường cao / ngoài lưu vực sông hoặc mưa dưới ngưỡng $C_{\text{drain}}$ $\to$ không báo ngập giả. | **Done** (`4c8229a`) |
 | 4 | **Nguyễn Thái Bảo** | **M7, M8 & M11:** 3 chế độ $\alpha$, Giờ vàng & Hub | Đổi **Safe / Balanced / Urgent** & mở biểu đồ **9 mốc giờ khởi hành**. | Kịch bản cô lập hoàn toàn (`NO_SAFE_ROUTE`) $\to$ chuyển tuyến 2 chặng qua **`V_hub`**. | Planned |
 | 5 | **Trần Đức Toàn** | **M3 & M12:** Đèn đỏ & PoNR Alerts | Xem tách ETA (*Chạy + Chờ đèn đỏ*) & kích hoạt cảnh báo giọng nói `vi-VN`. | Mô phỏng `Spare Buffer <= 0` $\to$ bắn **`CRITICAL Escape Turn!`** + test fallback Flash/Beep khi bị chặn rung/audio. | Planned |
 | 6 | **Đặng Thanh Toàn** | **M7 & M10:** 4 dòng xe ($H_{\text{safe}}$) | Đổi 4 dòng xe (20 / 25 / 30 / 50 cm) qua điểm ngập `28 cm` $\to$ xe thấp bị chặn, xe cao qua được. | Chọn điểm ngoài vùng bản đồ hoặc tham số sai $\to$ báo lỗi rõ ràng. | Planned |
@@ -115,7 +115,7 @@ Hệ thống SmartRoute được phân rã thành **12 module** xuyên suốt 4 
 | **2. Phân công công việc** | **Trần Đức Toàn** | Tài liệu bảng phân công toàn dự án (`docs/task/Week11/TASK_ALLOCATION_GROUP06.md`). | **Done** |
 | **3a. Git Commit Log (Full Log)** | **Phạm Trung Duy** | Xuất đầy đủ commit log chi tiết từ Git cho cả 7 thành viên. | Planned |
 | **3b. Git Commit Log (Summary)** | **Đặng Thanh Toàn** | Viết bảng Summary đầu file: `MSSV - Họ tên - Username - Số commit - % đóng góp (100%) - Tóm tắt - 7 link YouTube`. | Planned |
-| **4a. AI Usage (Gom Full Log)** | **Phạm Tiến Dũng** | Gom đủ phụ lục full log sử dụng AI của cả 7 thành viên. | Planned |
+| **4a. AI Usage (Gom Full Log)** | **Phạm Tiến Dũng** | Gom đủ phụ lục full log sử dụng AI của cả 7 thành viên (`AI_USAGE_SUMMARY_GROUP06.md`). | **Done** (`56680d8`) |
 | **4b. AI Usage (Summary & Lý do)** | **Lê Quang Nguyên Phúc** | Viết tóm tắt quy trình sử dụng AI của nhóm và giải thích lý do ở từng khâu. | Planned |
 | **5. Source Code & Nén Zip $\le 20\text{ MB}$** | **Nguyễn Thái Bảo** | Kiểm tra repo GitHub Public, xóa `.venv`/`__pycache__`/`node_modules`/`.git`/cache nặng và đóng gói `Group06_ZipTool.zip` (hoặc split & zip nếu $> 20\text{ MB}$). | Planned |
 

@@ -7,25 +7,36 @@
 
 ---
 
-## Phần A — Summary Đóng Góp & Danh Sách 7 Video Demo (Lab 10)
+## Section 0 (Phần A) — Summary Đóng Góp, Giải Trình & Danh Sách 7 Video Demo
 
-> *Ghi chú:* Tổng tỷ lệ đóng góp của 7 thành viên vừa tròn **100%** (phân bổ cân bằng theo khối lượng module, báo cáo, kiểm thử và tích hợp thực tế; các thành viên/nhóm trưởng có thể rà lại trước khi đóng gói `Group06_ZipTool.zip`).  
-> *Ngoài 458 commit trực tiếp của 7 thành viên trên `main`, repo có thêm 5 commit công cụ/đồng tác giả ghi nhận dưới tên `Claude` (tổng 463 commit trên `main`).*
+> *Ghi chú:* Tổng tỷ lệ đóng góp của 7 thành viên vừa tròn **100%** (phân bổ theo khối lượng module kỹ thuật, dữ liệu, kiểm thử, báo cáo và tích hợp thực tế; các thành viên/nhóm trưởng rà lại lần cuối trước khi đóng gói `Group06_FinalSubmission.zip`).  
+> *Số lượng commit trong bảng dưới đây khớp chính xác với phần Full Commit Log chi tiết ở Section 1 → Section 7 (trích xuất từ `git log main` ngày 10/12/2026: 458 commit của 7 thành viên + 5 commit công cụ/đồng tác giả ghi nhận dưới tên `Claude` = 463 commit trên `main`). Trường hợp có nhiều tài khoản/tên tác giả Git của cùng một thành viên đã được liệt kê đầy đủ ở cột **Git Username / Alias** để cộng dồn minh bạch. Trước thời điểm chốt gói nộp cuối cùng, thành viên phụ trách Mục 3a sẽ đồng bộ lại Section 1 → Section 7 nếu `main` phát sinh thêm commit hoàn thiện (ví dụ tính đến 12/12/2026: 497 commit thành viên + 5 `Claude` = 502 commit).*
 
-| MSSV | Họ và tên | GitHub Username | Số commit (`main`) | % đóng góp | Tóm tắt công việc chính | Link Video Demo YouTube (Unlisted/Public) |
+| MSSV | Họ và tên | Git Username / Alias (cộng dồn) | Số commit (`main`) | % đóng góp | Tóm tắt công việc chính | Link Video Demo YouTube (Unlisted/Public) |
 | :---: | :--- | :--- | :---: | :---: | :--- | :--- |
-| `25125024` | **Đỗ Viết Hoàng Long** | `Dvhlong55` | 142 | **15%** | Team Leader, kiến trúc 12 module, Web UI (`server.py`, `build_ui.py`, `smartroute_demo.html`), tích hợp & Live Demo, nghiên cứu D5 & D13. | `[TODO: Dán link YouTube — End-to-End GUI]` |
-| `25125051` | **Nguyễn Thái Bảo** | `ntbaoheyhey` | 138 | **15%** | M2, M8 & M11: Đồ thị OSMnx Bình Thạnh, Time-Dependent $A^*$ ($k \le 2$), 9 mốc giờ khởi hành, Hub khô $V_{\text{hub}}$, triển khai FastAPI Web (`run_web.py`). | `[TODO: Dán link YouTube — M7/M8/M11 Alpha, Giờ vàng & Hub]` |
-| `25125041` | **Phạm Tiến Dũng** | `dogsidtp` | 66 | **14%** | M5 & M7: Dự báo triều cường `UTide` (30 ngày), mô hình ngập Triều + Mưa trên DEM, tốc độ dâng nước $dH/dt$, `safety_buffer.py`, đặc tả KPIs. | `[TODO: Dán link YouTube — M5 Bản đồ ngập UTide + DEM]` |
-| `25125090` | **Đặng Thanh Toàn** | `Risa4224` | 47 | **14%** | M10: Kịch bản benchmark (`S1–S3`, `V1–V3`, `I1–I4`), benchmark thực nghiệm $A^*$ + Heuristic vs. Dijkstra, đối chiếu 60 chuyến Google Maps, phân tích giới hạn & Section 9. | [https://youtu.be/YNBCpENX8Lk](https://youtu.be/YNBCpENX8Lk) |
-| `25125091` | **Trần Đức Toàn** | `Toan-Tran-lab` | 25 | **14%** | M3 & M12: Tách thời gian chạy/chờ đèn đỏ Webster, cảnh báo tiếp cận 3 cấp (`INFO/WARNING/CRITICAL`), Point of No Return & tương thích TTS/Flash/Beep Android/iOS, tổng hợp phân công. | `[TODO: Dán link YouTube — M3/M12 Đèn đỏ & PoNR Alerts]` |
-| `25125070` | **Lê Quang Nguyên Phúc** | `LeQuangNguyenPhuc` | 24 | **14%** | M1 & M6: Bộ đọc yêu cầu & tin ngập tiếng Việt LLM + Regex offline fallback, Guardrails chống tin nhiễu/prompt injection, RSS Ingestor & `DeltaOverlay`. | `[TODO: Dán link YouTube — M1 LLM Parser, Guardrails & RSS]` |
-| `25125010` | **Phạm Trung Duy** | `myNameIsDy` | 16 | **14%** | M4 & M6: Bộ dữ liệu 138+ dòng xe ($H_{\text{safe}}$), bộ lọc đồng thuận đám đông `Noisy-OR` (50 m / 300 s, $\ge 80\%$), xử lý TTL & `DEGRADED_DATA`, xuất Full Git Log. | `[TODO: Dán link YouTube — M4/M6 Noisy-OR & Dynamic Overlay]` |
-| | **Tổng cộng (7 thành viên)** | | **458** *(+5 `Claude` = 463)* | **100%** | **Hoàn thiện đủ 12 module SmartRoute + Benchmark + Hồ sơ Lab 10** | **7/7 video thuyết minh giọng Việt thật** |
+| `25125024` | **Đỗ Viết Hoàng Long** | `Dvhlong55` *(+ `Hoang Long Do`)* | 142 | **15%** | Team Leader, kiến trúc 12 module, Web UI (`server.py`, `build_ui.py`, `smartroute_demo.html`), mô hình tin cậy D14 & bảng tra D7A, tích hợp End-to-End, báo cáo & slide cuối kỳ. | `[TODO: Dán link YouTube — End-to-End GUI]` |
+| `25125051` | **Nguyễn Thái Bảo** | `ntbaoheyhey` *(+ `Nguyen Thai Bao`)* | 138 | **15%** | M2, M8 & M11: Đồ thị OSMnx Bình Thạnh/TP.HCM, Time-Dependent $A^*$/Dijkstra ($k \le 2$), tối ưu 9 mốc giờ khởi hành (D17), Hub khô $V_{\text{hub}}$ (D18), backend FastAPI (`run_web.py`, `server.py`) & triển khai web. | `[TODO: Dán link YouTube — M7/M8/M11 Alpha, Giờ vàng & Hub]` |
+| `25125041` | **Phạm Tiến Dũng** | `dogsidtp` | 66 | **14%** | M5 & M7: Đặc tả Input/Output, Non-goals & KPIs; mô hình ngập tổ hợp Triều cường (`UTide`) + Mưa trên DEM ($H_{\text{water}}(e,t)$), hàm chi phí cạnh động, tốc độ dâng nước $dH/dt$ & `safety_buffer.py`. | `[TODO: Dán link YouTube — M5 Bản đồ ngập UTide + DEM]` |
+| `25125090` | **Đặng Thanh Toàn** | `Risa4224` *(+ `Dang Thanh Toan`)* | 47 | **14%** | M10: Hệ thống hóa phân rã 12 module & Pattern Recognition, bộ kịch bản benchmark (`S1–S3`, `V1–V3`, `I1–I4`), thực nghiệm $A^*$ + Heuristic vs. Dijkstra, đối chiếu 60 chuyến Google Maps (MAPE), phân tích giới hạn Section 9 & tổng hợp Git Commit Log. | [https://youtu.be/YNBCpENX8Lk](https://youtu.be/YNBCpENX8Lk) |
+| `25125091` | **Trần Đức Toàn** | `Toan-Tran-lab` | 25 | **14%** | M3 & M12: Mô hình trễ đèn đỏ Webster & tiền tính toán $D_{\text{base}}[v]$, cảnh báo tiếp cận 3 cấp (`INFO/WARNING/CRITICAL`), Point of No Return & Web APIs (TTS/Flash/Beep Android/iOS), tổng hợp phân công công việc. | `[TODO: Dán link YouTube — M3/M12 Đèn đỏ & PoNR Alerts]` |
+| `25125070` | **Lê Quang Nguyên Phúc** | `LeQuangNguyenPhuc` *(Git author: `Le Quang Nguyen Phuc`)* | 24 | **14%** | M1 & M4: LLM Semantic Parser tiếng Việt kèm Regex offline fallback ($p_{50}=0.14\text{ ms}$), Guardrails chống tin nhiễu/prompt injection (D16), pipeline thu thập RSS chính thống (`feedparser`) & dữ liệu demo offline. | `[TODO: Dán link YouTube — M1 LLM Parser, Guardrails & RSS]` |
+| `25125010` | **Phạm Trung Duy** | `myNameIsDy` | 16 | **14%** | M4, M6 & M7: Trừu tượng hóa đồ thị phụ thuộc thời gian & bộ dữ liệu `138+` dòng xe ($H_{\text{safe}}$), bộ lọc đồng thuận đám đông `Noisy-OR` ($K \ge 2$, $50\text{ m}$, $300\text{ s}$), copy-on-write $\Delta_{\text{overlay}}$, chuẩn hóa schema, cập nhật UI an toàn `user.html`/`dev.html` & xuất Full Git Log. | `[TODO: Dán link YouTube — M4/M6 Noisy-OR & Dynamic Overlay]` |
+| | **Tổng cộng (7 thành viên)** | | **458** *(+5 `Claude` = 463)* | **100%** | **Hoàn thiện đủ 12 module SmartRoute + Benchmark + Hồ sơ Final Submission** | **7/7 video thuyết minh giọng Việt thật** |
+
+### Giải trình tỷ lệ % đóng góp so với số lượng commit (Reasoning)
+
+Tỷ lệ đóng góp của nhóm được đánh giá dựa trên **khối lượng module kỹ thuật, độ phức tạp thuật toán, xây dựng dữ liệu, kiểm thử, báo cáo và tích hợp hoàn chỉnh**, thay vì chỉ chia tuyến tính theo số lần commit (do thói quen chia nhỏ commit khác nhau giữa các thành viên):
+
+1. **Đỗ Viết Hoàng Long (`142` commits — `15%`) & Nguyễn Thái Bảo (`138` commits — `15%`):** Số commit cao vượt trội vì Hoàng Long đảm nhận vai trò Team Leader, thực hiện rất nhiều commit nhỏ liên tục cho tinh chỉnh UI/UX PWA, merge/xử lý xung đột giữa các nhánh thành viên, sắp xếp lại cấu trúc kho mã nguồn và căn chỉnh layout slide/báo cáo LaTeX; còn Thái Bảo phụ trách lõi đồ thị OSMnx, $A^*$/Dijkstra, backend FastAPI và triển khai Render nên phát sinh nhiều commit sửa lỗi tích hợp và cấu hình máy chủ. Cả hai được ghi nhận mức nhỉnh hơn mặt bằng chung (`15%`/người).
+2. **Phạm Tiến Dũng (`66` commits — `14%`) & Đặng Thanh Toàn (`47` commits — `14%`):** Số commit ở mức trung bình, tương ứng trực tiếp với khối lượng code mô hình thủy văn `UTide`/DEM + `safety_buffer.py` (Tiến Dũng) và hệ thống kịch bản benchmark, thực nghiệm $A^*$ vs. Dijkstra, đối chiếu 60 chuyến Google Maps, phân tích giới hạn Section 9 (Thanh Toàn).
+3. **Trần Đức Toàn (`25` commits — `14%`):** Số commit thấp hơn nhóm trên do thói quen phát triển và kiểm thử hoàn chỉnh cả module cục bộ rồi mới gom commit theo từng mốc tính năng (M3 trễ đèn đỏ Webster, M12 cảnh báo 3 cấp & Point of No Return với Web APIs Android/iOS), đồng thời đảm nhận thêm công tác tổng hợp phân công nhiệm vụ (Task Assignment) của cả nhóm.
+4. **Lê Quang Nguyên Phúc (`24` commits — `14%`):** Phụ trách trọn vẹn M1 & M4 (LLM Semantic Parser tiếng Việt, Regex fallback, Guardrails chống prompt injection/tin nhiễu và RSS Ingestor). Các commit đều là commit quy mô lớn chứa trọn bộ mã nguồn + test của từng thành phần thay vì tách lẻ thành nhiều commit nhỏ.
+5. **Phạm Trung Duy (`16` commits ở snapshot 10/12; đã tăng lên `33` commits trên `main` ngày 12/12 — `14%`):** Phụ trách M4, M6 & M7 (bộ dữ liệu `138+` dòng xe $H_{\text{safe}}$, thuật toán đồng thuận đám đông `Noisy-OR`, copy-on-write $\Delta_{\text{overlay}}$, đặc tả schema Input/Output, hoàn thiện giao diện an toàn `user.html`/`dev.html` và xuất Full Git Commit Log). Số commit ở mốc 10/12 thấp chủ yếu do gom toàn bộ bộ dữ liệu/schema vào các commit lớn và dồn nhiều commit hoàn thiện giao diện/tài liệu ở giai đoạn chốt bài (10/12–12/12).
+6. **5 commit dưới tên tác giả `Claude`:** Là các commit có sự hỗ trợ trực tiếp của công cụ AI trong quá trình thử nghiệm/tích hợp, đã được tách riêng để đảm bảo minh bạch (không cộng vào chỉ tiêu commit cá nhân) và khai báo đầy đủ trong Mục 4 (AI Usage Log).
 
 ---
 
-## Phần B — Full Git Commit Log Chi Tiết Theo Thành Viên (`main`)
+## Phần B — Full Git Commit Log Chi Tiết Theo Thành Viên (`main`, Section 1 → Section 7)
 
 ## 1. Đỗ Viết Hoàng Long (`25125024` — `Dvhlong55`, 142 commits)
 

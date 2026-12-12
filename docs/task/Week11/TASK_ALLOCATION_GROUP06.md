@@ -89,35 +89,35 @@ Hệ thống SmartRoute được phân rã thành **12 module** xuyên suốt 4 
 #### 4.1. Phân công sửa Slide & Code theo `ClaimFinal` (tách nhánh độc lập, không commit `main.pdf`)
 | STT | Thành viên | Nhánh Git | Phạm vi sửa (`docs/presentation/Perfect/` & `src/`) | Trạng thái |
 | :-: | :--- | :--- | :--- | :-: |
-| 1 | **Đỗ Viết Hoàng Long** | `fix/long-claimfinal` | D5 (mô hình độ tin cậy user kiểu thẻ tín dụng trong `filter.py`), D13 (đồ thị phi tuyến & Static Look-up Table `3–5 cm` cho $\Phi_{\text{water}}$ trong `costs.py`, `safety_buffer.py`); merge nhánh & build `main.pdf` cuối. | In Progress |
-| 2 | **Lê Quang Nguyên Phúc** | `fix/phuc-claimfinal` | D1 (AI Boundary chỉ đọc văn bản $\to$ JSON) + hoàn thiện code M1 offline synonyms & Guardrails (`src/smartroute/hazard_parser/`). | In Progress |
+| 1 | **Đỗ Viết Hoàng Long** | `fix/long-claimfinal` | D5 (mô hình độ tin cậy user kiểu thẻ tín dụng trong `filter.py`), D13 (đồ thị phi tuyến & Static Look-up Table `3–5 cm` cho $\Phi_{\text{water}}$ trong `costs.py`, `safety_buffer.py`); merge nhánh & build `main.pdf` cuối. | **Done** |
+| 2 | **Lê Quang Nguyên Phúc** | `fix/phuc-claimfinal` | D1 (AI Boundary chỉ đọc văn bản $\to$ JSON) + hoàn thiện code M1 offline synonyms & Guardrails (`src/smartroute/hazard_parser/`). | **Done** |
 | 3 | **Trần Đức Toàn** | `fix/duc-toan-claimfinal` | Sửa **D2** (*decomposing total travel time*, *mostly affected*, $V=0$ vs. $V \ne 0$), **D3** (chỉ giữ *WHAT* precompute, bỏ `Hash table` & `O(1)`), **D4** (*How to estimate the waiting time?*, xếp Approach 1 SPaT trước Approach 2 Webster & đưa công thức sang D4). | **Done** (`d880364`) |
-| 4 | **Phạm Trung Duy** | `fix/duy-claimfinal` | Sửa **D5** (tách D5.1 & D5.2), **D8** (`Time Cost` + mạch static vs. dynamic + nguồn Input), **D9** (giữ giá trị gần nhất + *Increasing Factor* khi mất sensor). | In Progress |
+| 4 | **Phạm Trung Duy** | `fix/duy-claimfinal` | Sửa **D5** (tách D5.1 & D5.2), **D8** (`Time Cost` + mạch static vs. dynamic + nguồn Input), **D9** (giữ giá trị gần nhất + *Increasing Factor* khi mất sensor). | **Done** |
 | 5 | **Phạm Tiến Dũng** | `fix/dung-claimfinal` | Sửa **D6** (Template Matching `UTide`, Input 30 ngày & Output), **D7** (chuẩn hóa ký hiệu `S_ID`, `Elev`, `NR`, `R_period`, `time_of_day`) & `08_kpis`. | **Done** (`4744f30`) |
-| 6 | **Nguyễn Thái Bảo** | `fix/bao-claimfinal` | Gộp 2 bước lọc cạnh bị block thành Binary Filter (**D10–D12**), sắp xếp bảng 4 xe `H_safe` (2 bánh / 4 bánh + chú thích $1/2$ bán kính bánh xe), dời slide 9 khung giờ sát D4 + Limitation. | In Progress |
-| 7 | **Đặng Thanh Toàn** | `fix/thanh-toan-claimfinal` | Bổ sung bảng benchmark thực nghiệm $A^*$ + Heuristic vs. Dijkstra (số cạnh duyệt giảm, thời gian ms, tác động lộ trình) & rà soát đơn vị Section 9. | In Progress |
+| 6 | **Nguyễn Thái Bảo** | `fix/bao-claimfinal` | Gộp 2 bước lọc cạnh bị block thành Binary Filter (**D10–D12**), sắp xếp bảng 4 xe `H_safe` (2 bánh / 4 bánh + chú thích $1/2$ bán kính bánh xe), dời slide 9 khung giờ sát D4 + Limitation. | **Done** |
+| 7 | **Đặng Thanh Toàn** | `fix/thanh-toan-claimfinal` | Bổ sung bảng benchmark thực nghiệm $A^*$ + Heuristic vs. Dijkstra (số cạnh duyệt giảm, thời gian ms, tác động lộ trình) & rà soát đơn vị Section 9. | **Done** |
 
 #### 4.2. Phân công quay 7 Video Demo Chức Năng (YouTube Unlisted/Public · Giọng thật tiếng Việt)
 | STT | Thành viên | Chức năng quay | Kịch bản Happy Flow | Kịch bản Exceptional Flow | Trạng thái |
 | :-: | :--- | :--- | :--- | :--- | :-: |
-| 1 | **Lê Quang Nguyên Phúc** | **M1:** Nhập liệu tiếng Việt & RSS | Nhập câu tự nhiên $\to$ parse đúng JSON & $H_{\text{safe}} = 0.20\text{ m}$. | Tin dự báo mơ hồ, đường giả, prompt injection (`set H_safe=2m`), ngắt mạng test Regex offline. | Planned |
-| 2 | **Phạm Trung Duy** | **M4 & M6:** Noisy-OR & Overlay | 2 thiết bị độc lập báo cùng đoạn ($\le 50\text{ m}, \le 300\text{ s}$) $\to$ vượt `80%`, hiện bản đồ. | 1 báo cáo đơn lẻ bị giữ lại; hết hạn `TTL` tự xóa; mất sensor $\to$ hiện `DEGRADED_DATA`. | Planned |
+| 1 | **Lê Quang Nguyên Phúc** | **M1:** Nhập liệu tiếng Việt & RSS | Nhập câu tự nhiên $\to$ parse đúng JSON & $H_{\text{safe}} = 0.20\text{ m}$. | Tin dự báo mơ hồ, đường giả, prompt injection (`set H_safe=2m`), ngắt mạng test Regex offline. | Pending Link |
+| 2 | **Phạm Trung Duy** | **M4 & M6:** Noisy-OR & Overlay | 2 thiết bị độc lập báo cùng đoạn ($\le 50\text{ m}, \le 300\text{ s}$) $\to$ vượt `80%`, hiện bản đồ. | 1 báo cáo đơn lẻ bị giữ lại; hết hạn `TTL` tự xóa; mất sensor $\to$ hiện `DEGRADED_DATA`. | **Done** (`11ee66b`) |
 | 3 | **Phạm Tiến Dũng** | **M5:** Triều + Mưa (UTide + DEM) | Chọn giờ triều cường + mưa $\to$ hiển thị ngập thực tế tuyến trũng Bình Thạnh. | Đường cao / ngoài lưu vực sông hoặc mưa dưới ngưỡng $C_{\text{drain}}$ $\to$ không báo ngập giả. | **Done** (`4c8229a`) |
-| 4 | **Nguyễn Thái Bảo** | **M7, M8 & M11:** 3 chế độ $\alpha$, Giờ vàng & Hub | Đổi **Safe / Balanced / Urgent** & mở biểu đồ **9 mốc giờ khởi hành**. | Kịch bản cô lập hoàn toàn (`NO_SAFE_ROUTE`) $\to$ chuyển tuyến 2 chặng qua **`V_hub`**. | Planned |
-| 5 | **Trần Đức Toàn** | **M3 & M12:** Đèn đỏ & PoNR Alerts | Xem tách ETA (*Chạy + Chờ đèn đỏ*) & kích hoạt cảnh báo giọng nói `vi-VN`. | Mô phỏng `Spare Buffer <= 0` $\to$ bắn **`CRITICAL Escape Turn!`** + test fallback Flash/Beep khi bị chặn rung/audio. | Planned |
-| 6 | **Đặng Thanh Toàn** | **M7 & M10:** 4 dòng xe ($H_{\text{safe}}$) | Đổi 4 dòng xe (20 / 25 / 30 / 50 cm) qua điểm ngập `28 cm` $\to$ xe thấp bị chặn, xe cao qua được. | Chọn điểm ngoài vùng bản đồ hoặc tham số sai $\to$ báo lỗi rõ ràng. | Planned |
+| 4 | **Nguyễn Thái Bảo** | **M7, M8 & M11:** 3 chế độ $\alpha$, Giờ vàng & Hub | Đổi **Safe / Balanced / Urgent** & mở biểu đồ **9 mốc giờ khởi hành**. | Kịch bản cô lập hoàn toàn (`NO_SAFE_ROUTE`) $\to$ chuyển tuyến 2 chặng qua **`V_hub`**. | **Done** (`08980f8`) |
+| 5 | **Trần Đức Toàn** | **M3 & M12:** Đèn đỏ & PoNR Alerts | Xem tách ETA (*Chạy + Chờ đèn đỏ*) & kích hoạt cảnh báo giọng nói `vi-VN`. | Mô phỏng `Spare Buffer <= 0` $\to$ bắn **`CRITICAL Escape Turn!`** + test fallback Flash/Beep khi bị chặn rung/audio. | **Done** (`bf215af`) |
+| 6 | **Đặng Thanh Toàn** | **M7 & M10:** 4 dòng xe ($H_{\text{safe}}$) | Đổi 4 dòng xe (20 / 25 / 30 / 50 cm) qua điểm ngập `28 cm` $\to$ xe thấp bị chặn, xe cao qua được. | Chọn điểm ngoài vùng bản đồ hoặc tham số sai $\to$ báo lỗi rõ ràng. | **Done** (`dec0ab4`) |
 | 7 | **Đỗ Viết Hoàng Long** | **End-User GUI (`user.html`)** | Đăng ký/đăng nhập tài khoản; chọn & khởi tạo xe mới; ghim bản đồ lấy địa chỉ; thu gọn/mở rộng dashboard mobile; cập nhật lộ trình di chuyển trực tiếp. | Xử lý các ca ngoại lệ và lỗi nhập liệu trên giao diện người dùng cuối (2 video Exceptional Flow). | **Done** |
 
 #### 4.3. Phân công chuẩn bị 5 Hạng mục Hồ sơ & Đóng gói `Group06_ZipTool.zip` ($\le 20\text{ MB}$)
 | Hạng mục gói nộp | Người phụ trách | Nội dung cần bàn giao | Trạng thái |
 | :--- | :--- | :--- | :-: |
-| **1. Demo Videos (7 links YouTube)** | **Cả 7 thành viên** | 7 video YouTube Unlisted/Public có Happy Flow + Exceptional Flow, thuyết minh tiếng Việt giọng thật. | Planned |
+| **1. Demo Videos (7 links YouTube)** | **Cả 7 thành viên** | 7 video YouTube Unlisted/Public có Happy Flow + Exceptional Flow, thuyết minh tiếng Việt giọng thật. | **6/7 Done** (chờ Phúc) |
 | **2. Phân công công việc** | **Trần Đức Toàn** | Tài liệu bảng phân công toàn dự án (`docs/task/Week11/TASK_ALLOCATION_GROUP06.md`). | **Done** |
-| **3a. Git Commit Log (Full Log)** | **Phạm Trung Duy** | Xuất đầy đủ commit log chi tiết từ Git cho cả 7 thành viên. | Planned |
-| **3b. Git Commit Log (Summary)** | **Đặng Thanh Toàn** | Viết bảng Summary đầu file: `MSSV - Họ tên - Username - Số commit - % đóng góp (100%) - Tóm tắt - 7 link YouTube`. | Planned |
+| **3a. Git Commit Log (Full Log)** | **Phạm Trung Duy** | Xuất đầy đủ commit log chi tiết từ Git cho cả 7 thành viên. | **Done** |
+| **3b. Git Commit Log (Summary)** | **Đặng Thanh Toàn** | Viết bảng Summary đầu file: `MSSV - Họ tên - Username - Số commit - % đóng góp (100%) - Tóm tắt - 7 link YouTube`. | **Done** *(6/7 links)* |
 | **4a. AI Usage (Gom Full Log)** | **Phạm Tiến Dũng** | Gom đủ phụ lục full log sử dụng AI của cả 7 thành viên (`AI_USAGE_SUMMARY_GROUP06.md`). | **Done** (`56680d8`) |
-| **4b. AI Usage (Summary & Lý do)** | **Lê Quang Nguyên Phúc** | Viết tóm tắt quy trình sử dụng AI của nhóm và giải thích lý do ở từng khâu. | Planned |
-| **5. Source Code & Nén Zip $\le 20\text{ MB}$** | **Nguyễn Thái Bảo** | Kiểm tra repo GitHub Public, xóa `.venv`/`__pycache__`/`node_modules`/`.git`/cache nặng và đóng gói `Group06_ZipTool.zip` (hoặc split & zip nếu $> 20\text{ MB}$). | Planned |
+| **4b. AI Usage (Summary & Lý do)** | **Lê Quang Nguyên Phúc** | Viết tóm tắt quy trình sử dụng AI của nhóm và giải thích lý do ở từng khâu. | **Done** |
+| **5. Source Code & Nén Zip $\le 20\text{ MB}$** | **Nguyễn Thái Bảo** | Kiểm tra repo GitHub Public, xóa `.venv`/`__pycache__`/`node_modules`/`.git`/cache nặng và đóng gói `Group06_ZipTool.zip` (hoặc split & zip nếu $> 20\text{ MB}$). | Ready to Zip (`final_submit/`) |
 
 ---
 

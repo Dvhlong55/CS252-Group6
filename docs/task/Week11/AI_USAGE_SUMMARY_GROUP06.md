@@ -53,7 +53,7 @@ Nhóm 06 cam kết tuân thủ tuyệt đối các quy định về liêm chính
 
 | STT | Thành viên | Mã số sinh viên | GitHub Handle | Module đảm nhận chính | Công cụ AI chính sử dụng | Phương pháp kiểm chứng cá nhân | Tham chiếu Phụ lục Nhật ký (Mục V) |
 | :-: | :--- | :---: | :---: | :--- | :--- | :--- | :--- |
-| 1 | Đỗ Viết Hoàng Long | `25125024` | `Dvhlong55` | Team Lead, Architecture, Web UI (`server.py`, `build_ui.py`), D5 Trust & D13 Look-up Table | Claude, Gemini | Kiểm tra mã nguồn giao diện, review toàn bộ PR, chạy thử nghiệm hệ thống tích hợp cục bộ. | Xem [Phần 5.1](#51-đỗ-viết-hoàng-long-25125024) |
+| 1 | Đỗ Viết Hoàng Long | `25125024` | `Dvhlong55` | Team Lead, CT Design, Web UI (`user.html`), Integration, D14 Credit Score & D7A 5-step LUT | Claude, Gemini | Kiểm tra mã nguồn giao diện, chạy `pytest` cho D14/D7A, review PR và đối chiếu đồng bộ Slide–Report–Code. | Xem [Phần 5.1](#51-đỗ-viết-hoàng-long-25125024) |
 | 2 | Phạm Trung Duy | `25125010` | `myNameIsDy` | M4 & M6 (138+ vehicle catalog, Noisy-OR consensus filter 50m/300s $\ge 80\%$, Formal Spec) | Google Antigravity (Gemini) | Kiểm tra tính chính xác của bộ lọc xác suất Noisy-OR và 4 mức $H_{\text{safe}}$ qua bộ test đơn vị và kiểm chứng thực địa. | Xem [Phần 5.2](#52-phạm-trung-duy-25125010) |
 | 3 | Phạm Tiến Dũng | `25125041` | `dogsidtp` | M5 & M7 (UTide 30-day tide forecast, DEM Tide+Rain flood depth, $dH/dt$ & safety_buffer, KPIs) | Gemini, OpenAI Codex | Đối chiếu kết quả dự báo thủy triều với trạm quan trắc Phú An và dữ liệu lịch sử Bình Thạnh và chạy bộ test thủy văn. | Xem [Phần 5.3](#53-phạm-tiến-dũng-25125041) |
 | 4 | Nguyễn Thái Bảo | `25125051` | `ntbaoheyhey` | M2, M8 & M11 (OSMnx graph, FABDEM elevation, Time-Dependent A*, 9 departure slots, V_hub multimodal transfer, FastAPI) | OpenAI Codex, Claude | Kiểm tra tính tối ưu của đường đi A*, tái chạy bộ kiểm thử (pytest/ruff/mypy) và đối chiếu thời gian chạy trên đồ thị OSMnx Bình Thạnh. | Xem [Phần 5.4](#54-nguyễn-thái-bảo-25125051) |
@@ -68,7 +68,9 @@ Nhóm 06 cam kết tuân thủ tuyệt đối các quy định về liêm chính
 *(Phần này được cấu trúc sẵn sàng để Điều phối viên Phạm Tiến Dũng (`25125041`) trực tiếp nhúng nhật ký phiên làm việc và câu lệnh (raw prompt/session logs) của từng thành viên mà không cần định dạng lại.)*
 
 ### 5.1. Đỗ Viết Hoàng Long (`25125024`)
-- *(Chờ Phạm Tiến Dũng bổ sung full prompt/session log của Đỗ Viết Hoàng Long theo Hạng mục 4a.)*
+> **Nguồn file đầy đủ:** [`AI_Usage_Log_25125024_DoVietHoangLong.md`](./AI_Usage_Log_25125024_DoVietHoangLong.md) · **GitHub:** `Dvhlong55` · **Cập nhật:** 12/12/2026
+
+- Dùng **Claude / Google Gemini** từ giai đoạn bài tập về nhà (đặt bài toán, đề xuất quy trình Decomposition, bộ câu hỏi thảo luận/debate giữa các sub-group), dựng khung giao diện HTML5/JS PWA (`user.html`), rà soát LaTeX/Beamer (*Human Language* & đồng bộ slide–report), đến cài đặt kiểm thử cho **D14 Credit Score** (`filter.py`) và **D7A 5-step $\Phi_{\text{water}}$ LUT** (`costs.py`, `safety_buffer.py`) và chuyển đổi `document.docx` / `main.pptx`.
 
 ### 5.2. Phạm Trung Duy (`25125010`)
 - *(Chờ Phạm Tiến Dũng bổ sung full prompt/session log của Phạm Trung Duy theo Hạng mục 4a.)*

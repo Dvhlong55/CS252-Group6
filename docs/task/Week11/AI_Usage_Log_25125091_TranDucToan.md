@@ -73,7 +73,7 @@
 - **Phần AI hỗ trợ:** Viết mã cập nhật giao diện `build_ui.py`, chạy sinh lại `smartroute_demo.html`, hỗ trợ chuẩn hóa bố cục tài liệu `TASK_ALLOCATION_GROUP06.md` và đối chiếu lịch sử commit Git để lập bảng AI Usage Log.
 - **Tự thực hiện & Kiểm chứng:**
   - Chạy `python build_ui.py --repo-only` (`0 corruption`) và chạy lại toàn bộ **40/40 unit/integration tests** của M3 & M12 (`test_webster_signal.py`, `test_webster_lookup.py`, `test_traffic_alert.py`, `test_point_of_no_return.py`, `test_ponr_server_ui.py`).
-  - Tự rà soát từng khung hình giao diện thực tế và tự thu âm thuyết minh bằng **giọng tiếng Việt thật** cho video demo M3 & M12 trước khi tải lên YouTube (link YouTube sẽ cập nhật vào `docs/task/Week11/Git_Commit_Log_Full.md`).
+  - Tự rà soát từng khung hình giao diện thực tế, tự thu âm thuyết minh bằng **giọng tiếng Việt thật** cho video demo **M3 & M12 (Tách ETA đèn tín hiệu & Cảnh báo Point of No Return + fallback iOS Safari)** và upload lên YouTube: `https://youtu.be/UITNs3wCPzg`.
 
 ---
 

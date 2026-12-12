@@ -12,18 +12,18 @@
 
 | Công cụ AI | Phạm vi hỗ trợ | Lý do sử dụng | Kiểm chứng bởi sinh viên |
 | :--- | :--- | :--- | :--- |
-| **Google Gemini / Antigravity** | Khảo sát bài tập về nhà giai đoạn đầu, lên khung quy trình phân rã (Decomposition), chuẩn bị bộ câu hỏi định hướng thảo luận/debate giữa các sub-group, soạn HTML5/JS cho giao diện người dùng (`user.html`), hỗ trợ viết unit test cho D14/D7A, rà soát đồng bộ slide–report–code và chuyển đổi định dạng `.docx` / `.pptx`. | Giúp tăng tốc độ hệ thống hóa tài liệu, dựng nhanh giao diện End-User gọn sạch và kiểm tra chéo các sai lệch số liệu giữa 94 slide Beamer, báo cáo 29 trang và mã nguồn Python. | Trực tiếp kiểm tra từng file giao diện trên trình duyệt, chạy `pytest` cho toàn bộ logic D14 & D7A, kiểm tra cấu trúc XML của `document.docx` và đối chiếu từng trang PDF bằng mắt thường. |
-| **Claude (Anthropic)** | Hỗ trợ phản biện và tinh chỉnh cách diễn đạt *Human Language* cho các trang Problem Definition, Abstraction và 4-Pillar Linkage trong quá trình làm bài tập tuần và hoàn thiện hồ sơ báo cáo. | Loại bỏ văn phong nặng tính kỹ thuật/AI, bảo đảm slide và báo cáo trình bày mạch lạc theo đúng 4 trụ cột Computational Thinking và 6 chế độ suy luận. | Tự đọc soát, chỉnh sửa toàn bộ câu chữ và trực tiếp điều phối các buổi thảo luận nhóm để thống nhất quyết định cuối cùng. |
+| **Google Gemini / Antigravity** | Phân tích bài toán từ giai đoạn khởi tạo đồ án, lên khung quy trình phân rã (Decomposition), chuẩn bị bộ câu hỏi định hướng thảo luận/debate giữa các sub-group, soạn HTML5/JS cho giao diện người dùng (`user.html`), hỗ trợ viết unit test cho D14/D7A, rà soát đồng bộ slide–report–code và chuyển đổi định dạng `.docx` / `.pptx`. | Giúp tăng tốc độ hệ thống hóa tài liệu, dựng nhanh giao diện End-User gọn sạch và kiểm tra chéo các sai lệch số liệu giữa 94 slide Beamer, báo cáo 29 trang và mã nguồn Python. | Trực tiếp kiểm tra từng file giao diện trên trình duyệt, chạy `pytest` cho toàn bộ logic D14 & D7A, kiểm tra cấu trúc XML của `document.docx` và đối chiếu từng trang PDF bằng mắt thường. |
+| **Claude (Anthropic)** | Hỗ trợ phản biện và tinh chỉnh cách diễn đạt *Human Language* cho các trang Problem Definition, Abstraction và 4-Pillar Linkage trong suốt quá trình phát triển đồ án và hoàn thiện hồ sơ báo cáo. | Loại bỏ văn phong nặng tính kỹ thuật/AI, bảo đảm slide và báo cáo trình bày mạch lạc theo đúng 4 trụ cột Computational Thinking và 6 chế độ suy luận. | Tự đọc soát, chỉnh sửa toàn bộ câu chữ và trực tiếp điều phối các buổi thảo luận nhóm để thống nhất quyết định cuối cùng. |
 
 ---
 
-## 2. Nhật ký sử dụng AI chi tiết (Từ bài tập về nhà đến đồ án nhóm)
+## 2. Nhật ký sử dụng AI chi tiết (Khởi tạo đồ án $\to$ Hoàn thiện sản phẩm)
 
-### Entry 1 — Tuần 1–4 · Bài tập về nhà, Đặt bài toán & Phân công thảo luận nhóm
+### Entry 1 — Tuần 1–4 · Khởi tạo đồ án, Đặt bài toán & Phân công thảo luận nhóm
 
 - **Thời gian** — 10/2026.
 - **Công cụ** — Claude, Google Gemini.
-- **Nội dung yêu cầu (prompt tóm tắt)** — Từ bài tập về nhà về *Well-Defined Problem* và 4 trụ cột *Computational Thinking*, phân tích các điểm mù thực tế của Google Maps khi trời mưa/triều cường tại TP.HCM, đề xuất khung phân rã 5 góc nhìn (Functional, Data-Driven, Temporal, Structural, Object-Oriented) và lập bộ câu hỏi mở để các sub-group thảo luận/debate chọn phương án thiết kế.
+- **Nội dung yêu cầu (prompt tóm tắt)** — Từ yêu cầu bài toán *Well-Defined Problem* và 4 trụ cột *Computational Thinking* của đồ án, phân tích các điểm mù thực tế của Google Maps khi trời mưa/triều cường tại TP.HCM, đề xuất khung phân rã 5 góc nhìn (Functional, Data-Driven, Temporal, Structural, Object-Oriented) và lập bộ câu hỏi mở để các sub-group thảo luận/debate chọn phương án thiết kế.
 - **Phần AI hỗ trợ** — Gợi ý cấu trúc bảng so sánh phương án (Options compared), rà soát tính đầy đủ của Input/Output/Constraints và chuẩn hóa các tiêu chí dừng phân rã (*Single Responsibility, Understandable, Independent*).
 - **Tự thực hiện & kiểm chứng** — Long tự xác định bài toán cốt lõi của SmartRoute tại quận Bình Thạnh, đề xuất phần lớn các Design Decisions và trực tiếp điều phối các buổi debate giữa các nhóm nhỏ để chốt kiến trúc 12 module trước khi giao cho từng thành viên triển khai.
 

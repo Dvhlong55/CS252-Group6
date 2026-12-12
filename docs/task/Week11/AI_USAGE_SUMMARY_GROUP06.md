@@ -266,4 +266,4 @@ Nhóm 06 cam kết tuân thủ tuyệt đối các quy định về liêm chính
   - *Kiểm chứng:* Tự rà soát toàn bộ ví dụ tính tay, biến/đơn vị và đối chiếu `claimfinal_task.md`.
 - **Entry 6 (08/12 – 12/12/2026 · Tuần 11 Lab 10 — UI Tách ETA/PoNR, `TASK_ALLOCATION_GROUP06.md` & Video Demo M3/M12 · Antigravity Gemini):**
   - *Yêu cầu:* Lập `TASK_ALLOCATION_GROUP06.md` (`a6186cf`), nâng cấp UI tách tỷ lệ Chạy xe/Chờ đèn & vẽ nhánh thoát hiểm PoNR (`203ff7c`, `8924c0d`), chuẩn bị kịch bản demo và AI Usage Log cá nhân.
-  - *Kiểm chứng:* Chạy `python build_ui.py --repo-only` (`0 corruption`) và **40/40 tests** của M3 & M12 PASS; tự quay & thuyết minh giọng Việt thật cho video demo M3 & M12 trên YouTube: `https://youtu.be/UITNs3wCPzg`.
+  - *Kiểm chứng:* Chạy `python build_ui.py --repo-only` (`0 corruption`) và **40/40 tests** của M3 & M12 PASS; tự quay & thuyết minh giọng Việt thật cho 2 video demo độc lập trên YouTube: Phân tách ETA & Đèn tín hiệu (`https://youtu.be/6uSDSPIl18Y`) và Cảnh báo ngập, Point of No Return & Dự phòng iOS (`https://youtu.be/E0nJgNHdkUQ`).

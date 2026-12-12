@@ -57,7 +57,7 @@
 - **Phần AI hỗ trợ:** Viết `benchmarks/routing/astar_vs_dijkstra_claimfinal.py`, chạy đo số liệu thật, cập nhật bảng LaTeX Section 9 và dựng khung bảng Summary 7 thành viên.
 - **Tự thực hiện & Kiểm chứng:**
   - Xác nhận số liệu thực nghiệm thật: Bình Thạnh giảm **-15,9% số cạnh** (`5.687 → 4.784`), TP.HCM giảm **-20,7% số cạnh** (`89.471 → 70.995`), sai lệch ETA so với Dijkstra đúng **0,00 s**.
-  - Tự chạy server FastAPI (`run_web.py` với `PYTHONUTF8=1` và chế độ `/dev`), tự quay video demo giọng Việt thật cho chức năng **M7 & M10 (4 dòng xe qua điểm ngập 28 cm + kiểm tra ngoại lệ ngoài bản đồ)** và upload lên YouTube: `https://youtu.be/YNBCpENX8Lk`.
+  - Tự chạy server FastAPI (`run_web.py` với `PYTHONUTF8=1` và chế độ `/dev`), tự quay video demo giọng Việt thật cho chức năng **M7 & M10 (4 dòng xe qua điểm ngập 28 cm + kiểm tra ngoại lệ ngoài bản đồ)** và upload lên YouTube: `https://youtu.be/U4HOBC0ZID0`.
 
 ---
 

@@ -55,7 +55,7 @@ Nhóm 06 cam kết tuân thủ tuyệt đối các quy định về liêm chính
 | :-: | :--- | :---: | :---: | :--- | :--- | :--- | :--- |
 | 1 | Đỗ Viết Hoàng Long | `25125024` | `Dvhlong55` | Team Lead, Architecture, Web UI (`server.py`, `build_ui.py`), D5 Trust & D13 Look-up Table | Claude, Gemini | Kiểm tra mã nguồn giao diện, review toàn bộ PR, chạy thử nghiệm hệ thống tích hợp cục bộ. | Xem [Phần 5.1](#51-đỗ-viết-hoàng-long-25125024) |
 | 2 | Phạm Trung Duy | `25125010` | `myNameIsDy` | M4 & M6 (138+ vehicle catalog, Noisy-OR consensus filter 50m/300s $\ge 80\%$, Formal Spec) | Google Antigravity (Gemini) | Kiểm tra tính chính xác của bộ lọc xác suất Noisy-OR và 4 mức $H_{\text{safe}}$ qua bộ test đơn vị và kiểm chứng thực địa. | Xem [Phần 5.2](#52-phạm-trung-duy-25125010) |
-| 3 | Phạm Tiến Dũng | `25125041` | `dogsidtp` | M5 & M7 (UTide 30-day tide forecast, DEM Tide+Rain flood depth, $dH/dt$ & safety_buffer, KPIs) | Claude, Gemini | Đối chiếu kết quả dự báo thủy triều với trạm quan trắc Phú An và dữ liệu lịch sử Bình Thạnh và chạy bộ test thủy văn. | Xem [Phần 5.3](#53-phạm-tiến-dũng-25125041) |
+| 3 | Phạm Tiến Dũng | `25125041` | `dogsidtp` | M5 & M7 (UTide 30-day tide forecast, DEM Tide+Rain flood depth, $dH/dt$ & safety_buffer, KPIs) | Gemini, OpenAI Codex | Đối chiếu kết quả dự báo thủy triều với trạm quan trắc Phú An và dữ liệu lịch sử Bình Thạnh và chạy bộ test thủy văn. | Xem [Phần 5.3](#53-phạm-tiến-dũng-25125041) |
 | 4 | Nguyễn Thái Bảo | `25125051` | `ntbaoheyhey` | M2, M8 & M11 (OSMnx graph, FABDEM elevation, Time-Dependent A*, 9 departure slots, V_hub multimodal transfer, FastAPI) | OpenAI Codex, Claude | Kiểm tra tính tối ưu của đường đi A*, tái chạy bộ kiểm thử (pytest/ruff/mypy) và đối chiếu thời gian chạy trên đồ thị OSMnx Bình Thạnh. | Xem [Phần 5.4](#54-nguyễn-thái-bảo-25125051) |
 | 5 | Lê Quang Nguyên Phúc | `25125070` | `PureMisery` | M1 & M6 (Vietnamese LLM Query/Hazard Parser, offline Regex fallback & synonyms, Guardrails, RSS news ingestor, DeltaOverlay) | Google Antigravity (Gemini) | Chạy bộ kiểm thử tự động `pytest` (`tests/hazard_parser/`) gồm Happy Flow, nhiễu dự báo, tên đường giả, prompt injection và chế độ Regex offline. | Xem [Phần 5.5](#55-lê-quang-nguyên-phúc-25125070) |
 | 6 | Đặng Thanh Toàn | `25125090` | `Risa4224` | M10 (Binh Thanh evaluation scenarios S1-S3/SC1-SC3, 60-trip Google Maps comparison, Limitations) | Claude, Gemini | Đối chiếu trực tiếp số liệu thực địa 60 chuyến đi với mốc thời gian Google Maps thực tế. | Xem [Phần 5.6](#56-đặng-thanh-toàn-25125090) |
@@ -74,7 +74,36 @@ Nhóm 06 cam kết tuân thủ tuyệt đối các quy định về liêm chính
 - *(Chờ Phạm Tiến Dũng bổ sung full prompt/session log của Phạm Trung Duy theo Hạng mục 4a.)*
 
 ### 5.3. Phạm Tiến Dũng (`25125041`)
-- *(Chờ Phạm Tiến Dũng bổ sung full prompt/session log của Phạm Tiến Dũng theo Hạng mục 4a.)*
+> **Nguồn file đầy đủ:** [`AI_Usage_Log_25125041_PhamTienDung.md`](./AI_Usage_Log_25125041_PhamTienDung.md) · **GitHub:** `dogsidtp` · **Cập nhật:** 12/12/2026
+
+#### Công cụ AI sử dụng & Lý do
+| Công cụ AI | Phạm vi hỗ trợ | Lý do sử dụng | Kiểm chứng bởi sinh viên |
+| :--- | :--- | :--- | :--- |
+| **ChatGPT Codex (OpenAI Codex)** | Triển khai và tái cấu trúc mã nguồn lõi Module M5 & M7 (`src/flood_predictor/`), tích hợp dữ liệu vệ tinh/thời tiết/triều cường, mở rộng `CitywideFloodForecaster`, xây dựng backend FastAPI + SQLite WAL, kiểm toán bảo mật/lỗi toàn hệ thống (`AUDIT_REPORT.md`) và viết bộ unit/integration test | Tăng tốc lập trình các thành phần tính toán thủy văn, chuyển đổi schema dữ liệu M2–M5, tối ưu hiệu năng/bộ nhớ và sinh ma trận kiểm thử tự động bao phủ nhiều kịch bản biên | Tự đọc hiểu toàn bộ diff, tự chạy `pytest` trên môi trường Windows cục bộ, đối chiếu mực triều dự báo với số liệu quan trắc trạm Phú An và rà soát từng bản vá trước khi commit |
+| **Antigravity (Gemini)** | Nghiên cứu tài liệu thủy văn/KPIs, tích hợp giao diện Web User/Dev (`build_ui.py`, `smartroute_demo.html`, `web/static/`), xây dựng tính năng dự báo thời tiết 7 ngày / 3 giờ kèm triều Phú An (`weather_forecast.py`), gỡ lỗi môi trường Windows (RAM 64-bit, UTF-8, Railway/Render), chuẩn hóa slide Beamer (`05b`, `08_kpis`, D6–D7) theo `ClaimFinal` và tổng hợp hồ sơ Lab 10 | Hỗ trợ đối chiếu nhanh giữa mã nguồn và tài liệu LaTeX Beamer, gỡ lỗi tương thích hệ điều hành Windows/triển khai web và rà soát nhất quán ký hiệu toán học | Tự kiểm tra thực tế trên trình duyệt (`server.py` và FastAPI `run_web.py`), chạy lại test tương ứng, rà soát thủ công toàn bộ công thức/đơn vị trên slide và tự thực hiện dữ liệu đối chứng thực địa |
+
+#### Nhật ký chi tiết (6 Entries)
+- **Entry 1 (15/10 – 21/10/2026 · Tuần 1–4 — Đặc tả Mục 2 & KPIs · Gemini / OpenAI Codex):**
+  - *Yêu cầu:* Khảo sát nguồn dữ liệu thủy triều, lượng mưa, độ cao địa hình TP.HCM (Phú An, Open-Meteo, FABDEM); rà soát cấu trúc Mục 2 (*Inputs, Outputs, Non-Goals, Success Metrics*) cho báo cáo & slide Tuần 4.
+  - *Kiểm chứng:* Tự mở kiểm tra khả năng truy cập từng nguồn dữ liệu, thống nhất phạm vi Bình Thạnh và tiêu chí KPIs với nhóm (21/10/2026).
+- **Entry 2 (03/11 – 18/11/2026 · Tuần 5–7 — Pipeline M5, M2/GEE & Chi phí Cạnh Động M7 · OpenAI Codex & Gemini):**
+  - *Yêu cầu:* Xây dựng `src/flood_predictor/` (`water_depth.py`, `phu_an.py`, `open_meteo.py`, `area.py`, `history.py`, `forecast.py`, `zoning.py`, `response_groups.py`), tích hợp GEE/Tomorrow.io/UTide (`harmonic_tide.py`, `rain_bias.py`), geocoding, và mô hình hóa suy giảm tốc độ theo ngập + độ trễ ổ gà trong chi phí cạnh (`4d9867d`, `6d67666`).
+  - *Kiểm chứng:* Tự chạy bộ unit test (`test_area_flood.py`, `test_water_depth.py`, `test_harmonic_tide.py`, `test_gee_rain.py`, `test_rain_bias.py`, `test_road_input_contract.py`...) trên số liệu thực tế trạm Phú An và xác nhận khớp hợp đồng với nhánh `feat/osm-routing`.
+- **Entry 3 (27/11 – 29/11/2026 · Tuần 9 — SmartRoute v2.0, $C_{\text{drain}}$ động, `Safety Buffer` PoNR & FastAPI/SQLite · OpenAI Codex & Gemini):**
+  - *Yêu cầu:* Triển khai `FutureFloodForecaster`, $C_{\text{drain}}$ động theo triều/mưa/freeboard, $dH/dt$ & `safety_buffer.py` (PoNR), nâng cấp FABDEM/TPI runoff, mô hình tích nước B1 + bất định độ sâu, kết nối API bản đồ ngập 5 km & dựng backend FastAPI + SQLite WAL tách User/Dev.
+  - *Kiểm chứng:* Chạy bộ test tích hợp (`test_future_forecast.py`, `test_safety_buffer.py`, `test_m5_server_integration.py`, `test_phase3_4_ingestion_and_ui.py`) và kiểm tra trực tiếp lớp ngập 5 km + PoNR trên trình duyệt.
+- **Entry 4 (30/11 – 02/12/2026 · Tuần 10 — Toàn TP.HCM `CitywideFloodForecaster`, Kiểm toán `AUDIT_REPORT.md` & Thực địa · OpenAI Codex & Gemini):**
+  - *Yêu cầu:* Mở rộng `CitywideFloodForecaster` (đa trạm triều, lưới mưa đa điểm, `hcmc_m2`, 300k cạnh), tài khoản SQLite, cấu hình Railway/Render, sửa đo RAM Windows 64-bit và kiểm toán vá lỗi bảo mật/logic toàn hệ thống (`AUDIT_REPORT.md`).
+  - *Kiểm chứng:* Chạy lại toàn bộ test suite trên Windows 64-bit và tự đo đạc thực địa đối chứng Google Maps trên trục **Quốc lộ 13 – Bến xe Miền Đông – Cầu Bình Triệu** (không dùng AI sinh số liệu).
+- **Entry 5 (03/12 – 08/12/2026 · Tuần 10–11 — `ClaimFinal` Slide Beamer M5, Section 8 KPIs & D6–D7 · Gemini & OpenAI Codex):**
+  - *Yêu cầu:* Định dạng D6–D7, bổ sung bản đồ ngập DEM Bình Thạnh & ví dụ tính tay Triều+Mưa (`05b`), hoàn thiện Section 8 KPIs và chuẩn hóa ký hiệu toán học (`S_ID`, `Elev(S_ID)`, `NR(S_ID)`, `R_period(t_current)`, `time_of_day`) theo `ClaimFinal` (`4744f30`).
+  - *Kiểm chứng:* Tự đối chiếu công thức, ký hiệu và ví dụ tính tay trên slide với cài đặt trong `src/flood_predictor/` trước khi merge `main`.
+- **Entry 6 (11/12 – 12/12/2026 · Tuần 11 — Dự báo Thời tiết 7 ngày / 3 giờ, UTF-8 Windows & Video Demo M5 · OpenAI Codex & Gemini):**
+  - *Yêu cầu:* Bổ sung `weather_forecast.py` (7 ngày / 3 giờ kèm triều Phú An), cưỡng chế UTF-8 trên Windows (`areas.py`, `boundary.py`, `elevation.py`, `graph_builder.py`), và tổng hợp hồ sơ Hạng mục 4a.
+  - *Kiểm chứng:* Chạy `pytest` (`test_weather_forecast.py`, `test_areas.py`, `test_area_memory.py`); tự quay 3 video demo M5 bằng giọng Việt thật (Happy Flow & Exceptional Flow) trên YouTube:
+    1. M5.1 (Thủy triều UTide + DEM & lưu vực sông): `https://youtu.be/MRpkG_S9Aw0`
+    2. M5.2 (Mưa + Triều & $C_{\text{drain}}$): `https://youtu.be/ykbKxDM1mvQ`
+    3. M5.3 (Live Flood Map 5 km — User App): `https://youtu.be/vVVi-fifUxQ`
 
 ### 5.4. Nguyễn Thái Bảo (`25125051`)
 - *(Chờ Phạm Tiến Dũng bổ sung full prompt/session log của Nguyễn Thái Bảo theo Hạng mục 4a.)*

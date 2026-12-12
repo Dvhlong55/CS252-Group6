@@ -2529,16 +2529,31 @@ class RuntimeResources:
                 _, now_clock = now_vn_date_time()
                 dep_time = parsed.get("departure_time") or now_clock
 
-                def _match_key(name: str | None, default_key: str, default_label: str) -> tuple[str, str]:
+                def _resolve_endpoint(
+                    name: str | None, default_key: str, default_label: str
+                ) -> tuple[str, str, list[float]]:
                     if not name:
-                        return default_key, default_label
+                        return default_key, default_label, list(LANDMARKS.get(default_key, LANDMARKS["hang_xanh"]))
                     for k, lbl, pat in patterns:
                         if re.search(pat, name, re.IGNORECASE):
-                            return k, lbl
-                    return default_key, name
+                            return k, lbl, list(LANDMARKS[k])
+                    if self.settings.allow_live_network:
+                        try:
+                            geo = self.geocode_address(name, limit=1)
+                            sel = geo.get("selected") or (geo.get("candidates") or [None])[0]
+                            if sel and sel.get("lat") is not None and sel.get("lon") is not None:
+                                lbl = str(sel.get("display_name") or sel.get("name") or name)
+                                return "map", lbl, [float(sel["lat"]), float(sel["lon"])]
+                        except Exception:
+                            pass
+                    return default_key, name, list(LANDMARKS.get(default_key, LANDMARKS["hang_xanh"]))
 
-                orig_key, orig_label = _match_key(parsed.get("origin"), "hang_xanh", "Ngã tư Hàng Xanh")
-                dest_key, dest_label = _match_key(parsed.get("destination"), "ftu2", "ĐH Ngoại Thương CS2")
+                orig_key, orig_label, orig_coords = _resolve_endpoint(
+                    parsed.get("origin"), "hang_xanh", "Ngã tư Hàng Xanh"
+                )
+                dest_key, dest_label, dest_coords = _resolve_endpoint(
+                    parsed.get("destination"), "ftu2", "ĐH Ngoại Thương CS2"
+                )
                 return {
                     "parsed": True,
                     "raw_text": clean,
@@ -2546,10 +2561,10 @@ class RuntimeResources:
                     "detected_lang": parsed.get("detected_lang"),
                     "origin_key": orig_key,
                     "origin_label": orig_label,
-                    "origin_coords": list(LANDMARKS.get(orig_key, LANDMARKS["hang_xanh"])),
+                    "origin_coords": orig_coords,
                     "dest_key": dest_key,
                     "dest_label": dest_label,
-                    "dest_coords": list(LANDMARKS.get(dest_key, LANDMARKS["ftu2"])),
+                    "dest_coords": dest_coords,
                     "vehicle_name": veh_name,
                     "vehicle_tier": tier,
                     "h_safe_cm": h_safe_cm,

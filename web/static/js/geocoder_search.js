@@ -101,14 +101,17 @@ window.SmartRouteGeocoder = (function () {
         const resp = await fetch(`/api/v1/geocode?q=${encodeURIComponent(q)}&limit=6`);
         if (!resp.ok || myReq !== reqCounter) return;
         const data = await resp.json();
-        const remote = (data.candidates || []).map((c) => ({
-          label: c.matched_address,
-          sub: `OSM Photon · ${c.match_quality || 'address'}`,
-          lat: c.latitude,
-          lon: c.longitude,
-          key: 'map',
-          icon: '🗺️',
-        }));
+        const remote = (data.candidates || []).map((c) => {
+          const prov = (c.provider || data.provider || data.source || 'vietmap').toUpperCase();
+          return {
+            label: c.name || c.display_name || c.matched_address || '',
+            sub: c.address || `${prov} · ${c.match_quality || 'address'}`,
+            lat: c.lat ?? c.latitude,
+            lon: c.lon ?? c.longitude,
+            key: 'map',
+            icon: '🗺️',
+          };
+        }).filter((it) => it.label && Number.isFinite(Number(it.lat)) && Number.isFinite(Number(it.lon)));
         renderItems([...merged.slice(0, 3), ...remote].slice(0, 10));
       } catch (e) {
         if (!merged.length) renderItems([]);

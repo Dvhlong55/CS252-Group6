@@ -3,7 +3,7 @@
 > **Học phần** — CS252 · Computational Thinking · Lớp 25A01  
 > **Dự án nhóm** — Group 06 · SmartRoute  
 > **Thành viên** — Đỗ Viết Hoàng Long · MSSV `25125024` · GitHub `Dvhlong55`  
-> **Mục đích** — Phụ lục cá nhân cho Phạm Tiến Dũng tổng hợp Hạng mục 4a, AI Usage Declaration của Lab 10.  
+> **Mục đích** — Phụ lục nhật ký sử dụng AI cá nhân (Hạng mục 4 — AI Usage Declaration, Lab 10).  
 > **Cập nhật** — 12/12/2026
 
 ---

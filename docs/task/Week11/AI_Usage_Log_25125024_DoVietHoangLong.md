@@ -16,30 +16,25 @@
 
 ---
 
-## 2. Nhật ký sử dụng AI chi tiết (Giao diện, Kiểm thử & Hoàn thiện tài liệu)
+## 2. Nhật ký sử dụng AI chi tiết
 
-*(Ghi chú: Toàn bộ phần phân tích bài toán, đề xuất khung phân rã Decomposition, phần lớn các Design Decisions và định hướng thảo luận giữa các sub-group do Đỗ Viết Hoàng Long tự thực hiện, không dùng AI.)*
+### Entry 1 — Soạn HTML5/JS cho giao diện người dùng (`user.html`)
 
-### Entry 1 — Tuần 5–8 · Xây dựng Giao diện Web (HTML5/JS PWA) & Tích hợp End-to-End
-
-- **Thời gian** — 11/2026 – đầu 12/2026.
-- **Công cụ** — Google Gemini.
-- **Nội dung yêu cầu (prompt tóm tắt)** — Thiết kế giao diện web End-User gọn nhẹ (`smartroute_demo.html` / `user.html`) hiển thị bản đồ Leaflet, form nhập điểm đi/đến, chọn phương tiện, tách chi tiết ETA, biểu đồ giờ khởi hành, tin báo sự cố và luồng dẫn đường GPS.
-- **Phần AI hỗ trợ** — Sinh mã khung HTML/CSS/JavaScript cho các modal/panel, hỗ trợ xử lý các lỗi tích hợp liên nền tảng như checksum LF của file GraphML trên Windows và fallback NLP parse độ ngập `30cm`.
-- **Tự thực hiện & kiểm chứng** — Long trực tiếp khởi tạo cấu trúc repo chuẩn môn học, kết hợp nhánh của các thành viên vào pipeline End-to-End, chạy thử trực tiếp trên trình duyệt tại `http://127.0.0.1:8000/` và kiểm tra tất cả luồng Happy Flow / Exceptional Flow.
-
-### Entry 2 — Tuần 9–10 · Rà soát đồng bộ Slide & Báo cáo LaTeX (`main.tex`, `document.tex`)
-
-- **Thời gian** — 01–08/12/2026.
-- **Công cụ** — Google Gemini.
-- **Nội dung yêu cầu (prompt tóm tắt)** — Tạo mẫu slide Decision chuẩn 6 bước (`sample_decision.tex`, `skill_decision.md`), rà soát đồng bộ slide–report–code và sửa lỗi theo góp ý từ `RECORDING_32_LESSONS.md`.
-- **Phần AI hỗ trợ** — Chuyển đổi thuật ngữ nội bộ sang ngôn ngữ phổ thông dễ hiểu, kiểm tra chính tả/layout Beamer và đối chiếu chéo số liệu benchmark giữa báo cáo và slide.
-- **Tự thực hiện & kiểm chứng** — Biên dịch `pdflatex` nhiều lượt, đọc soát toàn bộ 94 trang `main.pdf` và 29 trang `document.pdf`, tự chỉnh lại bảng phân công đóng góp của nhóm trong Mục 5.4 cho khớp lịch sử Git thực tế.
-
-### Entry 3 — Tuần 11 · Viết Unit Test cho D14/D7A & Đóng gói `.docx`/`.pptx`
-
-- **Thời gian** — 08–12/12/2026.
+- **Thời gian** — 11/2026 – 12/2026.
 - **Công cụ** — Google Gemini / Antigravity.
-- **Nội dung yêu cầu (prompt tóm tắt)** — Hỗ trợ viết bộ kiểm thử `tests/test_suite/test_claimfinal_d5_d13.py` cho `UserTrustStore` (D14) và bảng tra cứu tĩnh 5 bậc 20% $\Phi_{\text{water}}$ (D7A); đồng bộ slide/report với mã nguồn (`proximity.py`, `delta_overlay.py`); chuyển `document.tex` sang `document.docx` và xuất `main.pdf` sang `main.pptx`.
-- **Phần AI hỗ trợ** — Sinh bộ test case cho `test_claimfinal_d5_d13.py`, tiền xử lý bảng `tabularx`/khối `align*` cho Pandoc, và xuất slide PNG 350 DPI sang PowerPoint.
-- **Tự thực hiện & kiểm chứng** — Chạy `pytest` đạt **24 passed** trên `tests/crowd_consensus/` và `test_claimfinal_d5_d13.py`; kiểm tra trực tiếp file `document.docx` (đủ 10 bảng, 917 công thức `<m:oMath>`, sạch ký tự `&=` thừa) và `main.pptx` (94 slide `2205×1241 px`) trong `docs/presentation/Perfect/submit/`.
+- **Phần AI hỗ trợ** — Soạn mã khung HTML5/CSS/JavaScript cho giao diện người dùng cuối (`user.html`) gọn sạch.
+- **Tự thực hiện & kiểm chứng** — Trực tiếp kiểm tra từng tính năng giao diện trên trình duyệt tại `http://127.0.0.1:8000/` và quay video kiểm thử các luồng Happy Flow / Exceptional Flow.
+
+### Entry 2 — Hỗ trợ viết unit test cho D14/D7A
+
+- **Thời gian** — 12/2026.
+- **Công cụ** — Google Gemini / Antigravity.
+- **Phần AI hỗ trợ** — Hỗ trợ viết bộ kiểm thử đơn vị (`tests/test_suite/test_claimfinal_d5_d13.py`) cho mô hình Credit Score (D14) và bảng tra cứu 5 bậc $\Phi_{\text{water}}$ (D7A).
+- **Tự thực hiện & kiểm chứng** — Trực tiếp chạy `pytest` cục bộ, xác nhận toàn bộ logic D14 & D7A đều đạt yêu cầu.
+
+### Entry 3 — Rà soát đồng bộ slide–report–code & chuyển đổi `.docx` / `.pptx`
+
+- **Thời gian** — 12/2026.
+- **Công cụ** — Google Gemini / Antigravity.
+- **Phần AI hỗ trợ** — Kiểm tra chéo các sai lệch số liệu giữa 94 slide Beamer, báo cáo 29 trang và mã nguồn Python; hỗ trợ chuyển đổi `document.tex` sang `document.docx` và `main.pdf` sang `main.pptx`.
+- **Tự thực hiện & kiểm chứng** — Tự đọc soát lại từng trang PDF, kiểm tra cấu trúc bảng và công thức toán trong `document.docx` cũng như độ nét của `main.pptx`.

@@ -75,16 +75,16 @@ Nhóm 06 cam kết tuân thủ tuyệt đối các quy định về liêm chính
 | :--- | :--- | :--- | :--- |
 | **Google Gemini / Antigravity** | Soạn HTML5/JS cho giao diện người dùng (`user.html`), hỗ trợ viết unit test cho D14/D7A, rà soát đồng bộ slide–report–code và chuyển đổi định dạng `.docx` / `.pptx` | Giúp dựng nhanh giao diện End-User gọn sạch và kiểm tra chéo sai lệch số liệu giữa 94 slide Beamer, báo cáo 29 trang và mã nguồn Python | Trực tiếp kiểm tra từng file giao diện trên trình duyệt, chạy `pytest` cho toàn bộ logic D14 & D7A, kiểm tra cấu trúc XML của `document.docx` và đối chiếu từng trang PDF bằng mắt thường |
 
-#### Nhật ký chi tiết (3 Entries — phần phân tích bài toán, khung Decomposition, các Design Decisions và định hướng thảo luận nhóm do Long tự thực hiện)
-- **Entry 1 (11/2026 – đầu 12/2026 · Tuần 5–8 — Xây dựng Giao diện Web HTML5/JS PWA & Tích hợp End-to-End · Google Gemini):**
-  - *Yêu cầu:* Thiết kế giao diện web End-User gọn nhẹ (`smartroute_demo.html` / `user.html`) với bản đồ Leaflet, form nhập điểm đi/đến, chọn phương tiện, tách chi tiết ETA, biểu đồ giờ khởi hành, tin báo sự cố và luồng dẫn đường GPS; xử lý lỗi checksum LF của file GraphML trên Windows và fallback NLP parse độ ngập `30cm`.
-  - *Kiểm chứng:* Tự khởi tạo cấu trúc repo chuẩn môn học, kết hợp nhánh của các thành viên vào pipeline End-to-End, chạy thử trực tiếp trên trình duyệt tại `http://127.0.0.1:8000/` và kiểm tra tất cả luồng Happy Flow / Exceptional Flow.
-- **Entry 2 (01–08/12/2026 · Tuần 9–10 — Rà soát đồng bộ Slide & Báo cáo LaTeX `main.tex`, `document.tex` · Google Gemini):**
-  - *Yêu cầu:* Tạo mẫu slide Decision chuẩn 6 bước (`sample_decision.tex`, `skill_decision.md`), rà soát đồng bộ slide–report–code và sửa lỗi theo góp ý `RECORDING_32_LESSONS.md`.
-  - *Kiểm chứng:* Biên dịch `pdflatex` nhiều lượt, đọc soát toàn bộ 94 trang `main.pdf` và 29 trang `document.pdf`, tự chỉnh bảng phân công đóng góp Mục 5.4 khớp lịch sử Git thực tế.
-- **Entry 3 (08–12/12/2026 · Tuần 11 — Viết Unit Test cho D14/D7A & Đóng gói `.docx`/`.pptx` · Google Gemini / Antigravity):**
-  - *Yêu cầu:* Hỗ trợ viết bộ kiểm thử `tests/test_suite/test_claimfinal_d5_d13.py` cho `UserTrustStore` (D14) và bảng tra cứu tĩnh 5 bậc 20% $\Phi_{\text{water}}$ (D7A); đồng bộ slide/report (`proximity.py`, `delta_overlay.py`); chuyển `document.tex` $\to$ `document.docx` và xuất `main.pdf` $\to$ `main.pptx`.
-  - *Kiểm chứng:* Chạy `pytest` đạt **24 passed** (`tests/crowd_consensus/` & `test_claimfinal_d5_d13.py`); kiểm tra trực tiếp `document.docx` (đủ 10 bảng, 917 công thức `<m:oMath>`, sạch ký tự `&=` thừa) và `main.pptx` (94 slide `2205×1241 px`) trong `docs/presentation/Perfect/submit/`.
+#### Nhật ký chi tiết (3 Entries)
+- **Entry 1 (11–12/2026 — Soạn HTML5/JS cho giao diện người dùng `user.html` · Google Gemini / Antigravity):**
+  - *Hỗ trợ:* Soạn mã khung HTML5/CSS/JavaScript cho giao diện người dùng cuối (`user.html`) gọn sạch.
+  - *Kiểm chứng:* Trực tiếp kiểm tra từng tính năng giao diện trên trình duyệt tại `http://127.0.0.1:8000/` và quay video kiểm thử các luồng Happy Flow / Exceptional Flow.
+- **Entry 2 (12/2026 — Hỗ trợ viết unit test cho D14/D7A · Google Gemini / Antigravity):**
+  - *Hỗ trợ:* Hỗ trợ viết bộ kiểm thử đơn vị (`tests/test_suite/test_claimfinal_d5_d13.py`) cho mô hình Credit Score (D14) và bảng tra cứu 5 bậc $\Phi_{\text{water}}$ (D7A).
+  - *Kiểm chứng:* Trực tiếp chạy `pytest` cục bộ, xác nhận toàn bộ logic D14 & D7A đều đạt yêu cầu.
+- **Entry 3 (12/2026 — Rà soát đồng bộ slide–report–code & chuyển đổi `.docx`/`.pptx` · Google Gemini / Antigravity):**
+  - *Hỗ trợ:* Kiểm tra chéo các sai lệch số liệu giữa 94 slide Beamer, báo cáo 29 trang và mã nguồn Python; chuyển đổi `document.tex` $\to$ `document.docx` và `main.pdf` $\to$ `main.pptx`.
+  - *Kiểm chứng:* Tự đọc soát lại từng trang PDF, kiểm tra cấu trúc bảng và công thức toán trong `document.docx` cũng như độ nét của `main.pptx`.
 
 ### 5.2. Phạm Trung Duy (`25125010`)
 > **Nguồn file đầy đủ:** [`AI_USAGE_25125010_PHAM_TRUNG_DUY.md`](./AI_USAGE_25125010_PHAM_TRUNG_DUY.md) · **GitHub:** `myNameIsDy` · **Cập nhật:** 12/12/2026

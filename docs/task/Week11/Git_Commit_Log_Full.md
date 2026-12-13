@@ -3,33 +3,57 @@
 > **Phụ trách xuất Full Log (Mục 3a):** Phạm Trung Duy (`25125010`)  
 > **Phụ trách viết Summary (Mục 3b):** Đặng Thanh Toàn (`25125090`)  
 > **Kho mã nguồn (Public GitHub):** `https://github.com/Dvhlong55/CS252-Group6`  
-> **Nguồn:** `git log main` (chạy trực tiếp trên repository `CS252-Group6`, cập nhật 10/12/2026).
+> **Nguồn:** `git log main` (chạy trực tiếp trên repository `CS252-Group6`, cập nhật 12/12/2026).
 
 ---
 
 ## Phần A — Summary Đóng Góp & Danh Sách 7 Video Demo (Lab 10)
 
 > *Ghi chú:* Tổng tỷ lệ đóng góp của 7 thành viên vừa tròn **100%** (phân bổ cân bằng theo khối lượng module, báo cáo, kiểm thử và tích hợp thực tế; các thành viên/nhóm trưởng có thể rà lại trước khi đóng gói `Group06_ZipTool.zip`).  
-> *Ngoài 458 commit trực tiếp của 7 thành viên trên `main`, repo có thêm 5 commit công cụ/đồng tác giả ghi nhận dưới tên `Claude` (tổng 463 commit trên `main`).*
+> *Ngoài 527 commit trực tiếp của 7 thành viên trên `main`, repo có thêm 5 commit công cụ/đồng tác giả ghi nhận dưới tên `Claude` (tổng 532 commit trên `main`).*
 
 | MSSV | Họ và tên | GitHub Username | Số commit (`main`) | % đóng góp | Tóm tắt công việc chính | Link Video Demo YouTube (Unlisted/Public) |
 | :---: | :--- | :--- | :---: | :---: | :--- | :--- |
-| `25125024` | **Đỗ Viết Hoàng Long** | `Dvhlong55` | 142 | **15%** | Team Leader, CT Design & Decomposition, định hướng thảo luận các sub-group, Web UI (HTML5/JS PWA), D14 Credit Score & D7A 5-step LUT, tích hợp pipeline & hoàn thiện Slide/Report. | 1. Cập nhật lộ trình di chuyển trực tiếp: [https://youtu.be/JTgOdp4iDZ8](https://youtu.be/JTgOdp4iDZ8)<br>2. Thu gọn và mở rộng dashboard cho mobile: [https://youtu.be/NDUvqC16IoA](https://youtu.be/NDUvqC16IoA)<br>3. Lấy địa chỉ từ thao tác ghim: [https://youtu.be/3aMxPlR6YDo](https://youtu.be/3aMxPlR6YDo)<br>4. Chọn xe, khởi tạo xe mới: [https://youtu.be/SHdVQDDcE_g](https://youtu.be/SHdVQDDcE_g)<br>5. Đăng kí và đăng nhập tài khoản người dùng: [https://youtu.be/gmoaRkNda44](https://youtu.be/gmoaRkNda44)<br>6. Xử lý ngoại lệ & lỗi nhập liệu (Exceptional Flow 1): [https://youtu.be/e5RQtXHE4kQ](https://youtu.be/e5RQtXHE4kQ)<br>7. Xử lý ngoại lệ & lỗi nhập liệu (Exceptional Flow 2): [https://youtu.be/M1k8znZ8MFU](https://youtu.be/M1k8znZ8MFU) |
-| `25125051` | **Nguyễn Thái Bảo** | `ntbaoheyhey` | 138 | **15%** | M2, M8 & M11: Đồ thị OSMnx Bình Thạnh, Time-Dependent $A^*$ ($k \le 2$), 9 mốc giờ khởi hành, Hub khô $V_{\text{hub}}$, triển khai FastAPI Web (`run_web.py`). | 1. Video demo 1 (M7/M8/M11): [https://youtu.be/nODedDDa19g](https://youtu.be/nODedDDa19g)<br>2. Video demo 2 (M7/M8/M11): [https://youtu.be/Fhjlakik-wQ](https://youtu.be/Fhjlakik-wQ)<br>3. Video demo 3 (M7/M8/M11): [https://youtu.be/xBWFmpjKNCI](https://youtu.be/xBWFmpjKNCI) |
-| `25125041` | **Phạm Tiến Dũng** | `dogsidtp` | 66 | **14%** | M5 & M7: Dự báo triều cường `UTide` (30 ngày), mô hình ngập Triều + Mưa trên DEM, tốc độ dâng nước $dH/dt$, `safety_buffer.py`, đặc tả KPIs. | 1. M5.1 (Thủy triều UTide + DEM): [https://youtu.be/MRpkG_S9Aw0](https://youtu.be/MRpkG_S9Aw0)<br>2. M5.2 (Mưa + Triều & $C_{\text{drain}}$): [https://youtu.be/ykbKxDM1mvQ](https://youtu.be/ykbKxDM1mvQ)<br>3. M5.3 (Live Flood Map 5 km): [https://youtu.be/vVVi-fifUxQ](https://youtu.be/vVVi-fifUxQ) |
-| `25125090` | **Đặng Thanh Toàn** | `Risa4224` | 47 | **14%** | M10: Kịch bản benchmark (`S1–S3`, `V1–V3`, `I1–I4`), benchmark thực nghiệm $A^*$ + Heuristic vs. Dijkstra, đối chiếu 60 chuyến Google Maps, phân tích giới hạn & Section 9. | 1. Video demo 1 (M7/M10): [https://youtu.be/U4HOBC0ZID0](https://youtu.be/U4HOBC0ZID0)<br>2. Video demo 2: [https://www.youtube.com/watch?v=YNBCpENX8Lk](https://www.youtube.com/watch?v=YNBCpENX8Lk) |
-| `25125091` | **Trần Đức Toàn** | `Toan-Tran-lab` | 25 | **14%** | M3 & M12: Tách thời gian chạy/chờ đèn đỏ Webster, cảnh báo tiếp cận 3 cấp (`INFO/WARNING/CRITICAL`), Point of No Return & tương thích TTS/Flash/Beep Android/iOS, tổng hợp phân công. | 1. Phân tách ETA & Độ trễ đèn tín hiệu (M3): [https://youtu.be/6uSDSPIl18Y](https://youtu.be/6uSDSPIl18Y)<br>2. Cảnh báo tiếp cận ngập, Point of No Return & Dự phòng iOS (M12): [https://youtu.be/E0nJgNHdkUQ](https://youtu.be/E0nJgNHdkUQ) |
-| `25125070` | **Lê Quang Nguyên Phúc** | `LeQuangNguyenPhuc` | 24 | **14%** | M1 & M6: Bộ đọc yêu cầu & tin ngập tiếng Việt LLM + Regex offline fallback, Guardrails chống tin nhiễu/prompt injection, RSS Ingestor & `DeltaOverlay`. | 1. Video demo 1 (M1): [https://www.youtube.com/watch?v=uvJGv45FJiw](https://www.youtube.com/watch?v=uvJGv45FJiw)<br>2. Video demo 2 (M1): [https://www.youtube.com/watch?v=MeMAQ8lpfa0](https://www.youtube.com/watch?v=MeMAQ8lpfa0)<br>3. Video demo 3 (M1): [https://www.youtube.com/watch?v=bLcXTkKLUM4](https://www.youtube.com/watch?v=bLcXTkKLUM4) |
-| `25125010` | **Phạm Trung Duy** | `myNameIsDy` | 16 | **14%** | M4 & M6: Bộ dữ liệu 138+ dòng xe ($H_{\text{safe}}$), bộ lọc đồng thuận đám đông `Noisy-OR` (50 m / 300 s, $\ge 80\%$), xử lý TTL & `DEGRADED_DATA`, cập nhật UI an toàn, xuất Full Git Log. | 1. M4 (Báo ngập cộng đồng): [https://youtu.be/bgB8QZYyGhE](https://youtu.be/bgB8QZYyGhE)<br>2. M6 (Bảng ngập động Overlay): [https://youtu.be/0awifaZwBsU](https://youtu.be/0awifaZwBsU) |
-| | **Tổng cộng (7 thành viên)** | | **458** *(+5 `Claude` = 463)* | **100%** | **Hoàn thiện đủ 12 module SmartRoute + Benchmark + Hồ sơ Lab 10** | **7/7 video thuyết minh giọng Việt thật** |
+| `25125024` | **Đỗ Viết Hoàng Long** | `Dvhlong55` | 166 | **15%** | Team Leader, CT Design & Decomposition, định hướng thảo luận các sub-group, Web UI (HTML5/JS PWA), D14 Credit Score & D7A 5-step LUT, tích hợp pipeline & hoàn thiện Slide/Report. | 1. Cập nhật lộ trình di chuyển trực tiếp: [https://youtu.be/JTgOdp4iDZ8](https://youtu.be/JTgOdp4iDZ8)<br>2. Thu gọn và mở rộng dashboard cho mobile: [https://youtu.be/NDUvqC16IoA](https://youtu.be/NDUvqC16IoA)<br>3. Lấy địa chỉ từ thao tác ghim: [https://youtu.be/3aMxPlR6YDo](https://youtu.be/3aMxPlR6YDo)<br>4. Chọn xe, khởi tạo xe mới: [https://youtu.be/SHdVQDDcE_g](https://youtu.be/SHdVQDDcE_g)<br>5. Đăng kí và đăng nhập tài khoản người dùng: [https://youtu.be/gmoaRkNda44](https://youtu.be/gmoaRkNda44)<br>6. Xử lý ngoại lệ & lỗi nhập liệu (Exceptional Flow 1): [https://youtu.be/e5RQtXHE4kQ](https://youtu.be/e5RQtXHE4kQ)<br>7. Xử lý ngoại lệ & lỗi nhập liệu (Exceptional Flow 2): [https://youtu.be/M1k8znZ8MFU](https://youtu.be/M1k8znZ8MFU) |
+| `25125051` | **Nguyễn Thái Bảo** | `ntbaoheyhey` | 141 | **15%** | M2, M8 & M11: Đồ thị OSMnx Bình Thạnh, Time-Dependent $A^*$ ($k \le 2$), 9 mốc giờ khởi hành, Hub khô $V_{\text{hub}}$, triển khai FastAPI Web (`run_web.py`). | 1. Video demo 1 (M7/M8/M11): [https://youtu.be/nODedDDa19g](https://youtu.be/nODedDDa19g)<br>2. Video demo 2 (M7/M8/M11): [https://youtu.be/Fhjlakik-wQ](https://youtu.be/Fhjlakik-wQ)<br>3. Video demo 3 (M7/M8/M11): [https://youtu.be/xBWFmpjKNCI](https://youtu.be/xBWFmpjKNCI) |
+| `25125041` | **Phạm Tiến Dũng** | `dogsidtp` | 78 | **14%** | M5 & M7: Dự báo triều cường `UTide` (30 ngày), mô hình ngập Triều + Mưa trên DEM, tốc độ dâng nước $dH/dt$, `safety_buffer.py`, đặc tả KPIs. | 1. M5.1 (Thủy triều UTide + DEM): [https://youtu.be/MRpkG_S9Aw0](https://youtu.be/MRpkG_S9Aw0)<br>2. M5.2 (Mưa + Triều & $C_{\text{drain}}$): [https://youtu.be/ykbKxDM1mvQ](https://youtu.be/ykbKxDM1mvQ)<br>3. M5.3 (Live Flood Map 5 km): [https://youtu.be/vVVi-fifUxQ](https://youtu.be/vVVi-fifUxQ) |
+| `25125090` | **Đặng Thanh Toàn** | `Risa4224` | 52 | **14%** | M10: Kịch bản benchmark (`S1–S3`, `V1–V3`, `I1–I4`), benchmark thực nghiệm $A^*$ + Heuristic vs. Dijkstra, đối chiếu 60 chuyến Google Maps, phân tích giới hạn & Section 9. | 1. Video demo 1 (M7/M10): [https://youtu.be/U4HOBC0ZID0](https://youtu.be/U4HOBC0ZID0)<br>2. Video demo 2: [https://www.youtube.com/watch?v=YNBCpENX8Lk](https://www.youtube.com/watch?v=YNBCpENX8Lk) |
+| `25125091` | **Trần Đức Toàn** | `Toan-Tran-lab` | 28 | **14%** | M3 & M12: Tách thời gian chạy/chờ đèn đỏ Webster, cảnh báo tiếp cận 3 cấp (`INFO/WARNING/CRITICAL`), Point of No Return & tương thích TTS/Flash/Beep Android/iOS, tổng hợp phân công. | 1. Phân tách ETA & Độ trễ đèn tín hiệu (M3): [https://youtu.be/6uSDSPIl18Y](https://youtu.be/6uSDSPIl18Y)<br>2. Cảnh báo tiếp cận ngập, Point of No Return & Dự phòng iOS (M12): [https://youtu.be/E0nJgNHdkUQ](https://youtu.be/E0nJgNHdkUQ) |
+| `25125070` | **Lê Quang Nguyên Phúc** | `LeQuangNguyenPhuc` | 26 | **14%** | M1 & M6: Bộ đọc yêu cầu & tin ngập tiếng Việt LLM + Regex offline fallback, Guardrails chống tin nhiễu/prompt injection, RSS Ingestor & `DeltaOverlay`. | 1. Video demo 1 (M1): [https://www.youtube.com/watch?v=uvJGv45FJiw](https://www.youtube.com/watch?v=uvJGv45FJiw)<br>2. Video demo 2 (M1): [https://www.youtube.com/watch?v=MeMAQ8lpfa0](https://www.youtube.com/watch?v=MeMAQ8lpfa0)<br>3. Video demo 3 (M1): [https://www.youtube.com/watch?v=bLcXTkKLUM4](https://www.youtube.com/watch?v=bLcXTkKLUM4) |
+| `25125010` | **Phạm Trung Duy** | `myNameIsDy` | 36 | **14%** | M4 & M6: Bộ dữ liệu 138+ dòng xe ($H_{\text{safe}}$), bộ lọc đồng thuận đám đông `Noisy-OR` (50 m / 300 s, $\ge 80\%$), xử lý TTL & `DEGRADED_DATA`, cập nhật UI an toàn, xuất Full Git Log. | 1. M4 (Báo ngập cộng đồng): [https://youtu.be/bgB8QZYyGhE](https://youtu.be/bgB8QZYyGhE)<br>2. M6 (Bảng ngập động Overlay): [https://youtu.be/0awifaZwBsU](https://youtu.be/0awifaZwBsU) |
+| | **Tổng cộng (7 thành viên)** | | **527** *(+5 `Claude` = 532)* | **100%** | **Hoàn thiện đủ 12 module SmartRoute + Benchmark + Hồ sơ Lab 10** | **7/7 video thuyết minh giọng Việt thật** |
 
 ---
 
 ## Phần B — Full Git Commit Log Chi Tiết Theo Thành Viên (`main`)
 
-## 1. Đỗ Viết Hoàng Long (`25125024` — `Dvhlong55`, 142 commits)
+## 1. Đỗ Viết Hoàng Long (`25125024` — `Dvhlong55`, 166 commits)
 
 ```text
+083a473 | 2026-12-12T15:25:14+07:00 | Dvhlong55 <dvhlong55@gmail.com> | docs(week11): add Nguyen Phuc demo links (7/7 complete)
+71ec4d4 | 2026-12-12T15:14:50+07:00 | Dvhlong55 <dvhlong55@gmail.com> | docs(week11): add second demo video link for Dang Thanh Toan (25125090)
+986f566 | 2026-12-12T15:06:34+07:00 | Dvhlong55 <dvhlong55@gmail.com> | docs(week11): update Week11 task statuses to Done
+04e64b9 | 2026-12-12T15:04:35+07:00 | Dvhlong55 <dvhlong55@gmail.com> | docs(week11): update Long's actual End-User GUI demo scope
+109cebb | 2026-12-12T15:03:22+07:00 | Dvhlong55 <dvhlong55@gmail.com> | docs(week11): align Long's AI usage detail entries strictly with summary
+17e3faf | 2026-12-12T15:02:47+07:00 | Dvhlong55 <dvhlong55@gmail.com> | docs(week11): narrow Long's AI usage scope strictly to UI, tests, sync, and docx/pptx
+8edbb7a | 2026-12-12T15:01:01+07:00 | Dvhlong55 <dvhlong55@gmail.com> | docs(week11): clean purpose header in Long's AI usage log
+08980f8 | 2026-12-12T14:55:08+07:00 | Dvhlong55 <dvhlong55@gmail.com> | docs(week11): add Nguyen Thai Bao (25125051) 3 YouTube demo links
+499b7bc | 2026-12-12T14:54:17+07:00 | Dvhlong55 <dvhlong55@gmail.com> | docs(week11): remove Claude references from Hoang Long's AI usage log
+f5af08f | 2026-12-12T14:51:35+07:00 | Dvhlong55 <dvhlong55@gmail.com> | docs(week11): refine Long's AI usage log to project-initiation wording
+24fa9af | 2026-12-12T14:46:56+07:00 | Dvhlong55 <dvhlong55@gmail.com> | docs(week11): add 2 exceptional flow demo links for Hoang Long (25125024)
+35652b1 | 2026-12-12T14:33:31+07:00 | Dvhlong55 <dvhlong55@gmail.com> | docs(week11): add Long's AI log, 5 demo links, and sync Week11 allocation
+2155f53 | 2026-12-11T21:10:21+07:00 | Dvhlong55 <dvhlong55@gmail.com> | docs(report): include Long's web UI, project oversight, and discussion framing
+5603b0a | 2026-12-11T21:07:56+07:00 | Dvhlong55 <dvhlong55@gmail.com> | docs(report): align Section 5.4 contributions with actual git history
+7f0b830 | 2026-12-11T21:03:41+07:00 | Dvhlong55 <dvhlong55@gmail.com> | Sync report and slides with codebase and replace em-dashes in report
+02ebd16 | 2026-12-11T20:48:04+07:00 | Dvhlong55 <dvhlong55@gmail.com> | docs(report): sync benchmark R1-R4/D12 scope and move document into docs/presentation/Perfect
+2fa35ae | 2026-12-11T20:44:12+07:00 | Dvhlong55 <dvhlong55@gmail.com> | docs(report): update Hoang Long contributions (decisions, subgroup debates, decomposition, D5/D13) and sync Sec 5.4
+3fe6dd6 | 2026-12-11T20:26:07+07:00 | Dvhlong55 <dvhlong55@gmail.com> | docs(report): sync document and algorithm_decisions with final 94-slide deck and D5/D13 code
+0b53052 | 2026-12-11T13:14:10+07:00 | Dvhlong55 <dvhlong55@gmail.com> | docs(presentation): polish 94-slide ClaimFinal deck, human-language 4-pillar linkage, and rebuild main.pdf
+b540f89 | 2026-12-11T09:49:09+07:00 | Dvhlong55 <dvhlong55@gmail.com> | Merge branch 'fix/long-claimfinal'
+720ac5d | 2026-12-11T09:49:08+07:00 | Dvhlong55 <dvhlong55@gmail.com> | Merge remote-tracking branch 'origin/fix/thanh-toan-claimfinal'
+82eb188 | 2026-12-11T09:49:08+07:00 | Dvhlong55 <dvhlong55@gmail.com> | Merge remote-tracking branch 'origin/fix/phuc-claimfinal'
+3b702bc | 2026-12-11T09:49:07+07:00 | Dvhlong55 <dvhlong55@gmail.com> | Merge remote-tracking branch 'origin/fix/bao-claimfinal'
+bf4597d | 2026-12-11T09:48:53+07:00 | Dvhlong55 <dvhlong55@gmail.com> | feat(core,slides): implement D5 credit-score trust and D13 static 4cm LUT
 770e4bd | 2026-12-08T09:56:48+07:00 | Dvhlong55 <dvhlong55@gmail.com> | docs(week11): update claimfinal core coding scope and add lab10 demo submission task
 5872c3e | 2026-12-08T09:19:27+07:00 | Dvhlong55 <dvhlong55@gmail.com> | docs(task): add Week11 ClaimFinal slide & code revision assignment
 93084b8 | 2026-12-08T09:08:22+07:00 | Dvhlong55 <dvhlong55@gmail.com> | merge: integrate origin/main (4ac6b9f) into docs/ reorganization
@@ -174,9 +198,12 @@ f129108 | 2026-10-16T00:23:34+07:00 | Dvhlong55 <dvhlong55@gmail.com> | docs: st
 6ad5991 | 2026-10-15T23:42:22+07:00 | Hoang Long Do <hoanglong251027@gmail.com> | Initial commit
 ```
 
-## 2. Nguyễn Thái Bảo (`25125051` — `ntbaoheyhey`, 138 commits)
+## 2. Nguyễn Thái Bảo (`25125051` — `ntbaoheyhey`, 141 commits)
 
 ```text
+35e08aa | 2026-12-12T11:59:28+07:00 | ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com> | docs(week11): add AI usage log for Nguyen Thai Bao (25125051)
+7feba99 | 2026-12-10T10:38:41+07:00 | ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com> | docs(slides): align Bao’s ClaimFinal frames with the team deck
+a85446c | 2026-12-10T10:07:41+07:00 | ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com> | docs(slides): unify the road filter and explain congestion after D4
 20600dc | 2026-12-03T18:17:09+07:00 | ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com> | docs(presentation): remove the D13 flood-depth calculation slide
 79cc27f | 2026-12-03T18:11:57+07:00 | ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com> | docs(presentation): rebuild the group PDF with the latest D20A and D21 slides
 3cdfd39 | 2026-12-03T17:13:59+07:00 | ntbaoheyhey <108352255+ntbaoheyhey@users.noreply.github.com> | docs(presentation): revise Section 6 and fix slide wrapping
@@ -317,9 +344,21 @@ f28450c | 2026-11-01T12:51:06+07:00 | ntbaoheyhey <108352255+ntbaoheyhey@users.n
 dba980a | 2026-10-21T23:36:19+07:00 | Nguyen Thai Bao <108352255+ntbaoheyhey@users.noreply.github.com> | docs: add Bao's week 4 routing presentation
 ```
 
-## 3. Phạm Tiến Dũng (`25125041` — `dogsidtp`, 66 commits)
+## 3. Phạm Tiến Dũng (`25125041` — `dogsidtp`, 78 commits)
 
 ```text
+335e1e4 | 2026-12-12T14:49:17+07:00 | dogsidtp <ptiendung1610@gmail.com> | docs(week11): mark Pham Tien Dung M5 demo video and 4a AI log tasks Done
+56680d8 | 2026-12-12T14:43:44+07:00 | dogsidtp <ptiendung1610@gmail.com> | docs(week11): complete 7/7 AI usage summary with 25125024, 25125010, and 25125070
+d99034d | 2026-12-12T14:31:08+07:00 | dogsidtp <ptiendung1610@gmail.com> | Merge remote-tracking branch 'origin/main'
+7dfd740 | 2026-12-12T14:28:40+07:00 | dogsidtp <ptiendung1610@gmail.com> | docs(week11): integrate AI usage logs for 25125051, 25125090, and 25125091
+df83a60 | 2026-12-12T14:28:40+07:00 | dogsidtp <ptiendung1610@gmail.com> | chore(deploy): add .railwayignore to exclude non-runtime assets
+2b5201b | 2026-12-12T14:11:18+07:00 | dogsidtp <ptiendung1610@gmail.com> | fix(routing,ui): enable M5 flood overlay on /api/route and align red flood threshold with vehicle clearance
+01c3627 | 2026-12-12T13:40:11+07:00 | dogsidtp <ptiendung1610@gmail.com> | Merge branch 'main' of https://github.com/Dvhlong55/CS252-Group6
+53da574 | 2026-12-12T13:40:08+07:00 | dogsidtp <ptiendung1610@gmail.com> | fix AI USAGE SUMMARY
+4c8229a | 2026-12-12T11:27:40+07:00 | dogsidtp <ptiendung1610@gmail.com> | docs(week11): add Pham Tien Dung M5 demo video links and AI usage log
+8c5765a | 2026-12-01T23:28:37+07:00 | dogsidtp <ptiendung1610@gmail.com> | feat(routing): allow configuring binh_thanh startup memory threshold
+2dd67c4 | 2026-12-11T15:34:37+07:00 | dogsidtp <ptiendung1610@gmail.com> | fix(routing): enforce UTF-8 encoding for routing metadata and boundary files
+216a961 | 2026-12-11T15:33:47+07:00 | dogsidtp <ptiendung1610@gmail.com> | feat(weather,ui): add 7-day 3-hour Binh Thanh weather forecast with Phu An tide
 4744f30 | 2026-12-08T13:53:15+07:00 | dogsidtp <ptiendung1610@gmail.com> | Clarify UTide inputs and segment flood depth in Decisions 6 and 7
 6121462 | 2026-12-03T18:17:41+07:00 | dogsidtp <ptiendung1610@gmail.com> | docs(presentation): replace M2/S2/K1/O1 jargon with plain-English tidal cycles in D6
 706ef42 | 2026-12-03T13:08:23+07:00 | dogsidtp <ptiendung1610@gmail.com> | Merge branch 'main' of https://github.com/Dvhlong55/CS252-Group6
@@ -388,9 +427,14 @@ aeedd08 | 2026-11-03T15:59:04+07:00 | dogsidtp <ptiendung1610@gmail.com> | feat:
 263eb0b | 2026-11-03T14:37:06+07:00 | dogsidtp <ptiendung1610@gmail.com> | feat: implement historical area-wide H_water pipeline
 ```
 
-## 4. Đặng Thanh Toàn (`25125090` — `Risa4224`, 47 commits)
+## 4. Đặng Thanh Toàn (`25125090` — `Risa4224`, 52 commits)
 
 ```text
+dec0ab4 | 2026-12-12T13:27:45+07:00 | Risa4224 <dttoan2007@gmail.com> | docs(week11): update Dang Thanh Toan (25125090) M7/M10 YouTube demo video link
+963e1ce | 2026-12-10T23:00:52+07:00 | Risa4224 <dttoan2007@gmail.com> | docs(week11): add Full AI Usage Log for Dang Thanh Toan (25125090)
+6af827f | 2026-12-10T22:56:43+07:00 | Risa4224 <dttoan2007@gmail.com> | docs(week11): add Dang Thanh Toan (25125090) YouTube demo video link
+59a3169 | 2026-12-10T00:56:27+07:00 | Risa4224 <dttoan2007@gmail.com> | docs(week11): add 7-member Git Commit Log Summary table (100% split + YouTube slots)
+73c81e9 | 2026-12-10T00:56:27+07:00 | Risa4224 <dttoan2007@gmail.com> | feat(benchmark,slides): add A* vs Dijkstra edge-pruning benchmark and revise Section 9
 3d0c431 | 2026-12-03T18:28:24+07:00 | Risa4224 <dttoan2007@gmail.com> | Merge branch 'main' of https://github.com/Dvhlong55/CS252-Group6
 38834b7 | 2026-12-03T11:24:31Z | Dang Thanh Toan <25125090@student.hcmus.edu.vn> | docs(slides): remove Decisions 8, 15, 17, 18 and renumber remaining Decisions 1-17
 5226db7 | 2026-12-03T18:19:19+07:00 | Risa4224 <dttoan2007@gmail.com> | Merge branch 'main' of https://github.com/Dvhlong55/CS252-Group6
@@ -440,9 +484,12 @@ e2ad89b | 2026-10-21T23:36:37+07:00 | Risa4224 <dttoan2007@gmail.com> |    docs:
 daa0403 | 2026-10-21T22:03:10+07:00 | Risa4224 <dttoan2007@gmail.com> | Merge pull request #1 from Dvhlong55/docs/project-report-w4
 ```
 
-## 5. Trần Đức Toàn (`25125091` — `Toan-Tran-lab`, 25 commits)
+## 5. Trần Đức Toàn (`25125091` — `Toan-Tran-lab`, 28 commits)
 
 ```text
+dbad5da | 2026-12-12T15:10:25+07:00 | Toan-Tran-lab <tranductoan2k7nt@gmail.com> | docs(week11): update Tran Duc Toan (25125091) demo links to 2 separate ETA and PoNR videos
+bf215af | 2026-12-12T12:54:25+07:00 | Toan-Tran-lab <tranductoan2k7nt@gmail.com> | docs(week11): add Tran Duc Toan (25125091) M3/M12 YouTube demo video link
+8769ea8 | 2026-12-12T12:50:02+07:00 | Toan-Tran-lab <tranductoan2k7nt@gmail.com> | docs(week11): add AI usage log for Tran Duc Toan (25125091)
 7ecaedd | 2026-12-08T22:06:55+07:00 | Toan-Tran-lab <tranductoan2k7nt@gmail.com> | Merge branch 'fix/duc-toan-claimfinal'
 8924c0d | 2026-12-08T21:35:28+07:00 | Toan-Tran-lab <tranductoan2k7nt@gmail.com> | fix(ui): remove internal M3/M5/Webster labels and style WARNING vs CRITICAL alert banners
 203ff7c | 2026-12-08T20:52:27+07:00 | Toan-Tran-lab <tranductoan2k7nt@gmail.com> | feat(ui): display M3 ETA breakdown bar and PoNR escape branch fallback in demo UI
@@ -470,9 +517,11 @@ bc1f29d | 2026-11-04T12:07:52+07:00 | Toan-Tran-lab <tranductoan2k7nt@gmail.com>
 2390512 | 2026-11-02T23:44:36+07:00 | Toan-Tran-lab <tranductoan2k7nt@gmail.com> | feat(signals): implement Webster traffic light delay model with 3 CT iterations and unit tests
 ```
 
-## 6. Lê Quang Nguyên Phúc (`25125070` — `LeQuangNguyenPhuc`, 24 commits)
+## 6. Lê Quang Nguyên Phúc (`25125070` — `LeQuangNguyenPhuc`, 26 commits)
 
 ```text
+bdb8b5c | 2026-12-12T14:19:32+07:00 | Le Quang Nguyen Phuc <lqnguyenphuc@gmail.com> | docs(week11): add individual full AI usage log for 25125070
+4af0b17 | 2026-12-10T16:53:36+07:00 | Le Quang Nguyen Phuc <lqnguyenphuc@gmail.com> | feat(m1,slides,docs): complete ClaimFinal M1 offline synonyms, guardrails, D1 slide, and Lab 10 AI summary
 4ac6b9f | 2026-12-03T18:38:26+07:00 | Le Quang Nguyen Phuc <lqnguyenphuc@gmail.com> | docs(presentation): simplify Functional pipeline pattern and separate Data-Driven vs Temporal views
 5f652bc | 2026-12-03T17:16:34+07:00 | Le Quang Nguyen Phuc <lqnguyenphuc@gmail.com> | docs(slides): restore upgraded Decision 11 visuals and fit Decision 20A title on 1 line
 f71067b | 2026-12-03T13:35:30+07:00 | Le Quang Nguyen Phuc <lqnguyenphuc@gmail.com> | docs(slides): upgrade D7, D12, and split D20 into D20A/D20B with clean visuals and concrete rationales
@@ -499,9 +548,29 @@ fc2cf5b | 2026-11-01T16:15:46+07:00 | Le Quang Nguyen Phuc <lqnguyenphuc@gmail.c
 9a7cdc7 | 2026-11-01T16:03:29+07:00 | Le Quang Nguyen Phuc <25125070@student.hcmus.edu.vn> | docs(hazard-parser): add specification, architectural plan and task breakdown for Lab 4
 ```
 
-## 7. Phạm Trung Duy (`25125010` — `myNameIsDy`, 16 commits)
+## 7. Phạm Trung Duy (`25125010` — `myNameIsDy`, 36 commits)
 
 ```text
+f803d6a | 2026-12-12T14:55:04+07:00 | myNameIsDy <93959074+myNameIsDy@users.noreply.github.com> | docs(week11): remove duplicate demo links file after consolidating into Git_Commit_Log_Full.md
+11ee66b | 2026-12-12T14:02:40+07:00 | myNameIsDy <93959074+myNameIsDy@users.noreply.github.com> | docs(week11): add M4 and M6 YouTube demo video links for 25125010
+ff9ddba | 2026-12-12T14:02:39+07:00 | myNameIsDy <93959074+myNameIsDy@users.noreply.github.com> | docs(week11): add week-by-week AI usage log for Pham Trung Duy (25125010)
+b762ab7 | 2026-12-10T21:58:53+07:00 | myNameIsDy <93959074+myNameIsDy@users.noreply.github.com> | chore(ui): bump static script cache-busting versions in user.html and dev.html
+05d82d3 | 2026-12-10T21:58:45+07:00 | myNameIsDy <93959074+myNameIsDy@users.noreply.github.com> | feat(user-ui): add WARNING and CRITICAL flood safety alert banner
+162ae1a | 2026-12-10T21:58:34+07:00 | myNameIsDy <93959074+myNameIsDy@users.noreply.github.com> | fix(user-ui): preserve alpha, enforce guardrails, and clamp out-of-window AI query time
+1b46dbf | 2026-12-10T21:58:23+07:00 | myNameIsDy <93959074+myNameIsDy@users.noreply.github.com> | fix(ui): show primary route plus up to 2 deduplicated alternatives
+9a0043d | 2026-12-10T21:58:13+07:00 | myNameIsDy <93959074+myNameIsDy@users.noreply.github.com> | fix(ui): render 2-leg V_hub multimodal transfer route on NO_SAFE_ROUTE
+c0f1814 | 2026-12-10T21:57:58+07:00 | myNameIsDy <93959074+myNameIsDy@users.noreply.github.com> | fix(user-ui): preserve verified hazards on DEGRADED flood-map responses
+048d86d | 2026-12-10T21:57:50+07:00 | myNameIsDy <93959074+myNameIsDy@users.noreply.github.com> | fix(ui): remove internal M5 and Webster labels from breakdown card
+ae8b4fb | 2026-12-09T21:18:24+07:00 | myNameIsDy <93959074+myNameIsDy@users.noreply.github.com> | Merge branch 'fix/duy-claimfinal'
+70f2a52 | 2026-12-09T21:16:43+07:00 | myNameIsDy <93959074+myNameIsDy@users.noreply.github.com> | anh
+eda9894 | 2026-12-09T21:13:07+07:00 | myNameIsDy <93959074+myNameIsDy@users.noreply.github.com> | docs(week11): export full git commit log across all 7 team members
+120872d | 2026-12-09T21:13:07+07:00 | myNameIsDy <93959074+myNameIsDy@users.noreply.github.com> | test(dev): verify custom TTL expiry and ingestion purge in DB suite
+acb5fe1 | 2026-12-09T21:13:07+07:00 | myNameIsDy <93959074+myNameIsDy@users.noreply.github.com> | fix(user-ui): show DEGRADED_DATA warning and <80% pending consensus feedback
+c6102df | 2026-12-09T21:13:07+07:00 | myNameIsDy <93959074+myNameIsDy@users.noreply.github.com> | feat(dev-ui): add TTL input and auto-refresh map after ingestion purge
+534f743 | 2026-12-09T21:13:06+07:00 | myNameIsDy <93959074+myNameIsDy@users.noreply.github.com> | fix(services): hold last known floods on flood-map when feeds are degraded
+0d41da8 | 2026-12-09T21:13:06+07:00 | myNameIsDy <93959074+myNameIsDy@users.noreply.github.com> | feat(api): add optional ttl_s parameter on POST /api/dev/hazards
+9d6d32b | 2026-12-09T21:13:06+07:00 | myNameIsDy <93959074+myNameIsDy@users.noreply.github.com> | feat(db): support optional ttl_override_s in HazardRepository.ingest_report
+9f5896f | 2026-12-09T21:13:06+07:00 | myNameIsDy <93959074+myNameIsDy@users.noreply.github.com> | docs(slides): revise D5, D8, D9 in mod4_6 per ClaimFinal and boss notes
 ada99eb | 2026-12-03T13:56:05+07:00 | myNameIsDy <93959074+myNameIsDy@users.noreply.github.com> | docs(presentation): add plain-language visual flow and two-device app screenshots to 05a
 b2d0b44 | 2026-12-02T23:04:28+07:00 | myNameIsDy <93959074+myNameIsDy@users.noreply.github.com> | docs(perfect): complete Trung Duy slides (formal spec, clearance, delta overlay & consensus)
 ffaeefe | 2026-12-01T07:11:45+07:00 | myNameIsDy <93959074+myNameIsDy@users.noreply.github.com> | Merge branch 'feat/week9-crowd-mobile' into demo
